@@ -143,6 +143,8 @@ const areMessageSnapshotsEqual = (a: MessageSnapshot, b: MessageSnapshot): boole
 };
 
 interface MessageRecordOptions {
+	// Fork: hydrate the poll's results where skipReactionHydration skips a clone's reactions (tyne-chat/tyne#1204).
+	forkHydratePoll?: boolean;
 	skipUserCache?: boolean;
 	instanceId?: string;
 	missingReactions?: 'empty' | 'preserve';
@@ -246,6 +248,8 @@ export class Message {
 			}
 			MessagePollVotes.hydrateResults(this.id, message.poll?.results);
 		}
+		// Fork: a clone skips its reactions (their tombstones would count twice), but not its poll's results.
+		if (options?.forkHydratePoll) MessagePollVotes.hydrateResults(this.id, message.poll?.results);
 		this.messageReference = message.message_reference;
 		this.referencedMessage = message.referenced_message
 			? new Message(message.referenced_message, {
@@ -378,6 +382,8 @@ export class Message {
 			},
 			{
 				missingReactions: 'preserve',
+				skipReactionHydration: true,
+				forkHydratePoll: true,
 				skipUserCache: true,
 				instanceId: this.instanceId,
 			},
