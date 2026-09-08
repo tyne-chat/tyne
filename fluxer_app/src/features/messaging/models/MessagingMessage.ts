@@ -35,6 +35,10 @@ import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/do
 
 export type MessagePoll = Omit<MessagePollResponse, 'results'>;
 
+// Fork imports.
+
+import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/subprofile/SubprofileSchemas';
+
 type MessageInput = Omit<WireMessage, 'mentions' | 'mention_roles' | 'tts'> &
 	Partial<Pick<WireMessage, 'mentions' | 'mention_roles' | 'tts'>>;
 
@@ -179,6 +183,7 @@ export class Message {
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _pollRequest?: MessageCreatePoll;
 	readonly stickers?: ReadonlyArray<MessageStickerItem>;
+	readonly subprofile?: MessageSubprofileResponse | null;
 
 	constructor(message: MessageInput, options?: MessageRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
@@ -255,6 +260,7 @@ export class Message {
 		this._allowedMentions = message._allowedMentions;
 		this._pollRequest = message._pollRequest;
 		this.stickers = message.stickers ? Object.freeze(message.stickers) : undefined;
+		this.subprofile = message.subprofile;
 	}
 
 	hasFlag(flag: number): boolean {
@@ -334,6 +340,7 @@ export class Message {
 		}
 		return new Message(
 			{
+				subprofile: 'subprofile' in updates ? updates.subprofile : this.subprofile,
 				id: this.id,
 				channel_id: this.channelId,
 				guild_id: updates.guild_id ?? this.guildId,
@@ -364,7 +371,11 @@ export class Message {
 				_allowedMentions: updates._allowedMentions ?? this._allowedMentions,
 				_pollRequest: updates._pollRequest ?? this._pollRequest,
 			},
-			{skipUserCache: true, instanceId: this.instanceId},
+			{
+				missingReactions: 'preserve',
+				skipUserCache: true,
+				instanceId: this.instanceId,
+			},
 		);
 	}
 
@@ -512,6 +523,18 @@ export class Message {
 				if (this.call.participants[i] !== other.call.participants[i]) return false;
 			}
 		}
+		if (this.subprofile !== other.subprofile) {
+			if (!this.subprofile || !other.subprofile) return false;
+			if (
+				this.subprofile.id !== other.subprofile.id ||
+				this.subprofile.name !== other.subprofile.name ||
+				this.subprofile.avatar !== other.subprofile.avatar ||
+				this.subprofile.system_name !== other.subprofile.system_name ||
+				this.subprofile.color !== other.subprofile.color
+			) {
+				return false;
+			}
+		}
 		return true;
 	}
 
@@ -546,6 +569,7 @@ export class Message {
 			nonce: this.nonce,
 			_allowedMentions: this._allowedMentions,
 			_pollRequest: this._pollRequest,
+			subprofile: this.subprofile,
 		};
 	}
 
