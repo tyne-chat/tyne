@@ -18,6 +18,10 @@ import type {
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 
+// Fork imports.
+
+import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/subprofile/SubprofileSchemas';
+
 interface MessageSubmitData {
 	content: string;
 	channelId: string;
@@ -28,6 +32,7 @@ interface MessageSubmitData {
 	stickers?: Array<MessageStickerItem>;
 	favoriteMemeId?: string;
 	poll?: MessageCreatePoll;
+	subprofile?: MessageSubprofileRequest | null;
 }
 
 const HOUR_MS = 3_600_000;
@@ -96,6 +101,18 @@ export function createOptimisticMessage(data: MessageSubmitData, attachments: Ar
 		poll: data.poll ? buildOptimisticPoll(data.poll) : undefined,
 		_allowedMentions: data.referencedMessage ? {replied_user: data.replyMentioning ?? true} : undefined,
 		_pollRequest: data.poll,
+		subprofile: data.subprofile
+			? {
+					id: data.subprofile.id,
+					name: data.subprofile.name,
+					avatar: data.subprofile.avatar ?? null,
+					avatar_color: data.subprofile.avatar_color ?? null,
+					system_name: data.subprofile.system_name ?? null,
+					pronouns: data.subprofile.pronouns ?? null,
+					color: data.subprofile.color ?? null,
+					bio: data.subprofile.bio ?? null,
+				}
+			: null,
 	});
 }
 

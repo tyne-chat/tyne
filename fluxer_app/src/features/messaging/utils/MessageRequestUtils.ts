@@ -13,6 +13,10 @@ import type {
 import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {hasVisibleContent as hasVisibleMessageContent} from '@fluxer/schema/src/primitives/MessageValidators';
 
+// Fork imports.
+
+import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/subprofile/SubprofileSchemas';
+
 const DEFAULT_ALLOWED_MENTIONS: AllowedMentions = {replied_user: true};
 
 export {hasVisibleContent as hasVisibleMessageContent} from '@fluxer/schema/src/primitives/MessageValidators';
@@ -51,6 +55,7 @@ export interface MessageCreateRequest {
 	sticker_ids?: Array<string>;
 	poll?: MessageCreatePoll;
 	tts?: true;
+	subprofile?: MessageSubprofileRequest | null;
 }
 
 export interface MessageEditRequest {
@@ -58,6 +63,7 @@ export interface MessageEditRequest {
 	attachments?: Array<ApiMessageEditAttachmentMetadata>;
 	allowed_mentions?: AllowedMentions;
 	flags?: number;
+	subprofile?: MessageSubprofileRequest | null;
 }
 
 export interface MessageEditPayload {
@@ -65,6 +71,7 @@ export interface MessageEditPayload {
 	attachments?: Array<ApiMessageEditAttachmentMetadata>;
 	allowedMentions?: AllowedMentions;
 	flags?: number;
+	subprofile?: MessageSubprofileRequest | null;
 }
 
 export interface MessageCreatePayload {
@@ -78,6 +85,7 @@ export interface MessageCreatePayload {
 	stickers?: Array<MessageStickerItem>;
 	poll?: MessageCreatePoll;
 	tts?: boolean;
+	subprofile?: MessageSubprofileRequest | null;
 }
 
 export interface NormalizedMessageContent {
@@ -164,6 +172,9 @@ export function buildMessageCreateRequest(payload: MessageCreatePayload): Messag
 	if (tts) {
 		requestBody.tts = true;
 	}
+	if (payload.subprofile != null) {
+		requestBody.subprofile = payload.subprofile;
+	}
 	return requestBody;
 }
 
@@ -181,6 +192,9 @@ export function buildMessageEditRequest(payload: MessageEditPayload): MessageEdi
 	}
 	if (flags !== undefined) {
 		requestBody.flags = flags;
+	}
+	if (payload.subprofile !== undefined) {
+		requestBody.subprofile = payload.subprofile;
 	}
 	return requestBody;
 }
