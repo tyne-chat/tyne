@@ -19,6 +19,16 @@ import {
 	NonNegativeSafeIntegerType,
 	SnowflakeStringType,
 } from '@fluxer/schema/src/primitives/SchemaPrimitives';
+
+// Fork imports.
+
+import {
+	type MessageSubprofileResponse,
+	MessageSubprofileResponseSchema,
+} from '@fluxer/schema/src/domains/subprofile/SubprofileSchemas';
+
+export {type MessageSubprofileResponse, MessageSubprofileResponseSchema};
+
 import {z} from 'zod';
 
 export const MessageAttachmentResponse = z.object({
@@ -121,6 +131,8 @@ const MessageCallResponse = z.object({
 });
 
 const MessageBaseResponseSchema = z.object({
+	// Fork: subprofile persona shown on the message.
+	subprofile: MessageSubprofileResponseSchema.nullish().describe('Optional subprofile persona information'),
 	id: SnowflakeStringType.describe('The unique identifier (snowflake) for this message'),
 	channel_id: SnowflakeStringType.describe('The ID of the channel this message was sent in'),
 	author: z.lazy(() => UserPartialResponse).describe('The author of the message'),
@@ -377,6 +389,7 @@ export interface Message {
 	readonly nonce?: string;
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _pollRequest?: MessageCreatePoll;
+	readonly subprofile?: MessageSubprofileResponse | null;
 }
 
 export const MessagePurgeResponse = z.object({deleted_count: z.number().int().nonnegative()});
