@@ -251,6 +251,8 @@ pub struct Message {
     pub call: Option<MessageCall>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message_snapshots: Option<Vec<MessageSnapshot>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subprofile: Option<MessageSubprofile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -465,6 +467,9 @@ pub struct ApiMessageCallResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiMessageResponse {
+    // Fork: subprofile persona shown on the message.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subprofile: Option<MessageSubprofile>,
     pub id: String,
     pub channel_id: String,
     pub author: ApiUserPartial,
@@ -508,6 +513,24 @@ pub struct ApiMessageResponse {
     pub referenced_message: Option<Option<Box<ApiMessageResponse>>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saved: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MessageSubprofile {
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar_color: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pronouns: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bio: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -893,6 +916,7 @@ mod tests {
             mention_reply_flags: None,
         };
         ApiMessageResponse {
+            subprofile: None,
             id: "2".to_string(),
             channel_id: "3".to_string(),
             author,
