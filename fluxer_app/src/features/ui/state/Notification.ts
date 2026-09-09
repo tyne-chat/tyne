@@ -271,7 +271,7 @@ class NotificationState {
 			throw new Error('Notification: i18n not initialized');
 		}
 		const i18n = this.i18n;
-		const {message, user, channel} = data;
+		const {message, messageRecord, user, channel} = data;
 		if (channel.isPrivate()) {
 			NotificationUtils.playDirectMessageNotificationSoundIfEnabled();
 		} else {
@@ -281,7 +281,9 @@ class NotificationState {
 			return;
 		}
 		const useMacOSNotificationPresentation = NotificationUtils.isMacOSDesktopNotification();
-		let title = NicknameUtils.getNickname(user, channel.guildId, channel.id);
+		const persona = messageRecord.subprofile;
+		const authorName = persona?.name || NicknameUtils.getNickname(user, channel.guildId, channel.id);
+		let title = authorName;
 		let subtitle: string | undefined;
 		switch (channel.type) {
 			case ChannelTypes.GUILD_TEXT:
@@ -336,7 +338,7 @@ class NotificationState {
 				title,
 				subtitle,
 				body,
-				icon: getNotificationIconURL(user, channel.guildId),
+				icon: getNotificationIconURL(user, channel.guildId, persona?.avatar),
 				url: notificationUrl,
 				playSound: false,
 				accountKey,
