@@ -53,7 +53,7 @@ const SHOW_FAVORITES_BUTTON_DESCRIPTOR = msg({
 	message: 'Show Favorites button',
 	comment: 'Switch that shows the Favorites button next to the message box.',
 });
-const SHOW_SUBPROFILES_BUTTON_DESCRIPTOR = msg({
+const SHOW_PERSONAS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show personas button',
 	comment: 'Plus menu submenu toggle that shows the persona selector next to the textarea.',
 });
@@ -99,7 +99,7 @@ export const TextareaPlusMenu = observer(
 		const showMemesButton = Accessibility.showMemesButton;
 		const showStickersButton = Accessibility.showStickersButton;
 		const showEmojiButton = Accessibility.showEmojiButton;
-		const showSubprofilesButton = Accessibility.showSubprofilesButton;
+		const showPersonasButton = Accessibility.showPersonasButton;
 		const showMessageSendButton = Accessibility.showMessageSendButton;
 		const canSendGift = useCanSendGift();
 		const hasTextContent = textareaValue && textareaValue.trim().length > 0;
@@ -227,12 +227,12 @@ export const TextareaPlusMenu = observer(
 									{i18n._(SHOW_EMOJI_BUTTON_DESCRIPTOR)}
 								</CheckboxItem>
 								<CheckboxItem
-									checked={showSubprofilesButton}
-									onCheckedChange={(checked) => AccessibilityCommands.update({showSubprofilesButton: checked})}
+									checked={showPersonasButton}
+									onCheckedChange={(checked) => AccessibilityCommands.update({showPersonasButton: checked})}
 									closeOnChange={false}
 									data-flx="channel.textarea.textarea-plus-menu.checkbox-item--2"
 								>
-									{i18n._(SHOW_SUBPROFILES_BUTTON_DESCRIPTOR)}
+									{i18n._(SHOW_PERSONAS_BUTTON_DESCRIPTOR)}
 								</CheckboxItem>
 								<CheckboxItem
 									checked={showMessageSendButton}
