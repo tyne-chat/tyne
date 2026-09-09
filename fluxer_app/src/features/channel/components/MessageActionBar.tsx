@@ -71,8 +71,6 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
-// Fork imports.
-
 const MESSAGE_ACTIONS_DESCRIPTOR = msg({
 	message: 'Message actions',
 	comment: 'Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.',
