@@ -64,8 +64,8 @@ import {type MouseEvent, useCallback, useMemo} from 'react';
 
 // Fork imports.
 
-import {SubprofileStore} from '@app/features/subprofile/state/SubprofileStore';
-import {MessageSubprofileAccount} from './MessageSubprofileAccount';
+import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {MessagePersonaAccount} from './MessagePersonaAccount';
 
 const JUMP_TO_MESSAGE_FROM_SENT_DESCRIPTOR = msg({
 	message: 'Jump to message from {displayName}, sent {formattedDate}',
@@ -258,7 +258,7 @@ export const UserMessage = observer(() => {
 			}
 			MessageCommands.confirmPublishedMessageEdit(i18n, message, () => {
 				finishEditing();
-				const editMatch = SubprofileStore.matchEditMessage(content, message.subprofile);
+				const editMatch = PersonaStore.matchEditMessage(content, message.subprofile);
 				void MessageCommands.edit(
 					channel.id,
 					message.id,
@@ -547,7 +547,7 @@ export const UserMessage = observer(() => {
 						)}
 					</span>
 					{/* TODO: via + user icon here */}
-					<MessageSubprofileAccount
+					<MessagePersonaAccount
 						user={author}
 						message={message}
 						guild={guild}
