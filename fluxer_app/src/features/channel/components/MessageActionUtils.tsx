@@ -67,6 +67,10 @@ import type {ThreadDenial} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+// Fork imports.
+
+import MessageChangePersona from '@app/features/messaging/state/MessageChangePersona';
+
 const ARE_YOU_SURE_YOU_WANT_TO_UNPIN_THIS_DESCRIPTOR = msg({
 	message: 'Unpin this message?',
 	comment: 'Body of the confirmation alert shown when unpinning a message.',
@@ -374,6 +378,7 @@ export interface MessageActionHandlers {
 	handleReply: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handlePinMessage: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleEditMessage: () => void;
+	handleChangePersona: () => void;
 	handleEndPoll: () => void;
 	handleRetryMessage: () => void;
 	handleFailedMessageDelete: () => void;
@@ -451,6 +456,10 @@ export function createMessageActionHandlers(
 		startMessageEdit(message, sourceChannel);
 		onClose?.();
 	};
+	const handleChangePersona = () => {
+		MessageChangePersona.startChangePersona(message.channelId, message.id);
+		onClose?.();
+	};
 	const handleEndPoll = () => {
 		PollCommands.confirmEndPoll(i18n, message);
 		onClose?.();
@@ -499,6 +508,7 @@ export function createMessageActionHandlers(
 		handleReply,
 		handlePinMessage,
 		handleEditMessage,
+		handleChangePersona,
 		handleEndPoll,
 		handleRetryMessage,
 		handleFailedMessageDelete,
