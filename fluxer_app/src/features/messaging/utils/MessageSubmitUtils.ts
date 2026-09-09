@@ -20,7 +20,7 @@ import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/do
 
 // Fork imports.
 
-import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/subprofile/SubprofileSchemas';
+import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 interface MessageSubmitData {
 	content: string;
