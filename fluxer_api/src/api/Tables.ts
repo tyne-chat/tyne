@@ -1670,3 +1670,6 @@ export const StageInstances = defineTable<StageInstanceRow, 'guild_id' | 'channe
 	primaryKey: ['guild_id', 'channel_id'],
 	partitionKey: ['guild_id'],
 });
+
+// Fork: the fork's tables, in ForkTables.ts.
+export * from '@app/api/ForkTables';
