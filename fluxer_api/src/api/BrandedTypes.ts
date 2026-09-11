@@ -16,6 +16,7 @@ const rebrand = <TValue extends string | bigint, TBrand extends string>(
 	value: Brand<TValue, string>,
 ): Brand<TValue, TBrand> => value as Brand<TValue, TBrand>;
 
+export type PersonaID = Brand<bigint, 'PersonaID'>;
 export type UserID = Brand<bigint, 'UserID'>;
 export type GuildID = Brand<bigint, 'GuildID'>;
 export type ChannelID = Brand<bigint, 'ChannelID'>;
@@ -42,6 +43,10 @@ type IpAuthorizationTicket = Brand<string, 'IpAuthorizationTicket'>;
 type MfaTicket = Brand<string, 'MfaTicket'>;
 export type WebhookToken = Brand<string, 'WebhookToken'>;
 export type MfaBackupCode = Brand<string, 'MfaBackupCode'>;
+
+export function createPersonaID<T extends bigint>(id: T extends BrandedValue ? never : T): PersonaID {
+	return brand<T, 'PersonaID'>(id);
+}
 
 export function createUserID<T extends bigint>(id: T extends BrandedValue ? never : T): UserID {
 	return brand<T, 'UserID'>(id);

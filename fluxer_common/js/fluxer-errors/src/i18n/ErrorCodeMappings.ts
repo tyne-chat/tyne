@@ -6,9 +6,14 @@ import type {ValidationErrorCode} from '@fluxer/constants/src/ValidationErrorCod
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import type {ErrorI18nKey} from '@fluxer/errors/src/i18n/ErrorI18nMessages';
 
+// Fork imports.
+
+import {ForkErrorCodeToI18nKey} from '@fluxer/errors/src/i18n/ForkErrorCodeMappings';
+
 type AllErrorCodes = APIErrorCode | ValidationErrorCode;
 
 export const ErrorCodeToI18nKey = {
+	...ForkErrorCodeToI18nKey,
 	[APIErrorCodes.ACCESS_DENIED]: 'permissions.missing_access',
 	[APIErrorCodes.ACCOUNT_LIMITED]: 'account.limited',
 	[APIErrorCodes.PLAY_INTEGRITY_APP_NOT_RECOGNIZED]: 'account.play_integrity_app_not_recognized',
