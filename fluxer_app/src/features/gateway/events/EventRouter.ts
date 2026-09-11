@@ -92,6 +92,10 @@ import {handleVoiceServerUpdate} from '@app/features/voice/events/VoiceServerUpd
 import {handleVoiceSignal} from '@app/features/voice/events/VoiceSignal';
 import {handleVoiceStateUpdate} from '@app/features/voice/events/VoiceStateUpdate';
 
+// Fork imports.
+
+import {registerForkGatewayHandlers} from '@app/features/gateway/events/ForkEventRouter';
+
 export interface GatewayGeoipPayload {
 	country_code?: string;
 	latitude?: string;
@@ -205,5 +209,6 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('FAVORITE_ITEM_DELETE', BookmarkCommands.handleItemDelete as GatewayEventHandler);
 	registry.set('FAVORITES_STATE_UPDATE', FavoriteItemCommands.handleStateUpdate as GatewayEventHandler);
 	registry.set('SESSIONS_REPLACE', () => {});
+	registerForkGatewayHandlers(registry);
 	return registry;
 }
