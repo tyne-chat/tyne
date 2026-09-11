@@ -54,7 +54,12 @@ import {VoiceP2pConnectionReportController} from '@app/api/voice/VoiceP2pConnect
 import {WebhookController} from '@app/api/webhook/WebhookController';
 import {plugins} from '@app/plugin/PluginRegistry';
 
+// Fork imports.
+
+import {registerForkControllers} from '@app/api/app/ForkControllerRegistry';
+
 export function registerControllers(routes: HonoApp, config: APIConfig): void {
+	registerForkControllers(routes);
 	plugins.routes(routes);
 	registerExtensionRoutes(routes);
 	InternalRpcController(routes);

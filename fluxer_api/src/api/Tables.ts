@@ -419,6 +419,9 @@ import {ATTACHMENT_DECAY_COLUMNS, type AttachmentDecayRow} from '@app/api/types/
 import {GUILD_VISIT_TTL_SECONDS} from '@fluxer/constants/src/GuildVisitConstants';
 import {seconds} from 'itty-time';
 
+// Fork: the fork's tables, in ForkTables.ts.
+export * from '@app/api/ForkTables';
+
 export const Users = defineTable<UserRow, 'user_id'>({
 	name: 'users',
 	columns: USER_COLUMNS,
