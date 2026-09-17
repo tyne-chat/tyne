@@ -94,6 +94,9 @@ function isValidSegmentWire(segment: MentionSegment): boolean {
 			!segment.actualText.includes('\r')
 		);
 	}
+	if (isForkPersonaUserWire(segment)) {
+		return true;
+	}
 	switch (segment.type) {
 		case 'emoji': {
 			const token = parseComposerWireToken(segment.actualText);
@@ -110,6 +113,15 @@ function isValidSegmentWire(segment: MentionSegment): boolean {
 				isSpecialMentionKind(segment.id) && segment.actualText === segment.id && segment.displayText === segment.id
 			);
 	}
+}
+
+// Fork: a persona mention's wire, `<@id:persona>`, is a user mention to the parser too.
+function isForkPersonaUserWire(segment: MentionSegment): boolean {
+	if (segment.type !== 'user' || !SNOWFLAKE_RE.test(segment.id)) {
+		return false;
+	}
+	const token = parseComposerWireToken(segment.actualText);
+	return token?.kind === 'user' && token.id === segment.id;
 }
 
 export function isValidComposerSegment(display: string, segment: MentionSegment, minimumStart = 0): boolean {
