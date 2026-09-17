@@ -200,7 +200,7 @@ fn link_text_content(node: &Node) -> String {
 
 fn collect_mention(kind: &MentionKind, span: Span, in_spoiler: bool, refs: &mut ContentRefs) {
     let (kind, id) = match kind {
-        MentionKind::User { id } => {
+        MentionKind::User { id, .. } => {
             push_unique(&mut refs.mentions.users, id);
             (MentionRefKind::User, Some(id.clone()))
         }
