@@ -18,6 +18,12 @@ import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {type CSSProperties, type ReactNode, type RefObject, useLayoutEffect, useRef, useState} from 'react';
 
+// Fork imports.
+
+import type {TypistEntry} from '@app/features/typing/rolling/RollingTypingText';
+import {Avatar} from '@app/features/ui/components/Avatar';
+import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+
 const TYPING_AVATAR_MAX_VISIBLE = 3;
 const TYPING_AVATAR_SIZE_PX = 12;
 const TYPING_AVATAR_OVERFLOW_CAP = 99;
@@ -50,6 +56,22 @@ export const usePresentableTypingUsers = (channel: Channel): ReadonlyArray<User>
 		}
 	}
 	return typingUsers;
+};
+
+export const usePresentableTypists = (channel: Channel): ReadonlyArray<TypistEntry> => {
+	const typingUserIds = RollingTypingStore.getTypingUserIds(channel.id);
+	if (typingUserIds.length === 0) {
+		return [];
+	}
+	const typists: Array<TypistEntry> = [];
+	for (const userId of typingUserIds) {
+		const user = Users.getUser(userId);
+		if (user) {
+			const subprofile = RollingTypingStore.getSubprofile(channel.id, userId);
+			typists.push({user, subprofile});
+		}
+	}
+	return typists;
 };
 
 function getNameWidthCap(nameWidths: ReadonlyArray<number>, budget: number): number | null {
@@ -269,7 +291,8 @@ interface TypingUsersProps {
 export const TypingUsers = observer(
 	({channel, withText = true, showAvatars = true, overflowContainerRef}: TypingUsersProps) => {
 		const {i18n} = useLingui();
-		const typingUsers = usePresentableTypingUsers(channel);
+		const typists = usePresentableTypists(channel);
+		const typingUsers = typists.map((t) => t.user);
 		const rowRef = useRef<HTMLDivElement>(null);
 		const textRef = useRef<HTMLSpanElement>(null);
 		const measureRef = useRef<HTMLSpanElement>(null);
@@ -369,6 +392,23 @@ export const TypingUsers = observer(
 										users={typingUsers.slice(0, visibleAvatarCount)}
 										guildId={channel.guildId}
 										channelId={channel.id}
+										renderAvatar={(user, size, index) => {
+											const typist = typists[index];
+											const avatarUrl = typist?.subprofile?.avatar ?? undefined;
+											return (
+												<Avatar
+													user={user}
+													size={size}
+													avatarUrl={avatarUrl}
+													guildId={channel.guildId ?? undefined}
+													data-flx="channel.typing-users.avatar"
+												/>
+											);
+										}}
+										renderDisplayName={(user, index) => {
+											const typist = typists[index];
+											return typist?.subprofile?.name ?? NicknameUtils.getNickname(user, channel.guildId ?? null);
+										}}
 										data-flx="channel.typing-users.avatar-stack"
 									/>
 									{hiddenAvatarCount > 0 && (
@@ -392,7 +432,7 @@ export const TypingUsers = observer(
 							>
 								{getRollingTypingText(
 									i18n,
-									typingUsers,
+									typists,
 									channel,
 									measuresOverflow && fit.overflowing,
 									measuresOverflow ? fit.displayNames : null,
@@ -405,7 +445,7 @@ export const TypingUsers = observer(
 										className={`${messageStyles.typingText} ${styles.measure}`}
 										data-flx="channel.typing-users.measure"
 									>
-										{getRollingTypingText(i18n, typingUsers, channel, false)}
+										{getRollingTypingText(i18n, typists, channel, false)}
 									</span>
 									<span
 										className={`${messageStyles.typingText} ${styles.measure}`}
@@ -429,10 +469,10 @@ export const TypingUsers = observer(
 
 export const TypingAnnouncer = observer(({channel}: {channel: Channel}) => {
 	const {i18n} = useLingui();
-	const typingUsers = usePresentableTypingUsers(channel);
+	const typists = usePresentableTypists(channel);
 	return (
 		<span className={styles.srOnly} aria-live="polite" aria-atomic={true} data-flx="channel.typing-users.announcer">
-			{getRollingTypingAnnouncement(i18n, typingUsers, channel)}
+			{getRollingTypingAnnouncement(i18n, typists, channel)}
 		</span>
 	);
 });
