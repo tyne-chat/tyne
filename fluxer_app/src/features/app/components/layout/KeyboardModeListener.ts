@@ -37,14 +37,39 @@ const TEXT_CARET_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRigh
 const isNothingFocused = (active: Element | null): boolean =>
 	active == null || active === document.body || active === document.documentElement;
 
-const canRedirectTabToComposer = (
-	composer: HTMLTextAreaElement | null,
+export const isAutocompleteActive = (): boolean => {
+	const active = document.activeElement;
+	if (!(active instanceof Element)) return false;
+	const controlsId = active.getAttribute('aria-controls');
+	if (controlsId) {
+		const target = document.getElementById(controlsId);
+		if (target != null && !isElementInert(target) && target.getAttribute('aria-hidden') !== 'true') {
+			return true;
+		}
+	}
+	if (active.getAttribute('aria-activedescendant') != null) {
+		return true;
+	}
+	if (active.getAttribute('aria-expanded') === 'true' && active.getAttribute('aria-autocomplete') === 'list') {
+		return true;
+	}
+	return false;
+};
+
+export const canRedirectTabToComposer = (
+	composer: HTMLElement | null,
 	event: KeyboardEvent,
-): composer is HTMLTextAreaElement => {
+): composer is HTMLElement => {
 	if (event.shiftKey) return false;
-	if (composer == null || composer.disabled || composer.getAttribute('aria-disabled') === 'true') return false;
+	if (
+		composer == null ||
+		(composer as HTMLTextAreaElement).disabled ||
+		composer.getAttribute('aria-disabled') === 'true'
+	)
+		return false;
 	if (isElementInert(composer)) return false;
 	const active = document.activeElement;
+	if (active === composer || (active instanceof Node && composer.contains(active))) return false;
 	if (!isNothingFocused(active) && !(isEditableElement(active) && isChannelTextareaElement(active))) return false;
 	return !(active instanceof Element && active.closest(FOCUS_TRAPPING_OVERLAY_SELECTOR) != null);
 };
@@ -88,8 +113,11 @@ export const KeyboardModeListener = observer(() => {
 		};
 		let pendingComposerTab: KeyboardEvent | null = null;
 		const handleTab = (event: KeyboardEvent) => {
+			if (isAutocompleteActive()) {
+				return;
+			}
 			if (!KeyboardMode.keyboardModeEnabled) {
-				const composer = document.querySelector<HTMLTextAreaElement>(CHANNEL_TEXTAREA_SELECTOR);
+				const composer = document.querySelector<HTMLElement>(CHANNEL_TEXTAREA_SELECTOR);
 				if (canRedirectTabToComposer(composer, event)) {
 					event.preventDefault();
 					ComponentBus.dispatch('FOCUS_TEXTAREA', {enterKeyboardMode: true});
