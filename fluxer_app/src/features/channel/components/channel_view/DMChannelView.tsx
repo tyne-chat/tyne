@@ -78,6 +78,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import LayoutState from '@app/features/ui/state/LayoutState';
+
 interface DMChannelViewProps {
 	channelId: string;
 }
@@ -260,6 +264,14 @@ const FluxerDMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	}, [currentChannelId]);
 	const shouldRenderMemberList = Boolean(
 		isGroupDM && isMemberListVisible && !isSearchActive && LocationSplit.visibleChannelId === null,
+	);
+	const isMemberListPeeking = Boolean(
+		isGroupDM &&
+			!isMemberListVisible &&
+			!isMobileLayout &&
+			!isSearchActive &&
+			LocationSplit.visibleChannelId === null &&
+			LayoutState.isRightHoverPeeking,
 	);
 	const callStatusLabel = useMemo(() => {
 		switch (controlsVariant) {
@@ -605,6 +617,12 @@ const FluxerDMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		);
 	} else if (shouldRenderMemberList) {
 		sidePanel = <ChannelMembers channel={channel} data-flx="channel.channel-view.dm-channel-view.channel-members" />;
+	} else if (isMemberListPeeking) {
+		sidePanel = (
+			<div className={styles.memberListOverlay} data-flx="channel.channel-view.dm-channel-view.member-list-overlay">
+				<ChannelMembers channel={channel} data-flx="channel.channel-view.dm-channel-view.channel-members--peek" />
+			</div>
+		);
 	} else {
 		sidePanel = null;
 	}
@@ -612,6 +630,8 @@ const FluxerDMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		<>
 			<ChannelViewScaffold
 				className={channelGridClassName}
+				hasMemberList={Boolean(isGroupDM)}
+				showMemberListDivider={shouldRenderMemberList && !isSearchActive}
 				header={channelHeader}
 				chatArea={channelChatArea}
 				sidePanel={sidePanel}
