@@ -12,6 +12,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useRef} from 'react';
 
+// Fork imports.
+
+import {MentionBadge} from '@app/features/ui/components/MentionBadge';
+
 interface ChannelHeaderIconProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
 	icon: Icon;
 	iconWeight?: IconWeight;
@@ -21,6 +25,8 @@ interface ChannelHeaderIconProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 	onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
 	disabled?: boolean;
 	keybindAction?: KeybindCommand;
+	badgeCount?: number;
+	hasUnread?: boolean;
 }
 
 export const ChannelHeaderIcon = observer(
@@ -34,6 +40,8 @@ export const ChannelHeaderIcon = observer(
 			disabled = false,
 			keybindAction,
 			className,
+			badgeCount,
+			hasUnread,
 			...rest
 		} = props;
 		const mobile = MobileLayout.enabled;
@@ -51,6 +59,9 @@ export const ChannelHeaderIcon = observer(
 			),
 			[label, keybindAction],
 		);
+		// Fork: the mention badge or unread dot on a collapsed panel's button, and the label that says so.
+		const showBadge = badgeCount !== undefined && badgeCount > 0;
+		const plainLabel = hasUnread ? `${label} (*)` : label;
 		const button = (
 			<FocusRing
 				offset={-2}
@@ -67,7 +78,7 @@ export const ChannelHeaderIcon = observer(
 						!mobile && (isSelected ? styles.iconButtonSelected : styles.iconButtonDefault),
 						className,
 					)}
-					aria-label={label}
+					aria-label={showBadge ? `${label} (${badgeCount})` : plainLabel}
 					aria-pressed={ariaPressed}
 					onClick={disabled ? undefined : onClick}
 					disabled={disabled}
@@ -78,6 +89,25 @@ export const ChannelHeaderIcon = observer(
 						className={mobile ? styles.buttonIconMobile : styles.buttonIcon}
 						data-flx="channel.channel-header-components.channel-header-icon.button-icon"
 					/>
+					{showBadge ? (
+						<div
+							className={styles.headerButtonBadge}
+							data-flx="channel.channel-header-components.channel-header-icon.header-button-badge"
+						>
+							<MentionBadge
+								mentionCount={badgeCount}
+								size="small"
+								data-flx="channel.channel-header-components.channel-header-icon.mention-badge"
+							/>
+						</div>
+					) : null}
+					{!showBadge && hasUnread ? (
+						<span
+							className={styles.headerButtonUnreadDot}
+							aria-hidden="true"
+							data-flx="channel.channel-header-components.channel-header-icon.header-button-unread-dot"
+						/>
+					) : null}
 				</button>
 			</FocusRing>
 		);
