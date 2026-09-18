@@ -20,6 +20,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type {ReactNode} from 'react';
 
+// Fork imports.
+
+import LayoutState from '@app/features/ui/state/LayoutState';
+
 const NO_COMMUNITIES_TITLE_DESCRIPTOR = msg({
 	message: 'No communities yet',
 	comment:
@@ -116,16 +120,30 @@ export const DMLayout = observer(({children}: DMLayoutProps) => {
 			</div>
 		);
 	}
+	const isChannelListOpen = mobileLayout.enabled || LayoutState.channelListVisible;
+	const isChannelListPeeking =
+		!mobileLayout.enabled && !LayoutState.channelListVisible && LayoutState.isLeftHoverPeeking;
+
 	return (
-		<div className={styles.dmLayoutContainer} data-flx="channel.direct-message.dm-layout.dm-layout-container">
-			<nav
-				className={styles.dmListColumn}
-				aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
-				data-jump-section="channels"
-				data-flx="channel.direct-message.dm-layout.dm-list-column--2"
-			>
-				<DMList data-flx="channel.direct-message.dm-layout.dm-list--2" />
-			</nav>
+		<div
+			className={clsx(styles.dmLayoutContainer, !isChannelListOpen && styles.dmLayoutContainerCollapsed)}
+			data-flx="channel.direct-message.dm-layout.dm-layout-container"
+		>
+			{isChannelListOpen && (
+				<nav
+					className={styles.dmListColumn}
+					aria-label={i18n._(DIRECT_MESSAGES_DESCRIPTOR)}
+					data-jump-section="channels"
+					data-flx="channel.direct-message.dm-layout.dm-list-column--2"
+				>
+					<DMList data-flx="channel.direct-message.dm-layout.dm-list--2" />
+				</nav>
+			)}
+			{isChannelListPeeking && (
+				<div className={styles.dmListColumnOverlay} data-flx="channel.direct-message.dm-layout.dm-list-column--peek">
+					<DMList data-flx="channel.direct-message.dm-layout.dm-list--peek" />
+				</div>
+			)}
 			<div className={styles.contentColumn} data-flx="channel.direct-message.dm-layout.content-column--2">
 				<main className={styles.contentInner} data-flx="channel.direct-message.dm-layout.content-inner--2">
 					{renderContent()}
