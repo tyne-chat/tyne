@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import MemberList, {MEMBER_LIST_FIT_MIN_WIDTH} from '@app/features/member/state/MemberList';
-import Window from '@app/features/window/state/Window';
+import MemberList from '@app/features/member/state/MemberList';
 
 interface UseMemberListVisibleOptions {
 	channelId?: string | null;
 	defaultHiddenForChannel?: boolean;
 }
 
-export const useCanFitMemberList = (): boolean => Window.designSize.width >= MEMBER_LIST_FIT_MIN_WIDTH;
+// Screen width gating has been removed to let users control their own panels at any window width.
+export const useCanFitMemberList = (): boolean => true;
 
 export const useMemberListVisible = (options: UseMemberListVisibleOptions = {}): boolean => {
-	const canFit = useCanFitMemberList();
-	return canFit && MemberList.isMembersVisible(options);
+	return MemberList.isMembersVisible(options);
 };
