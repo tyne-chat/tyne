@@ -50,7 +50,7 @@ export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = obser
 	const [error, setError] = useState<string | null>(null);
 	if (
 		isDesktop() ||
-		RuntimeConfig.isSelfHosted() ||
+		!RuntimeConfig.desktopAppPromptEnabled ||
 		isTouchDevice() ||
 		Window.designSize.width < DESKTOP_PROMPT_MIN_WIDTH
 	) {
