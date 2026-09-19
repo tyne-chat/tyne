@@ -20,7 +20,6 @@ import {
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
-import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {MessageDescriptor} from '@lingui/core';
@@ -29,6 +28,14 @@ import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect} from 'react';
+
+// Fork imports.
+
+import Emoji from '@app/features/emoji/state/Emoji';
+import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
+import {EmojiContextMenuItems} from '@app/features/ui/action_menu/items/EmojiContextMenuItems';
+import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {ForkContextMenuPresetSrcImage} from '@app/features/ui/components/ForkContextMenuPresetSrcImage';
 
 const DEFAULT_EMOJI_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'A default emoji. You can use it anywhere on {productName}.',
@@ -421,14 +428,42 @@ export const ExpressionInfoCard = observer(function ExpressionInfoCard(props: Ex
 		}
 		return i18n._(FOREIGN_EXPRESSION_DESCRIPTORS[kind]);
 	};
+	const handleContextMenu = useCallback(
+		(e: React.MouseEvent) => {
+			if (kind !== 'emoji' || !expressionId) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const emojiRecord = Emoji.getEmojiById(expressionId);
+			const isAnimated = Boolean(emojiRecord?.animated);
+			const nameWithoutColons = displayName.replace(/^:|:$/g, '');
+			const emojiForMenu: FlatEmoji = emojiRecord ?? {
+				id: expressionId,
+				guildId: guildId ?? undefined,
+				name: nameWithoutColons,
+				uniqueName: nameWithoutColons,
+				allNamesString: displayName,
+				animated: isAnimated,
+			};
+			ContextMenuCommands.openFromEvent(e, ({onClose: closeMenu}) => (
+				<EmojiContextMenuItems
+					emoji={emojiForMenu}
+					onClose={closeMenu}
+					data-flx="expressions.expression-info-card.handle-context-menu.emoji-context-menu-items"
+				/>
+			));
+		},
+		[kind, expressionId, displayName, guildId],
+	);
+
 	return (
 		<div className={clsx(styles.card, className)} data-flx="expressions.expression-info-card.card">
 			<div className={styles.summarySection} data-flx="expressions.expression-info-card.summary-section">
 				{previewUrl && (
-					<PresetSrcImage
+					<ForkContextMenuPresetSrcImage
 						src={previewUrl}
 						alt=""
 						className={styles.preview}
+						onContextMenu={handleContextMenu}
 						data-flx="expressions.expression-info-card.preview"
 					/>
 				)}
