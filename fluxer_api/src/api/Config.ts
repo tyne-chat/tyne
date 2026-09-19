@@ -527,6 +527,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			baseDomain: master.domain.base_domain,
 			autoJoinInviteCode: master.instance.auto_join_invite_code,
 			branding: {
+				desktopAppPromptEnabled: master.instance.branding.desktop_app_prompt_enabled,
 				productName: master.instance.branding.product_name,
 				premiumProductName: master.instance.branding.premium_product_name,
 				premiumInfoUrl: master.instance.branding.premium_info_url,
