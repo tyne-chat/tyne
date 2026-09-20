@@ -468,7 +468,6 @@ pub struct ApiMessageCallResponse {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiMessageResponse {
     // Fork: subprofile persona shown on the message.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub subprofile: Option<MessageSubprofile>,
     pub id: String,
     pub channel_id: String,
