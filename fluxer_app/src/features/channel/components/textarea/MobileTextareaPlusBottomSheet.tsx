@@ -11,6 +11,14 @@ import {ChartBarHorizontalIcon, GiftIcon, PaperclipIcon, UploadSimpleIcon} from 
 import {observer} from 'mobx-react-lite';
 import {useMemo} from 'react';
 
+// Fork imports.
+
+import {ClockIcon} from '@phosphor-icons/react';
+
+const INSERT_TIMESTAMP_DESCRIPTOR = msg({
+	message: 'Insert timestamp',
+	comment: 'Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.',
+});
 const UPLOAD_FILE_DESCRIPTOR = msg({
 	message: 'Upload file',
 	comment: 'Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.',
@@ -29,6 +37,7 @@ interface MobileTextareaPlusBottomSheetProps {
 	isOpen: boolean;
 	onClose: () => void;
 	onUploadFile: () => void;
+	onInsertTimestamp?: () => void;
 	onCreatePoll?: () => void;
 	textareaValue?: string;
 	onUploadAsFile?: () => void;
@@ -40,6 +49,7 @@ export const MobileTextareaPlusBottomSheet = observer(
 		isOpen,
 		onClose,
 		onUploadFile,
+		onInsertTimestamp,
 		onCreatePoll,
 		textareaValue,
 		onUploadAsFile,
@@ -62,6 +72,17 @@ export const MobileTextareaPlusBottomSheet = observer(
 					},
 				},
 			];
+			if (onInsertTimestamp) {
+				items.push({
+					icon: (
+						<ClockIcon weight="bold" data-flx="channel.textarea.mobile-textarea-plus-bottom-sheet.groups.clock-icon" />
+					),
+					label: i18n._(INSERT_TIMESTAMP_DESCRIPTOR),
+					onClick: () => {
+						ModalCommands.runAfterBottomSheetClose(onClose, onInsertTimestamp);
+					},
+				});
+			}
 			const hasTextContent = textareaValue && textareaValue.trim().length > 0;
 			if (hasTextContent && onUploadAsFile) {
 				items.push({
@@ -99,7 +120,17 @@ export const MobileTextareaPlusBottomSheet = observer(
 				});
 			}
 			return [{items}];
-		}, [canSendGift, giftChannelId, onClose, onCreatePoll, onUploadFile, textareaValue, onUploadAsFile, i18n.locale]);
+		}, [
+			onInsertTimestamp,
+			canSendGift,
+			giftChannelId,
+			onClose,
+			onCreatePoll,
+			onUploadFile,
+			textareaValue,
+			onUploadAsFile,
+			i18n.locale,
+		]);
 		return (
 			<MenuBottomSheet
 				isOpen={isOpen}
