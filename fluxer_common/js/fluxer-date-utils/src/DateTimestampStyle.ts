@@ -93,6 +93,7 @@ export function formatTimestampWithStyle(
 	locale: string,
 	hour12?: boolean,
 	preset: DateFormatPreset | null = null,
+	timeZone?: string,
 ): string {
 	const date = new Date(timestamp * 1000);
 	if (preset !== null) {
@@ -103,9 +104,14 @@ export function formatTimestampWithStyle(
 	}
 	const baseOptions = TIMESTAMP_STYLE_OPTIONS[style] ?? DEFAULT_STYLE_OPTIONS;
 	const needsHourCycle = !STYLES_WITHOUT_HOUR_CYCLE.has(style);
-	if (!needsHourCycle) {
-		return getDateFormatter(locale, baseOptions).format(date);
-	}
 	const use12Hour = hour12 ?? localeUses12Hour(locale);
-	return getDateFormatter(locale, {...baseOptions, hour: getHourOption(use12Hour), hour12: use12Hour}).format(date);
+	const options = needsHourCycle ? {...baseOptions, hour: getHourOption(use12Hour), hour12: use12Hour} : baseOptions;
+	if (timeZone) {
+		try {
+			return getDateFormatter(locale, {...options, timeZone}).format(date);
+		} catch {
+			// Fall back to runtime default if invalid timeZone
+		}
+	}
+	return getDateFormatter(locale, options).format(date);
 }
