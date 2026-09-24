@@ -100,7 +100,9 @@ import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 
 // Fork imports.
 
+import {createPersonaID} from '@app/api/BrandedTypes';
 import {normalizeMessageSubprofile} from '@app/api/channel/services/message/MessageHelpers';
+import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
 
 interface MessageSendServiceDeps {
 	threadActivity: ThreadMessageActivity;
@@ -123,6 +125,7 @@ interface MessageSendServiceDeps {
 	limitConfigService: LimitConfigService;
 	messageWriteLock: MessageWriteLock;
 	crosspostPropagation: CrosspostPropagation;
+	personaRepository?: IPersonaRepository;
 	pollBuilder: MessagePollBuilder;
 }
 
@@ -1031,6 +1034,19 @@ export class MessageSendService {
 					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
 						this.deps.searchService.indexMessage(message, user.isBot);
 					}
+					if (message.subprofile?.id && this.deps.personaRepository && /^\d+$/.test(message.subprofile.id)) {
+						try {
+							const pId = createPersonaID(BigInt(message.subprofile.id));
+							void this.deps.personaRepository.recordUsage(user.id, pId).catch((error) => {
+								Logger.warn(
+									{error, userId: user.id.toString(), personaId: message.subprofile?.id},
+									'Failed to record persona usage',
+								);
+							});
+						} catch {
+							// Ignore non-numeric test IDs
+						}
+					}
 					return {message, authChannel};
 				}),
 		});
@@ -1481,6 +1497,19 @@ export class MessageSendService {
 					});
 					if (channel.indexedAt != null) {
 						this.deps.searchService.indexMessage(message, user.isBot);
+					}
+					if (message.subprofile?.id && this.deps.personaRepository && /^\d+$/.test(message.subprofile.id)) {
+						try {
+							const pId = createPersonaID(BigInt(message.subprofile.id));
+							void this.deps.personaRepository.recordUsage(user.id, pId).catch((error) => {
+								Logger.warn(
+									{error, userId: user.id.toString(), personaId: message.subprofile?.id},
+									'Failed to record persona usage',
+								);
+							});
+						} catch {
+							// Ignore non-numeric test IDs
+						}
 					}
 					return message;
 				}),
