@@ -43,9 +43,6 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use url::Url;
 
-// Fork imports.
-use crate::types::MessageSubprofile;
-
 const BUCKET_DURATION_MS: i64 = 864_000_000;
 const FLUXER_EPOCH_MS: i64 = 1_420_070_400_000;
 const SERVICE_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -140,7 +137,7 @@ const MESSAGE_COLUMNS: &str = "\
     content, edited_timestamp, pinned_timestamp, flags, mention_everyone, \
     mention_users, mention_roles, mention_channels, \
     has_reaction, version, \
-    attachments, embeds, poll, sticker_items, message_reference, call, message_snapshots, subprofile";
+    attachments, embeds, poll, sticker_items, message_reference, call, message_snapshots, persona_id";
 
 pub struct MessagesShard<T> {
     storage: MessagesStorage,
@@ -216,7 +213,7 @@ struct MessageDbRow {
     message_reference: Option<udt::MessageReferenceUdt>,
     call: Option<udt::MessageCallUdt>,
     message_snapshots: Option<Vec<udt::MessageSnapshotUdt>>,
-    subprofile: Option<udt::MessageSubprofileUdt>,
+    persona_id: Option<i64>,
 }
 
 #[cfg_attr(feature = "scylla", derive(DeserializeRow))]
@@ -1630,7 +1627,7 @@ impl<T: Transport> MessagesShard<T> {
             nonce: options.nonce.clone(),
             call: message.call.as_ref().map(map_call),
             referenced_message,
-            subprofile: message.subprofile.clone(),
+            persona_id: message.persona_id.map(|id| id.to_string()),
         }
     }
 
@@ -4105,25 +4102,8 @@ impl From<MessageDbRow> for Message {
             message_snapshots: row
                 .message_snapshots
                 .map(|v| v.into_iter().map(convert_message_snapshot).collect()),
-            subprofile: row.subprofile.map(convert_subprofile),
+            persona_id: row.persona_id,
         }
-    }
-}
-
-fn convert_subprofile(s: udt::MessageSubprofileUdt) -> MessageSubprofile {
-    let tag_text = s.display_tag_text.clone().or_else(|| s.system_name.clone());
-    MessageSubprofile {
-        id: s.id.unwrap_or_default(),
-        name: s.name.unwrap_or_default(),
-        avatar: s.avatar,
-        avatar_color: s.avatar_color,
-        display_tag_text: tag_text.clone(),
-        display_tag_icon: s.display_tag_icon,
-        system_name: s.system_name.or(tag_text),
-        pronouns: s.pronouns,
-        color: s.color,
-        bio: s.bio,
-        banner: s.banner,
     }
 }
 
