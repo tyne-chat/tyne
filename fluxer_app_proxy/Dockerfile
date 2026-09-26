@@ -39,6 +39,10 @@ ARG PUBLIC_ASSET_BASE_URL
 
 WORKDIR /usr/src/app
 
+# Fork: this stage installs and runs only part of the workspace.
+ENV pnpm_config_verify_deps_before_run=false \
+	pnpm_config_allow_unused_patches=true
+
 COPY --from=app-manifests /manifests/ ./
 RUN pnpm install --frozen-lockfile --filter fluxer_app...
 
