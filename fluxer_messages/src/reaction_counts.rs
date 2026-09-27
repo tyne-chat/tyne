@@ -183,6 +183,8 @@ fn group_counts(
     groups
         .into_iter()
         .map(|group| ApiMessageReactionResponse {
+            me_root: None,
+            persona_reactions: None,
             emoji: ApiReactionEmojiResponse {
                 id: group.emoji_id.map(|id| id.to_string()),
                 name: group.emoji_name,
