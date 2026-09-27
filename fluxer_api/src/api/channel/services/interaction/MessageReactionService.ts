@@ -14,7 +14,7 @@ import {
 	assertMessageHistoryAccess,
 } from '@app/api/channel/services/interaction/MessageInteractionGuards';
 import {withReactionWriteLock} from '@app/api/channel/services/interaction/ReactionWriteLock';
-import {buildUserPage, type UserPage} from '@app/api/channel/services/interaction/UserPage';
+import type {UserPage} from '@app/api/channel/services/interaction/UserPage';
 import {ensureTextChannel, isOperationDisabled} from '@app/api/channel/services/message/MessageHelpers';
 import {assertThreadInteractionAllowed} from '@app/api/channel/services/thread/ThreadInteractionGuards';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -33,6 +33,15 @@ import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMes
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
+
+// Fork imports.
+
+import {createPersonaID, type PersonaID} from '@app/api/BrandedTypes';
+import {PersonaNotFoundError} from '@app/api/persona/errors/PersonaErrors';
+import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
+import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
+import type {ReactionUserItemResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 const UNICODE_EMOJI_ID = createEmojiID(0n);
 const REACTION_CUSTOM_EMOJI_REGEX = /^<?(?:a?:)?[^:<>]*:(\d+)>?$/;
@@ -62,6 +71,7 @@ export class MessageReactionService {
 		private guildRepository: GuildRepository,
 		private limitConfigService: LimitConfigService,
 		private cacheService: ICacheService,
+		private personaRepository?: IPersonaRepository,
 	) {}
 
 	private withReactionLock<T>(
@@ -116,11 +126,54 @@ export class MessageReactionService {
 			validatedLimit + 1,
 			after,
 		);
-		return buildUserPage(
-			this.userRepository,
-			reactions.map((reaction) => reaction.userId),
-			validatedLimit,
-		);
+		const hasMore = reactions.length > validatedLimit;
+		const pageReactions = hasMore ? reactions.slice(0, validatedLimit) : reactions;
+		if (!pageReactions.length) return {users: [], has_more: false, next_after: null};
+		const nextAfter = hasMore ? pageReactions[pageReactions.length - 1].userId.toString() : null;
+		const userIds = pageReactions.map((reaction: MessageReaction) => reaction.userId);
+		const users = await this.userRepository.listUsers(userIds);
+		const usersById = new Map(users.map((user) => [user.id.toString(), user]));
+
+		const personaPairs: Array<{userId: UserID; personaId: PersonaID}> = [];
+		for (const reaction of pageReactions) {
+			if (reaction.personaId) {
+				personaPairs.push({userId: reaction.userId, personaId: reaction.personaId});
+			}
+		}
+		const personasByKey =
+			this.personaRepository && personaPairs.length > 0
+				? await this.personaRepository.findByUserAndPersonaIds(personaPairs)
+				: new Map();
+		const userSettingsByUserId =
+			this.personaRepository && personaPairs.length > 0
+				? await this.personaRepository.findSettingsByUserIds(personaPairs.map((p) => p.userId))
+				: new Map();
+
+		const orderedUsers: Array<ReactionUserItemResponse> = pageReactions.flatMap((reaction) => {
+			const user = usersById.get(reaction.userId.toString());
+			if (!user) return [];
+			const base = mapUserToPartialResponse(user);
+			let subprofile: MessageSubprofileResponse | null = null;
+			if (reaction.personaId) {
+				const persona = personasByKey.get(reaction.personaId.toString());
+				if (persona) {
+					const settings = userSettingsByUserId.get(reaction.userId.toString());
+					subprofile = persona.toSubprofileResponse(settings);
+				}
+			}
+			return [
+				{
+					...base,
+					subprofile,
+					persona_id: reaction.personaId ? reaction.personaId.toString() : null,
+				},
+			];
+		});
+		return {
+			users: orderedUsers,
+			has_more: hasMore,
+			next_after: nextAfter,
+		};
 	}
 
 	async addReaction({
@@ -129,12 +182,14 @@ export class MessageReactionService {
 		emoji,
 		userId,
 		sessionId,
+		personaId,
 	}: {
 		authChannel: AuthenticatedChannel;
 		messageId: MessageID;
 		emoji: string;
 		userId: UserID;
 		sessionId?: string;
+		personaId?: PersonaID | string | null;
 	}): Promise<void> {
 		const channel = authChannel.channel;
 		const {guild, hasPermission, checkPermission} = authChannel;
@@ -146,6 +201,20 @@ export class MessageReactionService {
 		});
 		const message = await this.channelRepository.messages.getMessage(channel.id, messageId);
 		if (!message) throw new UnknownMessageError();
+		let validatedPersonaId: PersonaID | null = null;
+		let subprofile: MessageSubprofileResponse | null = null;
+		if (personaId !== undefined && personaId !== null && personaId !== '' && personaId !== '0') {
+			validatedPersonaId = createPersonaID(BigInt(personaId));
+			if (this.personaRepository) {
+				const persona = await this.personaRepository.findById(userId, validatedPersonaId);
+				if (!persona || persona.isDeleted) {
+					throw new PersonaNotFoundError();
+				}
+				const settings = await this.personaRepository.findSettings(userId);
+				subprofile = persona.toSubprofileResponse(settings);
+			}
+		}
+
 		const guildFeatures = guild?.features ?? null;
 		const maxUsersPerReaction = resolveGuildLimit(
 			this.limitConfigService,
@@ -166,6 +235,7 @@ export class MessageReactionService {
 				messageId,
 				userId,
 				emojiKey,
+				validatedPersonaId,
 			);
 			if (userReactionExists) {
 				return null;
@@ -211,6 +281,7 @@ export class MessageReactionService {
 				parsedEmoji.name,
 				emojiKey.id,
 				parsedEmoji.animated ?? false,
+				validatedPersonaId,
 			);
 			return parsedEmoji;
 		});
@@ -221,6 +292,8 @@ export class MessageReactionService {
 			emoji: addedEmoji,
 			userId,
 			sessionId,
+			personaId: validatedPersonaId,
+			subprofile,
 		});
 	}
 
@@ -231,6 +304,7 @@ export class MessageReactionService {
 		targetId,
 		sessionId,
 		actorId,
+		personaId,
 	}: {
 		authChannel: AuthenticatedChannel;
 		messageId: MessageID;
@@ -238,6 +312,7 @@ export class MessageReactionService {
 		targetId: UserID;
 		sessionId?: string;
 		actorId: UserID;
+		personaId?: PersonaID | string | null;
 	}): Promise<void> {
 		const channel = authChannel.channel;
 		const {hasPermission} = authChannel;
@@ -251,8 +326,21 @@ export class MessageReactionService {
 		}
 		const parsedEmoji = await this.findStoredEmoji(channel.id, messageId, emojiKey);
 		if (!parsedEmoji) return;
+		// No persona means the account's own reaction, as upstream does (tyne-chat/tyne#123): never
+		// every reaction of the user's personas.
+		const normalizedPersonaId =
+			personaId === undefined || personaId === null || personaId === ''
+				? createPersonaID(0n)
+				: createPersonaID(BigInt(personaId));
+
 		const removed = await this.withReactionLock(channel.id, messageId, emojiKey, targetId, () =>
-			this.channelRepository.messageInteractions.removeReaction(channel.id, messageId, targetId, emojiKey),
+			this.channelRepository.messageInteractions.removeReaction(
+				channel.id,
+				messageId,
+				targetId,
+				emojiKey,
+				normalizedPersonaId,
+			),
 		);
 		if (!removed) return;
 		await this.dispatchMessageReactionRemove({
@@ -261,6 +349,7 @@ export class MessageReactionService {
 			emoji: parsedEmoji,
 			userId: targetId,
 			sessionId,
+			personaId: normalizedPersonaId,
 		});
 	}
 
@@ -389,6 +478,8 @@ export class MessageReactionService {
 		emoji: ResolvedEmoji;
 		userId: UserID;
 		sessionId?: string;
+		personaId?: PersonaID | null;
+		subprofile?: MessageSubprofileResponse | null;
 	}): Promise<void> {
 		await dispatchChannelEvent({
 			gatewayService: this.gatewayService,
@@ -400,6 +491,8 @@ export class MessageReactionService {
 				emoji: params.emoji,
 				user_id: params.userId.toString(),
 				session_id: params.sessionId,
+				persona_id: params.personaId ? params.personaId.toString() : undefined,
+				subprofile: params.subprofile ?? undefined,
 			},
 		});
 	}
@@ -410,6 +503,7 @@ export class MessageReactionService {
 		emoji: ResolvedEmoji;
 		userId: UserID;
 		sessionId?: string;
+		personaId?: PersonaID | null;
 	}): Promise<void> {
 		await dispatchChannelEvent({
 			gatewayService: this.gatewayService,
@@ -421,6 +515,7 @@ export class MessageReactionService {
 				emoji: params.emoji,
 				user_id: params.userId.toString(),
 				session_id: params.sessionId,
+				persona_id: params.personaId ? params.personaId.toString() : undefined,
 			},
 		});
 	}
