@@ -36,7 +36,7 @@ export type ReactionUsersMachineEvent =
 	  }
 	| {type: 'fetch.error'; requestId?: number}
 	| {type: 'user.add'; user: User}
-	| {type: 'user.remove'; userId: string};
+	| {type: 'user.remove'; userId: string; personaId?: string | null};
 
 const EMPTY_USERS: ReadonlyArray<User> = Object.freeze([]);
 const NO_CHANGES: ReadonlyMap<string, User | null> = new Map();
@@ -71,9 +71,51 @@ function freezeUserSnapshot(users: Iterable<User>): ReadonlyArray<User> {
 	return snapshot.length > 0 ? Object.freeze(snapshot) : EMPTY_USERS;
 }
 
+function getReactorKey(
+	userPartial:
+		| {id: string; persona_id?: string | null; personaId?: string | null; subprofile?: {id?: string} | null}
+		| User,
+): string {
+	const personaId =
+		('personaId' in userPartial && userPartial.personaId) ||
+		(userPartial as any).persona_id ||
+		(userPartial as any).subprofile?.id;
+	return personaId && personaId !== '0' ? `${userPartial.id}:${personaId}` : userPartial.id;
+}
+
+function findReactorKeyToRemove(
+	users: ReadonlyMap<string, User>,
+	userId: string,
+	personaId?: string | null,
+): string {
+	const rKey = personaId && personaId !== '0' ? `${userId}:${personaId}` : userId;
+	if (users.has(rKey) || !personaId || personaId === '0') return rKey;
+	for (const [key, user] of users) {
+		if (user.id === userId && (user.personaId === personaId || (user as any).subprofile?.id === personaId)) {
+			return key;
+		}
+	}
+	return rKey;
+}
+
+function hasReactor(users: ReadonlyMap<string, User>, userId: string, personaId?: string | null): boolean {
+	const rKey = personaId && personaId !== '0' ? `${userId}:${personaId}` : userId;
+	if (users.has(rKey)) return true;
+	for (const [key, user] of users) {
+		if (
+			user.id === userId &&
+			(!personaId || personaId === '0' || user.personaId === personaId || (user as any).subprofile?.id === personaId)
+		) {
+			return true;
+		}
+		if (key === rKey || (!personaId && key.startsWith(`${userId}:`))) return true;
+	}
+	return false;
+}
+
 function toUserMap(users: ReadonlyArray<UserPartial>): Map<string, User> {
 	const userMap = new Map<string, User>();
-	for (const userPartial of users) userMap.set(userPartial.id, new User(userPartial));
+	for (const userPartial of users) userMap.set(getReactorKey(userPartial), new User(userPartial as any));
 	return userMap;
 }
 
@@ -99,9 +141,10 @@ function appendUsers(
 	const users = new Map(context.users);
 	const orderedUsers = [...context.userSnapshot];
 	for (const userPartial of fetchedUsers) {
-		const user = new User(userPartial);
-		if (!users.has(userPartial.id)) orderedUsers.push(user);
-		users.set(userPartial.id, user);
+		const user = new User(userPartial as any);
+		const key = getReactorKey(userPartial);
+		if (!users.has(key)) orderedUsers.push(user);
+		users.set(key, user);
 	}
 	return {
 		users,
@@ -177,24 +220,26 @@ function recordChangeDuringFetch(
 
 function addUser(context: ReactionUsersContext, user: User): ReactionUsersContext {
 	const users = new Map(context.users);
-	if (!users.has(user.id)) users.set(user.id, user);
+	const key = getReactorKey(user);
+	if (!users.has(key)) users.set(key, user);
 	return {
 		...context,
 		users,
 		userSnapshot: freezeUserSnapshot(users.values()),
-		changesDuringFetch: recordChangeDuringFetch(context, user.id, user),
+		changesDuringFetch: recordChangeDuringFetch(context, key, user),
 		version: context.version + 1,
 	};
 }
 
-function removeUser(context: ReactionUsersContext, userId: string): ReactionUsersContext {
+function removeUser(context: ReactionUsersContext, userId: string, personaId?: string | null): ReactionUsersContext {
 	const users = new Map(context.users);
-	users.delete(userId);
+	const key = findReactorKeyToRemove(users, userId, personaId);
+	users.delete(key);
 	return {
 		...context,
 		users,
 		userSnapshot: freezeUserSnapshot(users.values()),
-		changesDuringFetch: recordChangeDuringFetch(context, userId, null),
+		changesDuringFetch: recordChangeDuringFetch(context, key, null),
 		version: context.version + 1,
 	};
 }
@@ -228,7 +273,7 @@ const reactionUsersStateMachine = setup({
 		),
 		addUser: assign(({context, event}) => (event.type === 'user.add' ? addUser(context, event.user) : context)),
 		removeUser: assign(({context, event}) =>
-			event.type === 'user.remove' ? removeUser(context, event.userId) : context,
+			event.type === 'user.remove' ? removeUser(context, event.userId, event.personaId) : context,
 		),
 	},
 	guards: {
@@ -239,9 +284,11 @@ const reactionUsersStateMachine = setup({
 			return context.activeRequestId == null || event.requestId === context.activeRequestId;
 		},
 		shouldApplyUserAdd: ({context, event}) =>
-			event.type === 'user.add' && (context.activeRequestId != null || !context.users.has(event.user.id)),
+			event.type === 'user.add' &&
+			(context.activeRequestId != null || !context.users.has(getReactorKey(event.user))),
 		shouldApplyUserRemove: ({context, event}) =>
-			event.type === 'user.remove' && (context.activeRequestId != null || context.users.has(event.userId)),
+			event.type === 'user.remove' &&
+			(context.activeRequestId != null || hasReactor(context.users, event.userId, event.personaId)),
 	},
 }).createMachine({
 	id: 'messageReactionUsers',
