@@ -209,6 +209,7 @@ export const useMessageSubmission = ({
 				channel.id,
 				sending,
 				{
+					personaId: subprofile?.id,
 					content,
 					stickerIds: stickers.map((sticker) => sticker.id),
 				},
@@ -360,6 +361,7 @@ export const useMessageSubmission = ({
 				channel.id,
 				sending,
 				{
+					personaId: subprofile?.id,
 					content: messageData.content,
 					stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
 				},
