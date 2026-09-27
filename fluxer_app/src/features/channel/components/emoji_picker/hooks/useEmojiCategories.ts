@@ -10,10 +10,16 @@ import GuildList from '@app/features/guild/state/GuildList';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import {useMemo, useRef} from 'react';
 
+// Fork imports.
+
+import Drafts from '@app/features/messaging/state/MessagingDrafts';
+import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+
 export function useEmojiCategories(
 	allEmojis: ReadonlyArray<FlatEmoji | UnicodeEmoji>,
 	_searchResultEmojis: ReadonlyArray<FlatEmoji | UnicodeEmoji>,
 	usageHistory: EmojiUsageHistory = 'general',
+	channelId?: string,
 ) {
 	const guilds = GuildList.guilds;
 	const selectedGuildId = SelectedGuild.selectedGuildId;
@@ -22,9 +28,11 @@ export function useEmojiCategories(
 	pinnedRankingRef.current ??=
 		usageHistory === 'reaction' ? EmojiPicker.getReactionRanking() : EmojiPicker.getRanking();
 	const pinnedRanking = pinnedRankingRef.current;
+	const draft = channelId ? Drafts.getDraft(channelId) : undefined;
+	const effectivePersona = PersonaStore.getEffectiveReactionPersona(null, draft);
 	const frequentlyUsedEmojis = useMemo(
-		() => EmojiPicker.getFrecentEmojis(allEmojis, 42, pinnedRanking),
-		[allEmojis, pinnedRanking],
+		() => EmojiPicker.getFrecentEmojis(allEmojis, 42, pinnedRanking, effectivePersona?.id),
+		[allEmojis, pinnedRanking, effectivePersona?.id],
 	);
 	const customEmojisByGuildId = useMemo(
 		() => groupByGuildInGuildListOrder(allEmojis),
