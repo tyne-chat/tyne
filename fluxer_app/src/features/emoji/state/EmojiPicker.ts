@@ -5,6 +5,7 @@ import {
 	isValidUsageKey,
 	makeUsageSyncHooks,
 	type PendingUse,
+	rankUsageMap,
 	readUsageMap,
 	recordUses,
 	sanitizePendingUses,
@@ -25,6 +26,10 @@ import {
 	EmojiPickerStateSchema,
 } from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
 import {makeAutoObservable, observableRef} from 'mobx';
+
+// Fork imports.
+
+import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 
 const logger = new Logger('EmojiPicker');
 
@@ -83,9 +88,19 @@ class EmojiPicker {
 	private _collapsedSet: Set<string> = new Set();
 	private generalRanking = new UsageRankingCache('general', normalizeEmojiUsageKey);
 	private reactionRanking = new UsageRankingCache('reaction', normalizeEmojiUsageKey);
+	private personaUsageMap: Record<string, UsageMap> = {};
+	private personaUsageLoaded = false;
 
 	constructor() {
-		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'generalRanking' | 'reactionRanking'>(
+		makeAutoObservable<
+			EmojiPicker,
+			| '_favoriteSet'
+			| '_collapsedSet'
+			| 'generalRanking'
+			| 'reactionRanking'
+			| 'personaUsageMap'
+			| 'personaUsageLoaded'
+		>(
 			this,
 			{
 				emojiUsage: observableRef,
@@ -96,6 +111,8 @@ class EmojiPicker {
 				_collapsedSet: false,
 				generalRanking: false,
 				reactionRanking: false,
+				personaUsageMap: false,
+				personaUsageLoaded: false,
 			},
 			{autoBind: true},
 		);
@@ -195,14 +212,15 @@ class EmojiPicker {
 		return recorded;
 	}
 
-	recordMessageEmojiUses(emojiKeys: ReadonlyArray<string>): void {
+	recordMessageEmojiUses(emojiKeys: ReadonlyArray<string>, personaId?: string | null): void {
 		if (emojiKeys.length === 0) return;
 		const recorded = this.recordUses(this.emojiUsage, this.pendingEmojiUses, emojiKeys, Date.now());
 		this.emojiUsage = recorded.usage;
 		this.pendingEmojiUses = recorded.pending;
+		this.recordPersonaEmojiUses(personaId, emojiKeys, Date.now());
 	}
 
-	recordReactionEmojiUse(emojiKey: string): void {
+	recordReactionEmojiUse(emojiKey: string, personaId?: string | null): void {
 		const usedAt = Date.now();
 		const general = this.recordUses(this.emojiUsage, this.pendingEmojiUses, [emojiKey], usedAt);
 		const reaction = this.recordUses(this.reactionUsage, this.pendingReactionUses, [emojiKey], usedAt);
@@ -210,6 +228,74 @@ class EmojiPicker {
 		this.pendingEmojiUses = general.pending;
 		this.reactionUsage = reaction.usage;
 		this.pendingReactionUses = reaction.pending;
+		this.recordPersonaEmojiUses(personaId, [emojiKey], usedAt);
+	}
+
+	// Fork: each persona's own emoji usage, kept on this device. It ranks a persona's emojis (after its
+	// signature emojis) ahead of the account's when that persona is the one reacting or writing.
+	private loadPersonaUsage(): void {
+		if (this.personaUsageLoaded || typeof window === 'undefined') return;
+		this.personaUsageLoaded = true;
+		try {
+			const raw = window.localStorage.getItem('fluxer_persona_emoji_usage');
+			if (raw) {
+				this.personaUsageMap = readStoredPersonaUsage(JSON.parse(raw));
+			}
+		} catch {}
+	}
+
+	private savePersonaUsage(): void {
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem('fluxer_persona_emoji_usage', JSON.stringify(this.personaUsageMap));
+		} catch {}
+	}
+
+	getPersonaUsage(personaId: string): UsageMap | undefined {
+		this.loadPersonaUsage();
+		return this.personaUsageMap[personaId];
+	}
+
+	private recordPersonaEmojiUses(
+		personaId: string | null | undefined,
+		emojiKeys: ReadonlyArray<string>,
+		usedAt: number,
+	): void {
+		if (!personaId || emojiKeys.length === 0) return;
+		this.loadPersonaUsage();
+		const usage = this.personaUsageMap[personaId] ?? {};
+		this.personaUsageMap[personaId] = recordUses(usage, [], emojiKeys, usedAt, normalizeEmojiUsageKey).usage;
+		this.savePersonaUsage();
+	}
+
+	private getPersonaFirstEmojiKeys(personaId: string, ranking: UsageRanking): ReadonlyArray<string> {
+		const result: Array<string> = [];
+		const seen = new Set<string>();
+		const add = (key: string): void => {
+			const identity = normalizeEmojiUsageKey(key)?.identity ?? key;
+			if (seen.has(identity)) return;
+			seen.add(identity);
+			result.push(key);
+		};
+		const persona = PersonaStore.personas.find((p) => p.id === personaId);
+		for (const sig of persona?.signature_emojis ?? persona?.signatureEmojis ?? []) {
+			if (sig.id) {
+				add(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
+			} else if (sig.name) {
+				const surrogate = UnicodeEmojis.normalizeEmojiNameToSurrogate(sig.name);
+				add(`${UNICODE_EMOJI_USAGE_KEY_PREFIX}${UnicodeEmojis.getSurrogateName(surrogate) || sig.name}`);
+			}
+		}
+		const personaUsage = this.getPersonaUsage(personaId);
+		if (personaUsage) {
+			for (const key of rankUsageMap(personaUsage, Date.now(), 0, 'general', normalizeEmojiUsageKey).rankedKeys) {
+				add(key);
+			}
+		}
+		for (const key of this.getFrecentEmojiKeys(ranking)) {
+			add(key);
+		}
+		return result;
 	}
 
 	toggleFavorite(emojiKey: string): void {
@@ -257,7 +343,8 @@ class EmojiPicker {
 		return DEFAULT_EMOJI_KEYS;
 	}
 
-	getFrecentEmojiKeys(ranking: UsageRanking): ReadonlyArray<string> {
+	getFrecentEmojiKeys(ranking: UsageRanking, personaId?: string | null): ReadonlyArray<string> {
+		if (personaId) return this.getPersonaFirstEmojiKeys(personaId, ranking);
 		return ranking.rankedKeys.length > 0 ? ranking.rankedKeys : DEFAULT_EMOJI_KEYS;
 	}
 
@@ -265,6 +352,7 @@ class EmojiPicker {
 		allEmojis: ReadonlyArray<FlatEmoji>,
 		limit: number = MAX_FRECENT_EMOJIS,
 		ranking: UsageRanking = this.getRanking(),
+		personaId?: string | null,
 	): Array<FlatEmoji> {
 		const byIdentity = new Map<string, FlatEmoji>();
 		for (const emoji of allEmojis) {
@@ -275,7 +363,7 @@ class EmojiPicker {
 		}
 		const result: Array<FlatEmoji> = [];
 		const seen = new Set<string>();
-		for (const key of this.getFrecentEmojiKeys(ranking)) {
+		for (const key of this.getFrecentEmojiKeys(ranking, personaId)) {
 			const identity = normalizeEmojiUsageKey(key)?.identity;
 			if (identity === undefined || seen.has(identity)) continue;
 			const emoji = byIdentity.get(identity);
@@ -304,3 +392,31 @@ class EmojiPicker {
 }
 
 export default new EmojiPicker();
+
+// Fork: persona emoji usage as stored before upstream's #4447 held {count, lastUsed} per emoji; since then
+// {count, recentUses}. Both are read through upstream's own reader, which turns an old entry into uses at
+// its last time, as it does for the account's usage.
+function readStoredPersonaUsage(stored: unknown): Record<string, UsageMap> {
+	const result: Record<string, UsageMap> = {};
+	if (!stored || typeof stored !== 'object') return result;
+	const now = Date.now();
+	for (const [personaId, entries] of Object.entries(stored as Record<string, unknown>)) {
+		if (!entries || typeof entries !== 'object') continue;
+		const wire: Record<string, {count: number; lastUsedMs: bigint; recentUsesMs: Array<bigint>}> = {};
+		for (const [key, value] of Object.entries(entries as Record<string, unknown>)) {
+			const entry = value as {count?: unknown; lastUsed?: unknown; recentUses?: unknown};
+			const recentUses = Array.isArray(entry?.recentUses)
+				? entry.recentUses.filter((use): use is number => typeof use === 'number' && Number.isFinite(use))
+				: [];
+			const lastUsed = typeof entry?.lastUsed === 'number' ? entry.lastUsed : (recentUses[recentUses.length - 1] ?? 0);
+			if (typeof entry?.count !== 'number' || !Number.isFinite(lastUsed)) continue;
+			wire[key] = {
+				count: entry.count,
+				lastUsedMs: BigInt(Math.floor(lastUsed)),
+				recentUsesMs: recentUses.map((use) => BigInt(Math.floor(use))),
+			};
+		}
+		result[personaId] = readUsageMap(wire, now, normalizeEmojiUsageKey);
+	}
+	return result;
+}
