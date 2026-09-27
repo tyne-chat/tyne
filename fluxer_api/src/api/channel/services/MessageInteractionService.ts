@@ -38,6 +38,7 @@ import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 // Fork imports.
 
+import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
 import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 export class MessageInteractionService {
@@ -58,6 +59,7 @@ export class MessageInteractionService {
 		guildAuditLogService: GuildAuditLogService,
 		limitConfigService: LimitConfigService,
 		cacheService: ICacheService,
+		personaRepository?: IPersonaRepository,
 	) {
 		this.authService = new MessageInteractionAuthService(
 			channelRepository,
@@ -86,6 +88,7 @@ export class MessageInteractionService {
 			guildRepository,
 			limitConfigService,
 			cacheService,
+			personaRepository,
 		);
 		this.pollVoteService = new PollVoteService(
 			gatewayService,
@@ -228,6 +231,7 @@ export class MessageInteractionService {
 		channelId,
 		messageId,
 		emoji,
+		personaId,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
@@ -236,12 +240,13 @@ export class MessageInteractionService {
 		messageId: MessageID;
 		emoji: string;
 		requestCache: RequestCache;
+		personaId?: string | null;
 	}): Promise<void> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
 		if (!authChannel.guild) {
 			await this.assertConversationAllowed(authChannel.channel, userId);
 		}
-		await this.reactionService.addReaction({authChannel, messageId, emoji, userId, sessionId});
+		await this.reactionService.addReaction({authChannel, messageId, emoji, userId, sessionId, personaId});
 	}
 
 	async setPollVotes({
@@ -325,6 +330,7 @@ export class MessageInteractionService {
 		messageId,
 		emoji,
 		targetId,
+		personaId,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
@@ -333,9 +339,18 @@ export class MessageInteractionService {
 		messageId: MessageID;
 		emoji: string;
 		targetId: UserID;
+		personaId?: string | null;
 	}): Promise<void> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
-		await this.reactionService.removeReaction({authChannel, messageId, emoji, targetId, sessionId, actorId: userId});
+		await this.reactionService.removeReaction({
+			authChannel,
+			messageId,
+			emoji,
+			targetId,
+			sessionId,
+			actorId: userId,
+			personaId,
+		});
 	}
 
 	async removeOwnReaction({
@@ -345,6 +360,7 @@ export class MessageInteractionService {
 		channelId,
 		messageId,
 		emoji,
+		personaId,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
@@ -352,8 +368,18 @@ export class MessageInteractionService {
 		channelId: ChannelID;
 		messageId: MessageID;
 		emoji: string;
+		personaId?: string | null;
 	}): Promise<void> {
-		await this.removeReaction({userId, viewer, sessionId, channelId, messageId, emoji, targetId: userId});
+		await this.removeReaction({
+			userId,
+			viewer,
+			sessionId,
+			channelId,
+			messageId,
+			emoji,
+			targetId: userId,
+			personaId,
+		});
 	}
 
 	async removeAllReactionsForEmoji({

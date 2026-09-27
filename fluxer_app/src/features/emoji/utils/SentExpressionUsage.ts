@@ -7,6 +7,8 @@ import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import Users from '@app/features/user/state/Users';
 
 type SentExpressions = Readonly<{
+	// Fork: the persona the message was sent as, for its own emoji usage.
+	personaId?: string | null;
 	content: string;
 	stickerIds?: ReadonlyArray<string>;
 }>;
@@ -31,7 +33,7 @@ function rememberUnsent(nonce: string, unsent: UnsentExpressions): void {
 }
 
 export function recordSentExpressionUsage(channelId: string, sent: SentExpressions): void {
-	Emoji.recordMessageEmojiUses(Channels.getChannel(channelId) ?? null, sent.content);
+	Emoji.recordMessageEmojiUses(Channels.getChannel(channelId) ?? null, sent.content, sent.personaId);
 	for (const stickerId of sent.stickerIds ?? []) {
 		const sticker = Sticker.getStickerById(stickerId);
 		if (sticker) StickerPicker.recordStickerUse(sticker);
