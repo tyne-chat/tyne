@@ -143,6 +143,7 @@ export const EmojiPicker = observer(
 			allUpsell.accessibleItems,
 			renderedEmojis,
 			usageHistory,
+			channelId,
 		);
 		const showFrequentlyUsedButton = frequentlyUsedEmojis.length > 0 && !normalizedSearchTerm;
 		const pickerRows = useVirtualRows(
@@ -334,7 +335,11 @@ export const EmojiPicker = observer(
 						</div>
 					</div>
 					{!roleIconGuildId && (
-						<EmojiPickerInspector hoveredEmoji={hoveredEmoji} data-flx="channel.emoji-picker.emoji-picker-inspector" />
+						<EmojiPickerInspector
+							hoveredEmoji={hoveredEmoji}
+							channelId={channelId}
+							data-flx="channel.emoji-picker.emoji-picker-inspector"
+						/>
 					)}
 				</div>
 				<EmojiPickerCategoryList
