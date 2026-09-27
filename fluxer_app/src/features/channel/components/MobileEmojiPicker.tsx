@@ -140,6 +140,7 @@ export const MobileEmojiPicker = observer(
 			allUpsell.accessibleItems,
 			renderedEmojis,
 			usageHistory,
+			channelId,
 		);
 		const showFrequentlyUsedButton = frequentlyUsedEmojis.length > 0 && !normalizedSearchTerm;
 		const remScale = useAppRemScale();
