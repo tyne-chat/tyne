@@ -25,6 +25,8 @@ import type {UserPartial} from '@fluxer/schema/src/domains/user/UserResponseSche
 export type {FetchStatus};
 
 export interface CountedSetDescriptor<K, W> extends CountedSetFamily<K> {
+	// Fork: the member a fetched user stands for (a persona's reaction is `userId:personaId`, tyne-chat/tyne#123).
+	forkMemberIdOf?(user: UserPartial): string;
 	entryKey(messageId: string, item: K): string;
 	toWire(record: CountedRecord<K>): W;
 }
@@ -234,7 +236,7 @@ export class CountedSetManager<K, W> {
 			nextAfter,
 		});
 		if (users.length > 0 && this.messageStates.has(messageId)) {
-			this.commitEvent(messageId, {type: 'trackMembers', item, userIds: users.map((user) => user.id)});
+			this.commitEvent(messageId, {type: 'trackMembers', item, userIds: users.map(this.forkMemberIdOf)});
 		}
 	}
 
@@ -429,5 +431,16 @@ export class CountedSetManager<K, W> {
 			const listeners = this.itemListeners.get(key);
 			if (listeners) for (const listener of Array.from(listeners)) listener();
 		}
+	}
+
+	// Fork: persona reactions (tyne-chat/tyne#123). A persona's member key names no cached user, so handleAdd lists
+	// nobody for it; the subclass lists the persona's reactor itself.
+	private readonly forkMemberIdOf = (user: UserPartial): string => this.descriptor.forkMemberIdOf?.(user) ?? user.id;
+
+	protected forkAddUser(messageId: string, item: K, user: User): void {
+		this.commitUsersEvent(this.entryKey(messageId, item), this.getOrCreateUsersEntry(messageId, item), {
+			type: 'user.add',
+			user,
+		});
 	}
 }

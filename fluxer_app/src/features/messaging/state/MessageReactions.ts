@@ -4,19 +4,37 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import Authentication from '@app/features/auth/state/Authentication';
 import {CountedSetManager, type FetchStatus} from '@app/features/messaging/state/CountedSetManager';
 import {getReactionKey, type ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
-import type {User} from '@app/features/user/models/User';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+
+// Fork imports.
+
+import {
+	getPersonaMemberKey,
+	isPersonaId,
+	personaMemberDescriptor,
+	personaReactionEntryFields,
+	personaReactionWireFields,
+} from '@app/features/messaging/state/PersonaReactionStateMachine';
+import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {User} from '@app/features/user/models/User';
+import Users from '@app/features/user/state/Users';
 
 export type {FetchStatus};
 
 class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageReaction> {
 	constructor() {
 		super({
+			...personaMemberDescriptor,
 			keyOf: (emoji) => `${emoji.id ?? ''}:${emoji.name}`,
 			same: (left, right) => (left.id ?? null) === (right.id ?? null) && left.name === right.name,
 			entryKey: getReactionKey,
 			toWire: (record) =>
-				({emoji: record.item, count: record.count, me: record.me ? true : undefined}) as MessageReaction,
+				({
+					...personaReactionWireFields(record),
+					emoji: record.item,
+					count: record.count,
+					me: record.me ? true : undefined,
+				}) as MessageReaction,
 		});
 	}
 
@@ -27,7 +45,12 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 	hydrateMessageReactions(messageId: string, reactions: ReadonlyArray<MessageReaction> | null | undefined): void {
 		this.hydrate(
 			messageId,
-			reactions?.map((reaction) => ({item: reaction.emoji, count: reaction.count, me: reaction.me || undefined})),
+			reactions?.map((reaction) => ({
+				...personaReactionEntryFields(reaction),
+				item: reaction.emoji,
+				count: reaction.count,
+				me: reaction.me || undefined,
+			})),
 		);
 	}
 
@@ -36,8 +59,11 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 		userId: string,
 		emoji: ReactionEmoji,
 		isCurrentUser = Authentication.currentUserId === userId,
+		personaId?: string | null,
 	): void {
-		this.handleAdd(messageId, userId, emoji, isCurrentUser);
+		this.handleAdd(messageId, getPersonaMemberKey(userId, personaId), emoji, isCurrentUser);
+		// Fork: a persona's member key names no cached user, so list the persona's reactor here.
+		if (isPersonaId(personaId)) this.forkAddPersonaReactor(messageId, userId, emoji, personaId);
 	}
 
 	handleReactionRemove(
@@ -45,8 +71,9 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 		userId: string,
 		emoji: ReactionEmoji,
 		isCurrentUser = Authentication.currentUserId === userId,
+		personaId?: string | null,
 	): void {
-		this.handleRemove(messageId, userId, emoji, isCurrentUser);
+		this.handleRemove(messageId, getPersonaMemberKey(userId, personaId), emoji, isCurrentUser);
 	}
 
 	handleReactionRemoveAll(messageId: string): void {
@@ -67,6 +94,19 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 
 	subscribeReaction(messageId: string, emoji: ReactionEmoji, listener: () => void): () => void {
 		return this.subscribeItem(messageId, emoji, listener);
+	}
+
+	// Fork: persona reactions (tyne-chat/tyne#123).
+	private forkAddPersonaReactor(messageId: string, userId: string, emoji: ReactionEmoji, personaId: string): void {
+		const user = Users.getUser(userId);
+		if (!user) return;
+		const persona = PersonaStore.getKnownPersona(personaId);
+		const reactorUser = new User({
+			...user,
+			persona_id: personaId,
+			subprofile: persona ?? (user as any).subprofile ?? null,
+		} as any);
+		this.forkAddUser(messageId, emoji, reactorUser);
 	}
 }
 

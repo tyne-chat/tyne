@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export interface CountedSetFamily<K> {
+	// Fork: a family with members of its own kind takes every event (persona reactions, tyne-chat/tyne#123).
+	forkTransition?(
+		map: CountedMap<K>,
+		family: CountedSetFamily<K>,
+		event: CountedSetEvent<K>,
+		currentUserId?: string | null,
+	): CountedMap<K>;
 	keyOf(item: K): string;
 	same(left: K, right: K): boolean;
 }
@@ -264,6 +271,8 @@ export function transitionCountedMap<K>(
 	event: CountedSetEvent<K>,
 	currentUserId?: string | null,
 ): CountedMap<K> {
+	// Fork: persona reactions (tyne-chat/tyne#123).
+	if (family.forkTransition) return family.forkTransition(map, family, event, currentUserId);
 	switch (event.type) {
 		case 'hydrate':
 			return hydrateMap(map, family, event.entries, event.currentUserId ?? currentUserId);

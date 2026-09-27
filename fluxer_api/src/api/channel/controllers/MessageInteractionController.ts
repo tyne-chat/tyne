@@ -40,6 +40,13 @@ import {
 import {PollVoteRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {Context} from 'hono';
 
+// Fork imports.
+
+import {
+	AddReactionBodySchema,
+	RemoveReactionQuerySchema,
+} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
+
 const POLL_VOTE_MAX_BODY_BYTES = 1024;
 
 function fetchReactionUsers(
@@ -255,6 +262,7 @@ export function MessageInteractionController(app: HonoApp) {
 		LoginRequired,
 		Validator('param', ChannelIdMessageIdEmojiParam),
 		Validator('query', SessionIdQuerySchema),
+		Validator('json', AddReactionBodySchema),
 		OpenAPI({
 			operationId: 'add_reaction',
 			summary: 'Add reaction to message',
@@ -270,6 +278,8 @@ export function MessageInteractionController(app: HonoApp) {
 			const channelId = createChannelID(channel_id);
 			const messageId = createMessageID(message_id);
 			const sessionId = ctx.req.valid('query').session_id;
+			const body = ctx.req.valid('json');
+			const personaId = body?.persona_id;
 			const requestCache = ctx.get('requestCache');
 			if (!isPersonalNotesChannelId({userId: user.id, channelId})) {
 				assertTierAllows(user, TierGatedActions.REACTION, NO_TIER_CONTEXT);
@@ -285,6 +295,7 @@ export function MessageInteractionController(app: HonoApp) {
 				messageId,
 				emoji,
 				requestCache,
+				personaId,
 			});
 			return ctx.body(null, 204);
 		},
@@ -294,7 +305,7 @@ export function MessageInteractionController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_REACTIONS),
 		LoginRequired,
 		Validator('param', ChannelIdMessageIdEmojiParam),
-		Validator('query', SessionIdQuerySchema),
+		Validator('query', RemoveReactionQuerySchema),
 		OpenAPI({
 			operationId: 'remove_own_reaction',
 			summary: 'Remove own reaction from message',
@@ -309,7 +320,7 @@ export function MessageInteractionController(app: HonoApp) {
 			const userId = ctx.get('user').id;
 			const channelId = createChannelID(channel_id);
 			const messageId = createMessageID(message_id);
-			const sessionId = ctx.req.valid('query').session_id;
+			const {session_id: sessionId, persona_id: personaId} = ctx.req.valid('query');
 			await ctx.get('channelService').interactions.removeOwnReaction({
 				viewer: viewerFromCtx(ctx),
 				userId,
@@ -317,6 +328,7 @@ export function MessageInteractionController(app: HonoApp) {
 				channelId,
 				messageId,
 				emoji,
+				personaId,
 			});
 			return ctx.body(null, 204);
 		},
@@ -326,7 +338,7 @@ export function MessageInteractionController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_REACTIONS),
 		LoginRequired,
 		Validator('param', ChannelIdMessageIdEmojiTargetIdParam),
-		Validator('query', SessionIdQuerySchema),
+		Validator('query', RemoveReactionQuerySchema),
 		OpenAPI({
 			operationId: 'remove_reaction',
 			summary: 'Remove reaction from message',
@@ -342,7 +354,7 @@ export function MessageInteractionController(app: HonoApp) {
 			const targetId = createUserID(target_id);
 			const channelId = createChannelID(channel_id);
 			const messageId = createMessageID(message_id);
-			const sessionId = ctx.req.valid('query').session_id;
+			const {session_id: sessionId, persona_id: personaId} = ctx.req.valid('query');
 			await ctx.get('channelService').interactions.removeReaction({
 				viewer: viewerFromCtx(ctx),
 				userId,
@@ -351,6 +363,7 @@ export function MessageInteractionController(app: HonoApp) {
 				messageId,
 				emoji,
 				targetId,
+				personaId,
 			});
 			return ctx.body(null, 204);
 		},
