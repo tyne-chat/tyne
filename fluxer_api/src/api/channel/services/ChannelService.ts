@@ -163,6 +163,7 @@ export class ChannelService {
 			guildAuditLogService,
 			limitConfigService,
 			cacheService,
+			personaRepository,
 		);
 		this.attachments = new AttachmentUploadService(
 			channelRepository,
