@@ -390,19 +390,19 @@ class Emoji {
 		return emojis;
 	}
 
-	recordMessageEmojiUses(channel: Channel | null, content: string): void {
+	recordMessageEmojiUses(channel: Channel | null, content: string, personaId?: string | null): void {
 		const usageKeys = this.findMessageEmojis(channel, content)
 			.filter((emoji) => checkEmojiAvailability(i18n, emoji, channel).canUse)
 			.map((emoji) => getEmojiUsageKey(emoji));
-		EmojiPicker.recordMessageEmojiUses(usageKeys);
+		EmojiPicker.recordMessageEmojiUses(usageKeys, personaId);
 	}
 
-	recordReactionEmojiUse(emoji: Readonly<{id?: string | null; name: string}>): void {
+	recordReactionEmojiUse(emoji: Readonly<{id?: string | null; name: string}>, personaId?: string | null): void {
 		const resolved = emoji.id
 			? emojiGuildRegistry.getCustomEmojiById(emoji.id)
 			: this.findBaseUnicodeEmoji(UnicodeEmojis.getSurrogateName(emoji.name) ?? '');
 		if (resolved) {
-			EmojiPicker.recordReactionEmojiUse(getEmojiUsageKey(resolved));
+			EmojiPicker.recordReactionEmojiUse(getEmojiUsageKey(resolved), personaId);
 		}
 	}
 
@@ -439,7 +439,7 @@ class Emoji {
 		return emojiGuildRegistry.getAllEmojis(channel?.guildId);
 	}
 
-	getQuickReactionEmojis(channel: Channel | null, count: number): Array<FlatEmoji> {
+	getQuickReactionEmojis(channel: Channel | null, count: number, personaId?: string | null): Array<FlatEmoji> {
 		const result: Array<FlatEmoji> = [];
 		const seen = new Set<string>();
 		const addEmoji = (emojiKey: string): void => {
@@ -453,7 +453,7 @@ class Emoji {
 		const ranking = EmojiPicker.getReactionRanking();
 		for (const emojiKey of [
 			...EmojiPicker.favoriteEmojis,
-			...EmojiPicker.getFrecentEmojiKeys(ranking),
+			...EmojiPicker.getFrecentEmojiKeys(ranking, personaId),
 			...EmojiPicker.getDefaultEmojiKeys(),
 		]) {
 			addEmoji(emojiKey);
