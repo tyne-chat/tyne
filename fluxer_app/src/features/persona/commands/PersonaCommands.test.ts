@@ -30,6 +30,10 @@ vi.mock('@app/features/user/state/UserSettings', () => ({
 
 installVoiceMenuTestBootstrap();
 
+// Upstream's counted sets import each other in a cycle (CountedSetManager → … → MessagingMessage →
+// MessagePollVotes, which extends CountedSetManager). The app's start-up loads MessagingMessage first;
+// so does this test, which would otherwise reach the cycle through MessageReactions (tyne-chat/tyne#1204).
+await import('@app/features/messaging/models/MessagingMessage');
 const PersonaCommands = await import('./PersonaCommands');
 const {PersonaStore} = await import('../state/PersonaStore');
 
