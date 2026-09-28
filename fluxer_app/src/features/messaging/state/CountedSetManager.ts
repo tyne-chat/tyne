@@ -443,4 +443,16 @@ export class CountedSetManager<K, W> {
 			user,
 		});
 	}
+
+	protected forkUpdateAllUsers(event: ReactionUsersMachineEvent): boolean {
+		let changed = false;
+		this.batch(() => {
+			for (const [key, entry] of this.usersEntries) {
+				const previousVersion = entry.snapshot.context.version;
+				this.commitUsersEvent(key, entry, event);
+				if (entry.snapshot.context.version !== previousVersion) changed = true;
+			}
+		});
+		return changed;
+	}
 }
