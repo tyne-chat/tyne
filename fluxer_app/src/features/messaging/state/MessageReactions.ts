@@ -18,6 +18,7 @@ import {
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
+import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 export type {FetchStatus};
 
@@ -60,10 +61,11 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 		emoji: ReactionEmoji,
 		isCurrentUser = Authentication.currentUserId === userId,
 		personaId?: string | null,
+		subprofile?: MessageSubprofileResponse | null,
 	): void {
 		this.handleAdd(messageId, getPersonaMemberKey(userId, personaId), emoji, isCurrentUser);
 		// Fork: a persona's member key names no cached user, so list the persona's reactor here.
-		if (isPersonaId(personaId)) this.forkAddPersonaReactor(messageId, userId, emoji, personaId);
+		if (isPersonaId(personaId)) this.forkAddPersonaReactor(messageId, userId, emoji, personaId, subprofile);
 	}
 
 	handleReactionRemove(
@@ -97,16 +99,55 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 	}
 
 	// Fork: persona reactions (tyne-chat/tyne#123).
-	private forkAddPersonaReactor(messageId: string, userId: string, emoji: ReactionEmoji, personaId: string): void {
+	private forkAddPersonaReactor(
+		messageId: string,
+		userId: string,
+		emoji: ReactionEmoji,
+		personaId: string,
+		subprofile?: MessageSubprofileResponse | null,
+	): void {
 		const user = Users.getUser(userId);
 		if (!user) return;
-		const persona = PersonaStore.getKnownPersona(personaId);
+		const persona = subprofile ?? PersonaStore.getKnownPersona(personaId);
 		const reactorUser = new User({
 			...user,
 			persona_id: personaId,
 			subprofile: persona ?? (user as any).subprofile ?? null,
 		} as any);
 		this.forkAddUser(messageId, emoji, reactorUser);
+	}
+
+	handlePersonaUpdate(persona: {
+		id: string;
+		name: string;
+		avatar?: string | null;
+		avatar_hash?: string | null;
+		avatar_color?: number | null;
+		banner?: string | null;
+		banner_hash?: string | null;
+		display_tag_text?: string | null;
+		display_tag_icon?: string | null;
+		pronouns?: string | null;
+		color?: number | null;
+		bio?: string | null;
+		visibility?: any;
+	}): boolean {
+		if (!persona?.id) return false;
+		return this.forkUpdateAllUsers({type: 'persona.update', persona});
+	}
+
+	handleAuthorDisplayTagUpdate(action: {
+		userId: string;
+		display_tag_text?: string | null;
+		display_tag_icon?: string | null;
+	}): boolean {
+		if (!action.userId) return false;
+		return this.forkUpdateAllUsers({
+			type: 'displayTag.update',
+			userId: action.userId,
+			display_tag_text: action.display_tag_text,
+			display_tag_icon: action.display_tag_icon,
+		});
 	}
 }
 
