@@ -118,8 +118,10 @@ interface ExpressionPickerCategory {
 		channelId?: string;
 		roleIconGuildId?: string;
 		usageHistory?: EmojiUsageHistory;
+		messageId?: string;
 		onSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 		onClose?: () => void;
+		filterEmoji?: (emoji: FlatEmoji) => boolean;
 	}) => React.ReactNode;
 }
 
@@ -173,12 +175,14 @@ const createAllCategories = (i18n: I18n): Array<ExpressionPickerCategory> => [
 		type: 'emojis' as const,
 		keybindAction: 'chat_toggle_emoji',
 		label: i18n._(EMOJIS_DESCRIPTOR),
-		renderComponent: ({channelId, roleIconGuildId, usageHistory, onSelect}) => (
+		renderComponent: ({channelId, roleIconGuildId, usageHistory, messageId, onSelect, filterEmoji}) => (
 			<EmojiPicker
 				channelId={channelId}
 				roleIconGuildId={roleIconGuildId}
 				usageHistory={usageHistory}
+				messageId={messageId}
 				handleSelect={onSelect}
+				filterEmoji={filterEmoji}
 				data-flx="expressions.expression-picker-popout.render-component.emoji-picker"
 			/>
 		),
@@ -189,9 +193,11 @@ interface ExpressionPickerPopoutProps {
 	channelId?: string;
 	roleIconGuildId?: string;
 	usageHistory?: EmojiUsageHistory;
+	messageId?: string;
 	onEmojiSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 	onClose?: () => void;
 	visibleTabs?: Array<ExpressionPickerTabType>;
+	filterEmoji?: (emoji: FlatEmoji) => boolean;
 }
 
 const RESIZE_HANDLE_LABELS: ResizablePaneHandleLabels = {
@@ -210,9 +216,11 @@ export const ExpressionPickerPopout = observer(
 		channelId,
 		roleIconGuildId,
 		usageHistory,
+		messageId,
 		onEmojiSelect,
 		onClose,
 		visibleTabs = ['gifs', 'memes', 'stickers', 'emojis'],
+		filterEmoji,
 	}: ExpressionPickerPopoutProps) => {
 		const {i18n} = useLingui();
 		const categories = useMemo(() => {
@@ -356,8 +364,10 @@ export const ExpressionPickerPopout = observer(
 							channelId,
 							roleIconGuildId,
 							usageHistory,
+							messageId,
 							onSelect: handleEmojiSelect,
 							onClose,
+							filterEmoji,
 						})}
 					</div>
 					{!isRoleIconPicker && (
