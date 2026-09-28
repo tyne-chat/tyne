@@ -23,6 +23,7 @@ import {matchSorter} from 'match-sorter';
 
 export const MEMBER_SEARCH_LIMIT = 25;
 export const MENTION_RESULT_LIMIT = 10;
+export const AUTOCOMPLETE_EMOJI_RESULT_LIMIT = 50;
 
 function firstDisplayText(...values: Array<string | null | undefined>): string {
 	for (const value of values) {
