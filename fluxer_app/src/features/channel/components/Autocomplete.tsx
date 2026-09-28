@@ -218,11 +218,13 @@ export const Autocomplete = observer(
 				})),
 				flip(({elements}) => ({padding: appZoomPx(16, elements.floating.ownerDocument)})),
 				size((state) => ({
-					apply({rects, elements}) {
+					apply({rects, elements, availableHeight}) {
 						const width = rects.reference.width;
 						Object.assign(elements.floating.style, {
 							width: `${width}px`,
 						});
+						// Fork: the list's cap, in Autocomplete.module.css (tyne-chat/tyne#636).
+						elements.floating.style.setProperty('--fork-autocomplete-space', `${availableHeight}px`);
 					},
 					padding: appZoomPx(16, state.elements.floating.ownerDocument),
 				})),
@@ -357,6 +359,7 @@ export const Autocomplete = observer(
 						<Scroller
 							ref={scrollerRef}
 							className={styles.scroller}
+							fade={false}
 							key="autocomplete-scroller"
 							data-flx="channel.autocomplete.scroller"
 						>
