@@ -56,21 +56,28 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 
+// Fork imports.
+
+import {EmojiPickerReactionContext} from '@app/features/channel/components/emoji_picker/ForkEmojiPickerReactionContext';
+
 const NO_EMOJIS_MATCH_YOUR_SEARCH_DESCRIPTOR = msg({
 	message: 'No emojis match that search',
 	comment: 'Empty-state text in the channel and chat emoji picker.',
 });
-export const EmojiPicker = observer(
+const EmojiPickerBase = observer(
 	({
 		channelId,
 		roleIconGuildId,
 		usageHistory = 'general',
 		handleSelect,
+		filterEmoji,
 	}: {
 		channelId?: string;
 		roleIconGuildId?: string;
 		usageHistory?: EmojiUsageHistory;
+		messageId?: string;
 		handleSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
+		filterEmoji?: (emoji: FlatEmoji) => boolean;
 	}) => {
 		const PREMIUM_PRODUCT_NAME = getPremiumProductName();
 		const headerContext = useContext(ExpressionPickerHeaderContext);
@@ -114,24 +121,26 @@ export const EmojiPicker = observer(
 			return ComponentBus.subscribe('EMOJI_PICKER_RERENDER', handleEmojiDataUpdated);
 		}, []);
 		useSearchInputAutofocus(searchInputRef);
-		const searchItems = useMemo(
-			() =>
-				(roleIconGuildId
+		const searchItems = useMemo(() => {
+			const items = (
+				roleIconGuildId
 					? Emoji.searchForRoleIcon(roleIconGuildId, normalizedSearchTerm)
 					: Emoji.search(channel, normalizedSearchTerm, 0, {history: usageHistory})
-				).slice(),
-			[channel, normalizedSearchTerm, emojiDataVersion, roleIconGuildId, usageHistory],
-		);
+			).slice();
+			return filterEmoji ? items.filter(filterEmoji) : items;
+		}, [channel, normalizedSearchTerm, emojiDataVersion, roleIconGuildId, usageHistory, filterEmoji]);
 		const searchUpsell = usePremiumUpsellData({
 			items: searchItems,
 			getAvailability: getEmojiAvailability,
 			getGuildId: getEmojiGuildId,
 		});
 		const renderedEmojis = searchUpsell.accessibleItems;
-		const allItems = useMemo(
-			() => (roleIconGuildId ? Emoji.getAllEmojisForRoleIcon(roleIconGuildId) : Emoji.getAllEmojis(channel)).slice(),
-			[channel, emojiDataVersion, roleIconGuildId],
-		);
+		const allItems = useMemo(() => {
+			const items = (
+				roleIconGuildId ? Emoji.getAllEmojisForRoleIcon(roleIconGuildId) : Emoji.getAllEmojis(channel)
+			).slice();
+			return filterEmoji ? items.filter(filterEmoji) : items;
+		}, [channel, emojiDataVersion, roleIconGuildId, filterEmoji]);
 		const allUpsell = usePremiumUpsellData({
 			items: allItems,
 			getAvailability: getEmojiAvailability,
@@ -353,3 +362,15 @@ export const EmojiPicker = observer(
 		);
 	},
 );
+
+// Fork: gives the picker's emojis, and the context menus opened from them, the message being
+// reacted to. A wrapper, so upstream's markup is not nested under the provider.
+export const EmojiPicker = (props: React.ComponentProps<typeof EmojiPickerBase>) => {
+	const {channelId, messageId} = props;
+	const value = useMemo(() => ({channelId, messageId}), [channelId, messageId]);
+	return (
+		<EmojiPickerReactionContext.Provider value={value}>
+			<EmojiPickerBase data-flx="channel.emoji-picker.emoji-picker-base" {...props} />
+		</EmojiPickerReactionContext.Provider>
+	);
+};
