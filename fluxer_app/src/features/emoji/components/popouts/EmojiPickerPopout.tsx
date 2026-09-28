@@ -11,14 +11,18 @@ export const EmojiPickerPopout = observer(
 		channelId,
 		roleIconGuildId,
 		usageHistory,
+		messageId,
 		handleSelect,
 		onClose,
+		filterEmoji,
 	}: {
 		channelId: string | null;
 		roleIconGuildId?: string;
 		usageHistory?: EmojiUsageHistory;
+		messageId?: string;
 		handleSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 		onClose?: () => void;
+		filterEmoji?: (emoji: FlatEmoji) => boolean;
 	}) => {
 		const handleEmojiSelect = useCallback(
 			(emoji: FlatEmoji, shiftKey?: boolean) => {
@@ -34,9 +38,11 @@ export const EmojiPickerPopout = observer(
 				channelId={channelId ?? undefined}
 				roleIconGuildId={roleIconGuildId}
 				usageHistory={usageHistory}
+				messageId={messageId}
 				onEmojiSelect={handleEmojiSelect}
 				onClose={onClose}
 				visibleTabs={['emojis']}
+				filterEmoji={filterEmoji}
 				data-flx="emoji.emoji-picker-popout.expression-picker-popout"
 			/>
 		);
