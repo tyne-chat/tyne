@@ -20,6 +20,11 @@ import {isFirefoxBrowser} from '@app/features/ui/utils/NativeUtils';
 import {clsx} from 'clsx';
 import React, {useCallback, useEffect, useImperativeHandle, useMemo, useRef, useSyncExternalStore} from 'react';
 
+// Fork imports.
+
+import {EmojiPickerReactionContext} from '@app/features/channel/components/emoji_picker/ForkEmojiPickerReactionContext';
+import {useContext} from 'react';
+
 const PickerEmojiImage = ({src, alt, 'data-flx': flx}: {src: string; alt: string; 'data-flx': string}) => (
 	<span className={styles.emojiSlot} data-flx="channel.emoji-picker.emoji-renderer.emoji-slot">
 		<EmojiImage
@@ -93,6 +98,7 @@ export const EmojiRenderer = React.forwardRef<HTMLButtonElement, EmojiRendererPr
 		forwardedRef,
 	) => {
 		const emojiRef = useRef<HTMLButtonElement | null>(null);
+		const reactionContext = useContext(EmojiPickerReactionContext);
 		useImperativeHandle(forwardedRef, () => emojiRef.current!);
 		useEffect(() => {
 			if (shouldScrollIntoView && emojiRef.current) {
@@ -133,6 +139,8 @@ export const EmojiRenderer = React.forwardRef<HTMLButtonElement, EmojiRendererPr
 			ContextMenuCommands.openFromEvent(e, (props) => (
 				<EmojiContextMenuItems
 					emoji={emoji}
+					channelId={reactionContext?.channelId ?? channel?.id}
+					messageId={reactionContext?.messageId}
 					onClose={props.onClose}
 					data-flx="channel.emoji-picker.emoji-renderer.handle-context-menu.emoji-context-menu-items"
 				/>
