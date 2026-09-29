@@ -83,23 +83,31 @@ class EmojiPicker {
 	pendingEmojiUses: ReadonlyArray<PendingUse> = [];
 	pendingReactionUses: ReadonlyArray<PendingUse> = [];
 	favoriteEmojis: Array<string> = [];
+	pinnedEmojis: Array<string> = [];
+	personaPinnedEmojis: Record<string, Array<string>> = {};
 	collapsedCategories: Array<string> = [];
 	private _favoriteSet: Set<string> = new Set();
+	private _pinnedSet: Set<string> = new Set();
+	private _personaPinnedSets: Record<string, Set<string>> = {};
 	private _collapsedSet: Set<string> = new Set();
 	private generalRanking = new UsageRankingCache('general', normalizeEmojiUsageKey);
 	private reactionRanking = new UsageRankingCache('reaction', normalizeEmojiUsageKey);
 	private personaUsageMap: Record<string, UsageMap> = {};
 	private personaUsageLoaded = false;
+	private pinnedLoaded = false;
 
 	constructor() {
 		makeAutoObservable<
 			EmojiPicker,
 			| '_favoriteSet'
+			| '_pinnedSet'
+			| '_personaPinnedSets'
 			| '_collapsedSet'
 			| 'generalRanking'
 			| 'reactionRanking'
 			| 'personaUsageMap'
 			| 'personaUsageLoaded'
+			| 'pinnedLoaded'
 		>(
 			this,
 			{
@@ -108,11 +116,14 @@ class EmojiPicker {
 				pendingEmojiUses: observableRef,
 				pendingReactionUses: observableRef,
 				_favoriteSet: false,
+				_pinnedSet: false,
+				_personaPinnedSets: false,
 				_collapsedSet: false,
 				generalRanking: false,
 				reactionRanking: false,
 				personaUsageMap: false,
 				personaUsageLoaded: false,
+				pinnedLoaded: false,
 			},
 			{autoBind: true},
 		);
@@ -251,6 +262,208 @@ class EmojiPicker {
 		} catch {}
 	}
 
+	/** @internal */
+	resetPinnedEmojis(): void {
+		this.pinnedEmojis = [];
+		this._pinnedSet = new Set();
+		this.personaPinnedEmojis = {};
+		this._personaPinnedSets = {};
+		this.pinnedLoaded = false;
+	}
+
+	private loadPinnedEmojis(): void {
+		if (this.pinnedLoaded || typeof window === 'undefined') return;
+		this.pinnedLoaded = true;
+		this.pinnedEmojis = [];
+		this._pinnedSet = new Set();
+		this.personaPinnedEmojis = {};
+		this._personaPinnedSets = {};
+		try {
+			const globalRaw = window.localStorage.getItem('fluxer_pinned_emojis');
+			if (globalRaw) {
+				const parsed = JSON.parse(globalRaw);
+				if (Array.isArray(parsed)) {
+					this.pinnedEmojis = parsed.filter(isEmojiUsageKey);
+					this._pinnedSet = new Set(this.pinnedEmojis);
+				}
+			}
+		} catch {}
+		try {
+			const personaRaw = window.localStorage.getItem('fluxer_persona_pinned_emojis');
+			if (personaRaw) {
+				const parsed = JSON.parse(personaRaw);
+				if (parsed && typeof parsed === 'object') {
+					for (const [pId, keys] of Object.entries(parsed)) {
+						if (Array.isArray(keys)) {
+							const validKeys = keys.filter(isEmojiUsageKey);
+							this.personaPinnedEmojis[pId] = validKeys;
+							this._personaPinnedSets[pId] = new Set(validKeys);
+						}
+					}
+				}
+			}
+		} catch {}
+	}
+
+	private savePinnedEmojis(): void {
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem('fluxer_pinned_emojis', JSON.stringify(this.pinnedEmojis));
+		} catch {}
+		try {
+			window.localStorage.setItem('fluxer_persona_pinned_emojis', JSON.stringify(this.personaPinnedEmojis));
+		} catch {}
+	}
+
+	getGloballyPinnedEmojiKeys(): ReadonlyArray<string> {
+		this.loadPinnedEmojis();
+		return this.pinnedEmojis;
+	}
+
+	getPersonaPinnedEmojiKeys(personaId: string): ReadonlyArray<string> {
+		this.loadPinnedEmojis();
+		return this.personaPinnedEmojis[personaId] ?? [];
+	}
+
+	getAllEffectivePinnedEmojiKeys(personaId?: string | null): ReadonlyArray<string> {
+		this.loadPinnedEmojis();
+		const result: Array<string> = [];
+		const seen = new Set<string>();
+		for (const key of this.pinnedEmojis) {
+			if (!seen.has(key)) {
+				seen.add(key);
+				result.push(key);
+			}
+		}
+		if (personaId) {
+			const personaPins = this.personaPinnedEmojis[personaId];
+			if (personaPins) {
+				for (const key of personaPins) {
+					if (!seen.has(key)) {
+						seen.add(key);
+						result.push(key);
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	isGloballyPinned(emoji: FlatEmoji | string): boolean {
+		this.loadPinnedEmojis();
+		void this.pinnedEmojis.length;
+		const key = typeof emoji === 'string' ? emoji : getEmojiUsageKey(emoji);
+		return this._pinnedSet.has(key);
+	}
+
+	isPersonaPinned(emoji: FlatEmoji | string, personaId: string): boolean {
+		this.loadPinnedEmojis();
+		void this.personaPinnedEmojis[personaId]?.length;
+		const key = typeof emoji === 'string' ? emoji : getEmojiUsageKey(emoji);
+		return this._personaPinnedSets[personaId]?.has(key) ?? false;
+	}
+
+	isPinned(emoji: FlatEmoji | string, personaId?: string | null): boolean {
+		if (personaId && this.isPersonaPinned(emoji, personaId)) {
+			return true;
+		}
+		return this.isGloballyPinned(emoji);
+	}
+
+	togglePin(emoji: FlatEmoji | string, personaId?: string | null): void {
+		const key = typeof emoji === 'string' ? emoji : getEmojiUsageKey(emoji);
+		if (!isEmojiUsageKey(key)) {
+			logger.warn(`Ignored pin toggle for invalid emoji key: ${key}`);
+			return;
+		}
+		this.loadPinnedEmojis();
+		if (personaId) {
+			if (!this.personaPinnedEmojis[personaId]) {
+				this.personaPinnedEmojis[personaId] = [];
+			}
+			const personaList = this.personaPinnedEmojis[personaId];
+			let personaSet = this._personaPinnedSets[personaId];
+			if (!personaSet) {
+				personaSet = new Set();
+				this._personaPinnedSets[personaId] = personaSet;
+			}
+			if (personaSet.has(key)) {
+				personaSet.delete(key);
+				const index = personaList.indexOf(key);
+				if (index > -1) personaList.splice(index, 1);
+			} else {
+				personaSet.add(key);
+				personaList.push(key);
+			}
+		} else {
+			if (this._pinnedSet.has(key)) {
+				this._pinnedSet.delete(key);
+				const index = this.pinnedEmojis.indexOf(key);
+				if (index > -1) this.pinnedEmojis.splice(index, 1);
+			} else {
+				this._pinnedSet.add(key);
+				this.pinnedEmojis.push(key);
+			}
+		}
+		this.savePinnedEmojis();
+		ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
+	}
+
+	pinEmoji(emoji: FlatEmoji | string, personaId?: string | null): void {
+		const key = typeof emoji === 'string' ? emoji : getEmojiUsageKey(emoji);
+		if (!isEmojiUsageKey(key)) return;
+		this.loadPinnedEmojis();
+		if (personaId) {
+			if (!this.personaPinnedEmojis[personaId]) {
+				this.personaPinnedEmojis[personaId] = [];
+			}
+			const personaList = this.personaPinnedEmojis[personaId];
+			let personaSet = this._personaPinnedSets[personaId];
+			if (!personaSet) {
+				personaSet = new Set();
+				this._personaPinnedSets[personaId] = personaSet;
+			}
+			if (!personaSet.has(key)) {
+				personaSet.add(key);
+				personaList.push(key);
+				this.savePinnedEmojis();
+				ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
+			}
+		} else {
+			if (!this._pinnedSet.has(key)) {
+				this._pinnedSet.add(key);
+				this.pinnedEmojis.push(key);
+				this.savePinnedEmojis();
+				ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
+			}
+		}
+	}
+
+	unpinEmoji(emoji: FlatEmoji | string, personaId?: string | null): void {
+		const key = typeof emoji === 'string' ? emoji : getEmojiUsageKey(emoji);
+		if (!isEmojiUsageKey(key)) return;
+		this.loadPinnedEmojis();
+		if (personaId) {
+			const personaList = this.personaPinnedEmojis[personaId];
+			const personaSet = this._personaPinnedSets[personaId];
+			if (personaSet?.has(key)) {
+				personaSet.delete(key);
+				const index = personaList ? personaList.indexOf(key) : -1;
+				if (index > -1 && personaList) personaList.splice(index, 1);
+				this.savePinnedEmojis();
+				ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
+			}
+		} else {
+			if (this._pinnedSet.has(key)) {
+				this._pinnedSet.delete(key);
+				const index = this.pinnedEmojis.indexOf(key);
+				if (index > -1) this.pinnedEmojis.splice(index, 1);
+				this.savePinnedEmojis();
+				ComponentBus.dispatch('EMOJI_PICKER_RERENDER');
+			}
+		}
+	}
+
 	getPersonaUsage(personaId: string): UsageMap | undefined {
 		this.loadPersonaUsage();
 		return this.personaUsageMap[personaId];
@@ -268,7 +481,9 @@ class EmojiPicker {
 		this.savePersonaUsage();
 	}
 
-	private getPersonaFirstEmojiKeys(personaId: string, ranking: UsageRanking): ReadonlyArray<string> {
+	// Fork: pinned emojis (the account's, then the persona's) lead, then the persona's signature emojis and
+	// its own usage, then upstream's ranking.
+	private getForkFirstEmojiKeys(personaId: string | null | undefined, ranking: UsageRanking): ReadonlyArray<string> {
 		const result: Array<string> = [];
 		const seen = new Set<string>();
 		const add = (key: string): void => {
@@ -277,22 +492,27 @@ class EmojiPicker {
 			seen.add(identity);
 			result.push(key);
 		};
-		const persona = PersonaStore.personas.find((p) => p.id === personaId);
-		for (const sig of persona?.signature_emojis ?? persona?.signatureEmojis ?? []) {
-			if (sig.id) {
-				add(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
-			} else if (sig.name) {
-				const surrogate = UnicodeEmojis.normalizeEmojiNameToSurrogate(sig.name);
-				add(`${UNICODE_EMOJI_USAGE_KEY_PREFIX}${UnicodeEmojis.getSurrogateName(surrogate) || sig.name}`);
+		for (const key of this.getAllEffectivePinnedEmojiKeys(personaId)) {
+			add(key);
+		}
+		if (personaId) {
+			const persona = PersonaStore.personas.find((p) => p.id === personaId);
+			for (const sig of persona?.signature_emojis ?? persona?.signatureEmojis ?? []) {
+				if (sig.id) {
+					add(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
+				} else if (sig.name) {
+					const surrogate = UnicodeEmojis.normalizeEmojiNameToSurrogate(sig.name);
+					add(`${UNICODE_EMOJI_USAGE_KEY_PREFIX}${UnicodeEmojis.getSurrogateName(surrogate) || sig.name}`);
+				}
+			}
+			const personaUsage = this.getPersonaUsage(personaId);
+			if (personaUsage) {
+				for (const key of rankUsageMap(personaUsage, Date.now(), 0, 'general', normalizeEmojiUsageKey).rankedKeys) {
+					add(key);
+				}
 			}
 		}
-		const personaUsage = this.getPersonaUsage(personaId);
-		if (personaUsage) {
-			for (const key of rankUsageMap(personaUsage, Date.now(), 0, 'general', normalizeEmojiUsageKey).rankedKeys) {
-				add(key);
-			}
-		}
-		for (const key of this.getFrecentEmojiKeys(ranking)) {
+		for (const key of ranking.rankedKeys.length > 0 ? ranking.rankedKeys : this.getDefaultEmojiKeys()) {
 			add(key);
 		}
 		return result;
@@ -344,7 +564,7 @@ class EmojiPicker {
 	}
 
 	getFrecentEmojiKeys(ranking: UsageRanking, personaId?: string | null): ReadonlyArray<string> {
-		if (personaId) return this.getPersonaFirstEmojiKeys(personaId, ranking);
+		if (personaId || this.getGloballyPinnedEmojiKeys().length > 0) return this.getForkFirstEmojiKeys(personaId, ranking);
 		return ranking.rankedKeys.length > 0 ? ranking.rankedKeys : DEFAULT_EMOJI_KEYS;
 	}
 
@@ -419,4 +639,9 @@ function readStoredPersonaUsage(stored: unknown): Record<string, UsageMap> {
 		result[personaId] = readUsageMap(wire, now, normalizeEmojiUsageKey);
 	}
 	return result;
+}
+
+// Fork: upstream's #4447 replaced isEmojiUsageKey with its key normalizer; the fork's pins still check keys.
+function isEmojiUsageKey(key: string): boolean {
+	return normalizeEmojiUsageKey(key) !== null;
 }
