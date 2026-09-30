@@ -83,6 +83,10 @@ import {observer, useLocalObservable} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import LocalPresence from '@app/features/presence/state/LocalPresence';
+
 const MESSAGES_IN_CHANNEL_DESCRIPTOR = msg({
 	message: 'Messages in {channelName}',
 	comment:
@@ -244,6 +248,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 		textChatVisible: true,
 		manualAck: state.ackedManually,
 		blockingModalOpen: isModalOpen || MediaViewer.isOpen,
+		afk: LocalPresence.afk,
 	});
 	const jumpHighlightTimeoutRef = useRef<number | null>(null);
 	const lastJumpSequenceKeyRef = useRef<string | null>(null);
