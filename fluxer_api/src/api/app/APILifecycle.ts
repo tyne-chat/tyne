@@ -294,6 +294,10 @@ export function createInitializer(config: APIConfig, logger: LoggerInterface): (
 					startRequestOutcomeCounts();
 					logger.info('Event publishing initialized');
 				}
+			} else {
+				const {NoopWorkerService} = await import('@app/api/test/NoopWorkerService');
+				setInjectedWorkerService(new NoopWorkerService());
+				logger.info('Test mode enabled: NoopWorkerService initialized');
 			}
 			await ensureDeletionQueueState(getKVAccountDeletionQueue(), logger);
 			const effectListeners = await startExtensionEffectsResponders();
