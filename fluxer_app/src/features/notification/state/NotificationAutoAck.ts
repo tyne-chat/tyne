@@ -22,6 +22,10 @@ import Window from '@app/features/window/state/Window';
 import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {makeAutoObservable, reaction} from 'mobx';
 
+// Fork imports.
+
+import LocalPresence from '@app/features/presence/state/LocalPresence';
+
 const logger = new Logger('AutoAck');
 
 class AutoAck {
@@ -65,8 +69,14 @@ class AutoAck {
 						activeVoiceCallFullscreenScopeKey: VoiceCallFullscreen.activeScopeKey,
 					});
 					const isMediaViewerOpen = MediaViewer.isOpen;
+					const isAfk = LocalPresence.afk;
 					const canAutoAck =
-						!ackedManually && isWindowFocused && isTextChatVisible && !isMediaViewerOpen && !LocationSplit.mainHidden;
+						!ackedManually &&
+						isWindowFocused &&
+						!isAfk &&
+						isTextChatVisible &&
+						!isMediaViewerOpen &&
+						!LocationSplit.mainHidden;
 					return {windowId, channelId, isAtBottom, canAutoAck};
 				},
 				(conditions) => {
