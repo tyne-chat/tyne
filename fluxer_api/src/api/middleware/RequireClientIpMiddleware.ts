@@ -16,6 +16,7 @@ interface RequireClientIpOptions {
 const defaultExemptPaths: Array<string> = [
 	'/_health',
 	'/internal',
+	'/.well-known',
 	'/webhooks/livekit',
 	'/webhooks/fluxer-voice',
 	'/test',
