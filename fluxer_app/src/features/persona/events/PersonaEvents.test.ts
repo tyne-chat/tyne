@@ -36,7 +36,7 @@ installVoiceMenuTestBootstrap();
 // MessagePollVotes, which extends CountedSetManager). The app's start-up loads MessagingMessage first;
 // so does this test, which would otherwise reach the cycle through MessageReactions (tyne-chat/tyne#1204).
 await import('@app/features/messaging/models/MessagingMessage');
-const {PersonaStore} = await import('../state/PersonaStore');
+const {normalizeSubprofile, PersonaStore} = await import('../state/PersonaStore');
 const {
 	handleGuildPersonasDirty,
 	handleUserPersonaCreate,
@@ -221,8 +221,9 @@ describe('PersonaEvents', () => {
 
 		handleUserPersonaUpdate(samplePersona, mockContext);
 
-		expect(reactionsSpy).toHaveBeenCalledWith(samplePersona);
-		expect(messagesSpy).toHaveBeenCalledWith({persona: samplePersona});
+		const expectedSubprofile = normalizeSubprofile(samplePersona);
+		expect(reactionsSpy).toHaveBeenCalledWith(expectedSubprofile);
+		expect(messagesSpy).toHaveBeenCalledWith({persona: expectedSubprofile});
 	});
 
 	it('handles GUILD_PERSONAS_DIRTY action update by recording known persona and notifying Messages and MessageReactions', () => {
@@ -238,9 +239,10 @@ describe('PersonaEvents', () => {
 			mockContext,
 		);
 
-		expect(PersonaStore.getKnownPersona(samplePersona.id)).toEqual(samplePersona);
-		expect(reactionsSpy).toHaveBeenCalledWith(samplePersona);
-		expect(messagesSpy).toHaveBeenCalledWith({persona: samplePersona});
+		const expectedSubprofile = normalizeSubprofile(samplePersona);
+		expect(PersonaStore.getKnownPersona(samplePersona.id)).toEqual(expectedSubprofile);
+		expect(reactionsSpy).toHaveBeenCalledWith(expectedSubprofile);
+		expect(messagesSpy).toHaveBeenCalledWith({persona: expectedSubprofile});
 	});
 
 	it('handles GUILD_PERSONAS_DIRTY author display tag update by notifying Messages and MessageReactions', () => {
