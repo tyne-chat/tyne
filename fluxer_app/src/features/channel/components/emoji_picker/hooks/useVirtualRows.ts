@@ -35,7 +35,7 @@ export function useVirtualRows(
 	const {i18n} = useLingui();
 	const collapsedCategories = EmojiPicker.collapsedCategories;
 	const favoritesEnabled = FavoritesRollout.enabled;
-	return useMemo(
+	const rows = useMemo(
 		() =>
 			buildPickerRows({
 				searchTerm,
@@ -73,6 +73,21 @@ export function useVirtualRows(
 			favoritesEnabled,
 		],
 	);
+	// Fork: rows of the favourites section say so, so that favourites can be reordered by dragging.
+	return useMemo(() => markFavoriteRows(rows), [rows]);
+}
+
+// Fork: tags each emoji row under the favourites header with its category.
+function markFavoriteRows(rows: Array<VirtualRow>): Array<VirtualRow> {
+	let inFavorites = false;
+	for (const row of rows) {
+		if (row.type === 'header') {
+			inFavorites = row.category === 'favorites';
+		} else if (inFavorites) {
+			row.category = 'favorites';
+		}
+	}
+	return rows;
 }
 
 export const getPickerRowItems = (row: VirtualRow) => (row.type === 'header' ? null : row.emojis);
