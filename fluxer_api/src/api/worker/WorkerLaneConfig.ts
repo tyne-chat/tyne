@@ -132,6 +132,7 @@ const LANE_CONFIG = {
 			'operatorPassLabsDelivery',
 			'mentionGuildRunner',
 			'mentionFanoutReaper',
+			'sweepSignalBar',
 		] as const,
 		retiredTasks: ['operatorPassWallAutoApprove', 'operatorPassSaleBroadcast', 'operatorPassVisionaryNotice'],
 		concurrency: 12,
