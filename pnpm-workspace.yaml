@@ -197,6 +197,8 @@ overrides:
   typed-css-modules@0.9.1>glob: 13.0.6
   zod@^4: 'catalog:'
 
+allowUnusedPatches: true
+
 patchedDependencies:
   '@astrojs/starlight@0.42.7': patches/@astrojs__starlight@0.42.7.patch
   '@electron/universal@3.0.4': patches/@electron__universal@3.0.4.patch
