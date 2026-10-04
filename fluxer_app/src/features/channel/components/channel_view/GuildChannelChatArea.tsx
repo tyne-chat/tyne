@@ -21,6 +21,11 @@ import {AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {observer} from 'mobx-react-lite';
 
+// Fork imports.
+
+import {SignalBar} from '@app/features/signal_bar/components/SignalBar';
+import type React from 'react';
+
 interface GuildChannelChatAreaProps {
 	channel: Channel;
 	inputSuppressed?: boolean;
@@ -50,10 +55,11 @@ const GuildChannelComposer = observer(function GuildChannelComposer({
 	);
 });
 
-export const GuildChannelChatArea = observer(function GuildChannelChatArea({
-	channel,
-	inputSuppressed = false,
-}: GuildChannelChatAreaProps) {
+export const GuildChannelChatArea = observer(function GuildChannelChatArea(props: GuildChannelChatAreaProps) {
+	return withForkSignalBar(props.channel, renderGuildChannelChatArea(props));
+});
+
+function renderGuildChannelChatArea({channel, inputSuppressed = false}: GuildChannelChatAreaProps) {
 	const guild = channel.guildId ? Guilds.getGuild(channel.guildId) : null;
 	const passesVerification = channel.isPrivate() || GuildVerification.canAccessGuild(channel.guildId || '');
 	if (guild?.visiting) return null;
@@ -129,4 +135,18 @@ export const GuildChannelChatArea = observer(function GuildChannelChatArea({
 			data-flx="channel.channel-view.guild-channel-view.render-chat-area.verification-barrier--2"
 		/>
 	);
-});
+}
+
+// Fork: the composer shows the signal bar itself; a barrier that replaces the composer keeps it above.
+function withForkSignalBar(channel: Channel, chatArea: React.ReactElement | null) {
+	if (chatArea === null) return null;
+	const isAnnouncementBarrier =
+		channel.type === ChannelTypes.GUILD_ANNOUNCEMENT && !Permission.can(Permissions.SEND_MESSAGES, channel);
+	if (chatArea.type === GuildChannelComposer && !isAnnouncementBarrier) return chatArea;
+	return (
+		<>
+			<SignalBar channel={channel} data-flx="channel.channel-view.guild-channel-view.signal-bar" />
+			{chatArea}
+		</>
+	);
+}
