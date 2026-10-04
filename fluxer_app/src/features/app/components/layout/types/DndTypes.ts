@@ -3,6 +3,7 @@
 import type {RelativePosition} from '@app/features/ui/RelativePosition';
 
 export const DragItemType = Object.freeze({
+	SIGNAL: 'signal',
 	CHANNEL: 'channel',
 	CATEGORY: 'category',
 	VOICE_PARTICIPANT: 'voice-participant',
