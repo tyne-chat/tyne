@@ -27,6 +27,11 @@ import {
 	WebhooksLogoIcon,
 } from '@phosphor-icons/react';
 
+// Fork imports.
+
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {LightbulbIcon} from '@phosphor-icons/react';
+
 const EMOJI_DESCRIPTOR = msg({
 	message: 'Emoji',
 	context: 'community-settings-tab',
@@ -66,6 +71,11 @@ const VANITY_URL_DESCRIPTOR = msg({
 	message: 'Vanity URL',
 	context: 'community-settings-tab',
 	comment: 'Community settings tab for the community vanity/custom invite link.',
+});
+const SIGNAL_BAR_DESCRIPTOR = msg({
+	message: 'Signal Bar',
+	context: 'community-settings-tab',
+	comment: 'Community settings tab for choosing the toggleable signal icons shown above the message box.',
 });
 const DISCOVERY_DESCRIPTOR = msg({
 	message: 'Explore',
@@ -107,12 +117,14 @@ export type GuildSettingsTabType =
 	| 'discovery'
 	| 'members'
 	| 'invites'
-	| 'bans';
+	| 'bans'
+	| 'signal_bar';
 export type GuildSettingsTabCategories =
 	| 'guild_settings'
 	| 'expressions'
 	| 'community'
 	| 'integrations'
+	| 'message_tools'
 	| 'user_management';
 
 export interface GuildSettingsTab {
@@ -189,6 +201,13 @@ const GUILD_SETTINGS_TABS_DESCRIPTORS: Array<GuildSettingsTabDescriptor> = [
 		permission: [Permissions.CREATE_EXPRESSIONS, Permissions.MANAGE_EXPRESSIONS],
 	},
 	{
+		type: 'signal_bar',
+		category: 'message_tools',
+		label: SIGNAL_BAR_DESCRIPTOR,
+		icon: LightbulbIcon,
+		permission: Permissions.MANAGE_GUILD,
+	},
+	{
 		type: 'discovery',
 		category: 'community',
 		label: DISCOVERY_DESCRIPTOR,
@@ -243,6 +262,11 @@ const COMMUNITY_CATEGORY_DESCRIPTOR = msg({
 	message: 'Community',
 	comment: 'Community settings sidebar category grouping Explore and the vanity URL.',
 });
+const MESSAGE_TOOLS_CATEGORY_DESCRIPTOR = msg({
+	message: 'Message Tools',
+	comment:
+		'Community settings sidebar category grouping tools that sit around the message box, such as the signal bar.',
+});
 const PEOPLE_CATEGORY_DESCRIPTOR = msg({
 	message: 'People',
 	comment: 'Community settings sidebar category grouping members, invites, and bans.',
@@ -258,6 +282,8 @@ export function getGuildSettingsCategoryLabel(i18n: I18n, category: GuildSetting
 			return i18n._(COMMUNITY_CATEGORY_DESCRIPTOR);
 		case 'integrations':
 			return i18n._(INTEGRATIONS_CATEGORY_DESCRIPTOR);
+		case 'message_tools':
+			return i18n._(MESSAGE_TOOLS_CATEGORY_DESCRIPTOR);
 		case 'user_management':
 			return i18n._(PEOPLE_CATEGORY_DESCRIPTOR);
 	}
@@ -272,9 +298,15 @@ export function formatGuildSettingsPath(i18n: I18n, tabType: GuildSettingsTabTyp
 	return [i18n._(GUILD_SETTINGS_LABEL_DESCRIPTOR), getGuildSettingsTabLabel(i18n, tabType)].filter(Boolean).join(' > ');
 }
 
-export const getGuildSettingsTabs = (i18n: I18n): Array<GuildSettingsTab> => {
+// Fork: the signal bar tab is only offered in the community that owns the bar.
+function isGuildSettingsTabOffered(tab: GuildSettingsTabDescriptor, guildId?: string): boolean {
+	return tab.type !== 'signal_bar' || (guildId != null && guildId === RuntimeConfig.signalBarGuildId);
+}
+
+export const getGuildSettingsTabs = (i18n: I18n, guildId?: string): Array<GuildSettingsTab> => {
+	const offeredTabs = GUILD_SETTINGS_TABS_DESCRIPTORS.filter((tab) => isGuildSettingsTabOffered(tab, guildId));
 	const soundboardEnabled = isSoundboardEnabled();
-	return GUILD_SETTINGS_TABS_DESCRIPTORS.filter((tab) => soundboardEnabled || tab.type !== 'soundboard').map((tab) => ({
+	return offeredTabs.filter((tab) => soundboardEnabled || tab.type !== 'soundboard').map((tab) => ({
 		...tab,
 		label: getGuildSettingsTabLabel(i18n, tab.type),
 	}));
