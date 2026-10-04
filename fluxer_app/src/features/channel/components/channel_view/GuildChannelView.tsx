@@ -78,6 +78,7 @@ import {useCallback, useEffect, useLayoutEffect, useRef} from 'react';
 
 // Fork imports.
 
+import {SignalBar} from '@app/features/signal_bar/components/SignalBar';
 import LayoutState from '@app/features/ui/state/LayoutState';
 
 const JOIN_VOICE_CHANNEL_DESCRIPTOR = msg({
@@ -413,6 +414,14 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			/>
 		);
 	};
+	const withSignalBar = (chatArea: React.ReactElement) => (
+		<>
+			{chatArea.type !== ChannelTextarea && (
+				<SignalBar channel={channel} data-flx="channel.channel-view.guild-channel-view.signal-bar" />
+			)}
+			{chatArea}
+		</>
+	);
 	const renderChatArea = (inputSuppressed = false) => {
 		if (guild?.visiting) return null;
 		if (DeveloperOptions.mockVerificationBarrier !== 'none' && !channel.isPrivate()) {
@@ -669,7 +678,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								data-flx="channel.channel-view.guild-channel-view.messages"
 							/>
 						}
-						textarea={renderChatArea(isVoiceTextCallExpanded)}
+						textarea={withSignalBar(renderChatArea(isVoiceTextCallExpanded))}
 						data-flx="channel.channel-view.guild-channel-view.channel-chat-layout"
 					/>
 				}
@@ -761,7 +770,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								data-flx="channel.channel-view.guild-channel-view.thread-composer-area"
 							/>
 						) : (
-							renderChatArea()
+							withSignalBar(renderChatArea())
 						)
 					}
 					data-flx="channel.channel-view.guild-channel-view.channel-chat-layout--2"
