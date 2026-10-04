@@ -15,6 +15,10 @@ import GuildOverviewTab from '@app/features/guild/components/modals/guild_tabs/g
 import type {GuildSettingsTabType} from '@app/features/user/components/settings_utils/GuildSettingsConstants';
 import type React from 'react';
 
+// Fork imports.
+
+import {GuildSignalBarTab} from '@app/features/signal_bar/components/GuildSignalBarTab';
+
 type GuildSettingsTabComponent = React.ComponentType<{guildId: string}>;
 
 const EmptyGuildSettingsTab: GuildSettingsTabComponent = () => null;
@@ -33,6 +37,7 @@ const GUILD_SETTINGS_TAB_COMPONENTS: Record<GuildSettingsTabType, GuildSettingsT
 	members: EmptyGuildSettingsTab,
 	invites: GuildInvitesTab,
 	bans: GuildBansTab,
+	signal_bar: GuildSignalBarTab,
 };
 
 export function getGuildSettingsTabComponent(tabType: GuildSettingsTabType): GuildSettingsTabComponent {
