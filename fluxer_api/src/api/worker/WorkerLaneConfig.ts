@@ -129,6 +129,7 @@ const LANE_CONFIG = {
 			'mentionFanoutReaper',
 			'finalizePoll',
 			'scanPollExpiries',
+			'sweepSignalBar',
 		] as const,
 		retiredTasks: [
 			'operatorPassWallAutoApprove',
