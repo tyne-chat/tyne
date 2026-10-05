@@ -74,8 +74,7 @@ import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
 
 // Fork imports.
 
-import {createPersonaID, type PersonaID} from '@app/api/BrandedTypes';
-import type {MessageSubprofileRow} from '@app/api/database/types/MessageTypes';
+import type {PersonaID} from '@app/api/BrandedTypes';
 
 const FORWARD_MEDIA_EMBED_TYPES: ReadonlySet<string> = new Set([
 	MessageEmbedTypes.IMAGE,
@@ -161,7 +160,6 @@ interface CreateMessageParams {
 	skipDeferredEmbeds?: boolean;
 	skipAuthorAck?: boolean;
 	threadInsert?: boolean;
-	subprofile?: MessageSubprofileRow | null;
 	personaId?: PersonaID | null;
 }
 
@@ -451,7 +449,7 @@ export class MessagePersistenceService {
 			call: null,
 			has_reaction: false,
 			version: 1,
-			persona_id: params.personaId ?? (params.subprofile?.id ? createPersonaID(BigInt(params.subprofile.id)) : null),
+			persona_id: params.personaId ?? null,
 		};
 		if (params.poll?.expiry) {
 			await this.channelRepository.polls.addExpiry(params.channelId, params.messageId, params.poll.expiry);
@@ -603,6 +601,7 @@ export class MessagePersistenceService {
 		isBot?: boolean;
 		locale?: string | null;
 		dmNsfwContext?: DmNsfwContext;
+		personaId?: PersonaID | null;
 		hasPermission?: (permission: bigint) => Promise<boolean>;
 	}): Promise<UpdateMessageResult> {
 		const {message, messageId, data, channel, guild, member} = params;
@@ -648,9 +647,8 @@ export class MessagePersistenceService {
 			updatedRowData.flags = preservedFlags | newFlags;
 			hasChanges = true;
 		}
-		if (data.subprofile !== undefined || (data as any).persona_id !== undefined) {
-			const rawId = (data as any).persona_id ?? data.subprofile?.id;
-			updatedRowData.persona_id = rawId ? createPersonaID(BigInt(rawId)) : null;
+		if (params.personaId !== undefined) {
+			updatedRowData.persona_id = params.personaId;
 			hasChanges = true;
 		}
 		if (data.attachments !== undefined) {
