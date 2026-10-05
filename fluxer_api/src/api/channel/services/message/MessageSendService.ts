@@ -102,9 +102,10 @@ import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 
 // Fork imports.
 
-import {createPersonaID} from '@app/api/BrandedTypes';
-import {normalizeMessageSubprofile} from '@app/api/channel/services/message/MessageHelpers';
+import type {PersonaID} from '@app/api/BrandedTypes';
+import {getPersonaRepository} from '@app/api/middleware/ForkServiceSingletons';
 import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
+import {resolveOwnedPersonaId} from '@app/api/persona/PersonaOwnership';
 
 interface MessageSendServiceDeps {
 	threadActivity: ThreadMessageActivity;
@@ -371,6 +372,11 @@ export class MessageSendService {
 			embeds: data.embeds,
 			attachments: data.attachments,
 		});
+	}
+
+	private async resolveMessagePersonaId({user, data}: {user: User; data: MessageRequest}): Promise<PersonaID | null> {
+		if (!data.subprofile) return null;
+		return resolveOwnedPersonaId(this.deps.personaRepository ?? getPersonaRepository(), user.id, data.subprofile.id);
 	}
 
 	private assertNotThreadStarterReference(
@@ -706,8 +712,17 @@ export class MessageSendService {
 		if (!user.isBot && user.id !== SYSTEM_USER_ID && !(user.flags & UserFlags.HAS_SESSION_STARTED)) {
 			throw InputValidationError.fromCode('content', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
 		}
+		const personaId = await this.resolveMessagePersonaId({user, data});
 		if (isPersonalNotesChannelId({userId: user.id, channelId})) {
-			const message = await this.sendPersonalNoteMessage({authChannel, user, viewer, channelId, data, requestCache});
+			const message = await this.sendPersonalNoteMessage({
+				authChannel,
+				user,
+				viewer,
+				channelId,
+				data,
+				requestCache,
+				personaId,
+			});
 			return {message, authChannel};
 		}
 		assertAccountNotLimited(user);
@@ -927,7 +942,7 @@ export class MessageSendService {
 					const suppressDelivery = suppressDmRecipientDelivery || isContentHidden(user, messageId);
 					keepForwardCopies();
 					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
-						subprofile: normalizeMessageSubprofile(data.subprofile),
+						personaId,
 						messageId,
 						channelId,
 						user,
@@ -1053,9 +1068,7 @@ export class MessageSendService {
 					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
 						this.deps.searchService.indexMessage(message, user.isBot);
 					}
-					const targetPersonaId =
-						message.personaId ??
-						(data.subprofile?.id && /^\d+$/.test(data.subprofile.id) ? createPersonaID(BigInt(data.subprofile.id)) : null);
+					const targetPersonaId = message.personaId;
 					if (targetPersonaId && this.deps.personaRepository) {
 						try {
 							void this.deps.personaRepository.recordUsage(user.id, targetPersonaId).catch((error) => {
@@ -1434,6 +1447,7 @@ export class MessageSendService {
 		viewer,
 		channelId,
 		data,
+		personaId,
 	}: {
 		authChannel: AuthenticatedChannel;
 		user: User;
@@ -1441,6 +1455,7 @@ export class MessageSendService {
 		channelId: ChannelID;
 		data: MessageRequest;
 		requestCache: RequestCache;
+		personaId: PersonaID | null;
 	}): Promise<Message> {
 		const {channel} = authChannel;
 		if (data.poll) throw new CannotSendPollInPersonalNotesError();
@@ -1486,7 +1501,7 @@ export class MessageSendService {
 					});
 					keepForwardCopies();
 					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
-						subprofile: normalizeMessageSubprofile(data.subprofile),
+						personaId,
 						messageId,
 						channelId,
 						user,
@@ -1520,9 +1535,7 @@ export class MessageSendService {
 					if (channel.indexedAt != null) {
 						this.deps.searchService.indexMessage(message, user.isBot);
 					}
-					const targetPersonaId =
-						message.personaId ??
-						(data.subprofile?.id && /^\d+$/.test(data.subprofile.id) ? createPersonaID(BigInt(data.subprofile.id)) : null);
+					const targetPersonaId = message.personaId;
 					if (targetPersonaId && this.deps.personaRepository) {
 						try {
 							void this.deps.personaRepository.recordUsage(user.id, targetPersonaId).catch((error) => {
