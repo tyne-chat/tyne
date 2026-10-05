@@ -158,6 +158,7 @@ export class MessageService {
 			sendService: this.send,
 		});
 		this.edit = new MessageEditService({
+			personaRepository,
 			channelRepository,
 			userRepository,
 			validationService: this.validation,

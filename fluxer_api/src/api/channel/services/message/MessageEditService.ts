@@ -37,12 +37,20 @@ import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/F
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import type {AllowedMentionsRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
 
+// Fork imports.
+
+import type {PersonaID} from '@app/api/BrandedTypes';
+import {getPersonaRepository} from '@app/api/middleware/ForkServiceSingletons';
+import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
+import {resolveOwnedPersonaId} from '@app/api/persona/PersonaOwnership';
+
 interface EditMessageResult {
 	message: Message;
 	authChannel: AuthenticatedChannel;
 }
 
 interface MessageEditServiceDeps {
+	personaRepository?: IPersonaRepository;
 	gatewayService: IGatewayService;
 	channelRepository: ChannelRepository;
 	userRepository: UserRepository;
@@ -188,6 +196,20 @@ export class MessageEditService {
 			});
 		}
 		const dmNsfwContext = guild ? undefined : await this.deps.persistenceService.resolveDmNsfwContext(channel, userId);
+		let personaId: PersonaID | null | undefined;
+		if (data.subprofile === null) {
+			personaId = null;
+		} else if (data.subprofile !== undefined) {
+			// Re-sending the persona the message already has is not a change, so it stays editable after that persona is deleted.
+			personaId =
+				message.personaId != null && data.subprofile.id === message.personaId.toString()
+					? message.personaId
+					: await resolveOwnedPersonaId(
+							this.deps.personaRepository ?? getPersonaRepository(),
+							userId,
+							data.subprofile.id,
+						);
+		}
 		let messageBeforeEdit = message;
 		const updateResult = await this.deps.messageWriteLock.withFreshMessage(channelId, messageId, async (fresh) => {
 			if (!fresh) throw new UnknownMessageError();
@@ -205,6 +227,7 @@ export class MessageEditService {
 					isBot: user?.isBot,
 					locale: user?.locale,
 					dmNsfwContext,
+					personaId,
 					hasPermission,
 				}),
 			);
