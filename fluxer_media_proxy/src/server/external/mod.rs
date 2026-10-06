@@ -259,6 +259,7 @@ impl<'a> PreparedExternalRequest<'a> {
             url: &self.url,
             range,
             mode,
+            max_bytes: None,
         })
         .await
         .map_err(|err| Box::new(external_fetch_error_response(&self.url, err)))
@@ -476,6 +477,26 @@ pub(in crate::server) async fn fetch_external(
         url,
         range: None,
         mode: ExternalFetchMode::Buffered,
+        max_bytes: None,
+    })
+    .await?;
+    let FetchedExternal { url, body, .. } = fetched;
+    let data = body.into_buffered(app, &url).await?;
+    Ok((url, data))
+}
+
+// Fork: fetch_external with a caller's cap on the body, which can only lower the proxy's limit.
+pub(in crate::server) async fn fetch_external_capped(
+    app: &AppState,
+    url: &str,
+    max_bytes: usize,
+) -> Result<(String, BudgetedBytes), ExternalFetchError> {
+    let fetched = fetch_external_with_range(ExternalFetchRequest {
+        app,
+        url,
+        range: None,
+        mode: ExternalFetchMode::Buffered,
+        max_bytes: Some(max_bytes),
     })
     .await?;
     let FetchedExternal { url, body, .. } = fetched;
