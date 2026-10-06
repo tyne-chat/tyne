@@ -40,6 +40,8 @@ pub(super) struct ExternalFetchRequest<'a> {
     pub(super) url: &'a str,
     pub(super) range: Option<ExternalRangeSelection<'a>>,
     pub(super) mode: ExternalFetchMode,
+    // Fork: a caller's cap on the body, which can only lower the limit.
+    pub(super) max_bytes: Option<usize>,
 }
 
 pub(super) async fn fetch_external_with_range(
@@ -168,6 +170,7 @@ async fn fetch_external_inner(
         url,
         range,
         mode,
+        max_bytes,
     } = request;
     let external_metrics = app.metrics.external();
     let ExternalUpstream {
@@ -181,6 +184,8 @@ async fn fetch_external_inner(
     } else {
         constants::MAX_MEDIA_PROXY_BYTES
     };
+    // Fork: a caller's cap can only lower the limit.
+    let limit = max_bytes.map_or(limit, |cap| limit.min(cap));
     if let Some(len) = declared_length
         && len > limit as u64
     {
@@ -227,7 +232,7 @@ async fn fetch_external_inner(
         budget: app.media.external_buffer_bytes(),
         metrics: &external_metrics,
         content_length: declared_length,
-        limit: constants::MAX_MEDIA_PROXY_BYTES,
+        limit: limit.min(constants::MAX_MEDIA_PROXY_BYTES),
     })
     .await?;
     if status
