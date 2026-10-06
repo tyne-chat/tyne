@@ -12,6 +12,9 @@ pub(in crate::server) use input::{
 pub(in crate::server) use strip::{StrippedMedia, probe_audio_duration, strip_media};
 use strip::{normalize_content_type, strip_loaded_media};
 
+// Fork: in a `use` of its own, so upstream's list above keeps its lines.
+pub(in crate::server) use input::external_input_limit;
+
 use crate::{
     constants::{self, AssetExtension},
     image_quality::ImageQuality,
