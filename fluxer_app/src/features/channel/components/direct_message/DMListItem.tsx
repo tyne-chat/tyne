@@ -57,6 +57,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+
 const YOU_DESCRIPTOR = msg({
 	message: 'You',
 	comment: 'First-person prefix used in DM list row preview when the current user is the message author.',
@@ -503,6 +507,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 				className={clsx(itemClassName, isMuted && styles.dmItemMuted, contextMenuOpen && styles.contextMenuActive)}
 				onClick={handleNavigate}
 				{...locationTabLinkProps(Routes.dmChannel(channel.id))}
+				onAuxClick={(event) => openRouteInNewWindowOnMiddleClick(event, Routes.dmChannel(channel.id))}
 				onContextMenu={handleContextMenu}
 				onMouseEnter={scheduleChannelPreload}
 				onMouseLeave={cancelChannelPreload}
