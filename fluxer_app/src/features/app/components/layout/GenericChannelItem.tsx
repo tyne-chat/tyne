@@ -22,6 +22,7 @@ interface GenericChannelItemProps {
 	isOver?: boolean;
 	dropIndicator?: {position: 'top' | 'bottom'; isValid: boolean} | null;
 	onClick?: () => void;
+	onAuxClick?: (event: React.MouseEvent) => void;
 	onOpenInBackground?: () => void;
 	onDoubleClick?: (event: React.MouseEvent) => void;
 	onContextMenu?: (event: React.MouseEvent) => void;
@@ -65,6 +66,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			isOver,
 			dropIndicator,
 			onClick,
+			onAuxClick,
 			onOpenInBackground,
 			onDoubleClick,
 			onContextMenu,
@@ -153,6 +155,8 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 						event.preventDefault();
 						onOpenInBackground();
 					}}
+					// Fork: without desktop tabs, the caller's own handler (another app window).
+					{...(onOpenInBackground === undefined ? {onAuxClick} : {})}
 					onDoubleClick={onDoubleClick}
 					onContextMenu={onContextMenu}
 					onFocus={onFocus}
