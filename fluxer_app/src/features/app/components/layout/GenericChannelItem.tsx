@@ -12,7 +12,12 @@ import {CaretDownIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import React from 'react';
 
+// Fork imports.
+
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+
 interface GenericChannelItemProps {
+	onAuxClick?: (event: React.MouseEvent) => void;
 	icon?: React.ReactNode;
 	name?: string;
 	actions?: React.ReactNode;
@@ -68,6 +73,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			isOver,
 			dropIndicator,
 			onClick,
+			onAuxClick,
 			tabRoute,
 			onDoubleClick,
 			onContextMenu,
@@ -152,6 +158,8 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 					onAuxClick={(event: React.MouseEvent) => {
 						openInLocationTabFromEvent(event, tabRoute);
 					}}
+					// Fork: without tabs, the caller's own handler (another app window).
+					{...(isLocationTabsActive() ? {} : {onAuxClick})}
 					onDoubleClick={onDoubleClick}
 					onContextMenu={onContextMenu}
 					onFocus={onFocus}
