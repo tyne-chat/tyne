@@ -11,12 +11,17 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {MessageAttachment, MessageStickerItem} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {useEffect, useState} from 'react';
 
+// Fork: personas.
+
+import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
+
 export interface ThreadStarterPayload {
 	content: string;
 	nonce: string;
 	attachments: Array<MessageAttachment>;
 	hasAttachments: boolean;
 	stickers: Array<MessageStickerItem>;
+	subprofile?: MessageSubprofileRequest;
 }
 
 export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload): void {
@@ -29,6 +34,7 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 			nonce: payload.nonce,
 			currentUser,
 			stickers: payload.stickers,
+			subprofile: payload.subprofile,
 		},
 		payload.attachments,
 	);
@@ -40,6 +46,7 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 		allowedMentions: {replied_user: true},
 		flags: message.flags,
 		stickers: payload.stickers,
+		subprofile: payload.subprofile,
 	});
 	recordExpressionUsageWhenSent(
 		thread.id,
