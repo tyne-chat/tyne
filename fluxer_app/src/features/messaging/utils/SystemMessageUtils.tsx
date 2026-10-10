@@ -156,6 +156,7 @@ interface StringifyableMessage {
 	mentionEveryone?: boolean;
 	author: {id: string};
 	mentions?: ReadonlyArray<{id: string}>;
+	subprofile?: {name: string} | null;
 	embeds?: ReadonlyArray<{type?: string | null; fields?: ReadonlyArray<{name: string; value: string}> | null}>;
 }
 
@@ -249,7 +250,7 @@ export const SystemMessageUtils = {
 	stringify(message: StringifyableMessage, i18n: I18n): string | null {
 		const author = Users.getUser(message.author.id);
 		if (!author) return null;
-		const username = NicknameUtils.getNickname(author, undefined, message.channelId);
+		const username = message.subprofile?.name ?? NicknameUtils.getNickname(author, undefined, message.channelId);
 		switch (message.type) {
 			case MessageTypes.USER_JOIN: {
 				const messageList = getGuildJoinMessagesPlaintext(i18n);
