@@ -21,7 +21,7 @@ import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/do
 // Fork imports.
 
 import {normalizeSubprofile} from '@app/features/persona/state/PersonaStore';
-import type {MessageSubprofileRequest} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
+import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 interface MessageSubmitData {
 	content: string;
@@ -33,7 +33,7 @@ interface MessageSubmitData {
 	stickers?: Array<MessageStickerItem>;
 	favoriteMemeId?: string;
 	poll?: MessageCreatePoll;
-	subprofile?: MessageSubprofileRequest | null;
+	subprofile?: MessageSubprofileResponse | null;
 }
 
 const HOUR_MS = 3_600_000;
