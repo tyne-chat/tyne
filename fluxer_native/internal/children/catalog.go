@@ -33,6 +33,8 @@ var postgresEnv = map[string]string{
 }
 
 var fluxerEnv = with(postgresEnv, map[string]string{
+	// Fork: the desktop app prompt setting the fork reads (packages/config EnvironmentOverrides).
+	"FLUXER_APP_DESKTOP_APP_PROMPT_ENABLED":                 "${FLUXER_APP_DESKTOP_APP_PROMPT_ENABLED:-}",
 	"FLUXER_ENV":                                            "production",
 	"LOG_LEVEL":                                             "${LOG_LEVEL:-}",
 	"RUST_LOG":                                              "${RUST_LOG:-}",
