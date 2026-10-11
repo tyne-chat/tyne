@@ -59,6 +59,7 @@ import {useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncEx
 // Fork imports.
 
 import {EmojiPickerReactionContext} from '@app/features/channel/components/emoji_picker/ForkEmojiPickerReactionContext';
+import {useForkSearchFirstResultSelection} from '@app/features/channel/components/emoji_picker/hooks/useForkSearchFirstResultSelection';
 
 const NO_EMOJIS_MATCH_YOUR_SEARCH_DESCRIPTOR = msg({
 	message: 'No emojis match that search',
@@ -215,6 +216,10 @@ const EmojiPickerBase = observer(
 			handleHover,
 			handleCategoryClick,
 			selectAt,
+			// Fork: the search box clears the selection (see useForkSearchFirstResultSelection below).
+			setSelectedRow,
+			setSelectedColumn,
+			setHovered: setHoveredEmoji,
 		} = useVirtualPickerGrid({
 			rows: pickerRows,
 			getItems: getPickerRowItems,
@@ -238,6 +243,16 @@ const EmojiPickerBase = observer(
 			[getEmojiAvailability, handleSelect],
 		);
 
+		useForkSearchFirstResultSelection({
+			searchTerm: normalizedSearchTerm,
+			hasResults: renderedEmojis.length > 0,
+			selectFirst: () => handleSelectionChange(0, 0, true),
+			clearSelection: () => {
+				setSelectedRow(-1);
+				setSelectedColumn(-1);
+				setHoveredEmoji(null);
+			},
+		});
 		const handleSelectEmoji = useCallback(
 			(row: number | null, column: number | null, event?: React.KeyboardEvent) => {
 				const item = selectAt(row, column);
