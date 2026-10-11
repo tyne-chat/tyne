@@ -497,7 +497,7 @@ class EmojiPicker {
 		}
 		if (personaId) {
 			const persona = PersonaStore.personas.find((p) => p.id === personaId);
-			for (const sig of persona?.signature_emojis ?? persona?.signatureEmojis ?? []) {
+			for (const sig of persona?.signature_emojis ?? []) {
 				if (sig.id) {
 					add(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
 				} else if (sig.name) {
