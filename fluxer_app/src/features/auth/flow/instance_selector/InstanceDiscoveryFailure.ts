@@ -12,6 +12,9 @@ import {selfSignedRootCertificateURL} from '@fluxer/instance_bootstrap/src/Netwo
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+// Fork imports.
+
+import {PRODUCT_NAME} from '@app/features/app/config/ProductConstants';
 export const CONNECTING_TO_INSTANCE_DESCRIPTOR = msg({
 	message: 'Connecting to {domain}\u2026',
 	comment:
@@ -34,9 +37,10 @@ const INSTANCE_UNREACHABLE_SELF_SIGNED_DESCRIPTOR = msg({
 		'Instance selector error shown when no Fluxer instance answered at an IP address or a name that only works on a local network, where the instance often uses a certificate it signed itself. The certificate comes over plain HTTP, so the fingerprint check guards against a swapped file. Domain and certificate URL are interpolated.',
 });
 const INSTANCE_NEEDS_NEWER_CLIENT_DESCRIPTOR = msg({
-	message: '{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again.',
+	// Fork: names the app through productName instead of spelling out upstream's name.
+	message: '{domain} runs a newer version of {productName} than this app. Update {productName}, then try again.',
 	comment:
-		'Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated.',
+		'Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.',
 });
 const INSTANCE_REDIRECTED_DESCRIPTOR = msg({
 	message: '{domain} redirected the request. Fluxer needs /.well-known/fluxer to respond directly.',
@@ -86,7 +90,7 @@ export function describeInstanceDiscoveryFailure({error, domain, i18n}: Instance
 		error instanceof InstanceRequiresNewerClientError ||
 		desktopFailure === DesktopRuntimeDiscoveryFailure.NEEDS_NEWER_CLIENT
 	) {
-		return i18n._(INSTANCE_NEEDS_NEWER_CLIENT_DESCRIPTOR, {domain});
+		return i18n._(INSTANCE_NEEDS_NEWER_CLIENT_DESCRIPTOR, {domain, productName: PRODUCT_NAME});
 	}
 	if (
 		error instanceof InstanceDiscoveryUnreachableError ||
