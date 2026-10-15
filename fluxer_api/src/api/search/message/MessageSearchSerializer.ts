@@ -11,6 +11,10 @@ import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {SearchableMessage} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 
+// Fork imports.
+
+import {personaSearchFields} from '@app/api/search/message/PersonaMessageSearch';
+
 function webLinkHostnames(refs: ContentRefs | undefined): Array<string> {
 	const hostnames: Array<string> = [];
 	for (const link of refs?.links ?? []) {
@@ -243,6 +247,7 @@ function buildSearchableMessage(
 		linkHostnames: acc.linkHostnames,
 		attachmentFilenames: acc.attachmentFilenames,
 		attachmentExtensions: acc.attachmentExtensions,
+		...personaSearchFields(message),
 	};
 }
 
