@@ -140,8 +140,14 @@ const MessageCallResponse = z.object({
 });
 
 const MessageBaseResponseSchema = z.object({
-	// Fork: subprofile persona shown on the message.
+	// Fork: the persona a message was sent as and the personas it mentions.
 	subprofile: MessageSubprofileResponseSchema.nullish().describe('Optional subprofile persona information'),
+	mention_personas: z
+		.array(MessageSubprofileResponseSchema)
+		.nullish()
+		.describe(
+			'The personas the message mentions, shown as a message sent as them would show them; absent when there are none',
+		),
 	id: SnowflakeStringType.describe('The unique identifier (snowflake) for this message'),
 	channel_id: SnowflakeStringType.describe('The ID of the channel this message was sent in'),
 	author: z.lazy(() => UserPartialResponse).describe('The author of the message'),
@@ -418,6 +424,7 @@ export interface Message {
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _pollRequest?: MessageCreatePoll;
 	readonly subprofile?: MessageSubprofileResponse | null;
+	readonly mention_personas?: ReadonlyArray<MessageSubprofileResponse> | null;
 }
 
 export const MessagePurgeResponse = z.object({deleted_count: z.number().int().nonnegative()});
