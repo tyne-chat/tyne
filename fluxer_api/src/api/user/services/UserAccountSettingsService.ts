@@ -326,14 +326,15 @@ export class UserAccountSettingsService {
 			) {
 				throw new SyncedPreferencesConflictError();
 			}
-			const preferences = decodeSyncedPreferencesSnapshot(data.synced_preferences);
+			// Fork: clients send back fields the fork once defined here and no longer does. They go before the
+			// blob is read, as some of them would make it unreadable (tyne-chat/tyne#125).
+			const syncedPreferences = dropRetiredSyncedPreferenceFields(data.synced_preferences);
+			const preferences = decodeSyncedPreferencesSnapshot(syncedPreferences);
 			if (preferences?.favoriteGifs?.entries.length && (await this.legacyGifsImported(userId))) {
 				dropLegacyFavoriteGifs(preferences);
 			}
 			updatedRowData.synced_preferences =
 				preferences === null ? null : encodeSyncedPreferences(withRetiredNagbarsDismissed(preferences));
-			// Fork: clients send back fields the fork once defined here and no longer does.
-			updatedRowData.synced_preferences = dropRetiredSyncedPreferenceFields(updatedRowData.synced_preferences);
 		}
 		const updatedSettings = await this.deps.userAccountRepository.upsertSettings(
 			updatedRowData,
