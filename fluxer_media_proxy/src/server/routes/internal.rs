@@ -652,3 +652,8 @@ mod tests {
         assert_eq!("legacy", app.cfg.url_signing_keys.signing_id());
     }
 }
+
+// Fork: tests of the fork's additions, in a file of their own.
+#[cfg(test)]
+#[path = "fork_internal_tests.rs"]
+mod fork_tests;
