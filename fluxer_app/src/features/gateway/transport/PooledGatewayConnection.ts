@@ -69,6 +69,10 @@ import {DEFAULT_API_VERSION} from '@fluxer/constants/src/AppConstants';
 import {GatewayCloseCodes, GatewayIdentifyFlags} from '@fluxer/constants/src/GatewayConstants';
 import {action, actionBound, makeAutoObservable, observableRef, runInAction} from 'mobx';
 
+// Fork imports.
+
+import {handleForkPromotedResume} from '@app/features/gateway/events/ForkAccountReadyWork';
+
 const logger = new Logger('GatewayConnection');
 const LEGACY_FAVORITES_EVENTS = [
 	'FAVORITE_MEME_CREATE',
@@ -459,6 +463,7 @@ export class PooledGatewayConnection {
 		ForumPosts.handleGatewayReady();
 		ForumReadState.handleGatewayReady();
 		NavigationSideEffects.handleGatewayReady();
+		handleForkPromotedResume();
 		const userId = SessionManager.userId;
 		if (userId !== null) {
 			scheduleAccountReadyWork(userId);
