@@ -409,6 +409,11 @@ export class User {
 		return this._traits;
 	}
 
+	// Fork: the account's admin ACLs from its private user object (ForkCommunityCreation.ts reads them).
+	get acls(): ReadonlyArray<string> {
+		return this._acls ?? EMPTY_STRING_ARRAY;
+	}
+
 	get displayName(): string {
 		return this.globalName || this.username;
 	}
