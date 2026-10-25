@@ -17,7 +17,7 @@ These limits don't apply to the media connection a client opens to LiveKit or to
 | Heartbeat request | 37,125 ms since the last acknowledgement | The Gateway sends opcode `1`, and you send a heartbeat right away |
 | Heartbeat timeout | 45,000 ms with no acknowledgement | The connection closes with `4009` at the next heartbeat check, within 13,750 ms of that point |
 | Identify deadline | One heartbeat interval after Hello | A socket with no Identify or Resume closes with `4003` at the next heartbeat check |
-| Resume window | 60,000 ms after a disconnect | A Resume restores the status the session had before |
+| Resume window | 300,000 ms after a disconnect | A Resume restores the status the session had before |
 | Offline presence | 5,000 ms after a disconnect | The presence shows as `offline` |
 | Live sessions per user | 100 | A further Identify closes with `4008` |
 | Shard count | 1 to 16,384 | A `shard` that is not a valid `[shard_id, shard_count]` pair closes with `4010` |
