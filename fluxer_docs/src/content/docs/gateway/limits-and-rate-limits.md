@@ -17,7 +17,7 @@ These limits don't apply to the media connection a client opens to LiveKit or to
 | Heartbeat request | 37,125 ms since the last acknowledgement | The Gateway sends opcode `1`, and you send a heartbeat right away |
 | Heartbeat timeout | 45,000 ms with no acknowledgement | The connection closes with `4009` at the next heartbeat check, within 13,750 ms of that point |
 | Identify deadline | One heartbeat interval after Hello | A socket with no Identify or Resume closes with `4003` at the next heartbeat check |
-| Resume window | 60,000 ms after a disconnect | A Resume restores the status the session had before |
+| Resume window | 300,000 ms after a disconnect | A Resume restores the status the session had before |
 | Offline presence | 5,000 ms after a disconnect | The presence shows as `offline` |
 | Live sessions per user | 100 | A further Identify closes with `4008` |
 | Session starts per bot shard | 6 in a rolling 60 seconds | A further Identify gets a [Rate Limited](/gateway/events/#rate-limited) event with `retry_after`, then a close with `4008`. An Identify refused this way doesn't count |
