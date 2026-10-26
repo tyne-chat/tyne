@@ -4,6 +4,10 @@ import {analyzeComposerMarkdown, type MarkdownToken} from '@app/features/lexical
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 
+// Fork imports.
+
+import {personaMentionSegment} from '@app/features/messaging/utils/MarkdownPersonaMentionSegments';
+
 interface PastedSegmentInfo {
 	displayText: string;
 	actualText: string;
@@ -37,6 +41,10 @@ function segmentForPastedToken(
 	node: MarkdownToken['node'],
 	lookups: LookupFunctions,
 ): {displayText: string; type: MentionSegment['type']; id: string} | null {
+	const personaSegment = personaMentionSegment(node);
+	if (personaSegment != null) {
+		return personaSegment;
+	}
 	if (node.type === 'Emoji') {
 		if (node.kind.kind !== 'Custom') {
 			return null;
