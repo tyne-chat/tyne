@@ -32,6 +32,7 @@ import {makeAutoObservable} from 'mobx';
 
 // Fork imports.
 
+import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import {compareEmojisByName} from '@app/features/emoji/utils/EmojiSortingUtils';
 
 type GuildEmojiContext = Readonly<{
@@ -427,7 +428,7 @@ class Emoji {
 		};
 		const ranking = EmojiPicker.getReactionRanking();
 		for (const emojiKey of [
-			...EmojiPicker.getAllEffectivePinnedEmojiKeys(personaId),
+			...EmojiPins.getAllEffectivePinnedEmojiKeys(personaId),
 			...EmojiPicker.favoriteEmojis,
 			...EmojiPicker.getFrecentEmojiKeys(ranking, personaId),
 			...EmojiPicker.getDefaultEmojiKeys(),
