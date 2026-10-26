@@ -91,6 +91,10 @@ import {observer} from 'mobx-react-lite';
 
 // Fork imports.
 
+import {
+	dropMessagePageThatNoLongerFits,
+	messageLoadGeneration,
+} from '@app/features/messaging/commands/ForkMessagePageFit';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
@@ -570,6 +574,8 @@ export async function fetchMessages(
 		if (options?.staleRefetch !== true) {
 			Messages.handleLoadMessages({channelId, jump});
 		}
+		// Fork: the load this request belongs to, for the page-fit check below (tyne-chat/tyne#212).
+		const forkLoadGeneration = messageLoadGeneration(channelId);
 		const connectedAtRequest = GatewaySessions.foregroundConnection.isConnected;
 		const epochAtRequest = GatewaySessions.foregroundConnection.connectionEpoch;
 		try {
@@ -593,6 +599,13 @@ export async function fetchMessages(
 				);
 			}
 			if (!canCommit() || isSupersededSeededReconcile(channelId, options)) return [];
+			// Fork: a `before`/`after` page whose window changed meanwhile is dropped (tyne-chat/tyne#212).
+			// Upstream's seeded reconciles are not scroll pages and keep their own checks.
+			if (
+				options?.reconcileSeeded == null &&
+				dropMessagePageThatNoLongerFits(channelId, before, after, jump != null, forkLoadGeneration)
+			)
+				return [];
 			const commit = () => {
 				if (!canCommit() || isSupersededSeededReconcile(channelId, options)) return;
 				if (
