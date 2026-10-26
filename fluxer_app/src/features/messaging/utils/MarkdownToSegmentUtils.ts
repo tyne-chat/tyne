@@ -8,6 +8,10 @@ import type {MentionSegment, TextareaSegmentManager} from '@app/features/messagi
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 
+// Fork imports.
+
+import {personaMentionSegment} from '@app/features/messaging/utils/MarkdownPersonaMentionSegments';
+
 interface SegmentConversionResult {
 	displayText: string;
 	segments: Array<{
@@ -24,6 +28,10 @@ function segmentForToken(
 	guildId: string | null | undefined,
 ): {displayText: string; type: MentionSegment['type']; id: string} | null {
 	const {node} = token;
+	const personaSegment = personaMentionSegment(node);
+	if (personaSegment != null) {
+		return personaSegment;
+	}
 	if (node.type === 'Emoji') {
 		if (node.kind.kind !== 'Custom') {
 			return null;
