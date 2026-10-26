@@ -31,6 +31,7 @@ pub fn parse_markdown_json(
     let context = EmojiContext::parse(emoji_context);
     let mut parser = MarkdownParser::new(flags, context);
     let nodes = parser.parse(input)?;
+    let nodes = fork_issue_links::link_issue_shorthands(nodes, &parser);
     Ok(json::write_ast_json(&nodes, input.len() * 8 + 64))
 }
 
@@ -66,3 +67,6 @@ pub fn parse_single_token_json(input: &str, flags: u32) -> String {
     let nodes: Vec<Node> = parse_single_token(input, flags).into_iter().collect();
     json::write_ast_json_with_spans(&nodes, 128)
 }
+
+// Fork: issue shorthands (`tyne/101`) in the trees the apps display.
+pub mod fork_issue_links;
