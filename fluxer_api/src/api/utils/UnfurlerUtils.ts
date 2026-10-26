@@ -10,6 +10,10 @@ import * as InviteUtils from '@app/api/utils/InviteUtils';
 import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 
+// Fork imports.
+
+import {hasForkIssueShorthand, withForkIssueShorthandLinks} from '@app/api/utils/ForkIssueShorthands';
+
 const CLIENT_ROUTE_PATH_PREFIXES = ['/channels/', '/theme/', '/invite/', '/gift/', '/oauth2/', '/users/'];
 
 interface ExcludedLinkBase {
@@ -95,11 +99,11 @@ function isFluxerAppExcludedURL(url: string) {
 const MAX_UNFURL_URLS = 5;
 
 export async function extractURLs(content: string): Promise<Array<string>> {
-	if (!content.includes(':')) return [];
+	if (!content.includes(':') && !hasForkIssueShorthand(content)) return [];
 	const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
 	const seen = new Set<string>();
 	const result: Array<string> = [];
-	for (const link of refs?.links ?? []) {
+	for (const link of withForkIssueShorthandLinks(content, refs?.links ?? [])) {
 		if (link.escaped) continue;
 		const url = resolveLinkUrl(link.raw_url, link.text_plain ?? '');
 		if (url === null || !isValidURL(url)) continue;
