@@ -24,6 +24,10 @@ import {z} from 'zod';
 // Fork imports.
 
 import {
+	type MessageGuildCommandResponse,
+	MessageGuildCommandResponseSchema,
+} from '@fluxer/schema/src/domains/guild_command/MessageGuildCommandSchemas';
+import {
 	type MessageSubprofileResponse,
 	MessageSubprofileResponseSchema,
 } from '@fluxer/schema/src/domains/persona/PersonaSchemas';
@@ -196,6 +200,9 @@ const MessageBaseResponseSchema = z.object({
 		.describe(
 			'Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read',
 		),
+	command: MessageGuildCommandResponseSchema.nullish().describe(
+		'The server command that made this message; absent for other messages and after an edit',
+	),
 });
 
 type MessageBaseResponse = z.infer<typeof MessageBaseResponseSchema>;
@@ -425,6 +432,7 @@ export interface Message {
 	readonly _pollRequest?: MessageCreatePoll;
 	readonly subprofile?: MessageSubprofileResponse | null;
 	readonly mention_personas?: ReadonlyArray<MessageSubprofileResponse> | null;
+	readonly command?: MessageGuildCommandResponse | null;
 }
 
 export const MessagePurgeResponse = z.object({deleted_count: z.number().int().nonnegative()});
