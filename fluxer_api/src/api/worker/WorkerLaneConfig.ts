@@ -94,6 +94,8 @@ const LANE_CONFIG = {
 	batch: {
 		consumerName: 'workers_batch',
 		tasks: [
+			'backfillUseExternalCommands',
+			'sweepSignalBar',
 			'expireAttachments',
 			'reconcileAttachmentDecay',
 			'expireReportSnapshots',
@@ -129,7 +131,6 @@ const LANE_CONFIG = {
 			'mentionFanoutReaper',
 			'finalizePoll',
 			'scanPollExpiries',
-			'sweepSignalBar',
 		] as const,
 		retiredTasks: [
 			'operatorPassWallAutoApprove',
