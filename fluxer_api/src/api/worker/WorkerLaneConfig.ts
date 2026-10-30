@@ -88,6 +88,8 @@ const LANE_CONFIG = {
 	batch: {
 		consumerName: 'workers_batch',
 		tasks: [
+			'backfillUseExternalCommands',
+			'sweepSignalBar',
 			'expireAttachments',
 			'reconcileAttachmentDecay',
 			'expireReportSnapshots',
@@ -132,7 +134,6 @@ const LANE_CONFIG = {
 			'operatorPassLabsDelivery',
 			'mentionGuildRunner',
 			'mentionFanoutReaper',
-			'sweepSignalBar',
 		] as const,
 		retiredTasks: ['operatorPassWallAutoApprove', 'operatorPassSaleBroadcast', 'operatorPassVisionaryNotice'],
 		concurrency: 12,
