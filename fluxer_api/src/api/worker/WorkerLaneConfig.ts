@@ -102,7 +102,8 @@ const LANE_CONFIG = {
 	batch: {
 		consumerName: 'workers_batch',
 		tasks: [
-			// Fork: signal bar sweep.
+			// Fork: the fork's tasks.
+			'backfillUseExternalCommands',
 			'sweepSignalBar',
 			'expireAttachments',
 			'reconcileAttachmentDecay',
