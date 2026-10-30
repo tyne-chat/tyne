@@ -231,6 +231,14 @@ export const Permissions = {
 	VIEW_CHANNEL_MEMBERS: 1n << 54n,
 	MODERATE_STAGE: 1n << 55n,
 	SEE_VOTES_ON_ANONYMOUS_POLLS: 1n << 56n,
+
+	// Fork values.
+	// Fork: the fork's permission bits count down from 62 (63 is the sign bit of a signed 64-bit
+	// integer); upstream's grow upward from 54. 60 is skipped: upstream's tests use it as an unknown
+	// bit. Server commands, docs/design/server-commands.md.
+	CREATE_COMMANDS: 1n << 62n,
+	MANAGE_COMMANDS: 1n << 61n,
+	USE_EXTERNAL_COMMANDS: 1n << 59n,
 } as const;
 export const PermissionsDescriptions: Record<keyof typeof Permissions, string> = {
 	CREATE_INSTANT_INVITE: 'Allows creation of instant invites',
@@ -274,6 +282,11 @@ export const PermissionsDescriptions: Record<keyof typeof Permissions, string> =
 	VIEW_CHANNEL_MEMBERS: 'Allows viewing the member list in a channel',
 	MODERATE_STAGE: 'Allows inviting speakers, moving speakers to the audience, and starting, editing and ending stages',
 	SEE_VOTES_ON_ANONYMOUS_POLLS: 'Allows seeing votes on anonymous polls',
+
+	// Fork values.
+	CREATE_COMMANDS: "Allows creating the guild's commands, and editing and deleting one's own",
+	MANAGE_COMMANDS: "Allows editing and deleting anyone's guild commands",
+	USE_EXTERNAL_COMMANDS: 'Allows using commands from other guilds',
 };
 export const ALL_PERMISSIONS = Object.values(Permissions).reduce((acc, p) => acc | p, 0n);
 export const DEFAULT_PERMISSIONS =
@@ -286,6 +299,7 @@ export const DEFAULT_PERMISSIONS =
 	Permissions.ATTACH_FILES |
 	Permissions.READ_MESSAGE_HISTORY |
 	Permissions.USE_EXTERNAL_EMOJIS |
+	Permissions.USE_EXTERNAL_COMMANDS |
 	Permissions.CONNECT |
 	Permissions.SPEAK |
 	Permissions.USE_VAD |
@@ -304,6 +318,7 @@ export const ElevatedPermissions =
 	Permissions.MANAGE_MESSAGES |
 	Permissions.MANAGE_WEBHOOKS |
 	Permissions.MANAGE_EXPRESSIONS |
+	Permissions.MANAGE_COMMANDS |
 	Permissions.MODERATE_MEMBERS |
 	Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS;
 export const CHANNEL_REINDEX_AFTER_TIMESTAMP = 1779557400;
