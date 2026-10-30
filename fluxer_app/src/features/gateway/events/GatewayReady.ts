@@ -67,6 +67,7 @@ import {runInAction} from 'mobx';
 // Fork imports.
 
 import {scheduleForkAccountReadyWork} from '@app/features/gateway/events/ForkAccountReadyWork';
+import GuildCommandsStore from '@app/features/guild_commands/state/GuildCommandsStore';
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
@@ -142,6 +143,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	}
 	context.setPreviousSessionId(currentSessionId);
 	SignalBarStore.invalidate();
+	GuildCommandsStore.invalidate();
 	const guilds = data.guilds;
 	const channels: Array<WireChannel> = [];
 	for (const channel of data.private_channels ?? []) {
