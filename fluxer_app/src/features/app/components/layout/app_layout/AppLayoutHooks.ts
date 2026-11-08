@@ -58,6 +58,10 @@ import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 import {useEffect, useMemo, useState} from 'react';
 
+// Fork imports.
+
+import {forkAllowsFluxerMobileAppNagbar} from '@app/features/app/components/layout/app_layout/nagbars/ForkMobileAppNagbar';
+
 function sortNagbarsByPriority(a: NagbarState, b: NagbarState): number {
 	return a.priority - b.priority;
 }
@@ -206,6 +210,8 @@ export const useNagbarConditions = (): NagbarConditions => {
 		return isDesktopBrowser && syncedDismissalsLoaded && !nagbarState.desktopDownloadDismissed;
 	})();
 	const canShowMobileApp = (() => {
+		// Fork: it advertises Fluxer's mobile apps, not Tyne's (tyne-chat/tyne#546).
+		if (!forkAllowsFluxerMobileAppNagbar()) return false;
 		if (nagbarState.forceHideMobileApp) return false;
 		if (nagbarState.forceMobileApp) return true;
 		if (hasBrokenElectronNativeContext) return false;
