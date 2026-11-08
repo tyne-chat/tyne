@@ -42,6 +42,10 @@ import {
 	useState,
 } from 'react';
 
+// Fork imports.
+
+import {AuthGetAppPanel} from '@app/features/app_download/components/AuthGetAppPanel';
+
 interface ResolveAuthLayoutContentModeRequest {
 	current: AuthLayoutContentMode | null;
 	value: SetStateAction<AuthLayoutContentMode>;
@@ -303,6 +307,10 @@ const AuthLayoutContent = observer(function AuthLayoutContent({children}: {child
 								{isFullscreen || footerAttached ? null : (
 									<AuthFooter snapshot={brandSnapshot} data-flx="app.auth-layout.auth-layout-content.footer" />
 								)}
+								<AuthGetAppPanel
+									fullscreen={isFullscreen}
+									data-flx="app.auth-layout.auth-layout-content.auth-get-app-panel"
+								/>
 							</AuthSurfaceTransition>
 						)}
 					</AuthShell>
