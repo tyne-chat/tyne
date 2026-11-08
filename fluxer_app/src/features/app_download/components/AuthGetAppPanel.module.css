@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Fork: "Get the Tyne app" below the sign-in card (tyne-chat/tyne#242), on the card's surface and as wide as it. */
+
+.panel {
+	--text-link: var(--brand-primary-light);
+	box-sizing: border-box;
+	flex: none;
+	inline-size: 100%;
+	max-inline-size: var(--auth-card-max, 30rem);
+	margin-block-start: 1.5rem;
+	padding: 1.25rem 1.5rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 1rem;
+	background-color: var(--auth-surface, var(--background-secondary));
+}
+
+:global(.theme-light) .panel {
+	--text-link: var(--brand-primary);
+}
+
+/* As before the sign-in pages were redesigned (fluxerapp/fluxer#4950): only in a wide window. */
+@media not all and (min-width: 55rem) {
+	.panel {
+		display: none;
+	}
+}
