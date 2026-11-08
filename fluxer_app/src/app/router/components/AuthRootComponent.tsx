@@ -14,6 +14,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useRef} from 'react';
 
+// Fork imports.
+
+import {APP_DOWNLOAD_PAGE_PATH} from '@app/features/app_download/utils/AppDownloadPlatform';
+
 const SelfHostedSetupWizardGate = createNamedLoadableComponent({
 	displayName: 'SelfHostedSetupWizardGate',
 	load: async () =>
@@ -25,7 +29,7 @@ export const AuthRootComponent: React.FC<{children?: React.ReactNode}> = observe
 	const pathname = useLocation().pathname;
 	const isAuthenticated = Authentication.isAuthenticated;
 	const requiresSelfHostedSetup = RuntimeConfig.requiresSelfHostedSetup();
-	const isStandaloneRoute = isStandaloneRoutePath(pathname);
+	const isStandaloneRoute = isStandaloneRoutePath(pathname) || pathname.startsWith(APP_DOWNLOAD_PAGE_PATH);
 	const pendingRedirectRef = useRef<string | null>(null);
 	useEffect(() => {
 		if (isAuthenticated) return;
