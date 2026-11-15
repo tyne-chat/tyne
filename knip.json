@@ -24,6 +24,7 @@
 			"ignoreDependencies": ["vite"]
 		},
 		"fluxer_api": {
+			"entry": ["src/api/discord_import/ImportPlan.ts"],
 			"ignoreDependencies": [
 				"@messageformat/core",
 				"@messageformat/parser",
