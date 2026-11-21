@@ -4,6 +4,7 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import Authentication from '@app/features/auth/state/Authentication';
 import {CountedSetManager, type FetchStatus} from '@app/features/messaging/state/CountedSetManager';
 import {getReactionKey, type ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
+import type {User} from '@app/features/user/models/User';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
 // Fork imports.
@@ -16,7 +17,6 @@ import {
 	personaReactionWireFields,
 } from '@app/features/messaging/state/PersonaReactionStateMachine';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
-import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
@@ -109,10 +109,9 @@ class MessageReactionsManager extends CountedSetManager<ReactionEmoji, MessageRe
 		const user = Users.getUser(userId);
 		if (!user) return;
 		const persona = subprofile ?? PersonaStore.getKnownPersona(personaId);
-		const reactorUser = new User({
-			...user,
+		const reactorUser = user.withUpdates({
 			persona_id: personaId,
-			subprofile: persona ?? (user as any).subprofile ?? null,
+			subprofile: persona ?? user.subprofile ?? null,
 		} as any);
 		this.forkAddUser(messageId, emoji, reactorUser);
 	}
