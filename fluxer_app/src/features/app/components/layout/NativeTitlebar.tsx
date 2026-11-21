@@ -16,6 +16,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 
+// Fork imports.
+
+import {useForkNativeTitlebarTopLayer} from '@app/features/app/components/layout/ForkNativeTitlebarTopLayer';
+
 const STARTUP_NATIVE_TITLEBAR_ID = 'fluxer-startup-native-titlebar';
 
 interface NativeTitlebarProps {
@@ -30,6 +34,7 @@ export const NativeTitlebar: React.FC<NativeTitlebarProps> = observer(({platform
 	useEffect(() => {
 		if (authenticated) startDesktopTabs();
 	}, [authenticated, showTabs]);
+	useForkNativeTitlebarTopLayer(titlebarRef);
 	useLayoutEffect(() => {
 		const startupTitlebar = document.getElementById(STARTUP_NATIVE_TITLEBAR_ID);
 		if (startupTitlebar != null) {
