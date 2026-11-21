@@ -37,6 +37,11 @@ import {getContentTypeFromFilename, isSupportedMediaContentType} from '@pkgs/mim
 import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
 import {temporaryFile} from 'tempy';
 
+// Fork imports.
+
+import {forkConvertAnimatedAvifUpload} from '@app/api/channel/services/message/ForkAnimatedAvifConversion';
+import {forkNeedsSnapshotPath} from '@app/api/channel/services/message/ForkSnapshotPath';
+
 const ATTACHMENT_PROCESSING_CONCURRENCY = 5;
 const SLOW_ATTACHMENT_THRESHOLD_MS = 5000;
 const METADATA_PROBE_DEGRADED_CONTEXT = 'message_attachment';
@@ -281,6 +286,8 @@ export class AttachmentProcessingService {
 			}
 			this.logAttachmentTypeMismatch(params, uploadKey, filenameContentType, sniffedContentType);
 		}
+		// Fork: uploads a fork step changes or reads take the snapshot path (tyne-chat/tyne#1073).
+		if (forkNeedsSnapshotPath(sniffedContentType ?? filenameContentType)) return null;
 		const ingestPath = temporaryFile();
 		params.localPaths.push(ingestPath);
 		const ingested = await timeStep(timings, 'ingest', () =>
@@ -447,6 +454,16 @@ export class AttachmentProcessingService {
 		if (!sourceKey || !uploadedFile) {
 			throw InputValidationError.fromCode(`attachments.${index}.upload_filename`, ValidationErrorCodes.FILE_NOT_FOUND);
 		}
+		// Fork: an animated AVIF becomes an animated WebP before anything reads it (tyne-chat/tyne#854).
+		await forkConvertAnimatedAvifUpload({
+			attachment,
+			pendingUpload,
+			uploadedFile,
+			bucket: Config.s3.buckets.uploads,
+			key: sourceKey,
+			message,
+			storageService: this.storageService,
+		});
 		const attachmentId = createAttachmentID(await this.snowflakeService.generate());
 		const cdnKey = makeAttachmentCdnKey(message.channelId, attachmentId, attachment.filename);
 		let contentType = pendingUpload.content_type ?? getContentTypeFromFilename(attachment.filename);
