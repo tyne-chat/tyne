@@ -40,6 +40,10 @@ import {FavoriteItemUnavailableError} from '@fluxer/errors/src/domains/favorites
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import mime from 'mime';
 
+// Fork imports.
+
+import {forkCopyStoredCover} from '@app/api/channel/services/message/ForkAudioExtras';
+
 interface MessageOperationsHelpersDeps {
 	channelRepository: ChannelRepository;
 	cacheService: ICacheService;
@@ -262,6 +266,8 @@ export class MessageOperationsHelpers {
 		if (favoriteMeme.nsfw === true) {
 			flags |= MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA;
 		}
+		// Fork: a saved audio file's cover comes with it (tyne-chat/tyne#873).
+		flags |= await forkCopyStoredCover(this.deps.storageService, sourceKey, destKey);
 		return {
 			attachment_id: memeAttachmentId,
 			filename: favoriteMeme.filename,
