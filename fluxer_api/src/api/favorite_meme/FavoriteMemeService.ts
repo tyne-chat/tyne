@@ -20,7 +20,7 @@ import {UnknownFavoriteMemeError} from '@fluxer/errors/src/domains/core/UnknownF
 
 // Fork imports.
 
-import {forkDeleteStoredCover} from '@app/api/channel/services/message/ForkAudioExtras';
+import {forkDeleteStoredExtras} from '@app/api/channel/services/message/ForkAudioExtras';
 
 export class FavoriteMemeService {
 	constructor(
@@ -92,8 +92,8 @@ export class FavoriteMemeService {
 		} catch (error) {
 			Logger.error({error, userId, memeId}, 'Failed to delete meme from storage');
 		}
-		// Fork: with its cover (tyne-chat/tyne#873).
-		await forkDeleteStoredCover(this.storageService, meme.storageKey);
+		// Fork: with its cover and waveform (tyne-chat/tyne#873).
+		await forkDeleteStoredExtras(this.storageService, meme.storageKey);
 		await this.favoriteMemeRepository.delete(userId, memeId);
 		await this.apiContext.services.gateway.dispatchPresence({
 			userId,
