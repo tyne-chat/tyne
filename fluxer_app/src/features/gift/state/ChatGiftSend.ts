@@ -10,9 +10,12 @@ import Permission from '@app/features/permissions/state/Permission';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import Users from '@app/features/user/state/Users';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {fromTimestamp} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {i18n} from '@lingui/core';
 import {observable, runInAction} from 'mobx';
+
+// Fork imports.
+
+import {newLocalMessageId} from '@app/features/messaging/utils/ForkLocalMessageId';
 
 const INTENT_STORAGE_KEY = 'Gifts:chatSendIntent';
 const OFFERS_STORAGE_KEY = 'Gifts:chatSendOffers';
@@ -136,7 +139,7 @@ export async function detectPurchasedChatGift(): Promise<boolean> {
 function postGiftLink(channelId: string, shareCode: string): void {
 	const currentUser = Users.getCurrentUser();
 	if (currentUser === undefined) return;
-	const nonce = fromTimestamp(Date.now());
+	const nonce = newLocalMessageId();
 	if (!MessageCommands.reserveSend(channelId, nonce)) return;
 	const message = MessageSubmitUtils.createOptimisticMessage(
 		{content: giftShareUrl(shareCode), channelId, nonce, currentUser},
