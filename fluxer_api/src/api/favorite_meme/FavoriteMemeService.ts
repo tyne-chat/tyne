@@ -37,6 +37,10 @@ import type {GifMediaFormat} from '@fluxer/schema/src/domains/gif/GifSchemas';
 import {normalizeFilename} from '@fluxer/schema/src/primitives/FileValidators';
 import mime from 'mime';
 
+// Fork imports.
+
+import {forkCopyStoredCover, forkDeleteStoredCover} from '@app/api/channel/services/message/ForkAudioExtras';
+
 type ResolvedFavoriteMemeMetadata = {
 	contentHash: string;
 	contentType: string;
@@ -155,6 +159,8 @@ export class FavoriteMemeService {
 			});
 			throw InputValidationError.fromCode('media', ValidationErrorCodes.MEDIA_ALREADY_IN_FAVORITE_MEMES);
 		}
+		// Fork: a saved audio file keeps its cover (tyne-chat/tyne#873).
+		if (!media.isExternal) await forkCopyStoredCover(this.storageService, media.sourceKey, storageKey);
 		const favoriteMeme = await this.favoriteMemeRepository.create({
 			user_id: user.id,
 			meme_id: memeId,
@@ -420,6 +426,8 @@ export class FavoriteMemeService {
 		} catch (error) {
 			Logger.error({error, userId, memeId}, 'Failed to delete meme from storage');
 		}
+		// Fork: with its cover (tyne-chat/tyne#873).
+		await forkDeleteStoredCover(this.storageService, meme.storageKey);
 		await this.favoriteMemeRepository.delete(userId, memeId);
 		await this.apiContext.services.gateway.dispatchPresence({
 			userId,
