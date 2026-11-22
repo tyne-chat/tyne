@@ -37,6 +37,10 @@ import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponse
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import {seconds} from 'itty-time';
 
+// Fork imports.
+
+import {forkAttachmentExtraKeys, forkCopyAttachmentExtras} from '@app/api/channel/services/message/ForkAudioExtras';
+
 export const MESSAGE_NONCE_TTL = seconds('5 minutes');
 
 export interface ForwardMediaSelection {
@@ -209,6 +213,15 @@ async function cloneAttachments(
 		if (!copied) {
 			continue;
 		}
+		// Fork: an audio attachment's cover and stored waveform are copied with it (tyne-chat/tyne#873).
+		await forkCopyAttachmentExtras({
+			storageService,
+			attachment,
+			sourceChannelId,
+			destinationChannelId,
+			newAttachmentId,
+			copyKeys,
+		});
 		clonedAttachments.push({
 			attachment_id: newAttachmentId,
 			filename: attachment.filename,
@@ -450,6 +463,12 @@ function messageStorageObjects(message: Message): Map<string, string> {
 	}
 	for (const {key: embedKey} of collectOwnedEmbedAttachments(message)) {
 		if (!objects.has(embedKey)) objects.set(embedKey, `${Config.endpoints.media}/${embedKey}`);
+	}
+	// Fork: an audio attachment's cover and stored waveform go with it (tyne-chat/tyne#873). They are served from
+	// the attachment's own URL, so that is the URL to purge.
+	for (const attachment of collectMessageAttachments(message)) {
+		const url = makeAttachmentCdnUrl(message.channelId, attachment.id, attachment.filename);
+		for (const extraKey of forkAttachmentExtraKeys(message.channelId, [attachment])) objects.set(extraKey, url);
 	}
 	return objects;
 }
