@@ -12,6 +12,14 @@ import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {ms} from 'itty-time';
 
+// Fork imports.
+
+import {
+	forkAttachmentCoverKey,
+	forkAttachmentWaveformKey,
+	forkMayHaveCover,
+} from '@app/api/channel/services/message/ForkAudioExtras';
+
 const BUCKET_LOOKBACK_DAYS = 3;
 const FETCH_LIMIT = 200;
 const FAVORITE_RETRY_MS = ms('1 hour');
@@ -63,6 +71,16 @@ export async function processExpiredAttachments(now = new Date()): Promise<void>
 					cdnUrl,
 					reason: 'attachment-decay-expired',
 				});
+				// Fork: an audio attachment's cover and stored waveform go with it (tyne-chat/tyne#873).
+				if (forkMayHaveCover(metadata.filename)) {
+					for (const keyOf of [forkAttachmentCoverKey, forkAttachmentWaveformKey]) {
+						await assetDeletionQueue.queueDeletion({
+							s3Key: keyOf(metadata.channel_id, metadata.attachment_id),
+							cdnUrl: null,
+							reason: 'attachment-decay-expired',
+						});
+					}
+				}
 				if (metadata.status === FAVORITE_COPY_DECAY_STATUS) {
 					const settled = await getFavorites()
 						.service.expireStoredCopy(channelIdToUserId(metadata.channel_id), metadata.attachment_id)
