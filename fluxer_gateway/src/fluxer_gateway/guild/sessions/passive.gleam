@@ -12,6 +12,9 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/set
 
+// Fork imports.
+import fluxer_gateway/fork/events as fork_events
+
 pub type Gate {
   Everyone
   Typing
@@ -36,7 +39,7 @@ pub fn gate(event_name: String) -> Gate {
     "MESSAGE_CREATE" -> Mentioned(author: True)
     "MESSAGE_UPDATE" -> Mentioned(author: False)
     "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" -> Subject
-    _ -> Live
+    _ -> fork_gate(event_name)
   }
 }
 
@@ -75,7 +78,7 @@ fn bypasses(event_name: String, facts: EventFacts, found: Entry) -> Bool {
     | "CHANNEL_UPDATE_BULK"
     | "CHANNEL_DELETE" -> True
     "GUILD_MEMBER_UPDATE" -> facts.user == Some(entry.user_int(found))
-    _ -> False
+    _ -> fork_events.bypasses_passive(event_name)
   }
 }
 
@@ -188,4 +191,15 @@ fn update(
     state,
     table.update(guild_state.sessions(state), session, with),
   )
+}
+
+// Fork: the fork's community events that passive sessions still get
+// (fork/events.gleam) go to the live and passive pools in upstream's indexed
+// dispatch, as `bypasses` lets them through in the listed one; every other
+// name keeps upstream's `Live`.
+fn fork_gate(event_name: String) -> Gate {
+  case fork_events.bypasses_passive(event_name) {
+    True -> Everyone
+    False -> Live
+  }
 }
