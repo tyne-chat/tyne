@@ -12,6 +12,9 @@ import gleam/result
 import gleam/set.{type Set}
 import gleam/string
 
+// Fork imports.
+import fluxer_gateway/fork/events as fork_events
+
 const max_mention_roles = 100
 
 pub type Placement {
@@ -95,7 +98,7 @@ fn is_channel_scoped(event: String) -> Bool {
     | "STAGE_INSTANCE_CREATE"
     | "STAGE_INSTANCE_UPDATE"
     | "STAGE_INSTANCE_DELETE" -> True
-    _ -> False
+    _ -> fork_events.is_channel_scoped(event)
   }
 }
 
