@@ -33,6 +33,8 @@ fn decode_surface(term: Term<'_>) -> Option<MarkdownSurface> {
 }
 
 fn decode_context(term: Term<'_>) -> Option<PreviewContext> {
+    // Fork: `{personas, upstream's context}`, as push/markdown.gleam sends it.
+    let (personas, term) = term.decode::<(Names, Term<'_>)>().ok()?;
     let (
         preserve_markdown,
         hide_spoilers,
@@ -45,6 +47,7 @@ fn decode_context(term: Term<'_>) -> Option<PreviewContext> {
         .decode::<(bool, bool, bool, bool, Names, Names, Names)>()
         .ok()?;
     Some(PreviewContext {
+        personas,
         preserve_markdown,
         hide_spoilers,
         include_emoji_names,
