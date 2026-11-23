@@ -9,6 +9,9 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set
 
+// Fork imports.
+import fluxer_gateway/session/fork_reaction_persona
+
 pub fn interval_ms() -> Int {
   durations.session().reactions_interval_ms
 }
@@ -147,10 +150,8 @@ fn group(oldest_first: List(Reaction)) -> List(List(Reaction)) {
 fn group_frame(entries: List(Reaction)) -> #(String, RawJson) {
   case entries {
     [single] -> #("MESSAGE_REACTION_ADD", single.payload)
-    _ -> #(
-      "MESSAGE_REACTION_ADD_MANY",
-      batch(list.map(entries, fn(entry) { entry.facts }), False),
-    )
+    // Fork: each reaction keeps its persona (`fork_batch` below).
+    _ -> #("MESSAGE_REACTION_ADD_MANY", fork_batch(entries))
   }
 }
 
@@ -202,5 +203,92 @@ fn raw_or_null(value: Option(RawJson)) -> json.Json {
   case value {
     Some(raw) -> raw_json.to_json(raw)
     None -> json.null()
+  }
+}
+
+// Fork: personas in the reaction buffer (session/fork_reaction_persona.gleam,
+// tyne-chat/tyne#120). Upstream's `cancel`, matching the persona as well: a
+// remove cancels only the buffered add of the same persona, and an account and
+// its personas never cancel each other's adds. `session/dispatch.gleam` calls
+// this instead of `cancel`.
+pub fn fork_cancel(
+  reactions: Reactions,
+  removal: ReactionFacts,
+  removal_payload: RawJson,
+) -> Result(Reactions, Nil) {
+  case reactions.count {
+    0 -> Error(Nil)
+    _ -> {
+      let persona = fork_reaction_persona.persona(removal_payload)
+      fork_remove_first(list.reverse(reactions.held), removal, persona, [])
+    }
+  }
+}
+
+fn fork_remove_first(
+  oldest_first: List(Reaction),
+  removal: ReactionFacts,
+  persona: Option(String),
+  seen: List(Reaction),
+) -> Result(Reactions, Nil) {
+  case oldest_first {
+    [] -> Error(Nil)
+    [entry, ..rest] ->
+      case
+        matches(entry, removal)
+        && fork_reaction_persona.persona(entry.payload) == persona
+      {
+        True -> {
+          let remaining = list.append(list.reverse(seen), rest)
+          Ok(Reactions(
+            held: list.reverse(remaining),
+            count: list.length(remaining),
+          ))
+        }
+        False -> fork_remove_first(rest, removal, persona, [entry, ..seen])
+      }
+  }
+}
+
+// Fork: upstream's `batch` for the session's own buffer, with each reaction's
+// persona first (session/fork_reaction_persona.gleam, tyne-chat/tyne#120).
+// Upstream's `batch` sees only the facts, which have no persona; the buffered
+// payload has it.
+fn fork_batch(entries: List(Reaction)) -> RawJson {
+  case entries {
+    [] -> raw_json.null()
+    [first, ..] -> {
+      let base = [
+        #("channel_id", raw_or_null(first.facts.channel_raw)),
+        #("message_id", raw_or_null(first.facts.message_raw)),
+        #(
+          "reactions",
+          json.preprocessed_array(list.map(entries, fork_reaction_json)),
+        ),
+      ]
+      let fields = case first.facts.guild_raw {
+        Some(guild) ->
+          list.append(base, [#("guild_id", raw_json.to_json(guild))])
+        None -> base
+      }
+      raw_json.from_json(json.object(fields))
+    }
+  }
+}
+
+fn fork_reaction_json(entry: Reaction) -> json.Json {
+  let facts = entry.facts
+  let base = [
+    #("user_id", raw_or_null(facts.user_raw)),
+    #("emoji", case facts.emoji_raw {
+      Some(emoji) -> raw_json.to_json(emoji)
+      None -> json.object([])
+    }),
+  ]
+  let base = list.append(fork_reaction_persona.fields(entry.payload), base)
+  case facts.member_raw {
+    Some(member) ->
+      json.object(list.append(base, [#("member", raw_json.to_json(member))]))
+    None -> json.object(base)
   }
 }
