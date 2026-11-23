@@ -13,6 +13,9 @@ const max_context_name_entries = 512
 
 pub type PreviewContext {
   PreviewContext(
+    // Fork: names of the personas the message mentions, which the native
+    // renderer looks up before the account's (push/fork_push_personas.gleam).
+    personas: Dict(Int, String),
     preserve_markdown: Bool,
     hide_spoilers: Bool,
     include_emoji_names: Bool,
@@ -40,7 +43,7 @@ pub type MentionIds {
 fn render_nif(
   content: String,
   surface: Surface,
-  context: #(Bool, Bool, Bool, Bool, Names, Names, Names),
+  context: #(Names, #(Bool, Bool, Bool, Bool, Names, Names, Names)),
 ) -> Result(String, Dynamic)
 
 @external(erlang, "fluxer_gateway@nif", "md_extract_mention_ids")
@@ -62,7 +65,10 @@ fn render(
   case string.code_unit_size(content) <= max_content_bytes {
     False -> strip_to_safe(content)
     True ->
-      render_nif(content, surface, native(context))
+      render_nif(content, surface, #(
+        bounded_names(context.personas),
+        native(context),
+      ))
       |> result.lazy_unwrap(fn() { strip_to_safe(content) })
   }
 }
