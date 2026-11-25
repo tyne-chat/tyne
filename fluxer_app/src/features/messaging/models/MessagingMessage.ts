@@ -11,7 +11,6 @@ import MessagePollVotes, {type PollAnswerCount} from '@app/features/messaging/st
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import {extractEmbeddableCodeLinkContent} from '@app/features/messaging/utils/EmbeddableCodeLinkContent';
 import {emojiEquals} from '@app/features/messaging/utils/ReactionUtils';
-import Relationships from '@app/features/relationship/state/Relationships';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
@@ -38,6 +37,7 @@ export type MessagePoll = Omit<MessagePollResponse, 'results'>;
 // Fork imports.
 
 import {rememberMentionedPersonas} from '@app/features/persona/utils/MentionedPersonas';
+import {isMessageAuthorBlocked} from '@app/features/persona/utils/MessageAuthorBlocked';
 import type {MessageGuildCommandResponse} from '@fluxer/schema/src/domains/guild_command/MessageGuildCommandSchemas';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
@@ -400,7 +400,8 @@ export class Message {
 	}
 
 	get blocked(): boolean {
-		return Relationships.isBlocked(this.author.id);
+		// Fork: the account or the persona the message was sent as (tyne-chat/tyne#921).
+		return isMessageAuthorBlocked(this);
 	}
 
 	withoutReferencedMessage(): Message {
