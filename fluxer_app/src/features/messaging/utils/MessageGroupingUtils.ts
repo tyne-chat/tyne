@@ -12,6 +12,10 @@ import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 import {isSameDay as isSameDayBase} from '@fluxer/date_utils/src/DateComparison';
 import {extractTimestamp} from '@fluxer/snowflake/src/SnowflakeUtils';
 
+// Fork imports.
+
+import {PersonaBlocks} from '@app/features/persona/state/PersonaBlocks';
+
 export const ChannelStreamType = {
 	MESSAGE: 'MESSAGE',
 	MESSAGE_GROUP_BLOCKED: 'MESSAGE_GROUP_BLOCKED',
@@ -118,7 +122,8 @@ export function isNewMessageGroup(
 }
 
 export function getCollapsedGroupVersion(): string {
-	return `${LocalUserSpamOverride.version}:${Relationships.blockedUserIds.join(',')}`;
+	// Fork: a persona block changes which messages collapse too (tyne-chat/tyne#921).
+	return `${LocalUserSpamOverride.version}:${Relationships.blockedUserIds.join(',')}:${PersonaBlocks.version}`;
 }
 
 export function getCollapsedGroupType(
