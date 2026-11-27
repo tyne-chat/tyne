@@ -39,6 +39,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
+
 const DEFAULT_WRAPPED_AVATAR_GAP_PX = 12;
 const WRAPPED_AVATAR_SLOT_TRANSITION = {
 	width: {duration: 0.22, ease: [0.22, 1, 0.36, 1]},
@@ -281,7 +285,7 @@ export function useVoiceParticipantAvatarEntries({
 	const localConnectionId = VoiceRuntime.connectionId;
 	const speakingShown = isVoiceSpeakingShown(channelId);
 	const sortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
-	return useMemo(() => {
+	return useMobxMemo(() => {
 		if (!channelId) return [];
 		if (!isFluxerVoiceSwitchOn()) {
 			return selectLiveKitAvatarEntries({
