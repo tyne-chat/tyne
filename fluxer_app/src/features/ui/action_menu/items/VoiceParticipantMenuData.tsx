@@ -188,6 +188,10 @@ import {useLingui} from '@lingui/react/macro';
 import {HeadphonesIcon, MicrophoneIcon, MicrophoneStageIcon, XIcon} from '@phosphor-icons/react';
 import {useCallback, useMemo} from 'react';
 
+// Fork imports.
+
+import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
+
 const logger = new Logger('VoiceParticipantMenuData');
 
 const ENTRANCE_SOUND_SUBMENU_DESCRIPTOR = msg({
@@ -371,7 +375,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 	if (isStageTarget) {
 		stageTargetRole = stageTargetState?.channel_id ? resolveStageRole(stageTargetState) : (stageTarget?.role ?? null);
 	}
-	const voiceChannels = useMemo(() => {
+	const voiceChannels = useMobxMemo(() => {
 		if (!guildId) return [];
 		const channels = Channels.getGuildChannels(guildId);
 		return channels
