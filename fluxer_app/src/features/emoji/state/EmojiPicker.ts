@@ -30,6 +30,7 @@ import {makeAutoObservable, observableRef} from 'mobx';
 // Fork imports.
 
 import EmojiPins from '@app/features/emoji/state/EmojiPins';
+import {getPersonaEmojiUsage, recordPersonaEmojiUses} from '@app/features/emoji/state/ForkPersonaEmojiUsage';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 
 const logger = new Logger('EmojiPicker');
@@ -89,19 +90,9 @@ class EmojiPicker {
 	private _collapsedSet: Set<string> = new Set();
 	private generalRanking = new UsageRankingCache('general', normalizeEmojiUsageKey);
 	private reactionRanking = new UsageRankingCache('reaction', normalizeEmojiUsageKey);
-	private personaUsageMap: Record<string, UsageMap> = {};
-	private personaUsageLoaded = false;
 
 	constructor() {
-		makeAutoObservable<
-			EmojiPicker,
-			| '_favoriteSet'
-			| '_collapsedSet'
-			| 'generalRanking'
-			| 'reactionRanking'
-			| 'personaUsageMap'
-			| 'personaUsageLoaded'
-		>(
+		makeAutoObservable<EmojiPicker, '_favoriteSet' | '_collapsedSet' | 'generalRanking' | 'reactionRanking'>(
 			this,
 			{
 				emojiUsage: observableRef,
@@ -112,8 +103,6 @@ class EmojiPicker {
 				_collapsedSet: false,
 				generalRanking: false,
 				reactionRanking: false,
-				personaUsageMap: false,
-				personaUsageLoaded: false,
 			},
 			{autoBind: true},
 		);
@@ -232,29 +221,10 @@ class EmojiPicker {
 		this.recordPersonaEmojiUses(personaId, [emojiKey], usedAt);
 	}
 
-	// Fork: each persona's own emoji usage, kept on this device. It ranks a persona's emojis (after its
+	// Fork: each persona's own emoji usage (ForkPersonaEmojiUsage.ts). It ranks a persona's emojis (after its
 	// signature emojis) ahead of the account's when that persona is the one reacting or writing.
-	private loadPersonaUsage(): void {
-		if (this.personaUsageLoaded || typeof window === 'undefined') return;
-		this.personaUsageLoaded = true;
-		try {
-			const raw = window.localStorage.getItem('fluxer_persona_emoji_usage');
-			if (raw) {
-				this.personaUsageMap = readStoredPersonaUsage(JSON.parse(raw));
-			}
-		} catch {}
-	}
-
-	private savePersonaUsage(): void {
-		if (typeof window === 'undefined') return;
-		try {
-			window.localStorage.setItem('fluxer_persona_emoji_usage', JSON.stringify(this.personaUsageMap));
-		} catch {}
-	}
-
 	getPersonaUsage(personaId: string): UsageMap | undefined {
-		this.loadPersonaUsage();
-		return this.personaUsageMap[personaId];
+		return getPersonaEmojiUsage(personaId, normalizeEmojiUsageKey);
 	}
 
 	private recordPersonaEmojiUses(
@@ -263,10 +233,7 @@ class EmojiPicker {
 		usedAt: number,
 	): void {
 		if (!personaId || emojiKeys.length === 0) return;
-		this.loadPersonaUsage();
-		const usage = this.personaUsageMap[personaId] ?? {};
-		this.personaUsageMap[personaId] = recordUses(usage, [], emojiKeys, usedAt, normalizeEmojiUsageKey).usage;
-		this.savePersonaUsage();
+		recordPersonaEmojiUses(personaId, emojiKeys, usedAt, normalizeEmojiUsageKey);
 	}
 
 	// Fork: pinned emojis (the account's, then the persona's) lead, then the persona's signature emojis and
@@ -424,31 +391,3 @@ class EmojiPicker {
 }
 
 export default new EmojiPicker();
-
-// Fork: persona emoji usage as stored before upstream's #4447 held {count, lastUsed} per emoji; since then
-// {count, recentUses}. Both are read through upstream's own reader, which turns an old entry into uses at
-// its last time, as it does for the account's usage.
-function readStoredPersonaUsage(stored: unknown): Record<string, UsageMap> {
-	const result: Record<string, UsageMap> = {};
-	if (!stored || typeof stored !== 'object') return result;
-	const now = Date.now();
-	for (const [personaId, entries] of Object.entries(stored as Record<string, unknown>)) {
-		if (!entries || typeof entries !== 'object') continue;
-		const wire: Record<string, {count: number; lastUsedMs: bigint; recentUsesMs: Array<bigint>}> = {};
-		for (const [key, value] of Object.entries(entries as Record<string, unknown>)) {
-			const entry = value as {count?: unknown; lastUsed?: unknown; recentUses?: unknown};
-			const recentUses = Array.isArray(entry?.recentUses)
-				? entry.recentUses.filter((use): use is number => typeof use === 'number' && Number.isFinite(use))
-				: [];
-			const lastUsed = typeof entry?.lastUsed === 'number' ? entry.lastUsed : (recentUses[recentUses.length - 1] ?? 0);
-			if (typeof entry?.count !== 'number' || !Number.isFinite(lastUsed)) continue;
-			wire[key] = {
-				count: entry.count,
-				lastUsedMs: BigInt(Math.floor(lastUsed)),
-				recentUsesMs: recentUses.map((use) => BigInt(Math.floor(use))),
-			};
-		}
-		result[personaId] = readUsageMap(wire, now, normalizeEmojiUsageKey);
-	}
-	return result;
-}
