@@ -151,6 +151,7 @@ import {useCallback, useMemo} from 'react';
 
 // Fork imports.
 
+import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
 import {
 	buildOpenInNewWindowMenuItem,
 	channelWindowRoute,
@@ -221,7 +222,7 @@ export function useDMMenuData(
 	// Fork: a placeholder from the Discord import is as out of reach as the system user (tyne-chat/tyne#687).
 	const restrictRecipientActions = isRecipientSystem || isImportedPlaceholder(recipient);
 	const hasActiveDirectCall = recipient ? hasActiveDirectCallWithUser(recipient.id) : false;
-	const invitableCommunities = useMemo(() => {
+	const invitableCommunities = useMobxMemo(() => {
 		if (!recipient || isRecipientBot) return [];
 		return Guilds.getGuilds()
 			.filter((guild) => !GuildMembers.getMember(guild.id, recipient.id))
@@ -487,6 +488,7 @@ export function useDMMenuData(
 			)),
 		);
 	}, [channel, onClose]);
+	const showFavorites = Accessibility.showFavorites;
 	const newTabRoute = isLocationTabsActive() ? Routes.dmChannel(channel.id) : null;
 	const groups = useMemo(() => {
 		const menuGroups: Array<MenuGroupType> = [];
@@ -501,7 +503,7 @@ export function useDMMenuData(
 		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
 		if (newTabItem !== null) openItems.push(newTabItem);
 		if (openItems.length > 0) menuGroups.push({items: openItems});
-		if (Accessibility.showFavorites) {
+		if (showFavorites) {
 			menuGroups.push({
 				items: [
 					{
@@ -729,6 +731,7 @@ export function useDMMenuData(
 		menuGroups.push({items: copyItems});
 		return menuGroups;
 	}, [
+		showFavorites,
 		newTabRoute,
 		showMarkAsReadItem,
 		isFavorited,
