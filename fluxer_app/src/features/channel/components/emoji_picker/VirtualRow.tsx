@@ -48,7 +48,7 @@ const HEADER_ROW_PROPS = {role: 'row', style: {display: 'contents'}} as const;
 const HEADER_CELL_PROPS = {role: 'gridcell', style: {display: 'contents'}} as const;
 const EMOJI_ROW_PROPS = {role: 'row'} as const;
 
-const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = React.memo(
+const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = observer(
 	({
 		row,
 		handleHover,
