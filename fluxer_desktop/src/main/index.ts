@@ -161,6 +161,7 @@ import log from 'electron-log';
 
 // Fork imports.
 
+import {installForkPrivilegedIpcGuard} from '@electron/main/ForkPrivilegedIpcGuard';
 import {armForkShellUpdate} from '@electron/main/ForkShellUpdate';
 import {isForkExtraAppWindowContents, recordAppWindowRoute} from '@electron/main/Window';
 
@@ -474,6 +475,8 @@ const unavailableDesktopCapabilityManifest = (): DesktopCapabilityManifest => ({
 const appLaunchId = randomUUID();
 
 export function initializeMainWindowStartup(): void {
+	// Fork: wrap mutating and stateful upstream IPC handlers before main-app registration.
+	installForkPrivilegedIpcGuard();
 	ipcMain.on(DESKTOP_APP_LAUNCH_ID_CHANNEL, (event) => {
 		event.returnValue = appLaunchId;
 	});
