@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: Stage 4 pass `render-fetch` consuming `TsModuleIR` (`renderFetchMode`) in the shared walk.
+// Fork: Stage 4 pass `render-fetch` consuming `TsModuleIR` (`runsInRender` covering component
+// bodies, hooks, `.map`/collection callbacks, `useMemo`, IIFEs, and `useState` lazy initializers)
+// plus `renderFetchMode` for `effect-no-deps-fetch`.
 
 import {identName, isCoreFunctionNode, rootIdentName} from '../ir-ts.mjs';
+import {ALL_RENDER_FETCH_RULES} from '../rules.mjs';
 
-export const ALL_RENDER_FETCH_RULES = new Set(['render-fetch', 'effect-no-deps-fetch']);
+export {ALL_RENDER_FETCH_RULES};
 
 const HTTP_OBJECT_RE = /^(http|instanceHttp|restClient|apiClient)$/i;
 const HTTP_METHOD_RE = /^(get|post|put|patch|delete|head|request)$/;
@@ -19,16 +22,14 @@ function describeNetworkCall(callNode) {
 		}
 		return undefined;
 	}
-	if (callee.type === 'MemberExpression' || callee.type === 'OptionalMemberExpression') {
-		const obj = rootIdentName(callee);
-		const prop = identName(callee.property);
-		if (!obj || !prop) return undefined;
-		if (HTTP_OBJECT_RE.test(obj) && HTTP_METHOD_RE.test(prop)) {
-			return `${obj}.${prop}()`;
-		}
-		if (FETCH_METHOD_RE.test(prop) && /(Commands|Store|Service|Client|API|Directory)$/.test(obj)) {
-			return `${obj}.${prop}()`;
-		}
+	const prop = identName(callee);
+	const obj = rootIdentName(callee);
+	if (!obj || !prop) return undefined;
+	if (HTTP_OBJECT_RE.test(obj) && HTTP_METHOD_RE.test(prop)) {
+		return `${obj}.${prop}()`;
+	}
+	if (FETCH_METHOD_RE.test(prop) && /(Commands|Store|Service|Client|API|Directory)$/.test(obj)) {
+		return `${obj}.${prop}()`;
 	}
 	return undefined;
 }
@@ -36,59 +37,52 @@ function describeNetworkCall(callNode) {
 /**
  * Creates Stage 4 AST hooks for `render-fetch` and `effect-no-deps-fetch`.
  * @param {{
- *   tsIR: ReturnType<import('../ir-ts.mjs').parseAndBuildTsModuleIR>;
+ *   tsIR: ReturnType<import('../ir-ts.mjs').buildTsModuleIRFromSourceCode>;
  *   rules?: Set<string>;
- *   reviewed: import('../../fork-lint-reviewed.mjs').ReviewedLintCatalog | null;
- *   report: (linter: string, message: string) => void;
+ *   emit: (diag: any) => void;
  * }} ctx
  */
-export function createRenderFetchAstPass({tsIR, rules = ALL_RENDER_FETCH_RULES, reviewed, report}) {
-	const {sourceUnit, directives} = tsIR;
-	const {displayFile, repoFile} = sourceUnit;
-	const ignored = directives.renderFetchIgnored;
+export function createRenderFetchAstPass({tsIR, rules = ALL_RENDER_FETCH_RULES, emit}) {
+	const {sourceUnit} = tsIR;
+	const {displayFile} = sourceUnit;
 	const modeStack = ['other'];
 
 	return {
 		enter(node) {
 			if (isCoreFunctionNode(node)) {
-				modeStack.push(tsIR.functionIRMap.get(node)?.renderFetchMode ?? 'other');
+				const fnIR = tsIR.functionIRMap.get(node);
+				let mode = 'other';
+				if (fnIR?.renderFetchMode === 'effect-no-deps') mode = 'effect-no-deps';
+				else if (fnIR?.runsInRender || fnIR?.renderFetchMode === 'render') mode = 'render';
+				modeStack.push(mode);
 			}
-			if (node.type === 'CallExpression' || node.type === 'OptionalCallExpression') {
+			if (node.type === 'CallExpression') {
 				const mode = modeStack.at(-1);
-				if (
-					(mode === 'render' || mode === 'effect-no-deps') &&
-					rules.has(mode === 'render' ? 'render-fetch' : 'effect-no-deps-fetch')
-				) {
-					const desc = describeNetworkCall(node);
-					const line = node.loc?.start.line;
-					if (desc && sourceUnit.isLineEnabled(line) && !ignored.has(line)) {
-						const col = (node.loc?.start.column ?? 0) + 1;
-						const rule = mode === 'render' ? 'render-fetch' : 'effect-no-deps-fetch';
-						if (
-							reviewed?.matches({
-								linter: 'render-fetch',
-								rule,
-								file: repoFile,
-								enclosing: tsIR.enclosingSymbol(node),
-								target: desc,
-								sourceLine: sourceUnit.sourceLineAt(line).trim(),
-							})
-						) {
-							return;
-						}
-						if (mode === 'render') {
-							report(
-								'render-fetch',
-								`${displayFile}:${line}:${col}: [render-fetch] network call \`${desc}\` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)`,
-							);
-						} else {
-							report(
-								'render-fetch',
-								`${displayFile}:${line}:${col}: [effect-no-deps-fetch] network call \`${desc}\` inside useEffect without a dependency array (runs after every render; tyne-chat/tyne#114)`,
-							);
-						}
-					}
-				}
+				let rule = null;
+				if (mode === 'render') rule = 'render-fetch';
+				else if (mode === 'effect-no-deps') rule = 'effect-no-deps-fetch';
+				if (!rule || !rules.has(rule)) return;
+
+				const desc = describeNetworkCall(node);
+				const line = node.loc?.start.line;
+				if (!desc || !line) return;
+
+				const col = (node.loc?.start.column ?? 0) + 1;
+				const message =
+					rule === 'render-fetch'
+						? `network call \`${desc}\` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)`
+						: `network call \`${desc}\` inside useEffect without a dependency array (runs after every render; tyne-chat/tyne#114)`;
+				emit({
+					linter: 'render-fetch',
+					rule,
+					line,
+					col,
+					enclosing: tsIR.enclosingSymbol(node),
+					target: desc,
+					message,
+					formatted: `${displayFile}:${line}:${col}: [${rule}] ${message}`,
+					ignoreKinds: ['render-fetch-ignore'],
+				});
 			}
 		},
 		leave(node) {
