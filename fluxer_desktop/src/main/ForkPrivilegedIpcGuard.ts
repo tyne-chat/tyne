@@ -22,6 +22,7 @@ export const FORK_GUARDED_IPC_CHANNELS: ReadonlySet<string> = new Set([
 	'autostart-mark-initialized',
 	'get-initial-deep-link',
 	'set-display-media-portal-preference',
+	'get-desktop-sources',
 	'desktop-troubleshooting-set-disable-hardware-acceleration',
 	'desktop-troubleshooting-set-disable-module-updates',
 	'streaming-priority-acquire',
