@@ -1,0 +1,30 @@
+// Reduced pre-fix reproduction from ef46f8fc44^:fluxer_app/src/features/lexical/composer/nodes/ComposerMentionPill.tsx
+// and tyne-chat/tyne#114 per-item/render/memo/state fetches vs useEffect with deps.
+import http from '@app/lib/Http';
+import PersonaStore from '@app/features/persona/state/PersonaStore';
+import {observer} from 'mobx-react-lite';
+import {useEffect, useMemo, useState} from 'react';
+
+export const ComposerMentionPill = observer(function ComposerMentionPill({
+	mentionId,
+	resolvedPersonaId,
+	ids,
+}: {
+	mentionId: string;
+	resolvedPersonaId: string;
+	ids: Array<string>;
+}) {
+	void PersonaStore.fetchPersona(mentionId, resolvedPersonaId);
+	const mapped = ids.map((id) => http.get(`/api/personas/${id}`));
+	const memoed = useMemo(() => http.get(`/api/users/${mentionId}`), [mentionId]);
+	const [boot] = useState(() => http.get('/api/boot'));
+	return {mapped, memoed, boot};
+});
+
+export function GoodEffectFetch({userId}: {userId: string}) {
+	const [data, setData] = useState(null);
+	useEffect(() => {
+		void http.get(`/api/users/${userId}`).then(setData);
+	}, [userId]);
+	return data;
+}
