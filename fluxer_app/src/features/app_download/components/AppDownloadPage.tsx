@@ -74,7 +74,7 @@ const QR_CODE_LABEL = msg({
 	comment: 'Screen reader description of the QR code in the "Get the Tyne app" panel.',
 });
 
-// i18n-ignore: platform names are the same in every language.
+// Platform names are the same in every language.
 const PLATFORM_NAMES: Record<AppPlatform, string> = {
 	windows: 'Windows',
 	mac: 'Mac',
