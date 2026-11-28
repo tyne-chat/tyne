@@ -72,7 +72,7 @@ describe('fork-string-lint', () => {
 		).toEqual([]);
 	});
 
-	it('skips a literal marked i18n-ignore, with a reason', () => {
+	it('skips a literal marked i18n-ignore with a reason and emits invalid-ignore without suppression when blank', () => {
 		expect(
 			lint(
 				[
@@ -81,9 +81,15 @@ describe('fork-string-lint', () => {
 					"Toast.error('Network error'); // i18n-ignore: shown to developers only",
 					'// i18n-ignore:',
 					"Toast.error('Active persona cleared');",
+					'// i18n-ignore:',
+					'const clean = 1;',
 				].join('\n'),
 			),
-		).toEqual(['src/Example.tsx:5:13: Toast.error(): "Active persona cleared"']);
+		).toEqual([
+			'src/Example.tsx:4:1: [invalid-ignore] `i18n-ignore` directive must include a non-empty reason after `:`',
+			'src/Example.tsx:5:13: Toast.error(): "Active persona cleared"',
+			'src/Example.tsx:6:1: [invalid-ignore] `i18n-ignore` directive must include a non-empty reason after `:`',
+		]);
 	});
 
 	it('lets an i18n-ignore comment above a wrapped statement cover its literal', () => {
@@ -116,6 +122,7 @@ describe('fork-string-lint', () => {
 				].join('\n'),
 			),
 		).toEqual([
+			'src/Example.tsx:1:1: [unused-ignore] unused `i18n-ignore` directive (no matching string-lint violation suppressed)',
 			'src/Example.tsx:4:15: prop title: "Example GIF preview"',
 			'src/Example.tsx:7:9: JSX text: "Persona deselected."',
 		]);
