@@ -1,0 +1,42 @@
+// Reduced from fluxer_desktop/src/main/Spellcheck.ts (`applyStateToWebContents` without try/catch or
+// isDestroyed() guard) plus post-await CFG shapes across catch, second await, and loop back-edges.
+declare function applyResolvedToSession(session: unknown): Promise<void>;
+
+export async function applyStateToWebContents(webContents: any, state: unknown): Promise<void> {
+	await applyResolvedToSession(webContents.session);
+	webContents.send('spellcheck-state-changed', state);
+}
+
+export async function badTryAwaitCatch(win: any): Promise<void> {
+	try {
+		await applyResolvedToSession(win.webContents.session);
+	} catch {
+		win.webContents.send('spellcheck-failed');
+	}
+}
+
+export async function badGuardThenSecondAwait(win: any): Promise<void> {
+	await applyResolvedToSession(win.webContents.session);
+	if (win.isDestroyed()) return;
+	await applyResolvedToSession(win.webContents.session);
+	win.webContents.send('stale-after-second-await');
+}
+
+export async function badLoopBackEdge(win: any, items: Array<number>): Promise<void> {
+	for (const _item of items) {
+		win.focus();
+		await applyResolvedToSession(win);
+	}
+}
+
+export async function goodGuardsAcrossPaths(win: any, flag: boolean): Promise<void> {
+	await applyResolvedToSession(win);
+	if (!win || win.isDestroyed()) return;
+	win.webContents.send('guarded-after-return-check');
+	await applyResolvedToSession(win);
+	if (flag) {
+		if (!win.isDestroyed()) win.send('guarded-branch');
+	} else {
+		win.isDestroyed() ? null : win.send('guarded-ternary');
+	}
+}

@@ -103,6 +103,7 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 		if (resolvedPersonaId) {
 			let persona = PersonaStore.getKnownPersona(resolvedPersonaId);
 			if (!persona && channelId) {
+				// web-safety-ignore[messages-untracked-read]: best-effort synchronous cache fallback before async persona profile lookup (tyne-chat/tyne#947)
 				const cachedMsgs = Messages.getCachedMessages(channelId);
 				if (cachedMsgs) {
 					cachedMsgs.forEach(
@@ -121,7 +122,7 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 				}
 			}
 			if (!persona && mentionId) {
-				// render-fetch-ignore: batched and 60s-cooldown guarded by PersonaLookupBatcher
+				// render-fetch-ignore[render-fetch]: batched and 60s-cooldown guarded by PersonaLookupBatcher
 				void PersonaStore.fetchPersona(mentionId, resolvedPersonaId);
 			}
 			const label = persona?.name ? `@${persona.name}` : display;
