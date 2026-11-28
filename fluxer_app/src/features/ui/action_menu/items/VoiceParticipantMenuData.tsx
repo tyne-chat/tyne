@@ -424,7 +424,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 			})
 			.map((channel) => ({id: channel.id, name: channel.name ?? ''}));
 	}, [guildId, userVoiceState?.channel_id]);
-	const menuAssembly = useMemo(() => {
+	const menuAssembly = useMobxMemo(() => {
 		const voiceModeration = resolveVoiceModerationItems({
 			isCurrentUser,
 			canMuteMembers,
