@@ -115,6 +115,7 @@ const mocks = vi.hoisted(() => {
 		recordDesktopLastRoute: vi.fn(),
 		passkeyAuthenticate: vi.fn(async () => ({id: 'cred-1'})),
 		enableAutostart: vi.fn(async () => undefined),
+		desktopCapturerGetSources: vi.fn(async () => [{id: 'screen:1', name: 'Entire Screen'}]),
 		shellOpenExternal: vi.fn(async () => undefined),
 		readdir: vi.fn(async () => []),
 		writeFile: vi.fn(async () => undefined),
@@ -148,6 +149,8 @@ vi.mock('electron', () => ({
 		writeText: mocks.clipboardWriteText,
 	},
 	dialog: {showOpenDialog: vi.fn(), showSaveDialog: vi.fn()},
+	desktopCapturer: {getSources: mocks.desktopCapturerGetSources},
+	screen: {getAllDisplays: () => []},
 	netLog: {currentlyLogging: false},
 	Notification: {isSupported: () => false},
 	nativeImage: {createFromPath: vi.fn()},
@@ -484,6 +487,34 @@ describe('ForkPrivilegedIpcGuard', () => {
 		await expect(
 			Promise.resolve().then(() => invokeHandle('open-external', popoutSelfEvent, 'https://evil.example')),
 		).rejects.toThrow(/only reachable from a trusted top-level renderer document/);
+	});
+
+	it('blocks untrusted callers from get-desktop-sources while allowing trusted app documents', async () => {
+		const mainIndex = await import('@electron/main/index');
+		const {registerDisplayMediaHandlers} = await import('@electron/main/DisplayMedia');
+
+		mainIndex.initializeMainWindowStartup();
+		registerDisplayMediaHandlers();
+
+		for (const {name, event} of untrustedSenders()) {
+			await expect(
+				Promise.resolve().then(() =>
+					invokeHandle('get-desktop-sources', event, ['window', 'screen'], undefined, {listOnly: true}),
+				),
+				`get-desktop-sources should reject ${name}`,
+			).rejects.toThrow(/only reachable from a trusted top-level renderer document/);
+		}
+		expect(mocks.desktopCapturerGetSources).not.toHaveBeenCalled();
+
+		const trustedAppEvent = makeEvent({
+			url: DESKTOP_APP_LANDING_URL,
+			origin: DESKTOP_APP_ORIGIN,
+			parent: null,
+			detached: false,
+		});
+		const sources = await invokeHandle('get-desktop-sources', trustedAppEvent, ['screen'], undefined, {listOnly: true});
+		expect(Array.isArray(sources)).toBe(true);
+		expect(mocks.desktopCapturerGetSources).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps FORK_GUARDED_IPC_CHANNELS free of unknown or unregistered channel names', () => {
