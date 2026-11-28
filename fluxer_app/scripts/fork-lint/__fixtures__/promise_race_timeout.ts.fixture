@@ -1,0 +1,24 @@
+// Reduced pre-fix reproduction from fluxer_api/src/api/utils/IpUtils.ts and SearchTaskTracker.ts:
+// Promise.race timeout without clearing its own timer (even if another clearTimeout exists).
+declare const otherTimer: ReturnType<typeof setTimeout>;
+declare function reverseDns(ip: string): Promise<Array<string>>;
+
+export async function getIpAddressReverseUnfixed(ip: string, timeoutMs: number): Promise<Array<string>> {
+	clearTimeout(otherTimer);
+	const timeoutPromise = new Promise<Array<string>>((_, reject) => {
+		setTimeout(() => reject(new Error(`reverse DNS timeout after ${timeoutMs}ms`)), timeoutMs);
+	});
+	return Promise.race([reverseDns(ip), timeoutPromise]);
+}
+
+export async function getIpAddressReverseFixed(ip: string, timeoutMs: number): Promise<Array<string>> {
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+	try {
+		const timeoutPromise = new Promise<Array<string>>((_, reject) => {
+			timeout = setTimeout(() => reject(new Error(`reverse DNS timeout after ${timeoutMs}ms`)), timeoutMs);
+		});
+		return await Promise.race([reverseDns(ip), timeoutPromise]);
+	} finally {
+		if (timeout !== undefined) clearTimeout(timeout);
+	}
+}

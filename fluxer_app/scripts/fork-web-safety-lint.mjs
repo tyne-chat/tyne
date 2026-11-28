@@ -32,6 +32,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	runForkLintCli(process.argv.slice(2), {
 		defaultLinters: ['web-safety'],
 		failureFooter: (n) =>
-			`\n${n} web safety violation(s). Fix the underlying issue, mark fork lines with \`// web-safety-ignore: <reason>\`, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`,
+			`\n${n} web safety violation(s). Fix the underlying issue, mark fork lines with \`// web-safety-ignore[<rule>]: <reason>\`, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`,
 	});
 }
