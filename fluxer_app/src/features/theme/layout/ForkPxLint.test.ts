@@ -4,6 +4,7 @@
 // does, so the desktop app's zoom reaches them (tyne-chat/tyne#637).
 
 import {describe, expect, it} from 'vitest';
+import {lintFileWithPipeline} from '../../../../scripts/fork-lint.mjs';
 import {lintSource} from '../../../../scripts/fork-px-lint.mjs';
 
 const css = (source: string, lines: 'all' | Set<number> = 'all'): Array<string> =>
@@ -151,5 +152,74 @@ describe('fork-px-lint', () => {
 		expect(css(['.a {', '\twidth: 40px;', '\theight: 40px;', '}'].join('\n'), new Set([3]))).toEqual([
 			'src/Example.module.css:3: height: 40px',
 		]);
+	});
+
+	it('handles multi-line CSS rules, @media px-ok directives, fake directives in strings, and unused px-ok[px-lint]', () => {
+		const multiLine = css(
+			['/* px-ok: hairline rule */', '.a,', '.b {', '\tborder-top: 1px solid var(--border);', '}'].join('\n'),
+		);
+		expect(multiLine).toEqual([]);
+
+		const mediaAndFake = lintFileWithPipeline(
+			'src/Example.module.css',
+			[
+				'/* px-ok: mobile media exception */',
+				'@media (max-width: 480px) {',
+				'\t.box { content: "/* px-ok: fake */"; padding: 4px; }',
+				'}',
+				'.other {',
+				'\tcontent: "/* px-ok: fake */";',
+				'\twidth: 12px;',
+				'}',
+				'/* px-ok[px-lint]: left over on rem line */',
+				'.clean { width: 1rem; }',
+			].join('\n'),
+			'all',
+			{linters: ['px', 'web-safety']},
+		);
+		expect(mediaAndFake.problems).toEqual([
+			'src/Example.module.css:7: width: 12px',
+			'src/Example.module.css:9:1: [unused-ignore] unused `px-ok` for rule(s) [px-lint] (no matching violation suppressed)',
+		]);
+
+		expect(tsx("const s = '// px-ok: in string';\nconst el = <div style={{width: 12}} />;")).toEqual([
+			'src/Example.tsx:2: width: 12 (px)',
+		]);
+	});
+
+	it('ignores braces and semicolons inside CSS string literals when tracking px-ok rule blocks', () => {
+		const problems = css(
+			[
+				'/* px-ok: hairline badge */',
+				'.brace::before {',
+				'\tcontent: "}";',
+				'\tpadding-left: 4px;',
+				'}',
+				'.after {',
+				'\twidth: 12px;',
+				'}',
+			].join('\n'),
+		);
+		expect(problems).toEqual(['src/Example.module.css:7: width: 12px']);
+	});
+
+	it('ignores comment-shaped text in unquoted url() tokens (F-023) and escaped quotes in CSS selectors (F-128)', () => {
+		const urlProblems = css(
+			['.icon {', '\tbackground-image: url(assets/a/*px-ok:icon*/b);', '\twidth: 12px;', '}'].join('\n'),
+		);
+		expect(urlProblems).toEqual(['src/Example.module.css:3: width: 12px']);
+
+		const escapedProblems = css(
+			[
+				'/* px-ok: selector with escaped apostrophe */',
+				".foo\\'bar {",
+				'\twidth: 12px;',
+				'}',
+				'.next {',
+				'\twidth: 8px;',
+				'}',
+			].join('\n'),
+		);
+		expect(escapedProblems).toEqual(['src/Example.module.css:6: width: 8px']);
 	});
 });
