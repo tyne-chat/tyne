@@ -3,22 +3,6 @@
 	"entries": [
 		{
 			"linter": "web-safety",
-			"rule": "messages-untracked-read",
-			"file": "fluxer_app/src/features/lexical/composer/nodes/ComposerMentionPill.tsx",
-			"enclosing": "ComposerMentionPill",
-			"symbol": "Messages.getCachedMessages()",
-			"reason": "Checked in source (tyne-chat/tyne#947): best-effort synchronous cache fallback before async persona profile lookup."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "messages-untracked-read",
-			"file": "fluxer_app/src/features/messaging/components/markdown/renderers/MentionRenderer.tsx",
-			"enclosing": "MentionRenderer",
-			"symbol": "Messages.getCachedMessages()",
-			"reason": "Checked in source (tyne-chat/tyne#947): best-effort synchronous cache fallback when message subprofile is omitted."
-		},
-		{
-			"linter": "web-safety",
 			"rule": "mobx-stale-memo",
 			"file": "fluxer_app/src/features/ui/action_menu/items/ChannelMenuData.tsx",
 			"enclosing": "useChannelMenuData",
@@ -76,6 +60,7 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/app/components/setup/SetupWizardWelcomeRotation.ts",
 			"target": "*",
+			"count": 37,
 			"reason": "Checked in source (tyne-chat/tyne#953): intentional multi-language Welcome rotation table across 37 locales."
 		},
 		{
@@ -83,6 +68,7 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/voice/diagnostics/VoiceDebugStatsHtml.tsx",
 			"target": "*",
+			"count": 28,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only WebRTC/voice debug diagnostics HTML export, intentionally untranslated."
 		},
 		{
@@ -90,6 +76,7 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/index.tsx",
 			"target": "*",
+			"count": 5,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
 		},
 		{
@@ -97,6 +84,7 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx",
 			"target": "*",
+			"count": 6,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
 		},
 		{
@@ -104,6 +92,7 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx",
 			"target": "*",
+			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
 		},
 		{
@@ -176,6 +165,185 @@
 			"target": "JSX text",
 			"symbol": "Aa",
 			"reason": "Checked in source (tyne-chat/tyne#953): aria-hidden typographic Aa font-family specimen glyph."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "missing-observer",
+			"file": "fluxer_app/src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx",
+			"enclosing": "DefaultNotificationsSection",
+			"symbol": "Guilds.getGuild",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): DefaultNotificationsSection reads Guilds.getGuild(guildId)!.isLargeGuild on render without observer(), and its parent GuildOverviewTab does not read isLargeGuild, so the section stays at its render-time threshold state if guild size crosses the large-guild boundary while the modal remains open."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-window-safety",
+			"file": "fluxer_desktop/src/main/Spellcheck.ts",
+			"enclosing": "applyStateToWebContents",
+			"target": "webContents.send",
+			"reason": "Checked in source (tyne-chat/tyne#955): post-await webContents.send is explicitly wrapped in try { ... } catch {} to swallow destroyed-WebContents errors, matching sendResolvedEngine above."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.resolve",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.resolve(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.cancelResolution",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.cancel(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.prepare",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.prepare(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.commit",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.commit(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.abort",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.abort(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.finalize",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.finalize(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.rollback",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.rollback(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
+			"enclosing": "registerDesktopRuntimeConfigHandlers",
+			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.deactivate",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.deactivate(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DisplayMedia.ts",
+			"enclosing": "registerDisplayMediaHandlers",
+			"target": "'select-display-media-source'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): validates requestId against pendingDisplayMediaRequests and returns early if pending.senderId !== event.sender.id."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'window-minimize'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'window-maximize'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'window-close'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'window-is-maximized'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender)."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'set-badge-count'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): short-circuits if parseUnreadBadge(count) === null || !isPrivilegedRendererDocumentSender(event)."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'set-unread-badge'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): short-circuits if parseUnreadBadge(value) === null || !isPrivilegedRendererDocumentSender(event)."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
+			"target": "'set-zoom-factor'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerBrowserHandoffHandlers",
+			"target": "channel",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopBrowserHandoff with createPrivilegedRendererDocumentOwners('BrowserHandoff')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerGatewayTransportHandlers",
+			"target": "channel",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopNativeGatewayTransport with createPrivilegedRendererDocumentOwners('NativeGateway')."
 		}
 	]
 }
