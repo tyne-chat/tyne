@@ -1,0 +1,32 @@
+// Reduced pre-fix reproduction from 6d26c6400d^:fluxer_app/src/features/channel/components/MessageActionMenu.tsx
+// (tyne-chat/tyne#937): useMemo reads MobX PersonaStore without listing it or a reactive snapshot in deps.
+import PersonaStore from '@app/features/persona/state/PersonaStore';
+import {observer} from 'mobx-react-lite';
+import {useMemo} from 'react';
+
+export const useMessageActionMenuData = (message: {id: string}, accountId: string, conversionId: string) => {
+	const storeAlias = PersonaStore;
+	const groups = useMemo(() => {
+		const actions: Array<string> = [];
+		if (PersonaStore.personas.length > 0) {
+			actions.push(`change-persona:${message.id}`);
+		}
+		return actions;
+	}, [message, accountId]);
+
+	const byConversion = useMemo(() => storeAlias.personas.filter((p) => p.id === conversionId), [conversionId]);
+	return {groups, byConversion};
+};
+
+export const GoodMessageActionMenuData = observer(function GoodMessageActionMenuData({
+	message,
+	accountId,
+}: {
+	message: {id: string};
+	accountId: string;
+}) {
+	const hasPersonas = PersonaStore.personas.length > 0;
+	const groups = useMemo(() => (hasPersonas ? [message.id] : []), [hasPersonas, message]);
+	const reactive = useMemo(() => PersonaStore.personas.filter((p) => p.id === accountId), [PersonaStore.version, accountId]);
+	return {groups, reactive};
+});

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: shared rebase-safe allowlist for upstream findings reported in `--all` scans or fork-touched
-// upstream files across Tyne's monorepo AST linters (`fork-web-safety-lint.mjs`,
-// `fork-backend-desktop-lint.mjs`, `fork-render-fetch-lint.mjs`, `fork-px-lint.mjs`,
-// `fork-string-lint.mjs`). Aligned 1:1 with `tyne-mobile/tool/fork_lint_reviewed.dart`
-// (`version: 1`, `--include-reviewed`, `--check-reviewed`, `--reviewed <path>`).
-// Keeping reviewed exceptions in `fluxer_app/scripts/fork-lint-reviewed.json` avoids inserting
-// inline ignore comments into untouched upstream files that would cause nightly rebase conflicts
-// (tyne-chat/tyne#947).
+// Fork: shared rebase-safe allowlist for upstream findings reported in `--all` scans of Tyne's
+// monorepo linters (`fork-web-safety-lint.mjs`, `fork-backend-desktop-lint.mjs`,
+// `fork-render-fetch-lint.mjs`, `fork-px-lint.mjs`, `fork-string-lint.mjs`).
+// Aligned 1:1 with `tyne-mobile/tool/fork_lint_reviewed.dart` (`version: 1`, optional exact
+// `count` matching, fork-line non-suppression, `--include-reviewed`, `--check-reviewed`, `--reviewed`).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {enclosingAstSymbol} from './fork-lint/ir-ts.mjs';
+import {MULTI_RULE_LINTERS, VALID_REVIEWED_LINTERS, VALID_RULE_NAMES} from './fork-lint/rules.mjs';
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(SCRIPTS_DIR, '..');
@@ -19,39 +18,23 @@ const REPO_ROOT = path.resolve(APP_DIR, '..');
 
 export const DEFAULT_REVIEWED_LINT_PATH = 'fluxer_app/scripts/fork-lint-reviewed.json';
 
-export const VALID_REVIEWED_LINTERS = new Set(['web-safety', 'backend-desktop', 'render-fetch', 'px', 'string']);
+export {enclosingAstSymbol, VALID_REVIEWED_LINTERS, VALID_RULE_NAMES};
 
-export const VALID_RULE_NAMES = {
-	'web-safety': new Set([
-		'missing-observer',
-		'mobx-stale-memo',
-		'uncaptured-timer',
-		'effect-missing-cleanup',
-		'raw-web-storage',
-		'messages-untracked-read',
-		'zoom-blind-viewport',
-	]),
-	'backend-desktop': new Set([
-		'non-atomic-index-write',
-		'zod-schema-trap',
-		'promise-race-timeout-leak',
-		'desktop-ipc-sender',
-		'desktop-window-safety',
-		'api-controller-hygiene',
-		'rust-async-blocking-fs',
-		'gleam-fork-test-sleep',
-	]),
-	'render-fetch': new Set(['render-fetch', 'effect-no-deps-fetch']),
-	px: new Set(['px-lint']),
-	string: new Set(['string-lint']),
-};
-
-const MULTI_RULE_LINTERS = new Set(['web-safety', 'backend-desktop', 'render-fetch']);
 const VALID_TOP_LEVEL_KEYS = new Set(['version', 'entries']);
-const VALID_ENTRY_KEYS = new Set(['linter', 'file', 'rule', 'enclosing', 'symbol', 'target', 'code', 'reason']);
+const VALID_ENTRY_KEYS = new Set([
+	'linter',
+	'file',
+	'rule',
+	'enclosing',
+	'symbol',
+	'target',
+	'code',
+	'count',
+	'reason',
+]);
 
 /**
- * Normalizes a file path to a forward-slash repository-relative path so `fork_app`-relative
+ * Normalizes a file path to a forward-slash repository-relative path so `fluxer_app`-relative
  * paths (`src/...`) and repo-relative paths (`fluxer_app/src/...`, `fluxer_desktop/src/...`)
  * match one canonical key in `fork-lint-reviewed.json`.
  * @param {string} file
@@ -64,69 +47,6 @@ export function normalizeRepoRelPath(file, defaultPackage = 'fluxer_app') {
 		return `${defaultPackage}/${norm}`;
 	}
 	return norm;
-}
-
-/**
- * Returns the enclosing `Type.member`, `Type`, top-level function, or variable declarator symbol
- * for a Babel AST node given its ancestor chain so allowlist entries survive upstream line shifts.
- * @param {ReadonlyArray<any>} ancestors
- * @returns {string}
- */
-export function enclosingAstSymbol(ancestors) {
-	let memberName;
-	let hasMember = false;
-	let typeName;
-
-	for (let i = ancestors.length - 1; i >= 0; i--) {
-		const cur = ancestors[i];
-		if (!cur || typeof cur.type !== 'string') continue;
-		const parent = i > 0 ? ancestors[i - 1] : undefined;
-
-		if (!hasMember) {
-			if ((cur.type === 'ClassMethod' || cur.type === 'ObjectMethod') && cur.key?.type === 'Identifier') {
-				memberName = cur.key.name;
-				hasMember = true;
-			} else if (cur.type === 'FunctionDeclaration' && cur.id?.type === 'Identifier') {
-				memberName = cur.id.name;
-				hasMember = true;
-			} else if (cur.type === 'FunctionExpression' || cur.type === 'ArrowFunctionExpression') {
-				if (parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier') {
-					memberName = parent.id.name;
-					hasMember = true;
-				} else if (cur.id?.type === 'Identifier') {
-					memberName = cur.id.name;
-					hasMember = true;
-				}
-			} else if (
-				cur.type === 'VariableDeclarator' &&
-				cur.id?.type === 'Identifier' &&
-				(cur.init?.type === 'ArrowFunctionExpression' ||
-					cur.init?.type === 'FunctionExpression' ||
-					(cur.init?.type === 'CallExpression' &&
-						cur.init.callee?.type === 'Identifier' &&
-						/^(observer|Observer|memo|forwardRef)$/.test(cur.init.callee.name)))
-			) {
-				memberName = cur.id.name;
-				hasMember = true;
-			}
-		}
-
-		if (
-			!typeName &&
-			(cur.type === 'ClassDeclaration' || cur.type === 'ClassExpression') &&
-			cur.id?.type === 'Identifier'
-		) {
-			typeName = cur.id.name;
-		}
-	}
-
-	if (typeName && hasMember && memberName) {
-		return `${typeName}.${memberName}`;
-	}
-	if (typeName) {
-		return typeName;
-	}
-	return memberName ?? '';
 }
 
 function requireNonEmptyString(map, key, index) {
@@ -148,6 +68,17 @@ function optionalNonEmptyString(map, key, index) {
 	return value.trim();
 }
 
+function optionalPositiveInteger(map, key, index) {
+	if (!Object.hasOwn(map, key) || map[key] === null || map[key] === undefined) {
+		return undefined;
+	}
+	const value = map[key];
+	if (!Number.isInteger(value) || value < 1) {
+		throw new Error(`Entry #${index} \`${key}\` in reviewed lint catalog must be an integer >= 1 when provided.`);
+	}
+	return value;
+}
+
 export class ReviewedLintEntry {
 	/**
 	 * @param {{
@@ -159,9 +90,10 @@ export class ReviewedLintEntry {
 	 *   symbol?: string;
 	 *   target?: string;
 	 *   code?: string;
+	 *   count?: number;
 	 * }} fields
 	 */
-	constructor({linter, file, reason, rule, enclosing, symbol, target, code}) {
+	constructor({linter, file, reason, rule, enclosing, symbol, target, code, count}) {
 		this.linter = linter;
 		this.file = file;
 		this.reason = reason;
@@ -170,6 +102,12 @@ export class ReviewedLintEntry {
 		this.symbol = symbol;
 		this.target = target;
 		this.code = code;
+		this.count = count;
+	}
+
+	/** Expected match count when verifying catalogue coverage (defaults to `1`). */
+	get expectedCount() {
+		return this.count ?? 1;
 	}
 
 	static fromJson(raw, index) {
@@ -200,6 +138,7 @@ export class ReviewedLintEntry {
 		const symbol = optionalNonEmptyString(raw, 'symbol', index);
 		const target = optionalNonEmptyString(raw, 'target', index);
 		const code = optionalNonEmptyString(raw, 'code', index);
+		const count = optionalPositiveInteger(raw, 'count', index);
 
 		const allowedRules = VALID_RULE_NAMES[linter];
 		if (target === '*' && linter !== 'string') {
@@ -227,7 +166,7 @@ export class ReviewedLintEntry {
 			}
 		}
 
-		return new ReviewedLintEntry({linter, file, reason, rule, enclosing, symbol, target, code});
+		return new ReviewedLintEntry({linter, file, reason, rule, enclosing, symbol, target, code, count});
 	}
 
 	/**
@@ -239,6 +178,7 @@ export class ReviewedLintEntry {
 	 *   symbol?: string;
 	 *   target?: string;
 	 *   sourceLine: string;
+	 *   isForkLine?: boolean;
 	 * }} candidate
 	 * @returns {boolean}
 	 */
@@ -279,6 +219,7 @@ export class ReviewedLintEntry {
 		if (this.symbol) parts.push(`symbol=${this.symbol}`);
 		if (this.target) parts.push(`target=${this.target}`);
 		if (this.code) parts.push(`code=${this.code}`);
+		if (this.count !== undefined) parts.push(`count=${this.count}`);
 		return parts.join(' ');
 	}
 }
@@ -328,17 +269,25 @@ export class ReviewedLintCatalog {
 	}
 
 	matches(candidate) {
-		let matched = false;
+		// Reviewed upstream allowlist entries must never suppress fork-introduced/fork-modified lines.
+		if (candidate.isForkLine) {
+			return false;
+		}
+		let suppressed = false;
 		for (let i = 0; i < this.entries.length; i++) {
-			if (this.entries[i].matches(candidate)) {
-				this._matchCounts.set(i, (this._matchCounts.get(i) ?? 0) + 1);
-				matched = true;
+			const entry = this.entries[i];
+			if (entry.matches(candidate)) {
+				const nextCount = (this._matchCounts.get(i) ?? 0) + 1;
+				this._matchCounts.set(i, nextCount);
+				if (nextCount <= entry.expectedCount) {
+					suppressed = true;
+				}
 			}
 		}
-		if (matched) {
+		if (suppressed) {
 			this._suppressedByLinter.set(candidate.linter, (this._suppressedByLinter.get(candidate.linter) ?? 0) + 1);
 		}
-		return matched;
+		return suppressed;
 	}
 
 	suppressedCount(linter) {
@@ -349,17 +298,47 @@ export class ReviewedLintCatalog {
 		return this.entries.filter((e) => e.linter === linter && (!e.rule || !rules || rules.has(e.rule))).length;
 	}
 
+	/**
+	 * Formats a stale/count-mismatched entry message. Keeps `Stale reviewed entry` prefix for audit automation.
+	 * @param {number} index
+	 * @returns {string}
+	 */
+	formatStaleEntry(index) {
+		const entry = this.entries[index];
+		const matched = this._matchCounts.get(index) ?? 0;
+		const expected = entry.expectedCount;
+		if (matched === 0) {
+			return `Stale reviewed entry: ${entry.describe()}`;
+		}
+		return `Stale reviewed entry (expected count=${expected}, matched=${matched}): ${entry.describe()}`;
+	}
+
 	unmatchedEntries(linter, rules = null) {
-		const unmatched = [];
+		const stale = [];
 		for (let i = 0; i < this.entries.length; i++) {
 			const entry = this.entries[i];
 			if (entry.linter !== linter) continue;
 			if (entry.rule && rules && !rules.has(entry.rule)) continue;
-			if ((this._matchCounts.get(i) ?? 0) === 0) {
-				unmatched.push(entry);
+			const matched = this._matchCounts.get(i) ?? 0;
+			if (matched !== entry.expectedCount) {
+				stale.push(entry);
 			}
 		}
-		return unmatched;
+		return stale;
+	}
+
+	staleDescriptions(linter, rules = null) {
+		const descriptions = [];
+		for (let i = 0; i < this.entries.length; i++) {
+			const entry = this.entries[i];
+			if (entry.linter !== linter) continue;
+			if (entry.rule && rules && !rules.has(entry.rule)) continue;
+			const matched = this._matchCounts.get(i) ?? 0;
+			if (matched !== entry.expectedCount) {
+				descriptions.push(this.formatStaleEntry(i));
+			}
+		}
+		return descriptions;
 	}
 }
 
@@ -450,13 +429,11 @@ export function finishReviewedCheckOrNotes({
 			console.error(`Reviewed lint catalog \`${catalog.sourcePath}\` does not exist.`);
 			process.exit(2);
 		}
-		const stale = catalog.unmatchedEntries(linter, rules);
-		if (stale.length > 0) {
-			for (const entry of stale) {
-				console.error(`Stale reviewed entry: ${entry.describe()}`);
-			}
+		const staleDescriptions = catalog.staleDescriptions(linter, rules);
+		if (staleDescriptions.length > 0) {
+			for (const desc of staleDescriptions) console.error(desc);
 			console.error(
-				`\n${stale.length} stale reviewed entry/entries in \`${catalog.sourcePath}\` for \`${linter}\`. Remove entries that upstream fixed, or adjust selectors if upstream renamed the symbol.`,
+				`\n${staleDescriptions.length} stale or count-mismatched reviewed entry/entries in \`${catalog.sourcePath}\` for \`${linter}\`. Update entries to match current upstream code.`,
 			);
 			process.exit(1);
 		}
@@ -477,10 +454,10 @@ export function finishReviewedCheckOrNotes({
 		);
 	}
 	if (allFilesScanned) {
-		const stale = catalog.unmatchedEntries(linter, rules);
+		const stale = catalog.staleDescriptions(linter, rules);
 		if (stale.length > 0) {
 			console.error(
-				`Note: ${stale.length} reviewed entry/entries in \`${catalog.sourcePath}\` for \`${linter}\` matched 0 findings (run --check-reviewed to inspect).`,
+				`Note: ${stale.length} reviewed entry/entries in \`${catalog.sourcePath}\` for \`${linter}\` did not match expected count (run --check-reviewed to inspect).`,
 			);
 		}
 	}
@@ -491,19 +468,15 @@ export function finishReviewedCheckOrNotes({
  * @param {ReviewedLintCatalog | null} catalog
  * @param {Iterable<string>} linters
  * @param {Map<string, Set<string>> | null} [rulesByLinter]
- * @returns {{
- *   byLinter: Map<string, {entryCount: number; suppressed: number; staleEntries: Array<ReviewedLintEntry>}>;
- *   totalSuppressed: number;
- *   allStaleEntries: Array<ReviewedLintEntry>;
- * }}
  */
 export function evaluateReviewedForLinters(catalog, linters, rulesByLinter = null) {
 	const byLinter = new Map();
 	const allStaleEntries = [];
+	const allStaleDescriptions = [];
 	let totalSuppressed = 0;
 
 	if (!catalog) {
-		return {byLinter, totalSuppressed, allStaleEntries};
+		return {byLinter, totalSuppressed, allStaleEntries, allStaleDescriptions};
 	}
 
 	for (const linter of linters) {
@@ -511,12 +484,14 @@ export function evaluateReviewedForLinters(catalog, linters, rulesByLinter = nul
 		const entryCount = catalog.entryCountFor(linter, rules);
 		const suppressed = catalog.suppressedCount(linter);
 		const staleEntries = catalog.unmatchedEntries(linter, rules);
-		byLinter.set(linter, {entryCount, suppressed, staleEntries});
+		const staleDescriptions = catalog.staleDescriptions(linter, rules);
+		byLinter.set(linter, {entryCount, suppressed, staleEntries, staleDescriptions});
 		totalSuppressed += suppressed;
 		allStaleEntries.push(...staleEntries);
+		allStaleDescriptions.push(...staleDescriptions);
 	}
 
-	return {byLinter, totalSuppressed, allStaleEntries};
+	return {byLinter, totalSuppressed, allStaleEntries, allStaleDescriptions};
 }
 
 /**
