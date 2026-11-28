@@ -93,10 +93,11 @@ Mechanical rules (enforced where possible by the placement/safety lints):
   position); no fork schema versions; no fork columns in upstream primary keys (`persona_id` stays
   7th in `message_reactions`, `MessageReactionsPersonaKey.test.ts`). Shipped numbers are permanent
   and retired ones stay reserved (`tyne-chat/tyne#125`).
-- **Suppressions:** every fork `@ts-expect-error`, `eslint-disable`, `biome-ignore`, `*-ignore:` or
-  `px-ok:` explains why on its line or the line above; reviewed upstream `--all` findings live in
-  `fluxer_app/scripts/fork-lint-reviewed.json` (`--check-reviewed`), never inline in untouched
-  upstream files.
+- **Suppressions:** every fork `@ts-expect-error`, `eslint-disable`, `biome-ignore`,
+  `*-ignore[<rule>]:` (`i18n-ignore:` and `px-ok:` on single-rule linters) explains why on its line
+  or the line above (unused or unscoped directives fail); reviewed upstream `--all` findings live in
+  `fluxer_app/scripts/fork-lint-reviewed.json` (with `--check-reviewed` and optional `count`;
+  never suppresses fork lines), never inline in untouched upstream files.
 - **Strings, generated files, data:** fork catalogues only ("Translations"); never hand-edit
   generated files ("Generated code"); fork-only data in fork tables next to `Personas` ("Personas").
 
@@ -179,14 +180,13 @@ Add a request-counting test covering missing data and failing requests (`tyne-ch
   requests per action and failure behaviour (including error non-looping).
 - **Turn bug classes into AST lint rules, as routine as regression tests.** When fixing a bug,
   reviewing a failure or auditing code, check if the bug class has an AST-detectable shape (or
-  propose one on the issue). Add or tighten a pass in the unified single-parse pipeline
-  (`fluxer_app/scripts/fork-lint.mjs` + `scripts/fork-lint/`; mobile `tool/fork_lint.dart` +
-  `tool/fork_lint/`) reusing its shared IRs: verify it fires on the real unfixed code
-  (`git show <fix>^:<file>` for past bugs) and clears with the fix, add positive and negative unit
-  tests, sweep `--all` (proving real siblings with failing-first regression tests, recording verified
-  upstream semantic exceptions by AST symbol in `fork-lint-reviewed.json` with `--check-reviewed`,
-  and tightening precision when suppressions share a safe structural pattern), and condense any
-  prose rule it replaces here to one line.
+  propose one on the issue). Add or tighten a pass in the unified pipeline
+  (`fluxer_app/scripts/fork-lint.mjs` + `scripts/fork-lint/` ESLint 10/shared-IR passes; mobile
+  `tool/fork_lint.dart` + `tool/fork_lint/`) reusing its IRs: verify it fires on real unfixed code
+  (`git show <fix>^:<file>`), save a reduced `__fixtures__/*.fixture` reproduction, add positive,
+  negative and near-miss unit tests (`try`, loops, closures, aliases), sweep `--all` (proving real
+  siblings with failing-first tests, cataloguing benign upstream idioms in `fork-lint-reviewed.json`
+  with `--check-reviewed`), and only condense prose to one line if any static gap is noted next to it.
 - **Verify facts before hardening or reporting:** separate a confirmed fix from unverified extra
   fallbacks, label unverified theories explicitly, never blame the environment before reproducing
   through the failing wrapper/orchestrator (`tyne-chat/tyne#194`), and for user-specific bugs
