@@ -32,6 +32,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	runForkLintCli(process.argv.slice(2), {
 		defaultLinters: ['backend-desktop'],
 		failureFooter: (n) =>
-			`\n${n} backend/desktop safety violation(s). Fix the underlying issue, mark fork lines with \`// safety-lint-ignore: <reason>\`, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`,
+			`\n${n} backend/desktop safety violation(s). Fix the underlying issue, mark fork lines with \`// safety-lint-ignore[<rule>]: <reason>\`, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`,
 	});
 }

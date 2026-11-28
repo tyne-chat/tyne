@@ -1,0 +1,22 @@
+// Reduced reproduction: ipcMain.handle('example:capture-sources') invoking desktopCapturer.getSources without renderer sender validation.
+import {desktopCapturer, ipcMain, shell} from 'electron';
+
+declare const log: {info: (...args: Array<unknown>) => void};
+declare function isPrivilegedRendererDocumentSender(event: unknown): boolean;
+
+export function registerExampleMediaHandlers(): void {
+	ipcMain.handle('example:capture-sources', async (_event, types: Array<'window' | 'screen'>) => {
+		// TODO: validate _event.senderFrame later
+		return desktopCapturer.getSources({types});
+	});
+
+	ipcMain.handle('bad-log-only', async (event: any, url: string) => {
+		log.info(event.senderFrame?.url);
+		return shell.openExternal(url);
+	});
+
+	ipcMain.handle('good-guard-helper', async (event, url: string) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return false;
+		return shell.openExternal(url);
+	});
+}

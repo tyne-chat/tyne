@@ -160,6 +160,7 @@ export const MentionRenderer = observer(function MentionRenderer({
 			if (kind.personaId) {
 				let persona = PersonaStore.getKnownPersona(kind.personaId);
 				if (!persona && channelId) {
+					// web-safety-ignore[messages-untracked-read]: best-effort synchronous cache fallback when message subprofile is omitted (tyne-chat/tyne#947)
 					const cachedMsgs = Messages.getCachedMessages(channelId);
 					if (cachedMsgs) {
 						cachedMsgs.forEach(
@@ -178,7 +179,7 @@ export const MentionRenderer = observer(function MentionRenderer({
 					}
 				}
 				if (!persona && kind.id) {
-					// render-fetch-ignore: batched and 60s-cooldown guarded by PersonaLookupBatcher
+					// render-fetch-ignore[render-fetch]: batched and 60s-cooldown guarded by PersonaLookupBatcher
 					void PersonaStore.fetchPersona(kind.id, kind.personaId);
 				}
 				const personaName = persona?.name || kind.personaId;
