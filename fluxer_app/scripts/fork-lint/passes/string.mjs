@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: Stage 4 pass `string` consuming shared `TsModuleIR` (`parentMap`, `enclosingSymbol`, directives).
+// Fork: Stage 4 pass `string` consuming shared ESTree `TsModuleIR` (`ScopeManager` def-use
+// flow, `enclosingSymbol`, rule-scoped directive consumption).
 
-import {identName, isFunctionNode, rootIdentName} from '../ir-ts.mjs';
+import {identName, isCoreFunctionNode, logicalParent, rootIdentName} from '../ir-ts.mjs';
+import {ALL_STRING_RULES} from '../rules.mjs';
 
-export const ALL_STRING_RULES = new Set(['string-lint']);
+export {ALL_STRING_RULES};
 
 const UI_NAME_RE =
 	/^(children|title|subtitle|label|placeholder|alt|description|tooltip|text|caption|heading|hint|helperText|emptyText|displayName|aria-label|aria-description|aria-valuetext|aria-roledescription|aria-placeholder)$|(Label|Title|Text|Message|Msg|Description|Placeholder|Tooltip|Hint|Caption|Heading)$/;
@@ -25,18 +27,28 @@ const TRANSPARENT = new Set([
 	'TSAsExpression',
 	'TSSatisfiesExpression',
 	'TSNonNullExpression',
+	'TSTypeAssertion',
 	'ParenthesizedExpression',
 	'TemplateLiteral',
 	'ArrayExpression',
 	'SequenceExpression',
+	'ChainExpression',
 ]);
 
 function isUiName(name) {
 	return UI_NAME_RE.test(name) && !NOT_UI_NAME_RE.test(name);
 }
 
+function isStringNode(node) {
+	return (
+		(node?.type === 'Literal' && typeof node.value === 'string') ||
+		node?.type === 'TemplateLiteral' ||
+		node?.type === 'JSXText'
+	);
+}
+
 function textOf(node) {
-	if (node.type === 'StringLiteral') return node.value;
+	if (node.type === 'Literal') return String(node.value);
 	if (node.type === 'JSXText') return node.value;
 	return node.quasis.map((quasi) => quasi.value.cooked ?? '').join('');
 }
@@ -61,10 +73,12 @@ function isConstantIdentityMap(objExpr) {
 	if (objExpr?.type !== 'ObjectExpression' || objExpr.properties.length < 2) return false;
 	for (const prop of objExpr.properties) {
 		if (
-			prop.type !== 'ObjectProperty' ||
+			prop.type !== 'Property' ||
 			prop.computed ||
+			prop.method ||
 			prop.key?.type !== 'Identifier' ||
-			prop.value?.type !== 'StringLiteral' ||
+			prop.value?.type !== 'Literal' ||
+			typeof prop.value.value !== 'string' ||
 			prop.value.value !== prop.key.name
 		) {
 			return false;
@@ -74,28 +88,28 @@ function isConstantIdentityMap(objExpr) {
 }
 
 function holderLine(node, line, parentMap) {
-	let cur = parentMap.get(node);
+	let cur = parentMap.get(node) ?? node.parent;
 	while (cur) {
 		if (
 			/(Statement|Declaration|Declarator)$/.test(cur.type) ||
-			cur.type === 'ObjectProperty' ||
+			cur.type === 'Property' ||
 			cur.type === 'JSXAttribute' ||
-			cur.type === 'ClassProperty'
+			cur.type === 'PropertyDefinition'
 		) {
 			return line - cur.loc.start.line <= 3 ? cur.loc.start.line : -1;
 		}
-		cur = parentMap.get(cur);
+		cur = parentMap.get(cur) ?? cur.parent;
 	}
 	return -1;
 }
 
 function isExcluded(literal, parentMap, {stopAtFunction = false} = {}) {
 	const chain = [];
-	let anc = parentMap.get(literal);
+	let anc = parentMap.get(literal) ?? literal.parent;
 	while (anc) {
-		if (stopAtFunction && isFunctionNode(anc)) break;
+		if (stopAtFunction && isCoreFunctionNode(anc)) break;
 		chain.push(anc);
-		anc = parentMap.get(anc);
+		anc = parentMap.get(anc) ?? anc.parent;
 	}
 	// Walk top-down (Program -> literal's parent) so `<Trans>` inner container slicing matches.
 	chain.reverse();
@@ -108,7 +122,7 @@ function isExcluded(literal, parentMap, {stopAtFunction = false} = {}) {
 			continue;
 		}
 		if (node.type === 'TaggedTemplateExpression') return true;
-		if (node.type === 'CallExpression' || node.type === 'NewExpression' || node.type === 'OptionalCallExpression') {
+		if (node.type === 'CallExpression' || node.type === 'NewExpression') {
 			const callee = identName(node.callee);
 			if (TRANSLATED_CALL_RE.test(callee ?? '')) return true;
 			if (NOT_SHOWN_OBJECT_RE.test(rootIdentName(node.callee) ?? '')) return true;
@@ -123,12 +137,12 @@ function isExcluded(literal, parentMap, {stopAtFunction = false} = {}) {
 function sinkOf(literal, tsIR) {
 	const {parentMap} = tsIR;
 	let child = literal;
-	let parent = parentMap.get(literal);
+	let parent = parentMap.get(literal) ?? literal.parent;
 	while (parent && TRANSPARENT.has(parent.type)) {
 		if (parent.type === 'ConditionalExpression' && parent.test === child) return undefined;
 		if (parent.type === 'BinaryExpression' && parent.operator !== '+') return undefined;
 		child = parent;
-		parent = parentMap.get(parent);
+		parent = parentMap.get(parent) ?? parent.parent;
 	}
 	if (!parent) return undefined;
 	const loose = literal.type === 'JSXText' || child !== literal;
@@ -137,7 +151,7 @@ function sinkOf(literal, tsIR) {
 		case 'JSXFragment':
 			return 'JSX text';
 		case 'JSXExpressionContainer': {
-			const holder = parentMap.get(parent);
+			const holder = logicalParent(parent, parentMap);
 			if (holder?.type === 'JSXElement' || holder?.type === 'JSXFragment') return 'JSX child';
 			if (holder?.type === 'JSXAttribute' && isUiName(identName(holder.name) ?? '')) {
 				return `prop ${identName(holder.name)}`;
@@ -158,12 +172,11 @@ function sinkOf(literal, tsIR) {
 			return parent.right === child && parent.left.type === 'Identifier' && isUiName(parent.left.name)
 				? `variable ${identName(parent.left)}`
 				: undefined;
-		case 'ObjectProperty':
-			if (parent.value !== child || parent.computed) return undefined;
-			if (isConstantIdentityMap(parentMap.get(parent))) return undefined;
+		case 'Property':
+			if (parent.value !== child || parent.computed || parent.method) return undefined;
+			if (isConstantIdentityMap(logicalParent(parent, parentMap))) return undefined;
 			return isUiName(identName(parent.key) ?? '') ? `key ${identName(parent.key)}` : undefined;
-		case 'CallExpression':
-		case 'OptionalCallExpression': {
+		case 'CallExpression': {
 			if (!parent.arguments.includes(child)) return undefined;
 			const callee = identName(parent.callee) ?? '';
 			if (UI_CALL_RE.test(callee)) return `${callee}()`;
@@ -180,52 +193,48 @@ function sinkOf(literal, tsIR) {
 /**
  * Creates Stage 4 AST hooks for `string-lint`.
  * @param {{
- *   tsIR: ReturnType<import('../ir-ts.mjs').parseAndBuildTsModuleIR>;
+ *   tsIR: ReturnType<import('../ir-ts.mjs').buildTsModuleIRFromSourceCode>;
  *   rules?: Set<string>;
- *   reviewed: import('../../fork-lint-reviewed.mjs').ReviewedLintCatalog | null;
- *   report: (linter: string, message: string) => void;
+ *   emit: (diag: any) => void;
  * }} ctx
  */
-export function createStringAstPass({tsIR, rules = ALL_STRING_RULES, reviewed, report}) {
+export function createStringAstPass({tsIR, rules = ALL_STRING_RULES, emit}) {
 	if (!rules.has('string-lint')) return {};
-	const {sourceUnit, directives, parentMap} = tsIR;
-	const {displayFile, repoFile} = sourceUnit;
-	const ignored = directives.i18nIgnored;
+	const {sourceUnit, parentMap} = tsIR;
+	const {displayFile} = sourceUnit;
 
 	return {
 		enter(node) {
-			if (node.type !== 'StringLiteral' && node.type !== 'TemplateLiteral' && node.type !== 'JSXText') return;
-			const parent = parentMap.get(node);
+			if (!isStringNode(node)) return;
+			const parent = parentMap.get(node) ?? node.parent;
+			if (parent?.type === 'JSXAttribute' && node.type === 'Literal') {
+				// Attribute string literals are checked below unless nested in an expression.
+			}
 			const nested = node.type !== 'JSXText' && parent?.type === 'TemplateLiteral';
+			if (nested) return;
 			const text = textOf(node);
 			const line = node.loc?.start.line;
-			if (
-				!nested &&
-				/\p{L}/u.test(text) &&
-				!isTechnicalToken(text) &&
-				sourceUnit.isLineEnabled(line) &&
-				!ignored.has(line) &&
-				!ignored.has(holderLine(node, line, parentMap))
-			) {
-				const sink = sinkOf(node, tsIR);
-				const strict = sink?.startsWith('key ') || sink?.startsWith('variable ') || sink?.endsWith('()');
-				if (sink && !(strict && !looksLikeProse(text)) && !isExcluded(node, parentMap)) {
-					const shown = text.trim().replace(/\s+/g, ' ');
-					if (
-						reviewed?.matches({
-							linter: 'string',
-							rule: 'string-lint',
-							file: repoFile,
-							enclosing: tsIR.enclosingSymbol(node),
-							symbol: shown,
-							target: sink,
-							sourceLine: sourceUnit.sourceLineAt(line).trim(),
-						})
-					) {
-						return;
-					}
-					report('string', `${displayFile}:${line}:${node.loc.start.column + 1}: ${sink}: ${JSON.stringify(shown)}`);
-				}
+			if (!line || !/\p{L}/u.test(text) || isTechnicalToken(text)) return;
+
+			const sink = sinkOf(node, tsIR);
+			const strict = sink?.startsWith('key ') || sink?.startsWith('variable ') || sink?.endsWith('()');
+			if (sink && !(strict && !looksLikeProse(text)) && !isExcluded(node, parentMap)) {
+				const col = (node.loc?.start.column ?? 0) + 1;
+				const shown = text.trim().replace(/\s+/g, ' ');
+				const hLine = holderLine(node, line, parentMap);
+				emit({
+					linter: 'string',
+					rule: 'string-lint',
+					line,
+					col,
+					enclosing: tsIR.enclosingSymbol(node),
+					symbol: shown,
+					target: sink,
+					message: `${sink}: ${JSON.stringify(shown)}`,
+					formatted: `${displayFile}:${line}:${col}: ${sink}: ${JSON.stringify(shown)}`,
+					ignoreKinds: ['i18n-ignore'],
+					ignoreLines: hLine > 0 ? [line, hLine] : [line],
+				});
 			}
 		},
 	};
