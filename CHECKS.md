@@ -26,9 +26,12 @@ pnpm --filter fluxer_api test
 pnpm --filter fluxer_api typecheck
 pnpm --filter fluxer_desktop typecheck && pnpm --filter fluxer_desktop test
 pnpm --filter fluxer_app test
-# Fork catalogues (`fork-i18n.mjs`) and unified single-parse AST/IR safety lints (`fork-lint.mjs`:
-# string, px, render-fetch, web-safety, backend-desktop over shared TsModuleIR/CssStylesheetIR/
-# MaskedBracedIR; legacy `fork-*-lint.mjs` wrappers delegate to the same pipeline).
+# Fork catalogues (`fork-i18n.mjs`) and unified AST/CFG safety lints (`fork-lint.mjs`:
+# string, px, render-fetch, web-safety, backend-desktop over ESLint 10 `Linter`/`CodePath` CFG +
+# shared TsModuleIR/CssStylesheetIR/MaskedBracedIR; `--upstream` uses merge-base diff subtraction;
+# legacy `fork-*-lint.mjs` wrappers delegate to the same pipeline).
+# `web-safety`'s `mobx-stale-memo` rule requires `useMobxMemo` or a reactive property/version
+# dependency on the read MobX store (tracking aliases and same-store snapshot/version bindings).
 # Sizes as upstream writes them (`px` pass): the desktop app zooms by the root font size
 # (--custom-zoom): rem follows it, px does not. So rem throughout: 1px is 0.0625rem, shadows, outlines
 # and radii too, a pill var(--radius-full), remFromPx(n) in style objects. px only where upstream keeps
@@ -38,11 +41,12 @@ pnpm --filter fluxer_app test
 # @media, matchMedia and innerWidth never see the zoom: a layout that must follow it uses an @container
 # query in rem or scales its threshold with getAppRemScale(). A size computed in script is in screen px:
 # never cap a box in one unit around content capped in the other. Check UI changes at 150% zoom.
+# Multi-rule inline ignores require rule scope (`*-ignore[<rule>]: <reason>`); unused/unscoped ignores fail.
 # Reviewed upstream `--all` exceptions live in `fluxer_app/scripts/fork-lint-reviewed.json`
-# (`--check-reviewed`, `--include-reviewed`), never inline in untouched upstream files. Changes under
-# `fluxer_app/scripts/fork-lint*` must also pass
-# `node scripts/fork-lint.mjs --linter render-fetch,web-safety,backend-desktop,string --all --check-reviewed`
-# and their Vitest tests.
+# (`--check-reviewed`, `--include-reviewed`, optional `count`, never suppresses fork lines), never inline
+# in untouched upstream files. Changes under `fluxer_app/scripts/fork-lint*`, `fork-*-lint.mjs` or
+# `fork-i18n.mjs` must also pass `node scripts/fork-lint.mjs --all --check-reviewed` (default `--all`
+# keeps `px` fork-only; pass `--linter px --all` for full px) and their Vitest/`__fixtures__` tests.
 (cd fluxer_app && node scripts/fork-i18n.mjs check --upstream upstream/main && node scripts/fork-lint.mjs --upstream upstream/main) && pnpm --filter fluxer_app lingui:compile
 # Upstream's lint job (Biome, ESLint with no warnings, data-flx attributes), plus Biome warnings on
 # files the fork added, committed or not.

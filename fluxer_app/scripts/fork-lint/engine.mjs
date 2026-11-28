@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: Stage 4 orchestration engine for the monorepo custom compiler-pipeline linter.
-// Parses each file at most once, constructs shared IRs, dispatches all active passes in a
-// single AST traversal, and aggregates diagnostics & reviewed catalog stats.
+// Uses ESLint 10 programmatic single-parse `Linter` host, shared IRs, structured sorted diagnostics,
+// rule-scoped directive enforcement, count-aware reviewed cataloguing, and merge-base diffing
+// (tyne-chat/tyne#955).
 
 import fs from 'node:fs';
 import {
@@ -12,55 +13,187 @@ import {
 	loadReviewedCatalogOrExit,
 	normalizeRepoRelPath,
 	reviewedCatalogExists,
-	VALID_RULE_NAMES,
 } from '../fork-lint-reviewed.mjs';
 import {
 	ALL_MONOREPO_LINTERS,
 	APP_DIR,
 	APP_SCRIPT_SOURCE_RE,
 	discoverMonorepoTargets,
+	isUpstreamRefResolvable,
 	REPO_ROOT,
+	readGitFilesAtRef,
 	TEST_FILE_RE,
 	WorkspaceFacts,
 } from './discovery.mjs';
-import {parseAndBuildTsModuleIR, traverseAst} from './ir-ts.mjs';
-import {
-	ALL_BACKEND_DESKTOP_RULES,
-	createBackendDesktopAstPass,
-	runBackendGleamPass,
-	runBackendRustPass,
-} from './passes/backend-desktop.mjs';
-import {ALL_PX_RULES, createPxAstPass, runPxCssPass} from './passes/px.mjs';
-import {ALL_RENDER_FETCH_RULES, createRenderFetchAstPass} from './passes/render-fetch.mjs';
-import {ALL_STRING_RULES, createStringAstPass} from './passes/string.mjs';
-import {ALL_WEB_SAFETY_RULES, createWebSafetyAstPass, runWebSafetyCssPass} from './passes/web-safety.mjs';
+import {runWithESLintTsHost} from './ir-ts.mjs';
+import {createBackendDesktopAstPass, runBackendGleamPass, runBackendRustPass} from './passes/backend-desktop.mjs';
+import {createPxAstPass, runPxCssPass} from './passes/px.mjs';
+import {createRenderFetchAstPass} from './passes/render-fetch.mjs';
+import {createStringAstPass} from './passes/string.mjs';
+import {createWebSafetyAstPass, runWebSafetyCssPass} from './passes/web-safety.mjs';
+import {MONOREPO_RULE_REGISTRY, RULE_OWNER, RULES_BY_LINTER, VALID_RULE_NAMES} from './rules.mjs';
 import {createSourceUnit} from './source-unit.mjs';
 
 const SCRIPT_FILE_RE = /\.(ts|tsx|js|jsx|mjs)$/;
 
-const DEFAULT_RULES_BY_LINTER = {
-	'web-safety': ALL_WEB_SAFETY_RULES,
-	'backend-desktop': ALL_BACKEND_DESKTOP_RULES,
-	'render-fetch': ALL_RENDER_FETCH_RULES,
-	px: ALL_PX_RULES,
-	string: ALL_STRING_RULES,
-};
+function sortDiagnostics(diags) {
+	return diags.sort(
+		(a, b) =>
+			a.file.localeCompare(b.file) ||
+			a.line - b.line ||
+			a.col - b.col ||
+			(a.seq ?? 0) - (b.seq ?? 0) ||
+			a.rule.localeCompare(b.rule) ||
+			a.formatted.localeCompare(b.formatted),
+	);
+}
 
-const RULE_OWNER = (() => {
-	const map = new Map();
-	for (const [linter, rules] of Object.entries(VALID_RULE_NAMES)) {
-		for (const rule of rules) map.set(rule, linter);
+function diagnosticSignature(diag, sourceUnit) {
+	const srcLine = sourceUnit.sourceLineAt(diag.line).trim();
+	return [diag.linter, diag.rule, diag.enclosing ?? '', diag.symbol ?? '', diag.target ?? '', srcLine].join('\0');
+}
+
+function matchLineGapLcs(baseLines, bStart, bEnd, headNonForkIndices, headLines, outMap) {
+	let bLo = bStart;
+	let bHi = bEnd;
+	let hLo = 0;
+	let hHi = headNonForkIndices.length;
+	while (bLo < bHi && hLo < hHi && baseLines[bLo] === headLines[headNonForkIndices[hLo]]) {
+		outMap.set(headNonForkIndices[hLo] + 1, bLo + 1);
+		bLo++;
+		hLo++;
 	}
-	return map;
-})();
+	while (bLo < bHi && hLo < hHi && baseLines[bHi - 1] === headLines[headNonForkIndices[hHi - 1]]) {
+		hHi--;
+		bHi--;
+		outMap.set(headNonForkIndices[hHi] + 1, bHi + 1);
+	}
+	const m = bHi - bLo;
+	const n = hHi - hLo;
+	if (m <= 0 || n <= 0) return;
+	if (m * n > 2_500_000) {
+		const nextBaseByText = new Map();
+		for (let b = bHi - 1; b >= bLo; b--) {
+			const txt = baseLines[b];
+			let list = nextBaseByText.get(txt);
+			if (!list) nextBaseByText.set(txt, (list = []));
+			list.push(b);
+		}
+		let cursor = bLo;
+		for (let hi = hLo; hi < hHi; hi++) {
+			const list = nextBaseByText.get(headLines[headNonForkIndices[hi]]);
+			if (!list) continue;
+			while (list.length > 0 && list.at(-1) < cursor) list.pop();
+			if (list.length > 0) {
+				const b = list.pop();
+				outMap.set(headNonForkIndices[hi] + 1, b + 1);
+				cursor = b + 1;
+			}
+		}
+		return;
+	}
+	const cols = n + 1;
+	const dp = new Uint32Array((m + 1) * cols);
+	for (let i = m - 1; i >= 0; i--) {
+		const bTxt = baseLines[bLo + i];
+		const rowOffset = i * cols;
+		const nextRowOffset = (i + 1) * cols;
+		for (let j = n - 1; j >= 0; j--) {
+			if (bTxt === headLines[headNonForkIndices[hLo + j]]) {
+				dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
+			} else {
+				const a = dp[nextRowOffset + j];
+				const b = dp[rowOffset + j + 1];
+				dp[rowOffset + j] = Math.max(a, b);
+			}
+		}
+	}
+	let i = 0;
+	let j = 0;
+	while (i < m && j < n) {
+		if (baseLines[bLo + i] === headLines[headNonForkIndices[hLo + j]]) {
+			outMap.set(headNonForkIndices[hLo + j] + 1, bLo + i + 1);
+			i++;
+			j++;
+		} else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
+			i++;
+		} else {
+			j++;
+		}
+	}
+}
 
-function sortLocationLines(problems) {
-	return problems.sort((a, b) => {
-		const ma = /^[^:]+:(\d+):(\d+):/.exec(a);
-		const mb = /^[^:]+:(\d+):(\d+):/.exec(b);
-		if (!ma || !mb) return a.localeCompare(b);
-		return Number(ma[1]) - Number(mb[1]) || Number(ma[2]) - Number(mb[2]);
-	});
+export function mapUnchangedHeadToBaseLines(baseSource, headSource, forkLines) {
+	const baseLines = baseSource.split('\n');
+	const headLines = headSource.split('\n');
+	const outMap = new Map();
+
+	const baseLineIndex = new Map();
+	for (let b = 0; b < baseLines.length; b++) {
+		const txt = baseLines[b];
+		const prev = baseLineIndex.get(txt);
+		baseLineIndex.set(txt, prev === undefined ? b : -2);
+	}
+	const headLineIndex = new Map();
+	for (let h = 0; h < headLines.length; h++) {
+		if (forkLines?.has(h + 1)) continue;
+		const txt = headLines[h];
+		const prev = headLineIndex.get(txt);
+		headLineIndex.set(txt, prev === undefined ? h : -2);
+	}
+
+	const pairs = [];
+	for (const [txt, h] of headLineIndex) {
+		if (h < 0) continue;
+		const b = baseLineIndex.get(txt);
+		if (b !== undefined && b >= 0) {
+			pairs.push([b, h]);
+		}
+	}
+	pairs.sort((a, b) => a[1] - b[1]);
+
+	const anchors = [];
+	if (pairs.length > 0) {
+		const tailIdx = [];
+		const prevAnchor = new Int32Array(pairs.length).fill(-1);
+		for (let i = 0; i < pairs.length; i++) {
+			const bVal = pairs[i][0];
+			let lo = 0;
+			let hi = tailIdx.length;
+			while (lo < hi) {
+				const mid = (lo + hi) >> 1;
+				if (pairs[tailIdx[mid]][0] < bVal) lo = mid + 1;
+				else hi = mid;
+			}
+			if (lo > 0) prevAnchor[i] = tailIdx[lo - 1];
+			tailIdx[lo] = i;
+		}
+		let cur = tailIdx.length > 0 ? tailIdx.at(-1) : -1;
+		while (cur !== -1) {
+			anchors.push(pairs[cur]);
+			cur = prevAnchor[cur];
+		}
+		anchors.reverse();
+	}
+
+	let prevB = -1;
+	let prevH = -1;
+	for (const [b, h] of anchors) {
+		const nonForkGap = [];
+		for (let k = prevH + 1; k < h; k++) {
+			if (!forkLines?.has(k + 1)) nonForkGap.push(k);
+		}
+		matchLineGapLcs(baseLines, prevB + 1, b, nonForkGap, headLines, outMap);
+		outMap.set(h + 1, b + 1);
+		prevB = b;
+		prevH = h;
+	}
+	const tailNonForkGap = [];
+	for (let k = prevH + 1; k < headLines.length; k++) {
+		if (!forkLines?.has(k + 1)) tailNonForkGap.push(k);
+	}
+	matchLineGapLcs(baseLines, prevB + 1, baseLines.length, tailNonForkGap, headLines, outMap);
+	return outMap;
 }
 
 function backendDesktopNeedsAst(repoFile) {
@@ -71,22 +204,47 @@ function backendDesktopNeedsAst(repoFile) {
 	return false;
 }
 
-/**
- * Runs active compiler-pipeline lint passes against a single `SourceUnit` with at most one parse.
- * @param {import('./source-unit.mjs').SourceUnit} sourceUnit
- * @param {{
- *   activeLinters: Set<string>;
- *   rulesByLinter?: Map<string, Set<string>>;
- *   workspaceFacts?: WorkspaceFacts;
- *   reviewed?: import('../fork-lint-reviewed.mjs').ReviewedLintCatalog | null;
- *   isAllUnfiltered?: boolean;
- *   explicitRules?: boolean;
- *   hasReviewedCss?: boolean;
- *   onParse?: (displayFile: string) => void;
- * }} options
- * @returns {{problemsByLinter: Map<string, Array<string>>; parseCount: number}}
- */
-export function lintSourceUnitWithPipeline(sourceUnit, options) {
+function isRuleEnabledForSweep(rule, sourceUnit, line, options) {
+	const meta = MONOREPO_RULE_REGISTRY[rule];
+	if (!meta) return true;
+	const {
+		isCssFile = false,
+		isAllUnfiltered = false,
+		explicitRules = false,
+		explicitLinters = false,
+		hasReviewedCss = false,
+	} = options;
+
+	if (!isAllUnfiltered || explicitRules || sourceUnit.unknownProvenance) return true;
+	if (meta.forkOnlyInAllSweep && !explicitLinters && !sourceUnit.isForkLine(line)) {
+		return false;
+	}
+	if (
+		isCssFile &&
+		meta.cssForkOnlyInAllSweep &&
+		!(rule === 'px-lint' && explicitLinters) &&
+		!hasReviewedCss &&
+		!sourceUnit.isForkLine(line)
+	) {
+		return false;
+	}
+	return true;
+}
+
+function dedupeDiagnostics(list) {
+	const seenKeys = new Set();
+	const out = [];
+	for (const d of list) {
+		if (d.dedupeKey) {
+			if (seenKeys.has(d.dedupeKey)) continue;
+			seenKeys.add(d.dedupeKey);
+		}
+		out.push(d);
+	}
+	return out;
+}
+
+function runSinglePassOnSourceUnit(sourceUnit, options) {
 	const {
 		activeLinters,
 		rulesByLinter = null,
@@ -94,70 +252,194 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
 		reviewed = null,
 		isAllUnfiltered = false,
 		explicitRules = false,
+		explicitLinters = false,
 		hasReviewedCss = false,
+		skipDedupe = false,
 		onParse,
 	} = options;
 
-	const problemsByLinter = new Map();
+	const diagnosticsByLinter = new Map();
 	for (const linter of activeLinters) {
-		problemsByLinter.set(linter, []);
+		diagnosticsByLinter.set(linter, []);
 	}
 	if (sourceUnit.isGenerated) {
-		return {problemsByLinter, parseCount: 0};
+		return {diagnosticsByLinter, parseCount: 0};
 	}
 
-	const report = (linter, line) => {
-		problemsByLinter.get(linter)?.push(line);
-	};
-	const rulesFor = (linter) => rulesByLinter?.get(linter) ?? DEFAULT_RULES_BY_LINTER[linter];
-
+	const effectiveReviewed = sourceUnit.unknownProvenance ? null : reviewed;
+	const rulesFor = (linter) => rulesByLinter?.get(linter) ?? RULES_BY_LINTER[linter];
 	const file = sourceUnit.displayFile;
 	const repoFile = sourceUnit.repoFile;
+	const isCssFile = file.endsWith('.css');
+	const ranRulesByLinter = new Map();
+	let activeDirectives = null;
+	let nextSeq = 0;
+	const suppressedDedupeKeys = new Set();
+	const emittedDedupeKeys = new Set();
+
+	const sweepOpts = {
+		isCssFile,
+		isAllUnfiltered,
+		explicitRules,
+		explicitLinters,
+		hasReviewedCss,
+	};
+
+	const emitDiagnostic = (rawDiag) => {
+		const list = diagnosticsByLinter.get(rawDiag.linter);
+		if (!list) return false;
+		if (!sourceUnit.isLineEnabled(rawDiag.line)) {
+			return false;
+		}
+
+		// Consume matching inline directives before sweep scoping drops an upstream finding,
+		// so valid ignores over upstream lines in fork-modified files never trigger [unused-ignore].
+		const directives = activeDirectives ?? sourceUnit.getDirectives();
+		const ignoreKinds = rawDiag.ignoreKinds ?? [];
+		const ignoreLines = rawDiag.ignoreLines ?? [rawDiag.line];
+		if (ignoreKinds.length > 0 && directives.consume(ignoreKinds, rawDiag.rule, ...ignoreLines)) {
+			return false;
+		}
+
+		if (!isRuleEnabledForSweep(rawDiag.rule, sourceUnit, rawDiag.line, sweepOpts)) {
+			return false;
+		}
+
+		const isFork = sourceUnit.isForkLine(rawDiag.line);
+		if (!skipDedupe && rawDiag.dedupeKey) {
+			if (!isFork && suppressedDedupeKeys.has(rawDiag.dedupeKey)) {
+				return false;
+			}
+			if (emittedDedupeKeys.has(rawDiag.dedupeKey)) {
+				return false;
+			}
+		}
+
+		const catalogFile = rawDiag.linter === 'backend-desktop' ? repoFile : normalizeRepoRelPath(file, 'fluxer_app');
+		const sourceLine = sourceUnit.sourceLineAt(rawDiag.line).trim();
+		if (
+			effectiveReviewed?.matches({
+				linter: rawDiag.linter,
+				rule: rawDiag.rule,
+				file: catalogFile,
+				enclosing: rawDiag.enclosing ?? '',
+				symbol: rawDiag.symbol,
+				target: rawDiag.target,
+				sourceLine,
+				isForkLine: isFork,
+			})
+		) {
+			if (!skipDedupe && rawDiag.dedupeKey && !isFork) {
+				suppressedDedupeKeys.add(rawDiag.dedupeKey);
+			}
+			return false;
+		}
+
+		if (!skipDedupe && rawDiag.dedupeKey) {
+			emittedDedupeKeys.add(rawDiag.dedupeKey);
+		}
+		list.push({
+			linter: rawDiag.linter,
+			rule: rawDiag.rule,
+			file: rawDiag.linter === 'backend-desktop' ? repoFile : file,
+			line: rawDiag.line,
+			col: rawDiag.col ?? 1,
+			seq: nextSeq++,
+			enclosing: rawDiag.enclosing ?? '',
+			symbol: rawDiag.symbol,
+			target: rawDiag.target,
+			dedupeKey: rawDiag.dedupeKey,
+			catalogFile,
+			sourceLine,
+			isFork,
+			message: rawDiag.message,
+			formatted: rawDiag.formatted,
+		});
+		return true;
+	};
+
+	const emitDirectiveDiagnostics = () => {
+		const directives = activeDirectives ?? sourceUnit.getDirectives();
+		const directiveProblems = directives.collectDirectiveProblems({
+			isLineEnabled: (ln) => sourceUnit.isLineEnabled(ln),
+			isRuleEnabledForLine: (rule, ln) => isRuleEnabledForSweep(rule, sourceUnit, ln, sweepOpts),
+			activeLinters,
+			ranRulesByLinter,
+			explicitRules,
+			isCssFile,
+		});
+		for (const p of directiveProblems) {
+			const diagFile = p.linter === 'backend-desktop' ? repoFile : file;
+			const list = diagnosticsByLinter.get(p.linter);
+			if (!list) continue;
+			list.push({
+				linter: p.linter,
+				rule: p.rule,
+				file: diagFile,
+				line: p.line,
+				col: p.col,
+				seq: nextSeq++,
+				enclosing: '',
+				symbol: p.target,
+				target: p.target,
+				message: p.message,
+				formatted: `${diagFile}:${p.line}:${p.col}: [${p.rule}] ${p.message}`,
+			});
+		}
+	};
 
 	// CSS sources (`.css` under `fluxer_app/src`).
-	if (file.endsWith('.css')) {
+	if (isCssFile) {
 		if (!file.startsWith('src/')) {
-			return {problemsByLinter, parseCount: 0};
+			return {diagnosticsByLinter, parseCount: 0};
 		}
+		activeDirectives = sourceUnit.getDirectives();
 		if (activeLinters.has('px')) {
-			runPxCssPass({sourceUnit, rules: rulesFor('px'), reviewed, report});
+			const pxRules = rulesFor('px');
+			ranRulesByLinter.set('px', pxRules);
+			runPxCssPass({sourceUnit, rules: pxRules, emit: emitDiagnostic});
 		}
-		if (activeLinters.has('web-safety') && !(isAllUnfiltered && !explicitRules && !hasReviewedCss)) {
-			runWebSafetyCssPass({sourceUnit, rules: rulesFor('web-safety'), reviewed, report});
+		if (activeLinters.has('web-safety')) {
+			const wsRules = rulesFor('web-safety');
+			const ranWs = new Set();
+			if (
+				wsRules.has('zoom-blind-viewport') &&
+				(!isAllUnfiltered ||
+					explicitRules ||
+					hasReviewedCss ||
+					sourceUnit.forkLines !== null ||
+					sourceUnit.unknownProvenance)
+			) {
+				ranWs.add('zoom-blind-viewport');
+			}
+			ranRulesByLinter.set('web-safety', ranWs);
+			runWebSafetyCssPass({sourceUnit, rules: wsRules, emit: emitDiagnostic});
 		}
-		return {problemsByLinter, parseCount: 0};
+		emitDirectiveDiagnostics();
+		for (const list of diagnosticsByLinter.values()) sortDiagnostics(list);
+		return {diagnosticsByLinter, parseCount: 0};
 	}
 
 	// Rust / Gleam sources (`backend-desktop`).
 	if (file.endsWith('.rs') || file.endsWith('.gleam')) {
-		if (!activeLinters.has('backend-desktop')) return {problemsByLinter, parseCount: 0};
-		const pushBd = (rule, line, col, message, meta = {}) => {
-			if (
-				reviewed?.matches({
-					linter: 'backend-desktop',
-					rule,
-					file: repoFile,
-					enclosing: meta.enclosing ?? '',
-					symbol: meta.symbol,
-					target: meta.target,
-					sourceLine: sourceUnit.sourceLineAt(line).trim(),
-				})
-			) {
-				return;
-			}
-			report('backend-desktop', `${repoFile}:${line}:${col}: [${rule}] ${message}`);
-		};
-		if (file.endsWith('.rs')) {
-			runBackendRustPass({sourceUnit, rules: rulesFor('backend-desktop'), pushProblem: pushBd});
-		} else {
-			runBackendGleamPass({sourceUnit, rules: rulesFor('backend-desktop'), pushProblem: pushBd});
+		if (!activeLinters.has('backend-desktop')) {
+			return {diagnosticsByLinter, parseCount: 0};
 		}
-		sortLocationLines(problemsByLinter.get('backend-desktop'));
-		return {problemsByLinter, parseCount: 0};
+		activeDirectives = sourceUnit.getDirectives();
+		const bdRules = rulesFor('backend-desktop');
+		ranRulesByLinter.set('backend-desktop', bdRules);
+		if (file.endsWith('.rs')) {
+			runBackendRustPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
+		} else {
+			runBackendGleamPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
+		}
+		emitDirectiveDiagnostics();
+		sortDiagnostics(diagnosticsByLinter.get('backend-desktop'));
+		return {diagnosticsByLinter, parseCount: 0};
 	}
 
 	if (!SCRIPT_FILE_RE.test(file) || file.endsWith('.d.ts')) {
-		return {problemsByLinter, parseCount: 0};
+		return {diagnosticsByLinter, parseCount: 0};
 	}
 
 	// Determine which JS/TS passes apply to this file before parsing.
@@ -169,75 +451,287 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
 	const wantBackendDesktop = activeLinters.has('backend-desktop') && backendDesktopNeedsAst(repoFile);
 
 	if (!wantString && !wantPx && !wantRenderFetch && !wantWebSafety && !wantBackendDesktop) {
-		return {problemsByLinter, parseCount: 0};
+		return {diagnosticsByLinter, parseCount: 0};
 	}
 
-	// Stage 3: Single `@babel/parser` parse + shared TsModuleIR.
-	const tsIR = parseAndBuildTsModuleIR(sourceUnit, {
+	if (wantString) ranRulesByLinter.set('string', rulesFor('string'));
+	if (wantPx) ranRulesByLinter.set('px', rulesFor('px'));
+	if (wantRenderFetch) ranRulesByLinter.set('render-fetch', rulesFor('render-fetch'));
+	if (wantWebSafety) ranRulesByLinter.set('web-safety', rulesFor('web-safety'));
+	if (wantBackendDesktop) ranRulesByLinter.set('backend-desktop', rulesFor('backend-desktop'));
+
+	// Stage 3 + Stage 4: Single ESLint 10 `Linter` parse + shared TsModuleIR + single pass walk.
+	const hostResult = runWithESLintTsHost(sourceUnit, {
 		mobxStateModules: wantWebSafety ? workspaceFacts.getMobxStateModules() : undefined,
 		onParse,
+		createPasses(tsIR) {
+			activeDirectives = tsIR.directives;
+			const passes = [];
+			if (wantString) {
+				passes.push(createStringAstPass({tsIR, rules: rulesFor('string'), emit: emitDiagnostic}));
+			}
+			if (wantPx) {
+				passes.push(createPxAstPass({tsIR, rules: rulesFor('px'), emit: emitDiagnostic}));
+			}
+			if (wantRenderFetch) {
+				passes.push(createRenderFetchAstPass({tsIR, rules: rulesFor('render-fetch'), emit: emitDiagnostic}));
+			}
+			if (wantWebSafety) {
+				passes.push(createWebSafetyAstPass({tsIR, rules: rulesFor('web-safety'), emit: emitDiagnostic}));
+			}
+			if (wantBackendDesktop) {
+				passes.push(
+					createBackendDesktopAstPass({
+						tsIR,
+						rules: rulesFor('backend-desktop'),
+						forkGuardedIpcChannels: workspaceFacts.getForkGuardedIpcChannels(),
+						emit: emitDiagnostic,
+					}),
+				);
+			}
+			return passes;
+		},
 	});
-	if (tsIR.parseError) {
+
+	if (hostResult.parseError) {
 		let firstLinter = 'backend-desktop';
 		if (wantWebSafety) firstLinter = 'web-safety';
 		else if (wantRenderFetch) firstLinter = 'render-fetch';
 		else if (wantString) firstLinter = 'string';
 		else if (wantPx) firstLinter = 'px';
 		const errPath = firstLinter === 'backend-desktop' ? repoFile : file;
-		report(firstLinter, `${errPath}: could not parse: ${tsIR.parseError}`);
-		return {problemsByLinter, parseCount: 1};
+		diagnosticsByLinter.get(firstLinter)?.push({
+			linter: firstLinter,
+			rule: 'parse-error',
+			file: errPath,
+			line: 1,
+			col: 1,
+			enclosing: '',
+			target: errPath,
+			message: `could not parse: ${hostResult.parseError}`,
+			formatted: `${errPath}: could not parse: ${hostResult.parseError}`,
+		});
+		return {diagnosticsByLinter, parseCount: 1};
 	}
 
-	// Stage 4: Instantiate active AST passes and run one shared traversal.
-	const passes = [];
-	if (wantString) {
-		passes.push(createStringAstPass({tsIR, rules: rulesFor('string'), reviewed, report}));
-	}
-	if (wantPx) {
-		passes.push(createPxAstPass({tsIR, rules: rulesFor('px'), reviewed, report}));
-	}
-	if (wantRenderFetch) {
-		passes.push(createRenderFetchAstPass({tsIR, rules: rulesFor('render-fetch'), reviewed, report}));
-	}
-	if (wantWebSafety) {
-		passes.push(createWebSafetyAstPass({tsIR, rules: rulesFor('web-safety'), reviewed, report}));
-	}
-	if (wantBackendDesktop) {
-		passes.push(
-			createBackendDesktopAstPass({
-				tsIR,
-				rules: rulesFor('backend-desktop'),
-				reviewed,
-				forkGuardedIpcChannels: workspaceFacts.getForkGuardedIpcChannels(),
-				rawProblems: problemsByLinter.get('backend-desktop'),
-			}),
-		);
-	}
+	emitDirectiveDiagnostics();
+	for (const list of diagnosticsByLinter.values()) sortDiagnostics(list);
+	return {diagnosticsByLinter, parseCount: 1};
+}
 
-	const enterHooks = passes.map((p) => p.enter).filter(Boolean);
-	const leaveHooks = passes.map((p) => p.leave).filter(Boolean);
-	const afterHooks = passes.map((p) => p.afterAst).filter(Boolean);
+const DIRECTIVE_PROBLEM_RULES = new Set(['unscoped-ignore', 'unused-ignore', 'invalid-ignore']);
 
-	if (enterHooks.length > 0 || leaveHooks.length > 0) {
-		traverseAst(
-			tsIR.ast.program,
-			(node) => {
-				for (let i = 0; i < enterHooks.length; i++) enterHooks[i](node);
-			},
-			leaveHooks.length > 0
-				? (node) => {
-						for (let i = leaveHooks.length - 1; i >= 0; i--) leaveHooks[i](node);
+function baseSiteBudgetKey(baseLine, diag) {
+	return `${baseLine}\0${diag.col ?? 1}\0${diag.linter}\0${diag.rule}\0${diag.symbol ?? ''}\0${diag.target ?? ''}`;
+}
+
+function applyReviewedAndDedupe(list, reviewed, unknownProvenance, baseReviewedBudget = null) {
+	const effectiveReviewed = unknownProvenance ? null : reviewed;
+	const suppressedDedupeKeys = new Set();
+	const emittedDedupeKeys = new Set();
+	const out = [];
+	for (const diag of list) {
+		const isDirective = DIRECTIVE_PROBLEM_RULES.has(diag.rule);
+		if (!isDirective && diag.dedupeKey) {
+			if (!diag.isFork && suppressedDedupeKeys.has(diag.dedupeKey)) {
+				continue;
+			}
+			if (emittedDedupeKeys.has(diag.dedupeKey)) {
+				continue;
+			}
+		}
+		let eligibleBaseRuleKey = null;
+		let eligibleForReviewed = !isDirective && !diag.isFork && Boolean(effectiveReviewed);
+		if (eligibleForReviewed && baseReviewedBudget !== null) {
+			const baseLine = baseReviewedBudget.headToBaseLine.get(diag.line);
+			if (baseLine === undefined) {
+				eligibleForReviewed = false;
+			} else {
+				eligibleBaseRuleKey = baseSiteBudgetKey(baseLine, diag);
+				if ((baseReviewedBudget.baseRuleCountsByLine.get(eligibleBaseRuleKey) ?? 0) <= 0) {
+					eligibleForReviewed = false;
+				}
+			}
+		}
+		if (
+			eligibleForReviewed &&
+			effectiveReviewed.matches({
+				linter: diag.linter,
+				rule: diag.rule,
+				file: diag.catalogFile,
+				enclosing: diag.enclosing ?? '',
+				symbol: diag.symbol,
+				target: diag.target,
+				sourceLine: diag.sourceLine,
+				isForkLine: diag.isFork,
+			})
+		) {
+			if (eligibleBaseRuleKey !== null) {
+				const rem = baseReviewedBudget.baseRuleCountsByLine.get(eligibleBaseRuleKey) ?? 0;
+				baseReviewedBudget.baseRuleCountsByLine.set(eligibleBaseRuleKey, rem - 1);
+			}
+			if (diag.dedupeKey && !diag.isFork) {
+				suppressedDedupeKeys.add(diag.dedupeKey);
+			}
+			continue;
+		}
+		if (!isDirective && diag.dedupeKey) {
+			emittedDedupeKeys.add(diag.dedupeKey);
+		}
+		out.push(diag);
+	}
+	return out;
+}
+
+/**
+ * Runs active compiler-pipeline lint passes against a `SourceUnit`.
+ * In `!all` git-diff mode on fork-modified upstream files with `mergeBase`, compares full-file
+ * `HEAD` diagnostics against `mergeBase` lazily (reading & parsing `mergeBase` only when `HEAD`
+ * reports a non-directive finding on a non-fork line) to catch regressions anchored on unmodified
+ * upstream lines while subtracting pre-existing upstream findings.
+ * @param {import('./source-unit.mjs').SourceUnit} sourceUnit
+ * @param {{
+ *   activeLinters: Set<string>;
+ *   rulesByLinter?: Map<string, Set<string>>;
+ *   workspaceFacts?: WorkspaceFacts;
+ *   reviewed?: import('../fork-lint-reviewed.mjs').ReviewedLintCatalog | null;
+ *   isAllUnfiltered?: boolean;
+ *   explicitRules?: boolean;
+ *   explicitLinters?: boolean;
+ *   hasReviewedCss?: boolean;
+ *   mergeBaseSource?: string | null;
+ *   getMergeBaseSource?: (() => string | null) | null;
+ *   onParse?: (displayFile: string) => void;
+ * }} options
+ * @returns {{
+ *   problemsByLinter: Map<string, Array<string>>;
+ *   diagnosticsByLinter: Map<string, Array<any>>;
+ *   parseCount: number;
+ * }}
+ */
+export function lintSourceUnitWithPipeline(sourceUnit, options) {
+	const hasLazyBase = typeof options.getMergeBaseSource === 'function';
+	const hasEagerBase = options.mergeBaseSource !== undefined && options.mergeBaseSource !== null;
+	if ((hasLazyBase || hasEagerBase) && sourceUnit.forkLines instanceof Set) {
+		const headAllUnit = createSourceUnit({
+			repoFile: sourceUnit.repoFile,
+			displayFile: sourceUnit.displayFile,
+			source: sourceUnit.source,
+			lines: 'all',
+			forkLines: sourceUnit.forkLines,
+			unknownProvenance: sourceUnit.unknownProvenance,
+		});
+
+		const headRes = runSinglePassOnSourceUnit(headAllUnit, {
+			...options,
+			reviewed: null,
+			isAllUnfiltered: false,
+			skipDedupe: true,
+		});
+
+		let hasNonForkDiagnostic = false;
+		for (const list of headRes.diagnosticsByLinter.values()) {
+			for (const diag of list) {
+				if (!headAllUnit.isForkLine(diag.line)) {
+					hasNonForkDiagnostic = true;
+					break;
+				}
+			}
+			if (hasNonForkDiagnostic) break;
+		}
+
+		let mergeBaseSource = null;
+		if (hasNonForkDiagnostic) {
+			mergeBaseSource = hasLazyBase ? options.getMergeBaseSource() : options.mergeBaseSource;
+		}
+
+		const baseCounts = new Map();
+		const baseRuleCountsByLine = new Map();
+		let headToBaseLine = null;
+		let baseUnit = null;
+		if (mergeBaseSource !== null) {
+			headToBaseLine = mapUnchangedHeadToBaseLines(mergeBaseSource, sourceUnit.source, sourceUnit.forkLines);
+			baseUnit = createSourceUnit({
+				repoFile: sourceUnit.repoFile,
+				displayFile: sourceUnit.displayFile,
+				source: mergeBaseSource,
+				lines: 'all',
+				forkLines: null,
+			});
+			const baseRes = runSinglePassOnSourceUnit(baseUnit, {
+				...options,
+				reviewed: null,
+				isAllUnfiltered: false,
+				skipDedupe: true,
+				onParse: undefined,
+			});
+			for (const list of baseRes.diagnosticsByLinter.values()) {
+				for (const diag of list) {
+					const key = `${diag.line}\0${diag.col ?? 0}\0${diagnosticSignature(diag, baseUnit)}`;
+					baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1);
+					if (!DIRECTIVE_PROBLEM_RULES.has(diag.rule)) {
+						const ruleKey = baseSiteBudgetKey(diag.line, diag);
+						baseRuleCountsByLine.set(ruleKey, (baseRuleCountsByLine.get(ruleKey) ?? 0) + 1);
 					}
-				: undefined,
+				}
+			}
+		} else if (hasNonForkDiagnostic && !hasEagerBase) {
+			throw new Error(`Unable to read baseline blob for \`${sourceUnit.repoFile}\`.`);
+		}
+
+		const diagnosticsByLinter = new Map();
+		const problemsByLinter = new Map();
+		const baseReviewedBudget =
+			baseUnit !== null && headToBaseLine !== null ? {headToBaseLine, baseRuleCountsByLine} : null;
+		for (const [linter, list] of headRes.diagnosticsByLinter) {
+			const kept = [];
+			for (const diag of list) {
+				if (headAllUnit.isForkLine(diag.line) || baseUnit === null || headToBaseLine === null) {
+					kept.push(diag);
+					continue;
+				}
+				const baseLine = headToBaseLine.get(diag.line);
+				if (baseLine !== undefined) {
+					const key = `${baseLine}\0${diag.col ?? 0}\0${diagnosticSignature(diag, headAllUnit)}`;
+					const avail = baseCounts.get(key) ?? 0;
+					if (avail > 0) {
+						baseCounts.set(key, avail - 1);
+						if (!DIRECTIVE_PROBLEM_RULES.has(diag.rule)) {
+							const ruleKey = baseSiteBudgetKey(baseLine, diag);
+							const rAvail = baseRuleCountsByLine.get(ruleKey) ?? 0;
+							if (rAvail > 0) baseRuleCountsByLine.set(ruleKey, rAvail - 1);
+						}
+						continue;
+					}
+				}
+				kept.push(diag);
+			}
+			const finalList = applyReviewedAndDedupe(
+				kept,
+				options.reviewed ?? null,
+				sourceUnit.unknownProvenance,
+				baseReviewedBudget,
+			);
+			diagnosticsByLinter.set(linter, finalList);
+			problemsByLinter.set(
+				linter,
+				finalList.map((d) => d.formatted),
+			);
+		}
+		return {diagnosticsByLinter, problemsByLinter, parseCount: headRes.parseCount};
+	}
+
+	const {diagnosticsByLinter, parseCount} = runSinglePassOnSourceUnit(sourceUnit, options);
+	const problemsByLinter = new Map();
+	for (const [linter, list] of diagnosticsByLinter) {
+		const finalList = dedupeDiagnostics(list);
+		diagnosticsByLinter.set(linter, finalList);
+		problemsByLinter.set(
+			linter,
+			finalList.map((d) => d.formatted),
 		);
 	}
-	for (const fn of afterHooks) fn();
-
-	if (wantBackendDesktop) {
-		sortLocationLines(problemsByLinter.get('backend-desktop'));
-	}
-
-	return {problemsByLinter, parseCount: 1};
+	return {problemsByLinter, diagnosticsByLinter, parseCount};
 }
 
 /**
@@ -249,13 +743,14 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
  *   linters?: Iterable<string>;
  *   rulesByLinter?: Map<string, Set<string>>;
  *   rules?: Set<string>;
+ *   forkLines?: 'all' | Set<number> | null;
+ *   mergeBaseSource?: string | null;
  *   mobxStateModules?: Set<string>;
  *   forkGuardedIpcChannels?: Set<string>;
  *   reviewed?: import('../fork-lint-reviewed.mjs').ReviewedLintCatalog | null | undefined;
  *   defaultPackage?: string;
  *   onParse?: (displayFile: string) => void;
  * }} [options]
- * @returns {{problems: Array<string>; problemsByLinter: Map<string, Array<string>>; parseCount: number}}
  */
 export function lintFileWithPipeline(filePath, source, lines = 'all', options = {}) {
 	const linters = new Set(options.linters ?? ALL_MONOREPO_LINTERS);
@@ -268,6 +763,7 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 		displayFile: normalizedDisplay,
 		source,
 		lines,
+		forkLines: options.forkLines ?? (lines === 'all' ? null : lines),
 	});
 	const rulesByLinter = options.rulesByLinter ? new Map(options.rulesByLinter) : new Map();
 	if (options.rules && linters.size === 1) {
@@ -279,20 +775,24 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 		forkGuardedIpcChannels: options.forkGuardedIpcChannels,
 	});
 
-	const {problemsByLinter, parseCount} = lintSourceUnitWithPipeline(unit, {
+	const {problemsByLinter, diagnosticsByLinter, parseCount} = lintSourceUnitWithPipeline(unit, {
 		activeLinters: linters,
 		rulesByLinter,
 		workspaceFacts,
 		reviewed: options.reviewed ?? null,
 		explicitRules: Boolean(options.rules || options.rulesByLinter),
+		explicitLinters: linters.size < ALL_MONOREPO_LINTERS.length,
+		mergeBaseSource: options.mergeBaseSource ?? null,
 		onParse: options.onParse,
 	});
 
 	const problems = [];
+	const diagnostics = [];
 	for (const linter of linters) {
 		problems.push(...(problemsByLinter.get(linter) ?? []));
+		diagnostics.push(...(diagnosticsByLinter.get(linter) ?? []));
 	}
-	return {problems, problemsByLinter, parseCount};
+	return {problems, problemsByLinter, diagnostics, diagnosticsByLinter, parseCount};
 }
 
 function optionValue(args, name, fallback) {
@@ -348,6 +848,7 @@ function parseLintSelection(args, defaultLinters) {
 		activeLinters,
 		rulesByLinter,
 		explicitRules: Boolean(rawRules),
+		explicitLinters: Boolean(rawLinters) || defaultLinters.length < ALL_MONOREPO_LINTERS.length,
 	};
 }
 
@@ -363,7 +864,7 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	const explicitAll = restArgs.includes('--all') || auditJson;
 	const all = explicitAll || checkReviewed;
 	const upstream = optionValue(restArgs, '--upstream', 'upstream/main');
-	const {activeLinters, rulesByLinter, explicitRules} = parseLintSelection(restArgs, defaultLinters);
+	const {activeLinters, rulesByLinter, explicitRules, explicitLinters} = parseLintSelection(restArgs, defaultLinters);
 
 	const givenArgs = restArgs.filter(
 		(arg, i, args) =>
@@ -377,39 +878,86 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	});
 
 	const hasReviewedCss = Boolean(catalog?.entries.some((e) => e.linter === 'web-safety' && e.file.endsWith('.css')));
-	const targets = discoverMonorepoTargets({
-		repoRoot: REPO_ROOT,
-		appDir: APP_DIR,
-		upstream,
-		all,
-		activeLinters,
-		givenArgs,
-	});
+	let targets;
+	try {
+		targets = discoverMonorepoTargets({
+			repoRoot: REPO_ROOT,
+			appDir: APP_DIR,
+			upstream,
+			all,
+			activeLinters,
+			givenArgs,
+		});
+	} catch (error) {
+		console.error(error?.message ?? String(error));
+		process.exit(2);
+	}
 	const workspaceFacts = new WorkspaceFacts({repoRoot: REPO_ROOT, appDir: APP_DIR});
 
 	const allProblemsByLinter = new Map();
 	for (const l of activeLinters) allProblemsByLinter.set(l, []);
 
-	for (const target of targets) {
-		const source = fs.readFileSync(target.absPath, 'utf8');
-		const unit = createSourceUnit({
-			repoFile: target.repoFile,
-			displayFile: target.displayFile,
-			source,
-			lines: target.lines,
-		});
-		const {problemsByLinter} = lintSourceUnitWithPipeline(unit, {
-			activeLinters,
-			rulesByLinter,
-			workspaceFacts,
-			reviewed: catalog,
-			isAllUnfiltered: all && givenArgs.length === 0,
-			explicitRules,
-			hasReviewedCss,
-		});
-		for (const [linter, list] of problemsByLinter) {
-			if (list.length > 0) allProblemsByLinter.get(linter).push(...list);
+	// Batch-read merge-base blobs on demand only when a modified file produces a non-fork finding.
+	const mergeBaseCacheByRef = new Map();
+	const pendingTargetsByRef = new Map();
+	if (!all) {
+		for (const target of targets) {
+			if (target.changeKind === 'modified' && target.mergeBase) {
+				if (!pendingTargetsByRef.has(target.mergeBase)) pendingTargetsByRef.set(target.mergeBase, []);
+				pendingTargetsByRef.get(target.mergeBase).push(target.repoFile);
+			}
 		}
+	}
+	const getMergeBaseSourceForTarget = (target) => {
+		const ref = target.mergeBase;
+		if (!ref) return null;
+		if (!mergeBaseCacheByRef.has(ref)) {
+			const files = pendingTargetsByRef.get(ref) ?? [target.repoFile];
+			mergeBaseCacheByRef.set(ref, readGitFilesAtRef(REPO_ROOT, ref, files));
+		}
+		const sourceText = mergeBaseCacheByRef.get(ref).get(target.repoFile) ?? null;
+		if (sourceText === null) {
+			throw new Error(`Unable to read baseline blob ${ref}:${target.repoFile}.`);
+		}
+		return sourceText;
+	};
+
+	const anyUnknownProvenance = targets.some((t) => t.unknownProvenance);
+	if ((checkReviewed || auditJson) && (anyUnknownProvenance || !isUpstreamRefResolvable(REPO_ROOT, upstream))) {
+		console.error(`Cannot verify reviewed lint catalog without resolving upstream ref \`${upstream}\`.`);
+		process.exit(2);
+	}
+
+	try {
+		for (const target of targets) {
+			const source = fs.readFileSync(target.absPath, 'utf8');
+			const unit = createSourceUnit({
+				repoFile: target.repoFile,
+				displayFile: target.displayFile,
+				source,
+				lines: target.lines,
+				forkLines: target.forkLines,
+				unknownProvenance: target.unknownProvenance,
+			});
+			const hasMergeBase = !all && target.changeKind === 'modified' && Boolean(target.mergeBase);
+			const {problemsByLinter} = lintSourceUnitWithPipeline(unit, {
+				activeLinters,
+				rulesByLinter,
+				workspaceFacts,
+				reviewed: catalog,
+				isAllUnfiltered: all && givenArgs.length === 0,
+				explicitRules,
+				explicitLinters,
+				hasReviewedCss,
+				getMergeBaseSource: hasMergeBase ? () => getMergeBaseSourceForTarget(target) : null,
+			});
+			for (const [linter, list] of problemsByLinter) {
+				if (list.length > 0) allProblemsByLinter.get(linter).push(...list);
+			}
+		}
+	} catch (error) {
+		console.error(error?.message ?? String(error));
+		process.exit(2);
 	}
 
 	const orderedLinters = ALL_MONOREPO_LINTERS.filter((l) => activeLinters.has(l));
@@ -423,7 +971,7 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 			const stats = byLinter.get(l);
 			lintersJson[l] = {
 				violations: allProblemsByLinter.get(l) ?? [],
-				staleReviewed: (stats?.staleEntries ?? []).map((e) => `Stale reviewed entry: ${e.describe()}`),
+				staleReviewed: stats?.staleDescriptions ?? [],
 				suppressed: stats?.suppressed ?? 0,
 				entryCount: stats?.entryCount ?? 0,
 			};
@@ -434,6 +982,10 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 
 	// Single-linter legacy wrapper or `--check-reviewed` without `--all`.
 	if (checkReviewed && !explicitAll) {
+		if (anyUnknownProvenance) {
+			console.error(`Cannot verify reviewed lint catalog without resolving upstream ref \`${upstream}\`.`);
+			process.exit(2);
+		}
 		if (orderedLinters.length === 1) {
 			const only = orderedLinters[0];
 			finishReviewedCheckOrNotes({
@@ -450,13 +1002,13 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 				console.error(`Reviewed lint catalog \`${catalog.sourcePath}\` does not exist.`);
 				process.exit(2);
 			}
-			const {byLinter, allStaleEntries} = evaluateReviewedForLinters(catalog, orderedLinters, rulesByLinter);
-			if (allStaleEntries.length > 0) {
-				for (const entry of allStaleEntries) {
-					console.error(`Stale reviewed entry: ${entry.describe()}`);
+			const {byLinter, allStaleDescriptions} = evaluateReviewedForLinters(catalog, orderedLinters, rulesByLinter);
+			if (allStaleDescriptions.length > 0) {
+				for (const desc of allStaleDescriptions) {
+					console.error(desc);
 				}
 				console.error(
-					`\n${allStaleEntries.length} stale reviewed entry/entries in \`${catalog.sourcePath}\`. Remove entries that upstream fixed, or adjust selectors if upstream renamed the symbol.`,
+					`\n${allStaleDescriptions.length} stale or count-mismatched reviewed entry/entries in \`${catalog.sourcePath}\`. Update entries to match current upstream code.`,
 				);
 				process.exit(1);
 			}
@@ -474,18 +1026,22 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	let hasStale = false;
 	if (all && catalog) {
 		if (checkReviewed) {
+			if (anyUnknownProvenance) {
+				console.error(`Cannot verify reviewed lint catalog without resolving upstream ref \`${upstream}\`.`);
+				process.exit(2);
+			}
 			if (!reviewedCatalogExists(reviewedPath)) {
 				console.error(`Reviewed lint catalog \`${catalog.sourcePath}\` does not exist.`);
 				process.exit(2);
 			}
-			const {byLinter, allStaleEntries} = evaluateReviewedForLinters(catalog, orderedLinters, rulesByLinter);
-			if (allStaleEntries.length > 0) {
+			const {byLinter, allStaleDescriptions} = evaluateReviewedForLinters(catalog, orderedLinters, rulesByLinter);
+			if (allStaleDescriptions.length > 0) {
 				hasStale = true;
-				for (const entry of allStaleEntries) {
-					console.error(`Stale reviewed entry: ${entry.describe()}`);
+				for (const desc of allStaleDescriptions) {
+					console.error(desc);
 				}
 				console.error(
-					`\n${allStaleEntries.length} stale reviewed entry/entries in \`${catalog.sourcePath}\`. Remove entries that upstream fixed, or adjust selectors if upstream renamed the symbol.`,
+					`\n${allStaleDescriptions.length} stale or count-mismatched reviewed entry/entries in \`${catalog.sourcePath}\`. Update entries to match current upstream code.`,
 				);
 			} else if (allProblems.length === 0) {
 				for (const l of orderedLinters) {
@@ -507,15 +1063,19 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 				rules: rulesByLinter.get(only) ?? null,
 			});
 		} else {
-			const {totalSuppressed, allStaleEntries} = evaluateReviewedForLinters(catalog, orderedLinters, rulesByLinter);
+			const {totalSuppressed, allStaleDescriptions} = evaluateReviewedForLinters(
+				catalog,
+				orderedLinters,
+				rulesByLinter,
+			);
 			if (totalSuppressed > 0) {
 				console.error(
 					`Suppressed ${totalSuppressed} reviewed upstream finding(s) via ${catalog.sourcePath} (pass --include-reviewed to list all).`,
 				);
 			}
-			if (givenArgs.length === 0 && allStaleEntries.length > 0) {
+			if (givenArgs.length === 0 && allStaleDescriptions.length > 0) {
 				console.error(
-					`Note: ${allStaleEntries.length} reviewed entry/entries in \`${catalog.sourcePath}\` matched 0 findings (run --check-reviewed to inspect).`,
+					`Note: ${allStaleDescriptions.length} reviewed entry/entries in \`${catalog.sourcePath}\` did not match expected count (run --check-reviewed to inspect).`,
 				);
 			}
 		}
@@ -525,7 +1085,7 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	if (allProblems.length > 0) {
 		const footer =
 			config.failureFooter ??
-			`\n${allProblems.length} fork lint violation(s). Fix the issue, add the domain's inline ignore comment with a reason on fork lines, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`;
+			`\n${allProblems.length} fork lint violation(s). Fix the issue, add the domain's inline rule-scoped ignore comment with a reason on fork lines, or record reviewed upstream entries in \`fluxer_app/scripts/fork-lint-reviewed.json\`.`;
 		console.error(typeof footer === 'function' ? footer(allProblems.length) : footer);
 		process.exit(1);
 	}
