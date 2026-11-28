@@ -137,7 +137,7 @@ services:
     # Fork: the gateway contract specs answer the gateway's push jobs on NATS (tyne-chat/tyne#905). The
     # test runner uses the host network.
     ports:
-      - "127.0.0.1:9122:4222"
+      - "127.0.0.1:${E2E_NATS_PORT:-9122}:4222"
     tmpfs:
       - /data:rw,size=256m
     healthcheck:
@@ -411,6 +411,7 @@ services:
     environment:
       CI: "true"
       E2E_BASE_URL: "http://localhost:9188"
+      E2E_NATS_ADDRESS: "127.0.0.1:${E2E_NATS_PORT:-9122}"
     volumes:
       - ..:/workspaces/fluxer:ro
       - .:/e2e
