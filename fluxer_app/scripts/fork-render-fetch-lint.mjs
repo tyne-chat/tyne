@@ -27,6 +27,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		defaultLinters: ['render-fetch'],
 		failureFooter: (n) =>
 			`\n${n} React render/effect network-call violation(s). Move fetches into a guarded ` +
-			'useEffect(..., [deps]) or event handler, mark fork lines with `// render-fetch-ignore: <reason>`, or record reviewed upstream entries in `fluxer_app/scripts/fork-lint-reviewed.json`.',
+			'useEffect(..., [deps]) or event handler, mark fork lines with `// render-fetch-ignore[<rule>]: <reason>`, or record reviewed upstream entries in `fluxer_app/scripts/fork-lint-reviewed.json`.',
 	});
 }

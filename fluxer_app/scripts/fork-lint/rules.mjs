@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Fork: single source of truth for monorepo custom linter & rule metadata (tyne-chat/tyne#955).
+
+export const ALL_MONOREPO_LINTERS = Object.freeze(['string', 'px', 'render-fetch', 'web-safety', 'backend-desktop']);
+
+/**
+ * Canonical rule registry mapping each rule name to its owning linter and sweep metadata.
+ * `forkOnlyInAllSweep`: skipped in unfiltered default `--all` / `--check-reviewed` / `--audit-json` sweeps,
+ * but active in `--upstream` diff gates, single-file API calls, or explicit `--linter` / `--rule` runs.
+ */
+export const MONOREPO_RULE_REGISTRY = Object.freeze({
+	'string-lint': Object.freeze({linter: 'string', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'px-lint': Object.freeze({linter: 'px', forkOnlyInAllSweep: true, cssForkOnlyInAllSweep: true}),
+	'render-fetch': Object.freeze({linter: 'render-fetch', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'effect-no-deps-fetch': Object.freeze({
+		linter: 'render-fetch',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'missing-observer': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'mobx-stale-memo': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'uncaptured-timer': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'effect-missing-cleanup': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'raw-web-storage': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'messages-untracked-read': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'zoom-blind-viewport': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: true,
+	}),
+	'non-atomic-index-write': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'zod-schema-trap': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'promise-race-timeout-leak': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'desktop-ipc-sender': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'desktop-window-safety': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'api-controller-hygiene': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'rust-async-blocking-fs': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'gleam-fork-test-sleep': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+});
+
+export const VALID_REVIEWED_LINTERS = new Set(ALL_MONOREPO_LINTERS);
+export const MULTI_RULE_LINTERS = new Set(['web-safety', 'backend-desktop', 'render-fetch']);
+
+export const RULES_BY_LINTER = Object.freeze(
+	Object.fromEntries(
+		ALL_MONOREPO_LINTERS.map((linter) => [
+			linter,
+			new Set(
+				Object.entries(MONOREPO_RULE_REGISTRY)
+					.filter(([, meta]) => meta.linter === linter)
+					.map(([rule]) => rule),
+			),
+		]),
+	),
+);
+
+export const VALID_RULE_NAMES = RULES_BY_LINTER;
+
+export const RULE_OWNER = (() => {
+	const map = new Map();
+	for (const [rule, meta] of Object.entries(MONOREPO_RULE_REGISTRY)) {
+		map.set(rule, meta.linter);
+	}
+	return map;
+})();
+
+export const ALL_STRING_RULES = RULES_BY_LINTER.string;
+export const ALL_PX_RULES = RULES_BY_LINTER.px;
+export const ALL_RENDER_FETCH_RULES = RULES_BY_LINTER['render-fetch'];
+export const ALL_WEB_SAFETY_RULES = RULES_BY_LINTER['web-safety'];
+export const ALL_BACKEND_DESKTOP_RULES = RULES_BY_LINTER['backend-desktop'];
