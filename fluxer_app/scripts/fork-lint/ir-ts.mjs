@@ -1,9 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: Stage 3 of the monorepo custom compiler-pipeline linter — single `@babel/parser` parse
-// and shared TypeScript/JSX module Intermediate Representation (`TsModuleIR`).
+// Fork: Stage 3 of the monorepo custom compiler-pipeline linter — programmatic ESLint 10
+// (`Linter` + `@typescript-eslint/parser`, `ScopeManager` + `CodePath` CFG, no `TypeChecker`)
+// constructing the shared `TsModuleIR` in a single parse per JS/TS file (tyne-chat/tyne#955).
 
-import {parse} from '@babel/parser';
+import {createRequire} from 'node:module';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const FORK_LINT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const APP_DIR = path.resolve(FORK_LINT_DIR, '../..');
+const REPO_ROOT = path.resolve(APP_DIR, '..');
+
+const rootRequire = createRequire(path.join(REPO_ROOT, 'package.json'));
+const {Linter} = rootRequire('eslint');
+const tseslint = rootRequire('typescript-eslint');
+
+const sharedEslintLinter = new Linter();
 
 const ACTION_VERB_RE =
 	/^(set|toggle|clear|reset|add|remove|delete|update|open|close|mark|record|track|bump|notify|register|unregister|subscribe|unsubscribe|fetch|load|ensure|dismiss|persist)[A-Z]/;
@@ -18,26 +31,38 @@ const DOM_RECT_TYPE_RE = /^(?:DOMRect|DOMRectReadOnly)$/;
 export const SNAPSHOT_PROP_RE = /(?:List|Map|Set|Version|Snapshot|All|ById)$/;
 
 /** @param {any} node */
+export function spanStart(node) {
+	return node?.range?.[0] ?? node?.start ?? 0;
+}
+
+/** @param {any} node */
+export function spanEnd(node) {
+	return node?.range?.[1] ?? node?.end ?? 0;
+}
+
+/** @param {any} node */
 export function identName(node) {
-	if (!node) return undefined;
-	if (node.type === 'Identifier' || node.type === 'JSXIdentifier') return node.name;
-	if (node.type === 'StringLiteral') return node.value;
-	if (node.type === 'JSXNamespacedName') return `${node.namespace.name}:${node.name.name}`;
+	const cur = unwrapTsExpr(node);
+	if (!cur) return undefined;
+	if (cur.type === 'Identifier' || cur.type === 'JSXIdentifier') return cur.name;
+	if (cur.type === 'Literal' && typeof cur.value === 'string') return cur.value;
+	if (cur.type === 'StringLiteral') return cur.value;
+	if (cur.type === 'JSXNamespacedName') return `${cur.namespace.name}:${cur.name.name}`;
 	if (
-		node.type === 'MemberExpression' ||
-		node.type === 'OptionalMemberExpression' ||
-		node.type === 'JSXMemberExpression'
+		cur.type === 'MemberExpression' ||
+		cur.type === 'OptionalMemberExpression' ||
+		cur.type === 'JSXMemberExpression'
 	) {
-		return identName(node.property);
+		return identName(cur.property);
 	}
 	return undefined;
 }
 
 /** @param {any} node */
 export function rootIdentName(node) {
-	let cur = node;
+	let cur = unwrapTsExpr(node);
 	while (cur && (cur.type === 'MemberExpression' || cur.type === 'OptionalMemberExpression')) {
-		cur = cur.object;
+		cur = unwrapTsExpr(cur.object);
 	}
 	return identName(cur);
 }
@@ -70,35 +95,45 @@ export function unwrapTsExpr(node) {
 		(cur.type === 'TSAsExpression' ||
 			cur.type === 'TSTypeAssertion' ||
 			cur.type === 'TSNonNullExpression' ||
-			cur.type === 'TSSatisfiesExpression')
+			cur.type === 'TSSatisfiesExpression' ||
+			cur.type === 'ChainExpression' ||
+			cur.type === 'ParenthesizedExpression')
 	) {
 		cur = cur.expression;
 	}
 	return cur;
 }
 
+/**
+ * Returns a node's AST parent skipping ESTree `ChainExpression` wrappers so optional chains
+ * share identical parent checks with regular calls/member accesses.
+ * @param {any} node
+ * @param {Map<any, any> | WeakMap<any, any>} [parentMap]
+ */
+export function logicalParent(node, parentMap = undefined) {
+	let cur = parentMap?.get(node) ?? node?.parent;
+	while (cur?.type === 'ChainExpression') {
+		cur = parentMap?.get(cur) ?? cur.parent;
+	}
+	return cur;
+}
+
+function isObjectOrClassMethodParent(parent, fnNode) {
+	if (!parent) return false;
+	if (parent.type === 'MethodDefinition' && parent.value === fnNode) return true;
+	if (
+		parent.type === 'Property' &&
+		parent.value === fnNode &&
+		(parent.method || parent.kind === 'get' || parent.kind === 'set')
+	) {
+		return true;
+	}
+	return false;
+}
+
 function isReactComponentOrHookName(name) {
 	if (!name) return false;
 	return /^[A-Z][A-Za-z0-9]*$/.test(name) || /^use[A-Z][A-Za-z0-9]*$/.test(name);
-}
-
-function isRenderFetchComponentFn(fnNode, parent, grandParent) {
-	if (fnNode.id?.type === 'Identifier' && isReactComponentOrHookName(fnNode.id.name)) {
-		return true;
-	}
-	if (parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier') {
-		if (isReactComponentOrHookName(parent.id.name)) return true;
-	}
-	if (parent?.type === 'CallExpression') {
-		const wrapperName = identName(parent.callee);
-		if (wrapperName && COMPONENT_WRAPPER_RE.test(wrapperName)) {
-			if (grandParent?.type === 'VariableDeclarator' && grandParent.id?.type === 'Identifier') {
-				return isReactComponentOrHookName(grandParent.id.name);
-			}
-			return true;
-		}
-	}
-	return false;
 }
 
 function isEffectCallbackWithoutDeps(fnNode, parent) {
@@ -121,7 +156,6 @@ function resolveImportToAppPath(appFile, specifier) {
 		const resolved = normalizedFile.includes('/')
 			? `${normalizedFile.slice(0, normalizedFile.lastIndexOf('/'))}/${stripped}`
 			: stripped;
-		// Normalize POSIX segments cleanly without importing node:path twice.
 		const parts = [];
 		for (const seg of resolved.split('/')) {
 			if (!seg || seg === '.') continue;
@@ -137,35 +171,7 @@ function resolveImportToAppPath(appFile, specifier) {
 }
 
 function nodeInside(container, node) {
-	return Boolean(
-		container &&
-			node &&
-			typeof container.start === 'number' &&
-			typeof node.start === 'number' &&
-			node.start >= container.start &&
-			node.end <= container.end,
-	);
-}
-
-const NON_VALUE_PARENT_LABELS = new Set(['LabeledStatement', 'BreakStatement', 'ContinueStatement']);
-
-/** @param {any} pat @param {string} targetName */
-function patternBindsIdentifier(pat, targetName) {
-	if (!pat) return false;
-	if (pat.type === 'Identifier') return pat.name === targetName;
-	if (pat.type === 'AssignmentPattern') return patternBindsIdentifier(pat.left, targetName);
-	if (pat.type === 'RestElement') return patternBindsIdentifier(pat.argument, targetName);
-	if (pat.type === 'ArrayPattern') {
-		return pat.elements.some((el) => el && patternBindsIdentifier(el, targetName));
-	}
-	if (pat.type === 'ObjectPattern') {
-		return pat.properties.some((prop) =>
-			prop.type === 'RestElement'
-				? patternBindsIdentifier(prop.argument, targetName)
-				: patternBindsIdentifier(prop.value, targetName),
-		);
-	}
-	return false;
+	return Boolean(container && node && spanStart(node) >= spanStart(container) && spanEnd(node) <= spanEnd(container));
 }
 
 /** @param {any} pat @param {any} targetNode */
@@ -187,40 +193,6 @@ export function nodeInBindingTarget(pat, targetNode) {
 	return false;
 }
 
-function isNonValueIdentifier(id, parent) {
-	if (!parent) return false;
-	if (
-		(parent.type === 'MemberExpression' ||
-			parent.type === 'OptionalMemberExpression' ||
-			parent.type === 'JSXMemberExpression') &&
-		!parent.computed &&
-		parent.property === id
-	) {
-		return true;
-	}
-	if (parent.type === 'ObjectProperty' && !parent.computed && parent.key === id) return true;
-	if (
-		(parent.type === 'ObjectMethod' ||
-			parent.type === 'ClassMethod' ||
-			parent.type === 'ClassProperty' ||
-			parent.type === 'JSXAttribute') &&
-		(parent.key === id || parent.name === id)
-	) {
-		return true;
-	}
-	if (NON_VALUE_PARENT_LABELS.has(parent.type) && parent.label === id) return true;
-	if (
-		parent.type.startsWith('TS') &&
-		parent.type !== 'TSAsExpression' &&
-		parent.type !== 'TSNonNullExpression' &&
-		parent.type !== 'TSSatisfiesExpression' &&
-		parent.type !== 'TSTypeAssertion'
-	) {
-		return true;
-	}
-	return false;
-}
-
 function isDomRectTypeAnnotation(typeAnnotation) {
 	const tsType = typeAnnotation?.typeAnnotation;
 	return (
@@ -232,10 +204,7 @@ function isDomRectTypeAnnotation(typeAnnotation) {
 
 function isGetBoundingClientRectCall(expr) {
 	const unwrapped = unwrapTsExpr(expr);
-	return (
-		(unwrapped?.type === 'CallExpression' || unwrapped?.type === 'OptionalCallExpression') &&
-		identName(unwrapped.callee) === 'getBoundingClientRect'
-	);
+	return unwrapped?.type === 'CallExpression' && identName(unwrapped.callee) === 'getBoundingClientRect';
 }
 
 /** @param {string} prop */
@@ -244,60 +213,188 @@ export function isObservableStorePropCandidate(prop) {
 }
 
 /**
- * Walks an AST using precomputed `parentMap`, passing `node` and invoking callbacks.
+ * Resolves an `Identifier` to its lexical `ScopeManager` `Variable` (or `null` if undeclared).
+ * @param {any} sourceCode
+ * @param {any} identNode
+ * @param {string} [overrideName]
+ */
+export function resolveScopeVariable(sourceCode, identNode, overrideName = undefined) {
+	const name = overrideName ?? identNode?.name;
+	if (!sourceCode || !identNode || !name) return null;
+	let scope = sourceCode.getScope(identNode);
+	while (scope) {
+		const v = scope.set.get(name);
+		if (v) return v;
+		scope = scope.upper;
+	}
+	return null;
+}
+
+/**
+ * Computes the enclosing `Type.member`, `Type`, top-level function, or variable declarator symbol
+ * for an ESTree ancestor chain or AST node so reviewed entries survive upstream line shifts.
+ * @param {ReadonlyArray<any> | any} nodeOrAncestors
+ * @param {boolean} [includeSelf]
+ * @returns {string}
+ */
+export function enclosingAstSymbol(nodeOrAncestors, includeSelf = false) {
+	let chain;
+	if (Array.isArray(nodeOrAncestors)) {
+		chain = nodeOrAncestors;
+	} else {
+		if (!nodeOrAncestors) return '';
+		chain = [];
+		let cur = includeSelf ? nodeOrAncestors : nodeOrAncestors.parent;
+		while (cur) {
+			chain.push(cur);
+			cur = cur.parent;
+		}
+		chain.reverse();
+	}
+
+	let memberName;
+	let hasMember = false;
+	let typeName;
+
+	for (let i = chain.length - 1; i >= 0; i--) {
+		const cur = chain[i];
+		if (!cur || typeof cur.type !== 'string') continue;
+		const parent = i > 0 ? chain[i - 1] : cur.parent;
+
+		if (!hasMember) {
+			if (
+				(cur.type === 'ClassMethod' || cur.type === 'ObjectMethod' || cur.type === 'MethodDefinition') &&
+				cur.key?.type === 'Identifier'
+			) {
+				memberName = cur.key.name;
+				hasMember = true;
+			} else if (
+				cur.type === 'Property' &&
+				(cur.method || cur.kind === 'get' || cur.kind === 'set') &&
+				!cur.computed &&
+				cur.key?.type === 'Identifier'
+			) {
+				memberName = cur.key.name;
+				hasMember = true;
+			} else if (cur.type === 'FunctionDeclaration' && cur.id?.type === 'Identifier') {
+				memberName = cur.id.name;
+				hasMember = true;
+			} else if (cur.type === 'FunctionExpression' || cur.type === 'ArrowFunctionExpression') {
+				if (parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier') {
+					memberName = parent.id.name;
+					hasMember = true;
+				} else if (
+					(parent?.type === 'MethodDefinition' || parent?.type === 'PropertyDefinition') &&
+					!parent.computed &&
+					parent.key?.type === 'Identifier'
+				) {
+					memberName = parent.key.name;
+					hasMember = true;
+				} else if (
+					parent?.type === 'Property' &&
+					(parent.method || parent.kind === 'get' || parent.kind === 'set') &&
+					!parent.computed &&
+					parent.key?.type === 'Identifier'
+				) {
+					memberName = parent.key.name;
+					hasMember = true;
+				} else if (cur.id?.type === 'Identifier') {
+					memberName = cur.id.name;
+					hasMember = true;
+				}
+			} else if (
+				cur.type === 'VariableDeclarator' &&
+				cur.id?.type === 'Identifier' &&
+				(cur.init?.type === 'ArrowFunctionExpression' ||
+					cur.init?.type === 'FunctionExpression' ||
+					(cur.init?.type === 'CallExpression' &&
+						cur.init.callee?.type === 'Identifier' &&
+						COMPONENT_WRAPPER_RE.test(cur.init.callee.name)))
+			) {
+				memberName = cur.id.name;
+				hasMember = true;
+			}
+		}
+
+		if (
+			!typeName &&
+			(cur.type === 'ClassDeclaration' || cur.type === 'ClassExpression') &&
+			cur.id?.type === 'Identifier'
+		) {
+			typeName = cur.id.name;
+		}
+	}
+
+	if (typeName && hasMember && memberName) {
+		return `${typeName}.${memberName}`;
+	}
+	if (typeName) {
+		return typeName;
+	}
+	return memberName ?? '';
+}
+
+/**
+ * Walks an ESTree AST depth-first using `visitorKeys`, invoking `enter` / `leave`.
  * @param {any} node
  * @param {(node: any) => void} enter
  * @param {(node: any) => void} [leave]
+ * @param {Record<string, ReadonlyArray<string>>} [visitorKeys]
  */
-export function traverseAst(node, enter, leave = undefined) {
+export function traverseAst(node, enter, leave = undefined, visitorKeys = tseslint.parser?.visitorKeys) {
 	if (!node || typeof node.type !== 'string') return;
 	enter(node);
-	for (const key of Object.keys(node)) {
-		if (key === 'loc' || key === 'leadingComments' || key === 'trailingComments' || key === 'innerComments') continue;
+	const keys = visitorKeys?.[node.type] ?? Object.keys(node);
+	for (const key of keys) {
+		if (key === 'parent' || key === 'loc' || key === 'range') continue;
 		const val = node[key];
 		if (Array.isArray(val)) {
-			for (const child of val) traverseAst(child, enter, leave);
+			for (const child of val) traverseAst(child, enter, leave, visitorKeys);
 		} else if (val && typeof val === 'object' && typeof val.type === 'string') {
-			traverseAst(val, enter, leave);
+			traverseAst(val, enter, leave, visitorKeys);
 		}
 	}
 	leave?.(node);
 }
 
 /**
- * Parses a JS/TS/JSX/TSX `SourceUnit` once and constructs a shared `TsModuleIR`.
+ * Builds `TsModuleIR` from an already-parsed ESLint `SourceCode` (ESTree AST + `ScopeManager`).
  * @param {import('./source-unit.mjs').SourceUnit} sourceUnit
- * @param {{mobxStateModules?: Set<string>; onParse?: (displayFile: string) => void}} [options]
+ * @param {any} sourceCode
+ * @param {{mobxStateModules?: Set<string>}} [options]
  */
-export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
+export function buildTsModuleIRFromSourceCode(sourceUnit, sourceCode, options = {}) {
 	const {source, displayFile} = sourceUnit;
-	options.onParse?.(displayFile);
-	let ast;
-	try {
-		ast = parse(source, {sourceType: 'module', plugins: ['typescript', 'jsx', 'decorators'], errorRecovery: true});
-	} catch (error) {
-		return {parseError: error.message};
-	}
+	const ast = sourceCode.ast;
+	const scopeManager = sourceCode.scopeManager;
+	const comments = sourceCode.getAllComments?.() ?? ast.comments ?? [];
+	const directives = sourceUnit.getDirectives(comments);
 
-	const directives = sourceUnit.getDirectives(ast.comments ?? []);
 	const mobxStateModules = options.mobxStateModules ?? new Set();
 	const mobxImports = new Map();
+	const mobxVarToStoreName = new Map();
 	const mobxReactiveHelpers = new Set();
 	let messagesIdent = null;
 	const importsZoomScale = /\bgetAppRemScale\b/.test(source);
 
-	for (const stmt of ast.program.body) {
+	for (const stmt of ast.body ?? []) {
 		if (stmt.type !== 'ImportDeclaration' || stmt.importKind === 'type') continue;
-		const rawMod = stmt.source.value;
+		const rawMod = stmt.source?.value;
+		if (typeof rawMod !== 'string') continue;
 		const resolved = resolveImportToAppPath(displayFile, rawMod);
 		if (mobxStateModules.has(resolved)) {
 			for (const sp of stmt.specifiers) {
-				if (sp.importKind !== 'type') mobxImports.set(sp.local.name, resolved);
+				if (sp.importKind === 'type' || !sp.local) continue;
+				const storeName = sp.local.name;
+				mobxImports.set(storeName, resolved);
+				for (const v of sourceCode.getDeclaredVariables(sp)) {
+					mobxVarToStoreName.set(v, storeName);
+				}
 			}
 		}
 		if (resolved === '@app/features/messaging/state/MessagingMessages') {
 			for (const sp of stmt.specifiers) {
-				if (sp.type === 'ImportDefaultSpecifier') messagesIdent = sp.local.name;
+				if (sp.type === 'ImportDefaultSpecifier' && sp.local) messagesIdent = sp.local.name;
 			}
 		}
 		if (rawMod === 'mobx') {
@@ -305,7 +402,7 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 				if (
 					sp.type === 'ImportSpecifier' &&
 					sp.importKind !== 'type' &&
-					(sp.imported.name === 'reaction' || sp.imported.name === 'autorun')
+					(sp.imported?.name === 'reaction' || sp.imported?.name === 'autorun')
 				) {
 					mobxReactiveHelpers.add(sp.local.name);
 				}
@@ -317,22 +414,22 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 	const observerWrappedNames = new Set();
 	const stateSetterNames = new Set();
 	const topLevelCallables = new Map();
+	const topLevelCallableNodes = new Map();
 	const allCallableInitializers = new Map();
+	const allCallableInitNodes = new Map();
 	const functionIRMap = new WeakMap();
 	const functionList = [];
-	const blockScopeDecls = new WeakMap();
 	const blockDomRectVars = new WeakMap();
 	const enclosingCache = new WeakMap();
 
 	const coreFnStack = [];
-	const allFnStack = [];
 	const isTsx = displayFile.endsWith('.tsx');
 
-	// Populate top-level callables from AST body directly (exact parity for collectSameFileFunctions).
-	for (const stmt of ast.program.body) {
+	for (const stmt of ast.body ?? []) {
 		const decl = stmt.type === 'ExportNamedDeclaration' ? stmt.declaration : stmt;
 		if (decl?.type === 'FunctionDeclaration' && decl.id) {
-			topLevelCallables.set(decl.id.name, source.slice(decl.start, decl.end));
+			topLevelCallables.set(decl.id.name, source.slice(spanStart(decl), spanEnd(decl)));
+			topLevelCallableNodes.set(decl.id.name, decl);
 		} else if (decl?.type === 'VariableDeclaration') {
 			for (const d of decl.declarations) {
 				if (
@@ -340,20 +437,26 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 					d.init &&
 					(d.init.type === 'ArrowFunctionExpression' || d.init.type === 'FunctionExpression')
 				) {
-					topLevelCallables.set(d.id.name, source.slice(d.init.start, d.init.end));
+					topLevelCallables.set(d.id.name, source.slice(spanStart(d.init), spanEnd(d.init)));
+					topLevelCallableNodes.set(d.id.name, d.init);
 				}
 			}
 		}
 	}
 
+	const resolveStoreVar = (expr) => {
+		const unwrapped = unwrapTsExpr(expr);
+		if (unwrapped?.type !== 'Identifier') return null;
+		const v = resolveScopeVariable(sourceCode, unwrapped);
+		if (!v || !mobxVarToStoreName.has(v)) return null;
+		return {variable: v, storeName: mobxVarToStoreName.get(v)};
+	};
+
 	const preVisit = (node, parent) => {
 		if (!node || typeof node.type !== 'string') return;
 		if (parent) parentMap.set(node, parent);
-		const grandParent = parent ? parentMap.get(parent) : undefined;
 
 		if (node.type === 'BlockStatement' || node.type === 'Program') {
-			const varDecls = [];
-			const fnNames = new Set();
 			const rectVars = new Set();
 			for (const stmt of node.body ?? []) {
 				const declStmt =
@@ -362,7 +465,6 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 						: stmt;
 				if (declStmt.type === 'VariableDeclaration') {
 					for (const decl of declStmt.declarations) {
-						varDecls.push(decl);
 						if (
 							decl.id?.type === 'Identifier' &&
 							(isDomRectTypeAnnotation(decl.id.typeAnnotation) || isGetBoundingClientRectCall(decl.init))
@@ -370,12 +472,7 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 							rectVars.add(decl.id.name);
 						}
 					}
-				} else if (stmt.type === 'FunctionDeclaration' && stmt.id?.name) {
-					fnNames.add(stmt.id.name);
 				}
-			}
-			if (varDecls.length > 0 || fnNames.size > 0) {
-				blockScopeDecls.set(node, {varDecls, fnNames});
 			}
 			if (rectVars.size > 0) {
 				blockDomRectVars.set(node, rectVars);
@@ -399,34 +496,53 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 				stateSetterNames.add(node.id.elements[1].name);
 			}
 			if (node.id?.type === 'Identifier' && node.init) {
-				allCallableInitializers.set(node.id.name, source.slice(node.init.start, node.init.end));
+				allCallableInitializers.set(node.id.name, source.slice(spanStart(node.init), spanEnd(node.init)));
+				allCallableInitNodes.set(node.id.name, node.init);
+				// Propagate local store aliases (e.g. `const alias = StickerPicker`).
+				const rhsStore = resolveStoreVar(node.init);
+				if (rhsStore) {
+					for (const v of sourceCode.getDeclaredVariables(node)) {
+						mobxVarToStoreName.set(v, rhsStore.storeName);
+					}
+				}
 			}
 		}
 
-		const isFn = isFunctionNode(node);
 		const isCoreFn = isCoreFunctionNode(node);
 		let pushedFnIR = null;
-		const topBlockStmtEnd = -1;
 
-		if (isFn) {
-			let name =
-				node.id?.name ??
-				(parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier' ? parent.id.name : '') ??
-				(node.key?.type === 'Identifier' ? node.key.name : '');
+		if (isCoreFn) {
+			let name = node.id?.name ?? '';
+			if (!name && parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier') {
+				name = parent.id.name;
+			}
+			if (!name && isObjectOrClassMethodParent(parent, node) && !parent.computed) {
+				name = identName(parent.key) ?? '';
+			}
+			if (
+				!name &&
+				(parent?.type === 'PropertyDefinition' || parent?.type === 'Property') &&
+				!parent.computed &&
+				parent.value === node
+			) {
+				name = identName(parent.key) ?? '';
+			}
+
 			let isObs = false;
-			// Inspect up to 4 ancestors for observer(...) wrapper.
+			let wrappedByComponentWrapper = false;
 			let anc = parent;
 			let steps = 0;
 			while (anc && steps < 4) {
 				if (anc.type === 'CallExpression') {
 					const cn = identName(anc.callee);
+					if (cn && COMPONENT_WRAPPER_RE.test(cn)) wrappedByComponentWrapper = true;
 					if (cn === 'observer' || cn === 'Observer') isObs = true;
-					const ancParent = parentMap.get(anc);
+					const ancParent = parentMap.get(anc) ?? anc.parent;
 					if (!name && ancParent?.type === 'VariableDeclarator' && ancParent.id?.type === 'Identifier') {
 						name = ancParent.id.name;
 					}
 				}
-				anc = parentMap.get(anc);
+				anc = parentMap.get(anc) ?? anc.parent;
 				steps++;
 			}
 
@@ -438,7 +554,8 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 					hname === 'useMobxMemo' ||
 					hname === 'useEffect' ||
 					hname === 'useLayoutEffect' ||
-					hname === 'useCallback'
+					hname === 'useCallback' ||
+					hname === 'useState'
 				) {
 					hookCall = {hook: hname, call: parent};
 				}
@@ -446,38 +563,52 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 
 			const parentCoreFn = coreFnStack.at(-1);
 			const isIife = isImmediatelyInvoked(node, parent);
+			const calleeUnwrapped = parent?.type === 'CallExpression' ? unwrapTsExpr(parent.callee) : null;
 			const isSyncCollectionCallback =
 				parent?.type === 'CallExpression' &&
 				parent.arguments[0] === node &&
-				parent.callee.type === 'MemberExpression' &&
-				parent.callee.property.type === 'Identifier' &&
-				SYNC_COLLECTION_CALLBACK_RE.test(parent.callee.property.name);
+				calleeUnwrapped?.type === 'MemberExpression' &&
+				!calleeUnwrapped.computed &&
+				calleeUnwrapped.property?.type === 'Identifier' &&
+				SYNC_COLLECTION_CALLBACK_RE.test(calleeUnwrapped.property.name);
+
 			const hasEnclosingCoreFn = coreFnStack.length > 0;
-			const isTopComp = !hasEnclosingCoreFn && isCoreFn && /^[A-Z][A-Za-z0-9]*$/.test(name) && isTsx;
-			const isRenderPhaseHook = !hasEnclosingCoreFn && isCoreFn && /^use[A-Z][A-Za-z0-9]*$/.test(name) && isTsx;
+			const isNamedComponent = Boolean(name) && /^[A-Z][A-Za-z0-9]*$/.test(name);
+			const isNamedHook = Boolean(name) && /^use[A-Z][A-Za-z0-9]*$/.test(name);
+			const isTopComp =
+				!hasEnclosingCoreFn && (isNamedComponent ? isTsx || wrappedByComponentWrapper : wrappedByComponentWrapper);
+			const isRenderPhaseHook = !hasEnclosingCoreFn && isNamedHook;
+			const isRenderFnComponent =
+				!hasEnclosingCoreFn && (wrappedByComponentWrapper || isReactComponentOrHookName(name));
+
 			const runsInRender =
 				isTopComp ||
 				isRenderPhaseHook ||
+				(isTsx && isRenderFnComponent && isTsx) ||
 				(Boolean(parentCoreFn?.runsInRender) &&
 					(hookCall?.hook === 'useMemo' || hookCall?.hook === 'useMobxMemo' || isIife || isSyncCollectionCallback));
+
 			const runsInMemo =
 				hookCall?.hook === 'useMemo' || (Boolean(parentCoreFn?.runsInMemo) && (isIife || isSyncCollectionCallback));
 
 			let renderFetchMode = 'other';
-			if (isCoreFn) {
-				if (isEffectCallbackWithoutDeps(node, parent)) {
-					renderFetchMode = 'effect-no-deps';
-				} else if (isRenderFetchComponentFn(node, parent, grandParent)) {
-					renderFetchMode = 'render';
-				} else if (isIife) {
-					renderFetchMode = parentCoreFn?.renderFetchMode ?? 'other';
-				}
+			if (isEffectCallbackWithoutDeps(node, parent)) {
+				renderFetchMode = 'effect-no-deps';
+			} else if (parentCoreFn?.renderFetchMode === 'effect-no-deps' && (isIife || isSyncCollectionCallback)) {
+				renderFetchMode = 'effect-no-deps';
+			} else if (
+				runsInRender ||
+				(!hasEnclosingCoreFn && isRenderFnComponent) ||
+				(parentCoreFn?.renderFetchMode === 'render' &&
+					(hookCall?.hook === 'useState' || isIife || isSyncCollectionCallback))
+			) {
+				renderFetchMode = 'render';
 			}
 
 			pushedFnIR = {
 				node,
 				parent,
-				isCoreFn,
+				isCoreFn: true,
 				name,
 				isObs,
 				isTopComp,
@@ -494,34 +625,32 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 			};
 			functionIRMap.set(node, pushedFnIR);
 			functionList.push(pushedFnIR);
-			allFnStack.push(pushedFnIR);
-			if (isCoreFn) coreFnStack.push(pushedFnIR);
+			coreFnStack.push(pushedFnIR);
 		}
 
-		// Record direct await / DB writes on the innermost enclosing function without crossing into inner fns.
-		const curAnyFn = allFnStack.at(-1);
-		if (!isFn && curAnyFn?.isAsync) {
-			if (parent === curAnyFn.node.body && curAnyFn.node.body?.type === 'BlockStatement') {
-				curAnyFn.currentBodyStmtIndex = curAnyFn.node.body.body.indexOf(node);
+		const curFn = coreFnStack.at(-1);
+		if (!isCoreFn && curFn?.isAsync) {
+			if (parent === curFn.node.body && curFn.node.body?.type === 'BlockStatement') {
+				curFn.currentBodyStmtIndex = curFn.node.body.body.indexOf(node);
 			}
 			if (node.type === 'AwaitExpression') {
-				if (curAnyFn.currentBodyStmtIndex >= 0) {
-					curAnyFn.directAwaitStmtIndices.add(curAnyFn.currentBodyStmtIndex);
+				if (curFn.currentBodyStmtIndex >= 0) {
+					curFn.directAwaitStmtIndices.add(curFn.currentBodyStmtIndex);
 				}
-				if (node.argument?.type === 'CallExpression') {
-					const call = node.argument;
-					const fnName = call.callee.type === 'Identifier' ? call.callee.name : undefined;
+				const awaitedCall = unwrapTsExpr(node.argument);
+				if (awaitedCall?.type === 'CallExpression') {
+					const fnName = awaitedCall.callee?.type === 'Identifier' ? awaitedCall.callee.name : undefined;
 					if (fnName === 'upsertOne' || fnName === 'deleteOneOrMany' || fnName === 'executePrepared') {
-						const arg = call.arguments[0];
+						const arg = unwrapTsExpr(awaitedCall.arguments[0]);
+						const argCallee = arg?.type === 'CallExpression' ? unwrapTsExpr(arg.callee) : null;
 						if (
-							arg?.type === 'CallExpression' &&
-							arg.callee.type === 'MemberExpression' &&
-							arg.callee.object.type === 'Identifier' &&
-							arg.callee.property.type === 'Identifier' &&
-							/^(upsert|patch|delete)/.test(arg.callee.property.name)
+							argCallee?.type === 'MemberExpression' &&
+							argCallee.object?.type === 'Identifier' &&
+							argCallee.property?.type === 'Identifier' &&
+							/^(upsert|patch|delete)/.test(argCallee.property.name)
 						) {
-							curAnyFn.directDbWrites.push({
-								table: arg.callee.object.name,
+							curFn.directDbWrites.push({
+								table: argCallee.object.name,
 								line: node.loc?.start.line,
 								col: (node.loc?.start.column ?? 0) + 1,
 							});
@@ -530,10 +659,10 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 				}
 			}
 		}
-		void topBlockStmtEnd;
 
-		for (const key of Object.keys(node)) {
-			if (key === 'loc' || key === 'leadingComments' || key === 'trailingComments' || key === 'innerComments') continue;
+		const keys = sourceCode.visitorKeys?.[node.type] ?? Object.keys(node);
+		for (const key of keys) {
+			if (key === 'parent' || key === 'loc' || key === 'range') continue;
 			const val = node[key];
 			if (Array.isArray(val)) {
 				for (const child of val) preVisit(child, node);
@@ -543,12 +672,11 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 		}
 
 		if (pushedFnIR) {
-			allFnStack.pop();
-			if (pushedFnIR.isCoreFn) coreFnStack.pop();
+			coreFnStack.pop();
 		}
 	};
 
-	preVisit(ast.program, undefined);
+	preVisit(ast, undefined);
 
 	for (const fn of functionList) {
 		if (!fn.isObs && fn.name && observerWrappedNames.has(fn.name)) {
@@ -561,96 +689,28 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 		if (!includeSelf && enclosingCache.has(node)) {
 			return enclosingCache.get(node);
 		}
-		let memberName;
-		let hasMember = false;
-		let typeName;
-		let cur = includeSelf ? node : parentMap.get(node);
-		while (cur) {
-			const parent = parentMap.get(cur);
-			if (!hasMember) {
-				if ((cur.type === 'ClassMethod' || cur.type === 'ObjectMethod') && cur.key?.type === 'Identifier') {
-					memberName = cur.key.name;
-					hasMember = true;
-				} else if (cur.type === 'FunctionDeclaration' && cur.id?.type === 'Identifier') {
-					memberName = cur.id.name;
-					hasMember = true;
-				} else if (cur.type === 'FunctionExpression' || cur.type === 'ArrowFunctionExpression') {
-					if (parent?.type === 'VariableDeclarator' && parent.id?.type === 'Identifier') {
-						memberName = parent.id.name;
-						hasMember = true;
-					} else if (cur.id?.type === 'Identifier') {
-						memberName = cur.id.name;
-						hasMember = true;
-					}
-				} else if (
-					cur.type === 'VariableDeclarator' &&
-					cur.id?.type === 'Identifier' &&
-					(cur.init?.type === 'ArrowFunctionExpression' ||
-						cur.init?.type === 'FunctionExpression' ||
-						(cur.init?.type === 'CallExpression' &&
-							cur.init.callee?.type === 'Identifier' &&
-							/^(observer|Observer|memo|forwardRef)$/.test(cur.init.callee.name)))
-				) {
-					memberName = cur.id.name;
-					hasMember = true;
-				}
-			}
-			if (
-				!typeName &&
-				(cur.type === 'ClassDeclaration' || cur.type === 'ClassExpression') &&
-				cur.id?.type === 'Identifier'
-			) {
-				typeName = cur.id.name;
-			}
-			cur = parent;
-		}
-		const result = typeName && hasMember && memberName ? `${typeName}.${memberName}` : (typeName ?? memberName ?? '');
+		const result = enclosingAstSymbol(node, includeSelf);
 		if (!includeSelf) enclosingCache.set(node, result);
 		return result;
 	};
 
 	const isLexicallyShadowed = (node, name) => {
-		let cur = parentMap.get(node);
-		while (cur) {
-			if (
-				isCoreFunctionNode(cur) &&
-				nodeInside(cur.body, node) &&
-				cur.params.some((p) => patternBindsIdentifier(p, name))
-			) {
-				return true;
+		let scope = sourceCode.getScope(node);
+		while (scope) {
+			const v = scope.set.get(name);
+			if (v) {
+				if (v.scope.type === 'global') return false;
+				const onlySelfInit =
+					v.defs.length === 1 && v.defs[0].type === 'Variable' && nodeInside(v.defs[0].node.init, node);
+				if (!onlySelfInit) return true;
 			}
-			if (cur.type === 'CatchClause' && nodeInside(cur.body, node) && patternBindsIdentifier(cur.param, name)) {
-				return true;
-			}
-			if (cur.type === 'BlockStatement' || cur.type === 'Program') {
-				const scope = blockScopeDecls.get(cur);
-				if (scope) {
-					if (scope.fnNames.has(name)) return true;
-					for (const decl of scope.varDecls) {
-						if (patternBindsIdentifier(decl.id, name) && !nodeInside(decl.init, node)) {
-							return true;
-						}
-					}
-				}
-			}
-			if (
-				(cur.type === 'ForStatement' && cur.init?.type === 'VariableDeclaration') ||
-				((cur.type === 'ForInStatement' || cur.type === 'ForOfStatement') && cur.left?.type === 'VariableDeclaration')
-			) {
-				const varDecl = cur.type === 'ForStatement' ? cur.init : cur.left;
-				for (const decl of varDecl.declarations) {
-					if (patternBindsIdentifier(decl.id, name) && !nodeInside(decl.init, node)) {
-						return true;
-					}
-				}
-			}
-			cur = parentMap.get(cur);
+			scope = scope.upper;
 		}
 		return false;
 	};
 
 	const isDomRectVarInScope = (node, rectName) => {
-		let cur = parentMap.get(node);
+		let cur = parentMap.get(node) ?? node.parent;
 		while (cur) {
 			if (isCoreFunctionNode(cur)) {
 				for (const rawParam of cur.params) {
@@ -667,7 +727,7 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 			if (cur.type === 'BlockStatement' || cur.type === 'Program') {
 				if (blockDomRectVars.get(cur)?.has(rectName)) return true;
 			}
-			cur = parentMap.get(cur);
+			cur = parentMap.get(cur) ?? cur.parent;
 		}
 		return false;
 	};
@@ -675,8 +735,7 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 	const isDomRectEdgeExpr = (expr, refNode) => {
 		const unwrapped = unwrapTsExpr(expr);
 		if (
-			!unwrapped ||
-			(unwrapped.type !== 'MemberExpression' && unwrapped.type !== 'OptionalMemberExpression') ||
+			unwrapped?.type !== 'MemberExpression' ||
 			unwrapped.computed ||
 			unwrapped.property?.type !== 'Identifier' ||
 			!DOM_RECT_EDGE_RE.test(unwrapped.property.name)
@@ -688,68 +747,47 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 	};
 
 	const hasAncestor = (node, predicate) => {
-		let cur = parentMap.get(node);
+		let cur = parentMap.get(node) ?? node.parent;
 		while (cur) {
 			if (predicate(cur)) return true;
-			cur = parentMap.get(cur);
+			cur = parentMap.get(cur) ?? cur.parent;
 		}
 		return false;
 	};
 
 	const localVarFlowsOnlyTo = (declarator, isSafeRead) => {
-		const declStmt = parentMap.get(declarator);
-		const block = declStmt?.type === 'VariableDeclaration' ? parentMap.get(declStmt) : null;
-		if (block?.type !== 'BlockStatement' || declarator?.id?.type !== 'Identifier') return false;
-
-		const name = declarator.id.name;
+		if (declarator?.id?.type !== 'Identifier') return false;
+		const vars = sourceCode.getDeclaredVariables(declarator);
+		const v = vars.find((item) => item.name === declarator.id.name);
+		if (!v) return false;
 		let readCount = 0;
-		let unsafe = false;
-
-		traverseAst(block, (node) => {
-			if (unsafe) return;
-			if (node !== declarator && node.type === 'VariableDeclarator' && patternBindsIdentifier(node.id, name)) {
-				unsafe = true;
-				return;
-			}
-			if (node.type === 'FunctionDeclaration' && node.id?.name === name) {
-				unsafe = true;
-				return;
-			}
-			if (isFunctionNode(node) && node.params?.some((param) => patternBindsIdentifier(param, name))) {
-				unsafe = true;
-				return;
-			}
-			if (node.type === 'CatchClause' && node.param && patternBindsIdentifier(node.param, name)) {
-				unsafe = true;
-				return;
-			}
-			if (node.type !== 'Identifier' || node.name !== name || node === declarator.id) return;
-
-			const parent = parentMap.get(node);
+		for (const ref of v.references) {
+			if (ref.init) continue;
+			if (ref.isWrite()) return false;
+			const id = ref.identifier;
+			const parent = parentMap.get(id) ?? id.parent;
 			if (
-				(parent?.type === 'AssignmentExpression' && nodeInBindingTarget(parent.left, node)) ||
-				(parent?.type === 'UpdateExpression' && parent.argument === node)
+				parent?.type?.startsWith('TS') &&
+				!['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion', 'TSNonNullExpression'].includes(parent.type)
 			) {
-				unsafe = true;
-				return;
+				continue;
 			}
-			if (isNonValueIdentifier(node, parent)) return;
-
 			readCount++;
-			if (!isSafeRead(node)) {
-				unsafe = true;
-			}
-		});
-
-		return !unsafe && readCount >= 1;
+			if (!isSafeRead(id)) return false;
+		}
+		return readCount >= 1;
 	};
 
 	return {
 		sourceUnit,
 		ast,
+		sourceCode,
+		scopeManager,
 		parseError: null,
 		directives,
 		mobxImports,
+		mobxVarToStoreName,
+		resolveStoreVar,
 		messagesIdent,
 		mobxReactiveHelpers,
 		importsZoomScale,
@@ -757,7 +795,9 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 		observerWrappedNames,
 		stateSetterNames,
 		topLevelCallables,
+		topLevelCallableNodes,
 		allCallableInitializers,
+		allCallableInitNodes,
 		functionIRMap,
 		functionList,
 		enclosingSymbol,
@@ -767,4 +807,140 @@ export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 		hasAncestor,
 		localVarFlowsOnlyTo,
 	};
+}
+
+/**
+ * Runs ESLint 10 single-parse analysis over a `SourceUnit`, building `TsModuleIR` once and
+ * executing all passes (AST hooks + `CodePath` CFG handlers) within one `Linter.verify` call.
+ * @param {import('./source-unit.mjs').SourceUnit} sourceUnit
+ * @param {{
+ *   mobxStateModules?: Set<string>;
+ *   onParse?: (displayFile: string) => void;
+ *   createPasses?: (tsIR: ReturnType<typeof buildTsModuleIRFromSourceCode>) => Array<any>;
+ * }} [options]
+ * @returns {ReturnType<typeof buildTsModuleIRFromSourceCode> | {parseError: string; sourceUnit: import('./source-unit.mjs').SourceUnit}}
+ */
+export function runWithESLintTsHost(sourceUnit, options = {}) {
+	const {source, displayFile} = sourceUnit;
+	options.onParse?.(displayFile);
+
+	/** @type {ReturnType<typeof buildTsModuleIRFromSourceCode> | null} */
+	let builtIR = null;
+	let activePasses = [];
+	let enterHooks = [];
+	let leaveHooks = [];
+	let afterHooks = [];
+	let codePathPasses = [];
+
+	const forwardCodePath = (hookName, ...args) => {
+		for (const pass of codePathPasses) {
+			pass.codePath?.[hookName]?.(...args);
+		}
+	};
+
+	const pipelinePlugin = {
+		rules: {
+			pipeline: {
+				meta: {type: 'problem', schema: []},
+				create(context) {
+					builtIR = buildTsModuleIRFromSourceCode(sourceUnit, context.sourceCode, {
+						mobxStateModules: options.mobxStateModules,
+					});
+					activePasses = options.createPasses ? options.createPasses(builtIR) : [];
+					enterHooks = activePasses.map((p) => p?.enter).filter(Boolean);
+					leaveHooks = activePasses.map((p) => p?.leave).filter(Boolean);
+					afterHooks = activePasses.map((p) => p?.afterAst).filter(Boolean);
+					codePathPasses = activePasses.filter((p) => p?.codePath);
+
+					const listeners = {
+						'*'(node) {
+							for (let i = 0; i < enterHooks.length; i++) enterHooks[i](node);
+						},
+						'*:exit'(node) {
+							for (let i = leaveHooks.length - 1; i >= 0; i--) leaveHooks[i](node);
+						},
+						'Program:exit'() {
+							for (const fn of afterHooks) fn();
+						},
+					};
+
+					if (codePathPasses.length > 0) {
+						listeners.onCodePathStart = (cp, node) => forwardCodePath('onCodePathStart', cp, node);
+						listeners.onCodePathSegmentStart = (seg, node) => forwardCodePath('onCodePathSegmentStart', seg, node);
+						listeners.onCodePathSegmentEnd = (seg, node) => forwardCodePath('onCodePathSegmentEnd', seg, node);
+						listeners.onUnreachableCodePathSegmentStart = (seg, node) =>
+							forwardCodePath('onUnreachableCodePathSegmentStart', seg, node);
+						listeners.onUnreachableCodePathSegmentEnd = (seg, node) =>
+							forwardCodePath('onUnreachableCodePathSegmentEnd', seg, node);
+						listeners.onCodePathEnd = (cp, node) => forwardCodePath('onCodePathEnd', cp, node);
+						listeners.IfStatement = (node) => forwardCodePath('IfStatement', node);
+						listeners.ConditionalExpression = (node) => forwardCodePath('ConditionalExpression', node);
+						listeners.LogicalExpression = (node) => forwardCodePath('LogicalExpression', node);
+						listeners['AwaitExpression:exit'] = (node) => forwardCodePath('onAwaitExit', node);
+						listeners['ForOfStatement > *.left'] = (leftNode) => {
+							if (leftNode.parent?.type === 'ForOfStatement' && leftNode.parent.await) {
+								forwardCodePath('onAwaitExit', leftNode);
+							}
+						};
+						listeners['ForOfStatement:exit'] = (node) => {
+							if (node.await) forwardCodePath('onAwaitExit', node);
+						};
+						listeners['CallExpression:exit'] = (node) => forwardCodePath('onCallExit', node);
+						listeners['NewExpression:exit'] = (node) => forwardCodePath('onNewExit', node);
+						listeners['ImportExpression:exit'] = (node) => forwardCodePath('onImportExit', node);
+						listeners['ReturnStatement:exit'] = (node) => forwardCodePath('onReturnExit', node);
+						listeners['AssignmentExpression:exit'] = (node) => forwardCodePath('onAssignmentExit', node);
+						listeners['UpdateExpression:exit'] = (node) => forwardCodePath('onUpdateExit', node);
+						listeners['UnaryExpression:exit'] = (node) => {
+							if (node.operator === 'delete') forwardCodePath('onDeleteExit', node);
+						};
+						listeners['VariableDeclarator:exit'] = (node) => forwardCodePath('onVariableDeclaratorExit', node);
+					}
+					return listeners;
+				},
+			},
+		},
+	};
+
+	const lintFilename =
+		displayFile.endsWith('.ts') ||
+		displayFile.endsWith('.tsx') ||
+		displayFile.endsWith('.js') ||
+		displayFile.endsWith('.jsx') ||
+		displayFile.endsWith('.mjs')
+			? displayFile
+			: `${displayFile}.tsx`;
+
+	const messages = sharedEslintLinter.verify(
+		source,
+		[
+			{
+				files: ['**/*.{ts,tsx,js,jsx,mjs}'],
+				linterOptions: {reportUnusedDisableDirectives: 'off'},
+				languageOptions: {
+					parser: tseslint.parser,
+					parserOptions: {ecmaFeatures: {jsx: true}},
+				},
+				plugins: {fork: pipelinePlugin},
+				rules: {'fork/pipeline': 'error'},
+			},
+		],
+		lintFilename,
+	);
+
+	const fatal = messages.find((m) => m.fatal);
+	if (fatal || !builtIR) {
+		return {parseError: fatal?.message ?? 'Unknown ESLint parse failure', sourceUnit};
+	}
+	return builtIR;
+}
+
+/**
+ * Parses a JS/TS/JSX/TSX `SourceUnit` once and builds `TsModuleIR` via ESLint 10 (`ScopeManager`).
+ * @param {import('./source-unit.mjs').SourceUnit} sourceUnit
+ * @param {{mobxStateModules?: Set<string>; onParse?: (displayFile: string) => void}} [options]
+ * @returns {ReturnType<typeof buildTsModuleIRFromSourceCode> | {parseError: string; sourceUnit: import('./source-unit.mjs').SourceUnit}}
+ */
+export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
+	return runWithESLintTsHost(sourceUnit, options);
 }
