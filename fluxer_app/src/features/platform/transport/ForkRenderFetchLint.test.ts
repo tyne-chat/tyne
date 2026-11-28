@@ -2,6 +2,8 @@
 
 // Fork: tests of scripts/fork-render-fetch-lint.mjs (tyne-chat/tyne#945).
 
+import fs from 'node:fs';
+import path from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {lintRenderFetchSource} from '../../../../scripts/fork-render-fetch-lint.mjs';
 
@@ -63,22 +65,65 @@ describe('fork-render-fetch-lint', () => {
 		).toEqual([]);
 	});
 
-	it('respects render-fetch-ignore with a non-empty reason and line filters', () => {
+	it('respects render-fetch-ignore with a non-empty reason, rejects unscoped/empty directives, and applies line filters', () => {
 		expect(
 			lint(
 				[
 					'export function A() {',
-					'\t// render-fetch-ignore: deduplicated external cache probe',
+					'\t// render-fetch-ignore[render-fetch]: deduplicated external cache probe',
 					"\tvoid http.get('/a');",
-					'\t// render-fetch-ignore:',
+					'\t// render-fetch-ignore[render-fetch]:',
 					"\tvoid http.get('/b');",
-					'\treturn null;',
+					'\t// render-fetch-ignore:',
+					"\tvoid http.get('/c');",
+					'\t// render-fetch-ignore[render-fetch]:',
+					'\tconst clean = 1;',
+					'\treturn clean;',
 					'}',
 				].join('\n'),
-				new Set([3, 5]),
+				new Set([3, 5, 7, 8]),
 			),
 		).toEqual([
+			'src/Example.tsx:4:1: [invalid-ignore] `render-fetch-ignore` directive must include a non-empty reason after `:`',
 			'src/Example.tsx:5:7: [render-fetch] network call `http.get()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
+			'src/Example.tsx:6:1: [unscoped-ignore] `render-fetch-ignore` must specify a rule scope `[render-fetch]`',
+			'src/Example.tsx:7:7: [render-fetch] network call `http.get()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
+			'src/Example.tsx:8:1: [invalid-ignore] `render-fetch-ignore` directive must include a non-empty reason after `:`',
+		]);
+	});
+
+	it('catches forEach callbacks inside dependency-free useEffect', () => {
+		const problems = lint(
+			[
+				'export function BatchLoader({ids}: {ids: Array<string>}) {',
+				'\tuseEffect(() => {',
+				'\t\tids.forEach((id) => {',
+				'\t\t\tvoid PersonaStore.fetchPersona("u1", id);',
+				'\t\t});',
+				'\t});',
+				'\treturn null;',
+				'}',
+			].join('\n'),
+		);
+		expect(problems).toEqual([
+			'src/Example.tsx:4:9: [effect-no-deps-fetch] network call `PersonaStore.fetchPersona()` inside useEffect without a dependency array (runs after every render; tyne-chat/tyne#114)',
+		]);
+	});
+
+	it('catches ComposerMentionPill, .map callbacks, useMemo, and useState initializers in real-bug fixture while leaving useEffect clean', () => {
+		const fixturePath = path.resolve(
+			import.meta.dirname,
+			'../../../../scripts/fork-lint/__fixtures__/tyne114_render_fetch_map.tsx.fixture',
+		);
+		const problems = lintRenderFetchSource(
+			'src/tyne114_render_fetch_map.fixture.tsx',
+			fs.readFileSync(fixturePath, 'utf8'),
+		);
+		expect(problems).toEqual([
+			'src/tyne114_render_fetch_map.fixture.tsx:17:7: [render-fetch] network call `PersonaStore.fetchPersona()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
+			'src/tyne114_render_fetch_map.fixture.tsx:18:33: [render-fetch] network call `http.get()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
+			'src/tyne114_render_fetch_map.fixture.tsx:19:31: [render-fetch] network call `http.get()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
+			'src/tyne114_render_fetch_map.fixture.tsx:20:32: [render-fetch] network call `http.get()` inside React render/hook body (move into useEffect with deps or an event handler; tyne-chat/tyne#114)',
 		]);
 	});
 });
