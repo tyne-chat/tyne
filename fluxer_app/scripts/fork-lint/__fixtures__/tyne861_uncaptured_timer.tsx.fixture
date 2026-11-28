@@ -1,0 +1,35 @@
+// Reduced pre-fix reproduction from f8d2438905^:fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx
+// (tyne-chat/tyne#861): triggerFlash leaves an uncaptured window.setTimeout updating React state after unmount.
+import {observer} from 'mobx-react-lite';
+import {useCallback, useEffect, useRef, useState} from 'react';
+
+export const PersonaEditModal = observer(function PersonaEditModal() {
+	const [flashBanner, setFlashBanner] = useState(false);
+
+	const triggerFlash = useCallback(() => {
+		setFlashBanner(true);
+		window.setTimeout(() => {
+			setFlashBanner(false);
+		}, 300);
+	}, []);
+
+	return {flashBanner, triggerFlash};
+});
+
+export function GoodPersonaEditModal() {
+	const [flashBanner, setFlashBanner] = useState(false);
+	const flashTimerRef = useRef<number | null>(null);
+	useEffect(() => {
+		return () => {
+			if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+		};
+	}, []);
+	const triggerFlash = useCallback(() => {
+		setFlashBanner(true);
+		flashTimerRef.current = window.setTimeout(() => {
+			flashTimerRef.current = null;
+			setFlashBanner(false);
+		}, 300);
+	}, []);
+	return {flashBanner, triggerFlash};
+}
