@@ -944,3 +944,408 @@ export function runWithESLintTsHost(sourceUnit, options = {}) {
 export function parseAndBuildTsModuleIR(sourceUnit, options = {}) {
 	return runWithESLintTsHost(sourceUnit, options);
 }
+
+const SAFE_PURE_NUMBER_METHODS = new Set(['isSafeInteger', 'isFinite', 'isInteger', 'isNaN']);
+const PURE_BINARY_OPS = new Set(['===', '!==', '<', '<=', '>', '>=']);
+const PURE_LOGICAL_OPS = new Set(['&&', '||', '??']);
+
+function astContains(container, target) {
+	return Boolean(
+		container && target && spanStart(target) >= spanStart(container) && spanEnd(target) <= spanEnd(container),
+	);
+}
+
+function isConstVarDefinition(def) {
+	if (def?.type !== 'Variable') return false;
+	if (def.parent?.kind) return def.parent.kind === 'const';
+	const p = def.node?.parent;
+	return p?.type === 'VariableDeclaration' && p.kind === 'const';
+}
+
+function isNumericLiteralExpr(expr) {
+	const cur = unwrapTsExpr(expr);
+	return Boolean(cur?.type === 'Literal' && typeof cur.value === 'number');
+}
+
+function isPrimitiveLiteralExpr(expr) {
+	const cur = unwrapTsExpr(expr);
+	return Boolean(
+		cur?.type === 'Literal' &&
+			!cur.regex &&
+			(cur.value === null ||
+				typeof cur.value === 'string' ||
+				typeof cur.value === 'number' ||
+				typeof cur.value === 'boolean'),
+	);
+}
+
+/**
+ * Resolves a single-def, never-reassigned `const` binding's unwrapped initializer expression.
+ * @param {any} identNode
+ * @param {any} sourceCode
+ * @returns {any | null}
+ */
+export function getStrictImmutableConstInit(identNode, sourceCode) {
+	const unwrapped = unwrapTsExpr(identNode);
+	if (unwrapped?.type !== 'Identifier') return null;
+	const v = resolveScopeVariable(sourceCode, unwrapped);
+	if (v?.defs.length !== 1) return null;
+	if (v.references.some((r) => !r.init && r.isWrite())) return null;
+	const def = v.defs[0];
+	if (!isConstVarDefinition(def) || def.node?.type !== 'VariableDeclarator') return null;
+	if (def.node.id !== def.name || !def.node.init) return null;
+	return unwrapTsExpr(def.node.init);
+}
+
+/**
+ * Resolves a non-reassigned same-file callable (`function f` or `const f = (...) => ...`).
+ * @param {any} identNode
+ * @param {any} sourceCode
+ * @param {{requireConstVar?: boolean}} [options]
+ * @returns {any | null}
+ */
+export function resolveSameFileCallableFromIdentifier(identNode, sourceCode, {requireConstVar = false} = {}) {
+	const unwrapped = unwrapTsExpr(identNode);
+	if (unwrapped?.type !== 'Identifier') return null;
+	const variable = resolveScopeVariable(sourceCode, unwrapped);
+	if (!variable) return null;
+	if (variable.references.some((ref) => !ref.init && ref.isWrite())) return null;
+	if (variable.defs.length !== 1) return null;
+	const def = variable.defs[0];
+	if (def.type === 'FunctionName' && isFunctionNode(def.node)) {
+		return def.node;
+	}
+	if (def.type === 'Variable' && def.node?.type === 'VariableDeclarator' && def.node.id === def.name && def.node.init) {
+		if (requireConstVar && !isConstVarDefinition(def)) return null;
+		const initFn = unwrapTsExpr(def.node.init);
+		if (isFunctionNode(initFn)) return initFn;
+	}
+	return null;
+}
+
+/**
+ * Verifies an identifier references an unshadowed, non-reassigned, empty outer/global `Map` or `Set` `const`.
+ * @param {any} identNode
+ * @param {any} sourceCode
+ * @param {'get' | 'has'} methodName
+ * @param {any | null} [disallowInsideNode]
+ * @returns {boolean}
+ */
+export function isImmutableGlobalMapOrSetIdent(identNode, sourceCode, methodName, disallowInsideNode = null) {
+	if (methodName !== 'get' && methodName !== 'has') return false;
+	const unwrapped = unwrapTsExpr(identNode);
+	if (unwrapped?.type !== 'Identifier') return false;
+	const v = resolveScopeVariable(sourceCode, unwrapped);
+	if (v?.defs.length !== 1) return false;
+	if (v.references.some((r) => !r.init && r.isWrite())) return false;
+	const def = v.defs[0];
+	if (!isConstVarDefinition(def) || def.node?.type !== 'VariableDeclarator') return false;
+	if (def.node.id !== def.name || !def.node.init) return false;
+	if (disallowInsideNode && astContains(disallowInsideNode, def.node)) return false;
+
+	const init = unwrapTsExpr(def.node.init);
+	if (init?.type !== 'NewExpression' || init.optional || (init.arguments?.length ?? 0) !== 0) return false;
+	const ctor = unwrapTsExpr(init.callee);
+	if (ctor?.type !== 'Identifier') return false;
+	const ctorVar = resolveScopeVariable(sourceCode, ctor);
+	if (ctorVar && ctorVar.defs.length > 0) return false;
+	if (ctor.name === 'Map') return methodName === 'get' || methodName === 'has';
+	if (ctor.name === 'Set') return methodName === 'has';
+	return false;
+}
+
+/**
+ * Fail-closed check proving a function is a synchronous, allocation-free, side-effect-free validator
+ * suitable to run prior to IPC sender authorization checks (tyne-chat/tyne#973).
+ * @param {any} fnNode
+ * @param {any} sourceCode
+ * @param {number} [depth]
+ * @param {Set<any>} [seenFns]
+ * @returns {boolean}
+ */
+export function isPureSyncValidatorFunction(fnNode, sourceCode, depth = 0, seenFns = new Set()) {
+	if (!isCoreFunctionNode(fnNode) || fnNode.async || fnNode.generator || !fnNode.body) return false;
+	if (depth > 2 || seenFns.has(fnNode)) return false;
+	if (!(fnNode.params ?? []).every((p) => p?.type === 'Identifier')) return false;
+
+	const nextSeen = new Set(seenFns);
+	nextSeen.add(fnNode);
+
+	const resolveTrackableLocalVar = (identNode) => {
+		const cur = unwrapTsExpr(identNode);
+		if (cur?.type !== 'Identifier') return null;
+		const v = resolveScopeVariable(sourceCode, cur);
+		if (v?.defs.length !== 1) return null;
+		if (!v.defs.every((d) => astContains(fnNode, d.node))) return null;
+		if (v.references.some((r) => !r.init && r.isWrite())) return null;
+		return v;
+	};
+
+	const isUnshadowedGlobalIdent = (identNode, expectedName) => {
+		if (identNode?.type !== 'Identifier' || identNode.name !== expectedName) return false;
+		const v = resolveScopeVariable(sourceCode, identNode);
+		return !v || v.defs.length === 0;
+	};
+
+	const refineEnvForCondition = (condNode, whenTrue, env) => {
+		const cur = unwrapTsExpr(condNode);
+		if (!cur) return env;
+		if (cur.type === 'UnaryExpression' && cur.operator === '!') {
+			return refineEnvForCondition(cur.argument, !whenTrue, env);
+		}
+		if (cur.type === 'LogicalExpression' && cur.operator === '&&' && whenTrue) {
+			return refineEnvForCondition(cur.right, true, refineEnvForCondition(cur.left, true, env));
+		}
+		if (cur.type === 'LogicalExpression' && cur.operator === '||' && !whenTrue) {
+			return refineEnvForCondition(cur.right, false, refineEnvForCondition(cur.left, false, env));
+		}
+		if (cur.type === 'BinaryExpression' && (cur.operator === '===' || cur.operator === '!==')) {
+			const isPositiveTypeof = (cur.operator === '===') === whenTrue;
+			if (isPositiveTypeof) {
+				const matchPair = (typeofSide, litSide) => {
+					const uTypeof = unwrapTsExpr(typeofSide);
+					const uLit = unwrapTsExpr(litSide);
+					if (
+						uTypeof?.type === 'UnaryExpression' &&
+						uTypeof.operator === 'typeof' &&
+						uLit?.type === 'Literal' &&
+						(uLit.value === 'string' ||
+							uLit.value === 'number' ||
+							uLit.value === 'boolean' ||
+							uLit.value === 'undefined')
+					) {
+						const v = resolveTrackableLocalVar(uTypeof.argument);
+						if (v) {
+							const next = new Map(env);
+							next.set(v, uLit.value);
+							return next;
+						}
+					}
+					return null;
+				};
+				return matchPair(cur.left, cur.right) ?? matchPair(cur.right, cur.left) ?? env;
+			}
+		}
+		if (cur.type === 'CallExpression' && !cur.optional && cur.arguments?.length === 1 && whenTrue) {
+			const callee = unwrapTsExpr(cur.callee);
+			if (
+				callee?.type === 'MemberExpression' &&
+				!callee.computed &&
+				!callee.optional &&
+				callee.property?.type === 'Identifier'
+			) {
+				const v = resolveTrackableLocalVar(cur.arguments[0]);
+				if (v) {
+					if (
+						isUnshadowedGlobalIdent(callee.object, 'Number') &&
+						(callee.property.name === 'isSafeInteger' ||
+							callee.property.name === 'isFinite' ||
+							callee.property.name === 'isInteger')
+					) {
+						const next = new Map(env);
+						next.set(v, 'number');
+						return next;
+					}
+					if (isUnshadowedGlobalIdent(callee.object, 'Array') && callee.property.name === 'isArray') {
+						const next = new Map(env);
+						next.set(v, 'array');
+						return next;
+					}
+				}
+			}
+		}
+		return env;
+	};
+
+	const evalPureExprType = (node, env) => {
+		if (!node || typeof node.type !== 'string') return null;
+		switch (node.type) {
+			case 'ParenthesizedExpression':
+			case 'TSAsExpression':
+			case 'TSTypeAssertion':
+			case 'TSSatisfiesExpression':
+			case 'TSNonNullExpression':
+				return evalPureExprType(node.expression, env);
+			case 'Literal': {
+				if (!isPrimitiveLiteralExpr(node)) return null;
+				return node.value === null ? 'null' : typeof node.value;
+			}
+			case 'Identifier': {
+				const v = resolveScopeVariable(sourceCode, node);
+				if (!v || v.defs.length === 0) return node.name === 'undefined' ? 'undefined' : null;
+				if (v.defs.every((d) => astContains(fnNode, d.node))) {
+					return env.get(v) ?? 'unknown';
+				}
+				const init = getStrictImmutableConstInit(node, sourceCode);
+				if (!init) return null;
+				if (isPrimitiveLiteralExpr(init)) {
+					return init.value === null ? 'null' : typeof init.value;
+				}
+				if (
+					init.type === 'UnaryExpression' &&
+					(init.operator === '-' || init.operator === '+') &&
+					isNumericLiteralExpr(init.argument)
+				) {
+					return 'number';
+				}
+				return null;
+			}
+			case 'UnaryExpression':
+				if (node.operator === 'typeof') return evalPureExprType(node.argument, env) !== null ? 'string' : null;
+				if (node.operator === '!') return evalPureExprType(node.argument, env) !== null ? 'boolean' : null;
+				if (node.operator === '-' || node.operator === '+')
+					return isNumericLiteralExpr(node.argument) ? 'number' : null;
+				if (node.operator === 'void') return isPrimitiveLiteralExpr(node.argument) ? 'undefined' : null;
+				return null;
+			case 'BinaryExpression': {
+				if (!PURE_BINARY_OPS.has(node.operator)) return null;
+				const lt = evalPureExprType(node.left, env);
+				const rt = evalPureExprType(node.right, env);
+				if (!lt || !rt) return null;
+				if (node.operator === '===' || node.operator === '!==') return 'boolean';
+				if ((lt === 'number' && rt === 'number') || (lt === 'string' && rt === 'string')) {
+					return 'boolean';
+				}
+				return null;
+			}
+			case 'LogicalExpression': {
+				if (!PURE_LOGICAL_OPS.has(node.operator)) return null;
+				const lt = evalPureExprType(node.left, env);
+				if (!lt) return null;
+				let rhsEnv = env;
+				if (node.operator === '&&') {
+					rhsEnv = refineEnvForCondition(node.left, true, env);
+				} else if (node.operator === '||') {
+					rhsEnv = refineEnvForCondition(node.left, false, env);
+				}
+				const rt = evalPureExprType(node.right, rhsEnv);
+				if (!rt) return null;
+				return lt === rt ? lt : 'unknown';
+			}
+			case 'ConditionalExpression': {
+				const tt = evalPureExprType(node.test, env);
+				if (!tt) return null;
+				const ct = evalPureExprType(node.consequent, refineEnvForCondition(node.test, true, env));
+				const at = evalPureExprType(node.alternate, refineEnvForCondition(node.test, false, env));
+				if (!ct || !at) return null;
+				return ct === at ? ct : 'unknown';
+			}
+			case 'MemberExpression': {
+				if (node.computed || node.optional || node.property?.type !== 'Identifier' || node.property.name !== 'length') {
+					return null;
+				}
+				const objType = evalPureExprType(node.object, env);
+				return objType === 'string' || objType === 'array' ? 'number' : null;
+			}
+			case 'CallExpression': {
+				if (node.optional) return null;
+				if (!(node.arguments ?? []).every((a) => a?.type !== 'SpreadElement' && evalPureExprType(a, env) !== null)) {
+					return null;
+				}
+				const callee = unwrapTsExpr(node.callee);
+				if (
+					callee?.type === 'MemberExpression' &&
+					!callee.computed &&
+					!callee.optional &&
+					callee.object?.type === 'Identifier' &&
+					callee.property?.type === 'Identifier'
+				) {
+					if (isUnshadowedGlobalIdent(callee.object, 'Number') && SAFE_PURE_NUMBER_METHODS.has(callee.property.name)) {
+						return 'boolean';
+					}
+					if (isUnshadowedGlobalIdent(callee.object, 'Array') && callee.property.name === 'isArray') {
+						return 'boolean';
+					}
+					return null;
+				}
+				if (callee?.type === 'Identifier') {
+					const helperFn = resolveSameFileCallableFromIdentifier(callee, sourceCode, {requireConstVar: true});
+					if (!helperFn) return null;
+					return isPureSyncValidatorFunction(helperFn, sourceCode, depth + 1, nextSeen) ? 'unknown' : null;
+				}
+				return null;
+			}
+			default:
+				return null;
+		}
+	};
+
+	const mergeEnvs = (a, b) => {
+		const merged = new Map();
+		for (const [k, v] of a) {
+			if (b.get(k) === v) merged.set(k, v);
+		}
+		return merged;
+	};
+
+	const validatePureStmt = (stmt, env) => {
+		if (!stmt || typeof stmt.type !== 'string') return null;
+		switch (stmt.type) {
+			case 'EmptyStatement':
+				return {env, alwaysReturns: false};
+			case 'BlockStatement': {
+				let curEnv = env;
+				let alwaysReturns = false;
+				for (const s of stmt.body ?? []) {
+					const res = validatePureStmt(s, curEnv);
+					if (!res) return null;
+					curEnv = res.env;
+					if (res.alwaysReturns) alwaysReturns = true;
+				}
+				return {env: curEnv, alwaysReturns};
+			}
+			case 'ExpressionStatement':
+				return evalPureExprType(stmt.expression, env) !== null ? {env, alwaysReturns: false} : null;
+			case 'IfStatement': {
+				if (evalPureExprType(stmt.test, env) === null) return null;
+				const trueEnv = refineEnvForCondition(stmt.test, true, env);
+				const falseEnv = refineEnvForCondition(stmt.test, false, env);
+				const thenRes = validatePureStmt(stmt.consequent, trueEnv);
+				if (!thenRes) return null;
+				if (!stmt.alternate) {
+					return {
+						env: thenRes.alwaysReturns ? falseEnv : mergeEnvs(thenRes.env, falseEnv),
+						alwaysReturns: false,
+					};
+				}
+				const elseRes = validatePureStmt(stmt.alternate, falseEnv);
+				if (!elseRes) return null;
+				let outEnv = mergeEnvs(thenRes.env, elseRes.env);
+				if (thenRes.alwaysReturns && !elseRes.alwaysReturns) {
+					outEnv = elseRes.env;
+				} else if (elseRes.alwaysReturns && !thenRes.alwaysReturns) {
+					outEnv = thenRes.env;
+				}
+				return {env: outEnv, alwaysReturns: thenRes.alwaysReturns && elseRes.alwaysReturns};
+			}
+			case 'ReturnStatement': {
+				if (stmt.argument && evalPureExprType(stmt.argument, env) === null) return null;
+				return {env, alwaysReturns: true};
+			}
+			case 'VariableDeclaration': {
+				if (stmt.kind !== 'const' && stmt.kind !== 'let') return null;
+				const nextEnv = new Map(env);
+				for (const d of stmt.declarations ?? []) {
+					if (d?.type !== 'VariableDeclarator' || d.id?.type !== 'Identifier') return null;
+					if (d.init) {
+						const initType = evalPureExprType(d.init, nextEnv);
+						if (!initType) return null;
+						const v = resolveTrackableLocalVar(d.id);
+						if (v && initType !== 'unknown') {
+							nextEnv.set(v, initType);
+						}
+					}
+				}
+				return {env: nextEnv, alwaysReturns: false};
+			}
+			default:
+				return null;
+		}
+	};
+
+	const rootEnv = new Map();
+	if (fnNode.expression) {
+		return evalPureExprType(fnNode.body, rootEnv) !== null;
+	}
+	return fnNode.body.type === 'BlockStatement' && validatePureStmt(fnNode.body, rootEnv) !== null;
+}

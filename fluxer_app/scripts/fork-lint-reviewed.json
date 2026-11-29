@@ -168,14 +168,6 @@
 		},
 		{
 			"linter": "backend-desktop",
-			"rule": "desktop-window-safety",
-			"file": "fluxer_desktop/src/main/Spellcheck.ts",
-			"enclosing": "applyStateToWebContents",
-			"target": "webContents.send",
-			"reason": "Checked in source (tyne-chat/tyne#955): post-await webContents.send is explicitly wrapped in try { ... } catch {} to swallow destroyed-WebContents errors, matching sendResolvedEngine above."
-		},
-		{
-			"linter": "backend-desktop",
 			"rule": "desktop-ipc-sender",
 			"file": "fluxer_desktop/src/main/DesktopRuntimeConfigIpc.ts",
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
@@ -249,15 +241,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "desktop-ipc-sender",
-			"file": "fluxer_desktop/src/main/DisplayMedia.ts",
-			"enclosing": "registerDisplayMediaHandlers",
-			"target": "'select-display-media-source'",
-			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): validates requestId against pendingDisplayMediaRequests and returns early if pending.senderId !== event.sender.id."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "desktop-ipc-sender",
 			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-minimize'",
@@ -290,24 +273,6 @@
 			"target": "'window-is-maximized'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender)."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "desktop-ipc-sender",
-			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
-			"enclosing": "registerIpcHandlers",
-			"target": "'set-badge-count'",
-			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): short-circuits if parseUnreadBadge(count) === null || !isPrivilegedRendererDocumentSender(event)."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "desktop-ipc-sender",
-			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
-			"enclosing": "registerIpcHandlers",
-			"target": "'set-unread-badge'",
-			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): short-circuits if parseUnreadBadge(value) === null || !isPrivilegedRendererDocumentSender(event)."
 		},
 		{
 			"linter": "backend-desktop",
