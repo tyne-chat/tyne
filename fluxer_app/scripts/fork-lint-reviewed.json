@@ -300,6 +300,626 @@
 			"target": "channel",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopNativeGatewayTransport with createPrivilegedRendererDocumentOwners('NativeGateway')."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/AttachmentUploadService.ts",
+			"enclosing": "AttachmentUploadService.deleteFormDataFiles",
+			"symbol": "storageService.deleteObject()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/channel/services/interaction/MessagePinService.ts",
+			"enclosing": "MessagePinService.pinMessage",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/channel/services/interaction/MessagePinService.ts",
+			"enclosing": "MessagePinService.unpinMessage",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/message/MessageHelpers.ts",
+			"enclosing": "purgeMessageAttachments",
+			"symbol": "storageService.deleteObject()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/message/MessagePersistenceService.ts",
+			"enclosing": "MessagePersistenceService.flagExplicitOwnedEmbedMedia",
+			"symbol": "attachmentService.isExplicitStoredMedia()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/message/MessagePersistenceService.ts",
+			"enclosing": "MessagePersistenceService.classifyStoredAttachments",
+			"symbol": "attachmentService.classifyStoredMedia()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/message/MessagePersistenceService.ts",
+			"enclosing": "MessagePersistenceService.deleteStrippedEmbedObjects",
+			"symbol": "storageService.deleteObject()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
+			"enclosing": "MessageProcessingService.handleMentions",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
+			"enclosing": "MessageProcessingService.repairMentionsOnRead",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
+			"enclosing": "MessageProcessingService.handleNonAuthorEdit",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/channel/services/message/MessageSendService.ts",
+			"enclosing": "MessageSendService.deleteForwardCopiesOnFailure",
+			"symbol": "storageService.deleteObject()",
+			"target": "Promise.allSettled",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/guild/services/data/GuildOperationsService.ts",
+			"enclosing": "GuildOperationsService.purgeGuild",
+			"symbol": "inviteRepository.delete()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/guild/services/data/GuildOperationsService.ts",
+			"enclosing": "GuildOperationsService.purgeGuild",
+			"symbol": "webhookRepository.delete()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/guild/services/GuildRoleService.ts",
+			"enclosing": "GuildRoleService.updateRolePositionsByList",
+			"symbol": "guildRepository.upsertRole()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/guild/services/member/PremiumMemberSanitization.ts",
+			"enclosing": "sanitizeExpiredPremiumMemberPerks",
+			"symbol": "guildRepository.upsertMember()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/oauth/OAuth2RequestService.ts",
+			"enclosing": "OAuth2RequestService.deleteAuthorizations",
+			"symbol": "oauth2TokenRepository.deleteAllTokensForUserAndApplication()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/rpc/RpcService.ts",
+			"enclosing": "RpcService.migrateGuildStickersForRpc",
+			"symbol": "guildRepository.upsertSticker()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/rpc/RpcService.ts",
+			"enclosing": "RpcService.deletePushSubscriptions",
+			"symbol": "userRepository.deletePushSubscription()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/rpc/RpcService.ts",
+			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
+			"symbol": "inviteRepository.delete()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/rpc/RpcService.ts",
+			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
+			"symbol": "webhookRepository.delete()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/rpc/RpcService.ts",
+			"enclosing": "RpcService.kickTemporaryMember",
+			"symbol": "guildRepository.deleteMember()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/user/services/UserAccountSettingsService.ts",
+			"enclosing": "UserAccountSettingsService.deleteGuildSettingsOutsideCurrentGuilds",
+			"symbol": "userAccountRepository.deleteGuildSettings()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/user/services/UserContentService.ts",
+			"enclosing": "UserContentService.collectSavedMessages",
+			"symbol": "userRepository.deleteSavedMessage()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/worker/tasks/ProcessAssetDeletionQueue.ts",
+			"enclosing": "processAssetDeletionQueue",
+			"symbol": "storageService.deleteObject()",
+			"target": "Promise.allSettled",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/worker/tasks/SyncUrlBlocklists.ts",
+			"enclosing": "syncUrlBlocklists",
+			"symbol": "fetch()",
+			"target": "Promise.allSettled",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-persona-and-message-hygiene",
+			"file": "fluxer_api/src/api/worker/tasks/ThreadMentionScope.ts",
+			"enclosing": "ThreadMentionScope.finish",
+			"symbol": "messages.upsertMessage(row, oldRow)",
+			"target": "withFreshMessage",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/app/App.tsx",
+			"enclosing": "AppWrapper",
+			"symbol": "subscribe()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/app/router/components/RootComponent.tsx",
+			"enclosing": "RootComponent",
+			"symbol": "setHasHandledNotificationNav()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
+			"enclosing": "Accessibility.initPersistence",
+			"symbol": "AccessibilitySettings.syncReducedMotionWithSystem",
+			"target": "AccessibilitySettingsSchema",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
+			"enclosing": "Accessibility.initPersistence",
+			"symbol": "AccessibilitySettings.reducedMotionOverride",
+			"target": "AccessibilitySettingsSchema",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
+			"enclosing": "Accessibility.initPersistence",
+			"symbol": "AccessibilitySettings.zoomLevel",
+			"target": "AccessibilitySettingsSchema",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
+			"enclosing": "Accessibility.initPersistence",
+			"symbol": "AccessibilitySettings.firstClickPassThroughWhenUnfocused",
+			"target": "AccessibilitySettingsSchema",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/app/components/layout/AuthLayout.tsx",
+			"enclosing": "AuthLayout",
+			"symbol": "setI18nReady()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/app/components/skeleton/AuthShellHint.ts",
+			"enclosing": "useAuthShellHintCapture",
+			"symbol": "ResizeObserver",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/app/hooks/useDesktopAllowTransparency.ts",
+			"enclosing": "useDesktopAllowTransparency",
+			"symbol": "setAllowTransparency()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/app/hooks/useGuildBannerPresentation.ts",
+			"enclosing": "useGuildBannerPresentation",
+			"symbol": "ResizeObserver",
+			"target": "useLayoutEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/auth/passkey_migration/usePasskeyBridgeReturn.ts",
+			"enclosing": "usePasskeyBridgeReturn",
+			"symbol": "setIsRedeeming()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/boot_state/BootFrameImages.ts",
+			"enclosing": "captureFrameImages",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/channel/components/bottomsheets/ChannelDetailsBottomSheetMemberList.tsx",
+			"enclosing": "LazyGuildMemberList",
+			"symbol": "ResizeObserver",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/channel/components/bottomsheets/CreateDMBottomSheet.tsx",
+			"enclosing": "CreateDMBottomSheet",
+			"symbol": "ResizeObserver",
+			"target": "useLayoutEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/channel/components/CompactMessageLayout.tsx",
+			"enclosing": "useMeasuredCompactTimestampWidth",
+			"symbol": "ResizeObserver",
+			"target": "useLayoutEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx",
+			"enclosing": "TextualAttachmentPreview",
+			"symbol": "setStatus()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/channel/components/embeds/attachments/TextualAttachmentPreview.tsx",
+			"enclosing": "TextualAttachmentPreview",
+			"symbol": "setPreviewError()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/channel/components/guild_members_page/MembersTableView.tsx",
+			"enclosing": "MembersTableView",
+			"symbol": "setMembersVerified()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/channel/components/InviteEmbed.tsx",
+			"enclosing": "GuildInviteEmbedPreview",
+			"symbol": "setBase64AspectRatio()",
+			"target": "useEffect",
+			"count": 2,
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/channel/hooks/useChannelSearch.ts",
+			"enclosing": "useChannelSearch",
+			"symbol": "pollingTimeoutRef.current",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "lexical-transform-ime-guard",
+			"file": "fluxer_app/src/features/lexical/composer/ComposerSpecialMention.ts",
+			"enclosing": "registerComposerSpecialMention",
+			"symbol": "registerNodeTransform",
+			"target": "isComposing",
+			"count": 2,
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "lexical-dollar-and-pill-hygiene",
+			"file": "fluxer_app/src/features/lexical/composer/nodes/SlashSlotNode.ts",
+			"enclosing": "SlashSlotNode.ensurePlaceholder",
+			"symbol": "$createSlashSlotPlaceholderNode",
+			"target": "$createSlashSlotPlaceholderNode",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "lexical-transform-ime-guard",
+			"file": "fluxer_app/src/features/lexical/composer/slashSlots.ts",
+			"enclosing": "registerSlashSlotPlugin",
+			"symbol": "registerNodeTransform",
+			"target": "isComposing",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "lexical-transform-ime-guard",
+			"file": "fluxer_app/src/features/lexical/search/SearchEditorModel.ts",
+			"enclosing": "registerSearchChipTransform",
+			"symbol": "registerNodeTransform",
+			"target": "isComposing",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/messaging/upload/ChunkedAttachmentUploader.ts",
+			"enclosing": "uploadFileInChunks",
+			"symbol": "http.put()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/platform/push/PushSubscriptionService.ts",
+			"enclosing": "unregisterAllPushSubscriptions",
+			"symbol": "http.delete()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/platform/utils/ChunkIntegrityRecovery.ts",
+			"enclosing": "installChunkIntegrityRecovery",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-missing-cleanup",
+			"file": "fluxer_app/src/features/presence/hooks/usePresenceCustomStatus.ts",
+			"enclosing": "useCustomStatusExpiryTick",
+			"symbol": "timerRef.current",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/read_state/state/ReadStates.ts",
+			"enclosing": "ReadStates.postLegacyAckEntries",
+			"symbol": "http.post()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/theme_settings/components/DesktopWindowSection.tsx",
+			"enclosing": "DesktopWindowSection",
+			"symbol": "setSettings()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
+			"enclosing": "Nagbar.initPersistence",
+			"symbol": "NagbarDismissals.premiumTrialExpiring",
+			"target": "NagbarDismissalsSchema",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/ui/utils/ModalUtils.ts",
+			"enclosing": "useModalLogic",
+			"symbol": "setHasMounted()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-unbounded-parallel-io",
+			"file": "fluxer_app/src/features/user/commands/UserGuildSettingsCommands.ts",
+			"enclosing": "flushPendingGuildSettings",
+			"symbol": "http.patch()",
+			"target": "Promise.all",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/LinkedAccountsTab.tsx",
+			"enclosing": "LinkedAccountsTab",
+			"symbol": "setLoaded()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/MyProfileTab.tsx",
+			"enclosing": "MyProfileTabComponent",
+			"symbol": "setProfileData()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/MyProfileTab.tsx",
+			"enclosing": "MyProfileTabComponent",
+			"symbol": "setIsLoadingProfile()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/notifications_tab/useSoundSettings.ts",
+			"enclosing": "useSoundSettings",
+			"symbol": "setCustomSounds()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/voice/components/modals/CameraPreviewModal.tsx",
+			"enclosing": "CameraPreviewModalContent",
+			"symbol": "setCameraPermissionGranted()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/voice/components/modals/CameraPreviewModal.tsx",
+			"enclosing": "CameraPreviewModalContent",
+			"symbol": "setStatus()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "web-safety",
+			"rule": "effect-async-stale-write",
+			"file": "fluxer_app/src/features/voice/components/modals/CameraPreviewModal.tsx",
+			"enclosing": "CameraPreviewModalContent",
+			"symbol": "setError()",
+			"target": "useEffect",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-build-channel-override",
+			"file": "fluxer_desktop/src/common/Constants.ts",
+			"symbol": "CHANNEL_APP_URLS",
+			"target": "CHANNEL_APP_URLS",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-build-channel-override",
+			"file": "fluxer_desktop/src/common/Constants.ts",
+			"symbol": "DOWNLOAD_PAGE_URLS",
+			"target": "DOWNLOAD_PAGE_URLS",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-build-channel-override",
+			"file": "fluxer_desktop/src/main/ChromiumRuntime.ts",
+			"symbol": "LINUX_FLAGS_CONFIG_FILE_NAMES",
+			"target": "LINUX_FLAGS_CONFIG_FILE_NAMES",
+			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
 		}
 	]
 }
