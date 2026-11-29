@@ -62,6 +62,18 @@ test.describe('Signal Bar', () => {
 		await api(seed.E2E_ALICE_TOKEN, 'PUT', '/instance/signal-bar', {signals: []});
 	});
 
+	// Playwright retries share seeded accounts across attempts: ensure Bob starts unlatched
+	// with no lingering signals if a prior attempt aborted mid-test.
+	test.beforeEach(async () => {
+		await api(seed.E2E_BOB_TOKEN, 'PATCH', '/users/@me/personas/settings', {
+			active_persona_id: null,
+			is_latched: false,
+			active_persona_mode: 'manual',
+			active_persona_scope: 'global',
+		});
+		await api(seed.E2E_BOB_TOKEN, 'PUT', '/users/@me/signals', {signal_id: null});
+	});
+
 	test('signals toggle in real time, follow what is done in their channel, and are managed per channel', async ({
 		page,
 		browser,
