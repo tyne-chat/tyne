@@ -222,4 +222,70 @@ describe('fork-px-lint', () => {
 		);
 		expect(escapedProblems).toEqual(['src/Example.module.css:6: width: 8px']);
 	});
+
+	it('allows typed IntersectionObserver rootMargin and scrollMargin while rejecting untyped objects, wrong units, and type shadowing (tyne-chat/tyne#973)', () => {
+		expect(
+			tsx(
+				[
+					"const obs = new IntersectionObserver(cb, {rootMargin: '200px', scrollMargin: '100px\t0px -20% 0px'});",
+					"const gObs = new globalThis.IntersectionObserver(cb, {rootMargin: '-40px'});",
+					"const declOpts: IntersectionObserverInit = {rootMargin: '16px'};",
+					"const castOpts = {rootMargin: '200px', scrollMargin: '200px'} as IntersectionObserverInit;",
+					"const satOpts = {rootMargin: '120px'} satisfies IntersectionObserverInit;",
+				].join('\n'),
+			),
+		).toEqual([]);
+
+		expect(
+			tsx(
+				[
+					"const untyped = {rootMargin: '200px'};",
+					"const wrongProp = {margin: '200px'} as IntersectionObserverInit;",
+					"const badUnit = {rootMargin: 'calc(100% - 20px)'} as IntersectionObserverInit;",
+					"const wrongArg = new IntersectionObserver({rootMargin: '200px'} as any);",
+					"const doubleCast = ({rootMargin: '200px'} as unknown) as IntersectionObserverInit;",
+					"const spreadCtor = new IntersectionObserver(...args, {rootMargin: '200px'});",
+					"const getterTrap = {get rootMargin() { return '200px'; }} as IntersectionObserverInit;",
+					"const nbspMargin = {rootMargin: '10px\u00a020px'} as IntersectionObserverInit;",
+				].join('\n'),
+			),
+		).toEqual([
+			'src/Example.tsx:1: literal 200px',
+			'src/Example.tsx:2: literal 200px',
+			'src/Example.tsx:3: literal 20px',
+			'src/Example.tsx:4: literal 200px',
+			'src/Example.tsx:5: literal 200px',
+			'src/Example.tsx:6: literal 200px',
+			'src/Example.tsx:7: literal 200px',
+			'src/Example.tsx:8: literal 10px',
+			'src/Example.tsx:8: literal 20px',
+		]);
+
+		expect(
+			tsx(
+				['class IntersectionObserver {}', "const fakeCtor = new IntersectionObserver(cb, {rootMargin: '200px'});"].join(
+					'\n',
+				),
+			),
+		).toEqual(['src/Example.tsx:2: literal 200px']);
+
+		expect(
+			tsx(
+				[
+					'type IntersectionObserverInit = {rootMargin: string};',
+					"const fakeTyped: IntersectionObserverInit = {rootMargin: '200px'};",
+				].join('\n'),
+			),
+		).toEqual(['src/Example.tsx:2: literal 200px']);
+
+		expect(
+			tsx(
+				[
+					'function makeStyle<IntersectionObserverInit>() {',
+					"\treturn {scrollMargin: '16px'} as IntersectionObserverInit;",
+					'}',
+				].join('\n'),
+			),
+		).toEqual(['src/Example.tsx:2: literal 16px']);
+	});
 });

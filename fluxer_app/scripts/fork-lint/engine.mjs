@@ -484,6 +484,10 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 					createBackendDesktopAstPass({
 						tsIR,
 						rules: rulesFor('backend-desktop'),
+						workspaceFacts,
+						gitRef: options.gitRef ?? null,
+						isBaselinePass: options.isBaselinePass === true,
+						onUnpinnedBaselineLookup: options.onUnpinnedBaselineLookup ?? null,
 						forkGuardedIpcChannels: workspaceFacts.getForkGuardedIpcChannels(),
 						emit: emitDiagnostic,
 					}),
@@ -658,14 +662,23 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
 				lines: 'all',
 				forkLines: null,
 			});
+			let unpinnedBaselineDesktopLookup = false;
 			const baseRes = runSinglePassOnSourceUnit(baseUnit, {
 				...options,
 				reviewed: null,
 				isAllUnfiltered: false,
 				skipDedupe: true,
+				gitRef: options.mergeBaseRef ?? null,
+				isBaselinePass: true,
+				onUnpinnedBaselineLookup: () => {
+					unpinnedBaselineDesktopLookup = true;
+				},
 				onParse: undefined,
 			});
-			for (const list of baseRes.diagnosticsByLinter.values()) {
+			for (const [linter, list] of baseRes.diagnosticsByLinter.entries()) {
+				if (unpinnedBaselineDesktopLookup && linter === 'backend-desktop') {
+					continue;
+				}
 				for (const diag of list) {
 					const key = `${diag.line}\0${diag.col ?? 0}\0${diagnosticSignature(diag, baseUnit)}`;
 					baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1);
@@ -773,6 +786,7 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 	const workspaceFacts = new WorkspaceFacts({
 		mobxStateModules: options.mobxStateModules,
 		forkGuardedIpcChannels: options.forkGuardedIpcChannels,
+		desktopModuleSources: options.desktopModuleSources,
 	});
 
 	const {problemsByLinter, diagnosticsByLinter, parseCount} = lintSourceUnitWithPipeline(unit, {
@@ -783,6 +797,7 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 		explicitRules: Boolean(options.rules || options.rulesByLinter),
 		explicitLinters: linters.size < ALL_MONOREPO_LINTERS.length,
 		mergeBaseSource: options.mergeBaseSource ?? null,
+		mergeBaseRef: options.mergeBaseRef ?? null,
 		onParse: options.onParse,
 	});
 
@@ -949,6 +964,7 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 				explicitRules,
 				explicitLinters,
 				hasReviewedCss,
+				mergeBaseRef: hasMergeBase ? target.mergeBase : null,
 				getMergeBaseSource: hasMergeBase ? () => getMergeBaseSourceForTarget(target) : null,
 			});
 			for (const [linter, list] of problemsByLinter) {
