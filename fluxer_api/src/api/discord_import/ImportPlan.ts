@@ -64,6 +64,12 @@ import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import {applyEmojiFates, type PlanEmojiFate} from '@app/api/discord_import/ImportEmojiFates';
 import {sendExpressionLists} from '@app/api/discord_import/ImportExpressionLists';
 import {moveEmojiRow, moveStickerRow} from '@app/api/discord_import/ImportExpressionMoves';
+import {
+	applyExpressionReplacements,
+	type PlanReplacement,
+	type ReplacedEntry,
+	type UnchangedReplacement,
+} from '@app/api/discord_import/ImportExpressionReplace';
 import {fitFilename} from '@app/api/discord_import/ImportFilenames';
 import {canonical, changedSince, mergeFields, mergeSets, same} from '@app/api/discord_import/ImportMerge';
 import {createNewChannel, type PlanNewChannel} from '@app/api/discord_import/ImportNewChannel';
@@ -116,6 +122,72 @@ interface PlanFile {
 	name: string;
 	/** "custom": a custom picture from the review tool's state folder (CUSTOM_DIR), not from the exports. */
 	root?: string;
+	sha256?: string;
+}
+
+function sameFile(a?: PlanFile | null, b?: PlanFile | null): boolean {
+	if (!a || !b) return !a && !b;
+	if (a.sha256 && b.sha256) return a.sha256 === b.sha256;
+	return a.path === b.path && (a.root ?? '') === (b.root ?? '');
+}
+
+function remapTokensDeep<T>(value: T, emojiBack: ReadonlyMap<string, string>): T {
+	if (emojiBack.size === 0 || value == null) return value;
+	if (typeof value === 'string') {
+		return value.replace(/<(a?):([^:<>\s]+):(\d+)>/g, (full, anim, name, eid: string) => {
+			const oldId = emojiBack.get(eid);
+			return oldId ? `<${anim}:${name}:${oldId}>` : full;
+		}) as unknown as T;
+	}
+	if (Array.isArray(value)) return value.map((item) => remapTokensDeep(item, emojiBack)) as unknown as T;
+	if (typeof value === 'object') {
+		const out: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(value)) out[k] = remapTokensDeep(v, emojiBack);
+		return out as T;
+	}
+	return value;
+}
+
+function remapUnchangedPlanIds(plan: Plan, unchanged: ReadonlyArray<UnchangedReplacement>): void {
+	if (unchanged.length === 0) return;
+	const emojiBack = new Map<string, string>();
+	const stickerBack = new Map<string, string>();
+	for (const u of unchanged) {
+		if (u.kind === 'emoji') emojiBack.set(u.new_id, u.old_id);
+		else stickerBack.set(u.new_id, u.old_id);
+	}
+	for (const e of plan.emoji) {
+		const oldId = emojiBack.get(e.emoji_id);
+		if (oldId) e.emoji_id = oldId;
+	}
+	for (const s of plan.stickers) {
+		const oldId = stickerBack.get(s.sticker_id);
+		if (oldId) s.sticker_id = oldId;
+	}
+	for (const m of plan.messages) {
+		if (m.content) m.content = remapTokensDeep(m.content, emojiBack);
+		if (m.embeds.length) m.embeds = remapTokensDeep(m.embeds, emojiBack);
+		if (m.snapshot) {
+			m.snapshot = remapTokensDeep(m.snapshot, emojiBack);
+			const snapStickers = (m.snapshot as {sticker_items?: Array<{sticker_id: string}>}).sticker_items;
+			if (snapStickers) {
+				for (const si of snapStickers) {
+					const oldId = stickerBack.get(si.sticker_id);
+					if (oldId) si.sticker_id = oldId;
+				}
+			}
+		}
+		for (const r of m.reactions) {
+			if (r.emoji.id) {
+				const oldId = emojiBack.get(r.emoji.id);
+				if (oldId) r.emoji.id = oldId;
+			}
+		}
+		for (const si of m.sticker_items) {
+			const oldId = stickerBack.get(si.sticker_id);
+			if (oldId) si.sticker_id = oldId;
+		}
+	}
 }
 interface PlanAttachment extends PlanFile {
 	attachment_id: string;
@@ -265,6 +337,8 @@ interface Plan {
 	emoji_fates?: Array<PlanEmojiFate>;
 	/** Tyne emoji and stickers whose own picture a custom one replaces (ImportPictures.ts). */
 	pictures?: Array<PlanPicture>;
+	/** Existing emoji and stickers whose image changed, replaced with new ids (ImportExpressionReplace.ts). */
+	replacements?: Array<PlanReplacement>;
 	messages: Array<PlanMessage>;
 	/** What earlier imports wrote for the objects in this plan, by Tyne id: the base of the three-way
 	 * comparison (ImportMerge.ts). An object with no entry here is created, or left alone if it exists. */
@@ -294,6 +368,8 @@ interface Ledger {
 	/** Tyne emoji and stickers whose picture this run replaced ("<kind>:<id>"), and where each old one was kept. */
 	pictures?: Array<string>;
 	replaced_pictures?: PicturesResult['kept'];
+	replacements?: Array<ReplacedEntry>;
+	unchanged_replacements?: Array<UnchangedReplacement>;
 	messages: Array<string>;
 	reactions: number;
 	storage_keys: Array<string>;
@@ -941,6 +1017,22 @@ async function main(): Promise<void> {
 	keep('emoji to move or copy to a deleted community', fates.noCommunity.length);
 	save();
 
+	// Existing emoji or stickers whose picture changed: allocate a new id, upload it alongside the old, swap any
+	// community row atomically and migrate stored references so clients never stick on stale 1-year CDN caches.
+	const replacements = await applyExpressionReplacements(
+		plan.replacements ?? [],
+		{...deps, mediaService: media, postgres},
+		{dryRun, bucket: cdn, read: readBase64, operatorUserId: plan.operator_user_id},
+	);
+	ledger.storage_keys.push(...replacements.storageKeys);
+	ledger.replacements = replacements.done;
+	ledger.unchanged_replacements = replacements.unchanged;
+	for (const k of replacements.kept) keep(k);
+	remapUnchangedPlanIds(plan, replacements.unchanged);
+	const doneReplacements = new Map<string, ReplacedEntry>(replacements.done.map((r) => [`${r.kind}:${r.new_id}`, r]));
+	const unchangedReplacements = new Set<string>(replacements.unchanged.map((u) => `${u.kind}:${u.old_id}`));
+	save();
+
 	// Tyne emoji and stickers whose own picture a custom one replaces, after any move or copy (a copy keeps the old).
 	const pictures = await applyPictures(plan.pictures ?? [], deps, {
 		dryRun,
@@ -962,12 +1054,19 @@ async function main(): Promise<void> {
 	const vacatedEmojiGuilds = new Set<string>();
 	const vacatedStickerGuilds = new Set<string>();
 	for (const e of plan.emoji) {
+		const doneRep = doneReplacements.get(`emoji:${e.emoji_id}`);
+		if (doneRep) {
+			ledger.emoji.push({emoji_id: e.emoji_id, guild_id: doneRep.guild_id});
+			save();
+			continue;
+		}
 		const file = e.file;
 		if (!file) {
 			Logger.warn({emoji: e.name}, 'emoji has no image in the export; skipped');
 			continue;
 		}
 		const prev = previous.emoji?.[e.emoji_id];
+		const imageSame = sameFile(prev?.file, file) || unchangedReplacements.has(`emoji:${e.emoji_id}`);
 		const uploadImage = async () => {
 			const guild = e.guild_id ? await deps.guildRepository.findUnique(id<GuildID>(e.guild_id)) : null;
 			const {imageBuffer} = await deps.avatarService.processEmoji({
@@ -992,16 +1091,20 @@ async function main(): Promise<void> {
 					offList = true;
 				}
 			}
-			if (prev && prev.file?.path === file.path) {
+			if (prev && imageSame) {
 				if (offList) {
 					updated('emoji', e.emoji_id);
 					save();
 				} else ledger.skipped_existing++;
 				continue;
 			}
+			if (prev) {
+				throw new Error(
+					`refusing to overwrite emoji ${e.emoji_id} in place when its image changed; plan must replace it with a new id`,
+				);
+			}
 			await uploadImage();
-			if (prev) updated('emoji', e.emoji_id);
-			else ledger.emoji.push({emoji_id: e.emoji_id, guild_id: null});
+			ledger.emoji.push({emoji_id: e.emoji_id, guild_id: null});
 			save();
 			continue;
 		}
@@ -1013,7 +1116,12 @@ async function main(): Promise<void> {
 				keep('emoji deleted on Tyne');
 				continue;
 			}
-			if (!prev || prev.file?.path !== file.path) await uploadImage();
+			if (prev && !imageSame) {
+				throw new Error(
+					`refusing to overwrite emoji ${e.emoji_id} in place when its image changed; plan must replace it with a new id`,
+				);
+			}
+			if (!prev) await uploadImage();
 			if (!dryRun)
 				await deps.guildRepository.upsertEmoji({
 					guild_id: id<GuildID>(e.guild_id),
@@ -1040,10 +1148,14 @@ async function main(): Promise<void> {
 		}
 		const merge = mergeFields({name: prev.name}, {name: existing.name}, {name: e.name}, ['name']);
 		for (const field of merge.kept) keep(`emoji ${field}`);
-		// Nobody can change an emoji's image on Tyne, only its name: a new file always applies.
-		const newImage = prev.file?.path !== file.path;
-		if (newImage) await uploadImage();
-		if (merge.patch.name !== undefined || newImage || moveFrom !== null) {
+		// Nobody can change an emoji's image on Tyne, only its name; image changes go through plan.replacements.
+		const newImage = !imageSame;
+		if (newImage) {
+			throw new Error(
+				`refusing to overwrite emoji ${e.emoji_id} in place when its image changed; plan must replace it with a new id`,
+			);
+		}
+		if (merge.patch.name !== undefined || moveFrom !== null) {
 			const row = {...existing.toRow(), name: merge.patch.name ?? existing.name, animated: e.animated};
 			if (!dryRun) {
 				if (moveFrom === null) await deps.guildRepository.upsertEmoji(row);
@@ -1056,12 +1168,19 @@ async function main(): Promise<void> {
 	}
 
 	for (const s of plan.stickers) {
+		const doneRep = doneReplacements.get(`sticker:${s.sticker_id}`);
+		if (doneRep) {
+			ledger.stickers.push({sticker_id: s.sticker_id, guild_id: doneRep.guild_id});
+			save();
+			continue;
+		}
 		const file = s.file;
 		if (!file) {
 			Logger.warn({sticker: s.name}, 'sticker has no image in the export; skipped');
 			continue;
 		}
 		const prev = previous.stickers?.[s.sticker_id];
+		const imageSame = sameFile(prev?.file, file) || unchangedReplacements.has(`sticker:${s.sticker_id}`);
 		const uploadImage = async (): Promise<boolean> => {
 			const guild = s.guild_id ? await deps.guildRepository.findUnique(id<GuildID>(s.guild_id)) : null;
 			const processed = await deps.avatarService.processSticker({
@@ -1094,16 +1213,20 @@ async function main(): Promise<void> {
 					offList = true;
 				}
 			}
-			if (prev && prev.file?.path === file.path) {
+			if (prev && imageSame) {
 				if (offList) {
 					updated('sticker', s.sticker_id);
 					save();
 				} else ledger.skipped_existing++;
 				continue;
 			}
+			if (prev) {
+				throw new Error(
+					`refusing to overwrite sticker ${s.sticker_id} in place when its image changed; plan must replace it with a new id`,
+				);
+			}
 			await uploadImage();
-			if (prev) updated('sticker', s.sticker_id);
-			else ledger.stickers.push({sticker_id: s.sticker_id, guild_id: null});
+			ledger.stickers.push({sticker_id: s.sticker_id, guild_id: null});
 			save();
 			continue;
 		}
@@ -1115,7 +1238,12 @@ async function main(): Promise<void> {
 				keep('sticker deleted on Tyne');
 				continue;
 			}
-			const animated = !prev || prev.file?.path !== file.path ? await uploadImage() : prev.animated;
+			if (prev && !imageSame) {
+				throw new Error(
+					`refusing to overwrite sticker ${s.sticker_id} in place when its image changed; plan must replace it with a new id`,
+				);
+			}
+			const animated = !prev ? await uploadImage() : prev.animated;
 			if (!dryRun)
 				await deps.guildRepository.upsertSticker({
 					guild_id: id<GuildID>(guildId),
@@ -1143,9 +1271,14 @@ async function main(): Promise<void> {
 		}
 		const merge = mergeFields({name: prev.name}, {name: existing.name}, {name: s.name}, ['name']);
 		for (const field of merge.kept) keep(`sticker ${field}`);
-		const newImage = prev.file?.path !== file.path;
-		const animated = newImage ? await uploadImage() : existing.animated;
-		if (merge.patch.name !== undefined || newImage || moveFrom !== null) {
+		const newImage = !imageSame;
+		if (newImage) {
+			throw new Error(
+				`refusing to overwrite sticker ${s.sticker_id} in place when its image changed; plan must replace it with a new id`,
+			);
+		}
+		const animated = existing.animated;
+		if (merge.patch.name !== undefined || moveFrom !== null) {
 			const row = {...existing.toRow(), name: merge.patch.name ?? existing.name, animated};
 			if (!dryRun) {
 				if (moveFrom === null) await deps.guildRepository.upsertSticker(row);
@@ -1529,8 +1662,8 @@ async function main(): Promise<void> {
 		const sent = await sendExpressionLists(
 			plan,
 			deps,
-			[...fates.guilds, ...pictures.emojiGuilds, ...vacatedEmojiGuilds],
-			[...pictures.stickerGuilds, ...vacatedStickerGuilds],
+			[...fates.guilds, ...pictures.emojiGuilds, ...replacements.emojiGuilds, ...vacatedEmojiGuilds],
+			[...pictures.stickerGuilds, ...replacements.stickerGuilds, ...vacatedStickerGuilds],
 		);
 		console.log(
 			`sent the emoji list of ${sent.emoji.length} and the sticker list of ${sent.stickers.length} communities to the gateway`,
@@ -1547,7 +1680,8 @@ async function main(): Promise<void> {
 			`${ledger.emoji.length} emoji, ${ledger.stickers.length} stickers; updated ${count('message')} messages, ` +
 			`${count('placeholder')} placeholders, ${count('persona')} personas, ${count('emoji')} emoji, ` +
 			`${count('sticker')} stickers; removed ${ledger.removed.message.length} messages; ` +
-			`emoji renamed, moved or archived ${fates.done.length}, copied ${fates.copied.length}; ` +
+			`emoji renamed, moved or archived ${fates.done.length}, copied ${fates.copied.length}, ` +
+			`replaced ${replacements.done.length} (unchanged ${replacements.unchanged.length}); ` +
 			`skipped ${ledger.skipped_existing} already there, ${ledger.unchanged ?? 0} messages unchanged; kept from Tyne: ${JSON.stringify(ledger.kept)}`,
 	);
 	await jetStream.drain();
@@ -1619,6 +1753,8 @@ async function copyMedia(
 		if (
 			plan.emoji.some((e) => key === `emojis/${e.emoji_id}`) ||
 			plan.stickers.some((s) => key === `stickers/${s.sticker_id}`) ||
+			// Replacements upload their new image directly.
+			(plan.replacements ?? []).some((r) => key === `${r.kind === 'emoji' ? 'emojis' : 'stickers'}/${r.new_id}`) ||
 			// Copies are made here, not on the source instance.
 			(plan.emoji_fates ?? []).some((f) => f.action === 'move' && f.copies?.some((c) => key === `emojis/${c.emoji_id}`))
 		)
