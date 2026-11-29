@@ -6,10 +6,14 @@
 
 import {TEST_FILE_RE} from '../discovery.mjs';
 import {
+	getStrictImmutableConstInit,
 	identName,
 	isCoreFunctionNode,
 	isFunctionNode,
+	isImmutableGlobalMapOrSetIdent,
+	isPureSyncValidatorFunction,
 	logicalParent,
+	resolveSameFileCallableFromIdentifier,
 	resolveScopeVariable,
 	rootIdentName,
 	spanEnd,
@@ -59,6 +63,14 @@ const NON_NULL_IPC_GUARD_CALLS = new Set(['appWindowForIpcSender']);
 
 const LOG_OBJECT_RE = /^(console|logger|log|Logger|LOG|Sentry)$/;
 const WINDOW_GUARD_NAMES = new Set(['isDestroyed', 'isAliveWindow']);
+const SYNC_VOID_WINDOW_METHODS = new Set(['send', 'focus', 'show', 'close', 'setBounds', 'setTitle']);
+const PURE_ARG_BINARY_OPS = new Set(['===', '!==', '<', '<=', '>', '>=']);
+const PURE_ARG_LOGICAL_OPS = new Set(['&&', '||', '??']);
+const PURE_GLOBAL_VALIDATOR_METHODS = new Map([
+	['Number', new Set(['isSafeInteger', 'isFinite', 'isInteger', 'isNaN'])],
+	['Array', new Set(['isArray'])],
+]);
+const ipcEnvByCache = new WeakMap();
 
 const ISOLATED_API_TEST_FILES = new Set([
 	'fluxer_api/src/api/operator_pass/OperatorPassFulfilmentService.test.ts',
@@ -141,22 +153,285 @@ function nodeContains(container, target) {
 	);
 }
 
-function resolveSameFileCallableFromIdentifier(identNode, sourceCode) {
-	const unwrapped = unwrapTsExpr(identNode);
-	if (unwrapped?.type !== 'Identifier') return null;
-	const variable = resolveScopeVariable(sourceCode, unwrapped);
-	if (!variable) return null;
-	if (variable.references.some((ref) => !ref.init && ref.isWrite())) return null;
-	if (variable.defs.length !== 1) return null;
-	const def = variable.defs[0];
-	if (def.type === 'FunctionName' && isFunctionNode(def.node)) {
-		return def.node;
+function hasSideEffectOrControlInExpr(rootNode) {
+	let found = false;
+	traverseAst(rootNode, (n) => {
+		if (found) return;
+		if (
+			n.type === 'CallExpression' ||
+			n.type === 'NewExpression' ||
+			n.type === 'AwaitExpression' ||
+			n.type === 'YieldExpression' ||
+			n.type === 'ImportExpression' ||
+			n.type === 'AssignmentExpression' ||
+			n.type === 'UpdateExpression' ||
+			(n.type === 'UnaryExpression' && n.operator === 'delete') ||
+			n.type === 'TaggedTemplateExpression' ||
+			isFunctionNode(n)
+		) {
+			found = true;
+		}
+	});
+	return found;
+}
+
+const SAFE_CATCH_LOG_METHODS = new Set(['debug', 'info', 'log', 'warn', 'error']);
+const VERIFIED_REGISTRY_MAP_CALLS = new Set(['get', 'has', 'delete', 'clear', 'keys', 'values', 'entries', 'set']);
+
+function isPureCallArgExpr(expr, tsIR, ipcEnv, seenCalls = new Set()) {
+	const cur = unwrapTsExpr(expr);
+	if (!cur || typeof cur.type !== 'string') return false;
+	switch (cur.type) {
+		case 'Literal':
+			return (
+				!cur.regex &&
+				(cur.value === null ||
+					typeof cur.value === 'string' ||
+					typeof cur.value === 'number' ||
+					typeof cur.value === 'boolean')
+			);
+		case 'Identifier':
+			return true;
+		case 'UnaryExpression': {
+			if (cur.operator === 'typeof' || cur.operator === '!') {
+				return isPureCallArgExpr(cur.argument, tsIR, ipcEnv, seenCalls);
+			}
+			const inner = unwrapTsExpr(cur.argument);
+			if (cur.operator === '-' || cur.operator === '+') {
+				return Boolean(inner?.type === 'Literal' && typeof inner.value === 'number');
+			}
+			if (cur.operator === 'void') {
+				return Boolean(inner?.type === 'Literal' && !inner.regex);
+			}
+			return false;
+		}
+		case 'BinaryExpression': {
+			if (!PURE_ARG_BINARY_OPS.has(cur.operator)) return false;
+			if (cur.operator === '===' || cur.operator === '!==') {
+				return (
+					isPureCallArgExpr(cur.left, tsIR, ipcEnv, seenCalls) && isPureCallArgExpr(cur.right, tsIR, ipcEnv, seenCalls)
+				);
+			}
+			const l = unwrapTsExpr(cur.left);
+			const r = unwrapTsExpr(cur.right);
+			const bothNumbers =
+				l?.type === 'Literal' && typeof l.value === 'number' && r?.type === 'Literal' && typeof r.value === 'number';
+			const bothStrings =
+				l?.type === 'Literal' && typeof l.value === 'string' && r?.type === 'Literal' && typeof r.value === 'string';
+			return bothNumbers || bothStrings;
+		}
+		case 'LogicalExpression':
+			return (
+				PURE_ARG_LOGICAL_OPS.has(cur.operator) &&
+				isPureCallArgExpr(cur.left, tsIR, ipcEnv, seenCalls) &&
+				isPureCallArgExpr(cur.right, tsIR, ipcEnv, seenCalls)
+			);
+		case 'ConditionalExpression':
+			return (
+				isPureCallArgExpr(cur.test, tsIR, ipcEnv, seenCalls) &&
+				isPureCallArgExpr(cur.consequent, tsIR, ipcEnv, seenCalls) &&
+				isPureCallArgExpr(cur.alternate, tsIR, ipcEnv, seenCalls)
+			);
+		case 'MemberExpression': {
+			const obj = unwrapTsExpr(cur.object);
+			return (
+				!cur.computed &&
+				!cur.optional &&
+				cur.property?.type === 'Identifier' &&
+				cur.property.name === 'length' &&
+				obj?.type === 'Literal' &&
+				typeof obj.value === 'string'
+			);
+		}
+		case 'CallExpression':
+			return isPurePreGuardCallNode(cur, tsIR, ipcEnv, seenCalls);
+		default:
+			return false;
 	}
-	if (def.type === 'Variable' && def.node?.type === 'VariableDeclarator' && def.node.id === def.name && def.node.init) {
-		const initFn = unwrapTsExpr(def.node.init);
-		if (isFunctionNode(initFn)) return initFn;
+}
+
+function isPurePreGuardCallNode(callNode, tsIR, ipcEnv, seenCalls = new Set()) {
+	const unwrapped = unwrapTsExpr(callNode);
+	if (unwrapped?.type !== 'CallExpression' || unwrapped.optional) return false;
+	if (seenCalls.has(unwrapped)) return false;
+	const args = unwrapped.arguments ?? [];
+	if (args.some((a) => !a || a.type === 'SpreadElement')) return false;
+
+	const nextSeen = new Set(seenCalls);
+	nextSeen.add(unwrapped);
+	if (!args.every((a) => isPureCallArgExpr(a, tsIR, ipcEnv, nextSeen))) return false;
+
+	const {sourceCode, sourceUnit} = tsIR;
+	const workspaceFacts = ipcEnv?.workspaceFacts ?? null;
+	const gitRef = ipcEnv?.gitRef ?? null;
+	const isBaselinePass = ipcEnv?.isBaselinePass === true;
+	const onUnpinnedBaselineLookup = ipcEnv?.onUnpinnedBaselineLookup ?? null;
+	const callee = unwrapTsExpr(unwrapped.callee);
+	if (
+		callee?.type === 'MemberExpression' &&
+		!callee.computed &&
+		!callee.optional &&
+		callee.property?.type === 'Identifier' &&
+		callee.object?.type === 'Identifier'
+	) {
+		const propName = callee.property.name;
+		const allowedGlobalMethods = PURE_GLOBAL_VALIDATOR_METHODS.get(callee.object.name);
+		if (allowedGlobalMethods?.has(propName)) {
+			const objVar = resolveScopeVariable(sourceCode, callee.object);
+			if (!objVar || objVar.defs.length === 0) return true;
+		}
+		return isImmutableGlobalMapOrSetIdent(callee.object, sourceCode, propName);
 	}
-	return null;
+
+	if (callee?.type === 'Identifier') {
+		const sameFileFn = resolveSameFileCallableFromIdentifier(callee, sourceCode, {requireConstVar: true});
+		if (sameFileFn) {
+			return isPureSyncValidatorFunction(sameFileFn, sourceCode);
+		}
+		if (workspaceFacts) {
+			const v = resolveScopeVariable(sourceCode, callee);
+			if (v && v.defs.length === 1 && !v.references.some((r) => !r.init && r.isWrite())) {
+				const def = v.defs[0];
+				if (
+					def.type === 'ImportBinding' &&
+					def.node?.type === 'ImportSpecifier' &&
+					def.parent?.type === 'ImportDeclaration' &&
+					def.parent.importKind !== 'type' &&
+					def.node.importKind !== 'type' &&
+					typeof def.parent.source?.value === 'string'
+				) {
+					const exportedName = identName(def.node.imported);
+					if (
+						exportedName &&
+						workspaceFacts.isExportedPureDesktopHelper(sourceUnit.repoFile, def.parent.source.value, exportedName, {
+							gitRef,
+							isBaselinePass,
+							onUnpinnedBaselineLookup,
+						})
+					) {
+						return true;
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
+
+function isSafeCatchLoggerObject(identNode, sourceCode) {
+	if (identNode?.type !== 'Identifier') return false;
+	const v = resolveScopeVariable(sourceCode, identNode);
+	if (identNode.name === 'console') {
+		return !v || v.defs.length === 0;
+	}
+	if (identNode.name !== 'log' && identNode.name !== 'logger') return false;
+	if (v?.defs.length !== 1 || v.references.some((r) => !r.init && r.isWrite())) return false;
+	const def = v.defs[0];
+	if (def.type === 'ImportBinding') return true;
+	return Boolean(getStrictImmutableConstInit(identNode, sourceCode));
+}
+
+function isInertCatchLogArg(expr, catchBody, sourceCode) {
+	const cur = unwrapTsExpr(expr);
+	if (!cur || typeof cur.type !== 'string') return false;
+	if (cur.type === 'Literal') {
+		return (
+			!cur.regex &&
+			(cur.value === null ||
+				typeof cur.value === 'string' ||
+				typeof cur.value === 'number' ||
+				typeof cur.value === 'boolean')
+		);
+	}
+	if (cur.type === 'TemplateLiteral') {
+		return (cur.expressions ?? []).length === 0;
+	}
+	if (cur.type === 'Identifier') {
+		const v = resolveScopeVariable(sourceCode, cur);
+		if (!v || v.defs.length === 0) return cur.name === 'undefined';
+		// Reject TDZ-prone variables declared inside the catch block itself; catch param and outer vars are safe.
+		return v.defs.every((d) => !nodeContains(catchBody, d.node));
+	}
+	if (cur.type === 'ArrayExpression') {
+		return (cur.elements ?? []).every(
+			(el) => el !== null && el.type !== 'SpreadElement' && isInertCatchLogArg(el, catchBody, sourceCode),
+		);
+	}
+	if (cur.type === 'ObjectExpression') {
+		return (cur.properties ?? []).every(
+			(p) =>
+				p?.type === 'Property' &&
+				p.kind === 'init' &&
+				!p.computed &&
+				!p.method &&
+				isInertCatchLogArg(p.value, catchBody, sourceCode),
+		);
+	}
+	return false;
+}
+
+function isPostAwaitWindowCallSwallowedByTry(callNode, tsIR) {
+	if (callNode?.type !== 'CallExpression' || callNode.optional) return false;
+	const {parentMap, sourceCode} = tsIR;
+	const callee = unwrapTsExpr(callNode.callee);
+	if (
+		callee?.type !== 'MemberExpression' ||
+		callee.computed ||
+		callee.optional ||
+		callee.property?.type !== 'Identifier' ||
+		!SYNC_VOID_WINDOW_METHODS.has(callee.property.name)
+	) {
+		return false;
+	}
+	if (hasSideEffectOrControlInExpr(callee.object)) return false;
+	for (const arg of callNode.arguments ?? []) {
+		if (!arg || arg.type === 'SpreadElement' || hasSideEffectOrControlInExpr(arg)) return false;
+	}
+
+	let cur = callNode;
+	let parent = parentMap.get(cur) ?? cur.parent;
+	while (parent?.type === 'ParenthesizedExpression') {
+		cur = parent;
+		parent = parentMap.get(cur) ?? cur.parent;
+	}
+	if (parent?.type !== 'ExpressionStatement') return false;
+
+	const block = parentMap.get(parent) ?? parent.parent;
+	if (block?.type !== 'BlockStatement' || block.body.length !== 1 || block.body[0] !== parent) {
+		return false;
+	}
+
+	const tryStmt = parentMap.get(block) ?? block.parent;
+	if (tryStmt?.type !== 'TryStatement' || tryStmt.block !== block || !tryStmt.handler || tryStmt.finalizer) {
+		return false;
+	}
+	if (tryStmt.handler.param && tryStmt.handler.param.type !== 'Identifier') return false;
+
+	const catchBody = tryStmt.handler.body;
+	if (catchBody?.type !== 'BlockStatement') return false;
+	for (const stmt of catchBody.body) {
+		if (stmt.type === 'EmptyStatement') continue;
+		if (stmt.type !== 'ExpressionStatement') return false;
+		const expr = unwrapTsExpr(stmt.expression);
+		if (expr?.type !== 'CallExpression' || expr.optional) return false;
+		const logCallee = unwrapTsExpr(expr.callee);
+		if (
+			logCallee?.type !== 'MemberExpression' ||
+			logCallee.computed ||
+			logCallee.optional ||
+			logCallee.property?.type !== 'Identifier' ||
+			!SAFE_CATCH_LOG_METHODS.has(logCallee.property.name) ||
+			!isSafeCatchLoggerObject(unwrapTsExpr(logCallee.object), sourceCode)
+		) {
+			return false;
+		}
+		for (const arg of expr.arguments ?? []) {
+			if (!arg || arg.type === 'SpreadElement' || !isInertCatchLogArg(arg, catchBody, sourceCode)) {
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 function resolveIpcHandlerFunction(handlerNode, tsIR, seen = new Set()) {
@@ -298,10 +573,185 @@ function isBenignErrorNewExpr(newNode, parentMap = null) {
 	return true;
 }
 
-function isTrustedSenderTargetExpr(expr, chain, eventVar, sourceCode, fnNode) {
+function targetsSenderIdMember(node) {
+	const cur = unwrapTsExpr(node);
+	if (cur?.type !== 'MemberExpression') return false;
+	if (!cur.computed) return identName(cur.property) === 'senderId';
+	const key = unwrapTsExpr(cur.property);
+	return !(key?.type === 'Literal' && key.value !== 'senderId');
+}
+
+function astMutatesAnySenderIdField(ast) {
+	let mutated = false;
+	traverseAst(ast, (n) => {
+		if (mutated) return;
+		if (n.type === 'AssignmentExpression' && targetsSenderIdMember(n.left)) {
+			mutated = true;
+		} else if (n.type === 'UpdateExpression' && targetsSenderIdMember(n.argument)) {
+			mutated = true;
+		} else if (n.type === 'UnaryExpression' && n.operator === 'delete' && targetsSenderIdMember(n.argument)) {
+			mutated = true;
+		}
+	});
+	return mutated;
+}
+
+function isTrustedWebContentsIdProducerExpr(valueExpr, tsIR, ipcHandlerFns) {
+	const {sourceCode, parentMap} = tsIR;
+	const chain = getDottedMemberChain(valueExpr);
+	if (!chain || !/(?:^|\.)webContents\.id$/.test(chain)) return false;
+
+	let cur = unwrapTsExpr(valueExpr);
+	while (cur?.type === 'MemberExpression') {
+		if (cur.computed || cur.optional) return false;
+		cur = unwrapTsExpr(cur.object);
+	}
+	if (cur?.type !== 'Identifier') return false;
+	const rootVar = resolveScopeVariable(sourceCode, cur);
+	if (!rootVar || rootVar.defs.length === 0) return false;
+
+	let anc = parentMap.get(valueExpr) ?? valueExpr.parent;
+	while (anc) {
+		if (ipcHandlerFns?.has(anc)) {
+			const ev = getEventParamVar(anc, sourceCode);
+			const rel = getEventRelativeMemberChain(valueExpr, ev, sourceCode);
+			if (rel?.join('.') !== 'sender.id') return false;
+		}
+		anc = parentMap.get(anc) ?? anc.parent;
+	}
+	return true;
+}
+
+function isVerifiedSenderIdRegistryMap(mapIdentNode, tsIR, ipcEnv, fnNode) {
+	const {sourceCode, parentMap, ast} = tsIR;
+	if (!isImmutableGlobalMapOrSetIdent(mapIdentNode, sourceCode, 'get', fnNode)) return false;
+	const unwrapped = unwrapTsExpr(mapIdentNode);
+	const mapVar = resolveScopeVariable(sourceCode, unwrapped);
+	if (mapVar?.defs.length !== 1) return false;
+
+	const varDecl = mapVar.defs[0].parent ?? mapVar.defs[0].node?.parent;
+	const declParent = varDecl ? (parentMap.get(varDecl) ?? varDecl.parent) : null;
+	if (declParent?.type === 'ExportNamedDeclaration' || declParent?.type === 'ExportDefaultDeclaration') {
+		return false;
+	}
+	for (const stmt of ast.body ?? []) {
+		if (stmt.type === 'ExportDefaultDeclaration' && unwrapTsExpr(stmt.declaration) === unwrapped) {
+			return false;
+		}
+		if (stmt.type === 'ExportNamedDeclaration' && !stmt.source) {
+			for (const spec of stmt.specifiers ?? []) {
+				if (spec.local && resolveScopeVariable(sourceCode, spec.local) === mapVar) {
+					return false;
+				}
+			}
+		}
+	}
+
+	if (astMutatesAnySenderIdField(ast)) return false;
+
+	let setCallCount = 0;
+	for (const ref of mapVar.references) {
+		if (ref.init) continue;
+		const idNode = ref.identifier;
+		const p = parentMap.get(idNode) ?? idNode.parent;
+		if (p?.type === 'ForOfStatement' && p.right === idNode) {
+			continue;
+		}
+		if (
+			p?.type !== 'MemberExpression' ||
+			p.computed ||
+			p.optional ||
+			p.object !== idNode ||
+			p.property?.type !== 'Identifier'
+		) {
+			return false;
+		}
+		const propName = p.property.name;
+		const gp = parentMap.get(p) ?? p.parent;
+		if (propName === 'size') {
+			if (
+				(gp?.type === 'AssignmentExpression' && gp.left === p) ||
+				gp?.type === 'UpdateExpression' ||
+				(gp?.type === 'UnaryExpression' && gp.operator === 'delete') ||
+				(gp?.type === 'CallExpression' && unwrapTsExpr(gp.callee) === p)
+			) {
+				return false;
+			}
+			continue;
+		}
+		if (
+			!VERIFIED_REGISTRY_MAP_CALLS.has(propName) ||
+			gp?.type !== 'CallExpression' ||
+			gp.optional ||
+			unwrapTsExpr(gp.callee) !== p
+		) {
+			return false;
+		}
+		if (propName === 'set') {
+			setCallCount++;
+			const setArgs = gp.arguments ?? [];
+			if (setArgs.length !== 2 || setArgs.some((a) => !a || a.type === 'SpreadElement')) {
+				return false;
+			}
+			const recordExpr = unwrapTsExpr(setArgs[1]);
+			if (recordExpr?.type !== 'ObjectExpression') return false;
+			let senderProp = null;
+			for (const prop of recordExpr.properties ?? []) {
+				if (!prop || prop.type === 'SpreadElement') return false;
+				if (prop.type !== 'Property') return false;
+				if (prop.computed) {
+					const k = unwrapTsExpr(prop.key);
+					if (!(k?.type === 'Literal' && k.value !== 'senderId')) return false;
+					continue;
+				}
+				if (identName(prop.key) === 'senderId') {
+					if (prop.kind !== 'init' || prop.method || senderProp !== null) return false;
+					senderProp = prop;
+				}
+			}
+			if (!senderProp || !isTrustedWebContentsIdProducerExpr(senderProp.value, tsIR, ipcEnv?.ipcHandlerFns)) {
+				return false;
+			}
+		}
+	}
+	return setCallCount > 0;
+}
+
+function isTrustedSenderTargetExpr(expr, chain, eventVar, tsIR, ipcEnv, fnNode) {
+	const {sourceCode} = tsIR;
 	if (!chain) return false;
-	if (chain === 'DESKTOP_APP_ORIGIN' || chain === 'pending.senderId' || /(?:^|\.)webContents(?:\.id)?$/.test(chain)) {
+	if (chain === 'DESKTOP_APP_ORIGIN' || /(?:^|\.)webContents(?:\.id)?$/.test(chain)) {
 		return true;
+	}
+	if (chain === 'pending.senderId') {
+		const mem = unwrapTsExpr(expr);
+		if (
+			mem?.type !== 'MemberExpression' ||
+			mem.computed ||
+			mem.optional ||
+			mem.object?.type !== 'Identifier' ||
+			identName(mem.property) !== 'senderId'
+		) {
+			return false;
+		}
+		const pendingInit = getStrictImmutableConstInit(mem.object, sourceCode);
+		if (
+			pendingInit?.type !== 'CallExpression' ||
+			pendingInit.optional ||
+			(pendingInit.arguments ?? []).some((a) => !a || a.type === 'SpreadElement')
+		) {
+			return false;
+		}
+		const mapCallee = unwrapTsExpr(pendingInit.callee);
+		if (
+			mapCallee?.type !== 'MemberExpression' ||
+			mapCallee.computed ||
+			mapCallee.optional ||
+			identName(mapCallee.property) !== 'get'
+		) {
+			return false;
+		}
+		return isVerifiedSenderIdRegistryMap(mapCallee.object, tsIR, ipcEnv, fnNode);
 	}
 	if (chain === 'contents') {
 		const id = unwrapTsExpr(expr);
@@ -315,21 +765,21 @@ function isTrustedSenderTargetExpr(expr, chain, eventVar, sourceCode, fnNode) {
 	return false;
 }
 
-function isTrustedSenderComparison(left, right, eventVar, sourceCode, fnNode) {
+function isTrustedSenderComparison(left, right, eventVar, tsIR, ipcEnv, fnNode) {
+	const {sourceCode} = tsIR;
 	const checkPair = (eventExpr, targetExpr) => {
 		const rel = getEventRelativeMemberChain(eventExpr, eventVar, sourceCode);
 		if (!rel) return false;
 		const relChain = rel.join('.');
 		const targetChain = getDottedMemberChain(targetExpr);
-		if (!targetChain || !isTrustedSenderTargetExpr(targetExpr, targetChain, eventVar, sourceCode, fnNode)) {
+		if (!targetChain || !isTrustedSenderTargetExpr(targetExpr, targetChain, eventVar, tsIR, ipcEnv, fnNode)) {
 			return false;
 		}
-		if (relChain === 'sender' || relChain === 'sender.id') {
-			return (
-				targetChain === 'contents' ||
-				targetChain === 'pending.senderId' ||
-				/(?:^|\.)webContents(?:\.id)?$/.test(targetChain)
-			);
+		if (relChain === 'sender.id') {
+			return targetChain === 'pending.senderId' || /(?:^|\.)webContents(?:\.id)?$/.test(targetChain);
+		}
+		if (relChain === 'sender') {
+			return targetChain === 'contents' || /(?:^|\.)webContents(?:\.id)?$/.test(targetChain);
 		}
 		if (relChain === 'senderFrame.origin') {
 			return targetChain === 'DESKTOP_APP_ORIGIN';
@@ -546,7 +996,8 @@ function doesExprGuardIpcSender(
 		}
 
 		const equalityMustHold = isEq ? requiredTruthy : !requiredTruthy;
-		if (equalityMustHold && isTrustedSenderComparison(cur.left, cur.right, eventVar, tsIR.sourceCode, fnNode)) {
+		const ipcEnv = helperCache ? ipcEnvByCache.get(helperCache) : null;
+		if (equalityMustHold && isTrustedSenderComparison(cur.left, cur.right, eventVar, tsIR, ipcEnv, fnNode)) {
 			return true;
 		}
 		return false;
@@ -741,6 +1192,28 @@ function isReturnOrAssignValueSafeOnPath(
 			);
 		}
 	}
+	if (cur.type === 'SequenceExpression') {
+		const items = cur.expressions ?? [];
+		if (items.length === 0) return true;
+		let seqGuarded = guardedAtEvalStart;
+		for (let i = 0; i < items.length - 1; i++) {
+			const item = unwrapTsExpr(items[i]);
+			if (item?.type === 'CallExpression') {
+				const cls = getCallGuardClassification(item, eventVar, tsIR, codePathByFnNode, depth, helperCache);
+				if (cls?.kind === 'throwing') seqGuarded = true;
+			}
+		}
+		return isReturnOrAssignValueSafeOnPath(
+			items.at(-1),
+			eventVar,
+			seqGuarded,
+			tsIR,
+			codePathByFnNode,
+			depth,
+			helperCache,
+			fnNode,
+		);
+	}
 	return false;
 }
 
@@ -769,6 +1242,27 @@ function collectPatternWriteLeaves(pattern, out = []) {
 	return out;
 }
 
+function isFreshLocalContainerBinding(variable, sourceCode) {
+	if (variable?.defs.length !== 1) return false;
+	const def = variable.defs[0];
+	if (
+		def.type !== 'Variable' ||
+		def.node?.type !== 'VariableDeclarator' ||
+		def.node.id !== def.name ||
+		!def.node.init
+	) {
+		return false;
+	}
+	const init = unwrapTsExpr(def.node.init);
+	if (init?.type !== 'ObjectExpression' && init?.type !== 'ArrayExpression') return false;
+	for (const ref of variable.references) {
+		if (ref.init || !ref.isWrite()) continue;
+		const rhs = ref.writeExpr ? unwrapTsExpr(ref.writeExpr) : null;
+		if (rhs?.type !== 'ObjectExpression' && rhs?.type !== 'ArrayExpression') return false;
+	}
+	return Boolean(sourceCode);
+}
+
 function isExternalWriteTarget(lhs, handlerFnNode, sourceCode) {
 	const unwrapped = unwrapTsExpr(lhs);
 	if (!unwrapped) return true;
@@ -792,7 +1286,12 @@ function isExternalWriteTarget(lhs, handlerFnNode, sourceCode) {
 	const v = resolveScopeVariable(sourceCode, root);
 	if (!v) return true;
 	if (v.defs.length === 0) return true;
-	return v.defs.some((def) => !nodeContains(handlerFnNode, def.node));
+	if (v.defs.some((def) => !nodeContains(handlerFnNode, def.node))) return true;
+	if (!hadMember) return false;
+	// Member writes/updates/deletes through a handler-local variable (such as `const pending = map.get(id)`)
+	// mutate external/shared state unless the variable holds only fresh local `{...}` / `[...]` literals.
+	if (unwrapTsExpr(unwrapped.object) !== root) return true;
+	return !isFreshLocalContainerBinding(v, sourceCode);
 }
 
 function isEventReturnValueAssignment(assignNode, eventVar, sourceCode) {
@@ -804,6 +1303,7 @@ function isEventReturnValueAssignment(assignNode, eventVar, sourceCode) {
 function solveIpcFunctionCodePath(fnNode, tsIR, codePathByFnNode, depth = 0, helperCache = new Map()) {
 	const frame = codePathByFnNode.get(fnNode);
 	const {parentMap, sourceCode} = tsIR;
+	const ipcEnv = helperCache ? ipcEnvByCache.get(helperCache) : null;
 	if (!frame) {
 		return {hasViolation: true, isThrowingGuard: false, isBoolGuard: false, isNonNullGuard: false};
 	}
@@ -1119,7 +1619,12 @@ function solveIpcFunctionCodePath(fnNode, tsIR, codePathByFnNode, depth = 0, hel
 					sawAnyGuardedSegmentOrOp = true;
 					continue;
 				}
-				if (cls || isLoggingCallNode(op.node) || isWindowDestroyedCallNode(op.node)) {
+				if (
+					cls ||
+					isLoggingCallNode(op.node) ||
+					isWindowDestroyedCallNode(op.node) ||
+					isPurePreGuardCallNode(op.node, tsIR, ipcEnv)
+				) {
 					continue;
 				}
 				if (!guarded) {
@@ -1186,6 +1691,29 @@ function solveIpcFunctionCodePath(fnNode, tsIR, codePathByFnNode, depth = 0, hel
 		if (guarded) sawAnyGuardedSegmentOrOp = true;
 	}
 
+	if (fnNode.body && fnNode.body.type !== 'BlockStatement') {
+		if (!isNullishLiteralExpr(fnNode.body)) {
+			hasNonNullReturn = true;
+			if (!allReturnedPathsGuarded) {
+				allNonNullReturnsGuarded = false;
+			}
+		}
+		if (
+			!isReturnOrAssignValueSafeOnPath(
+				fnNode.body,
+				eventVar,
+				segIn.get(codePath.initialSegment) ?? false,
+				tsIR,
+				codePathByFnNode,
+				depth,
+				helperCache,
+				fnNode,
+			)
+		) {
+			hasUnguardedEffect = true;
+		}
+	}
+
 	const isBoolGuard = evaluateBoolReturnOnlyHelper(fnNode, eventVar, tsIR, codePathByFnNode, depth, helperCache, segIn);
 	const isThrowingGuard = !hasUnguardedEffect && allReturnedPathsGuarded;
 	const isNonNullGuard = !hasUnguardedEffect && hasNonNullReturn && allNonNullReturnsGuarded;
@@ -1204,6 +1732,7 @@ function evaluateBoolReturnOnlyHelper(fnNode, eventVar, tsIR, codePathByFnNode, 
 	if (!frame) return false;
 	const body = fnNode.body;
 	if (!body) return false;
+	const ipcEnv = helperCache ? ipcEnvByCache.get(helperCache) : null;
 	let hasPositiveGuardReturn = false;
 
 	for (const seg of frame.segOrder) {
@@ -1229,7 +1758,14 @@ function evaluateBoolReturnOnlyHelper(fnNode, eventVar, tsIR, codePathByFnNode, 
 					guarded = true;
 					continue;
 				}
-				if (!cls && !isLoggingCallNode(op.node) && !isWindowDestroyedCallNode(op.node)) return false;
+				if (
+					!cls &&
+					!isLoggingCallNode(op.node) &&
+					!isWindowDestroyedCallNode(op.node) &&
+					!isPurePreGuardCallNode(op.node, tsIR, ipcEnv)
+				) {
+					return false;
+				}
 			}
 			if (op.kind === 'return' && body.type === 'BlockStatement') {
 				const arg = unwrapTsExpr(op.node.argument);
@@ -1943,7 +2479,7 @@ function solveWindowSafetyCodePath(frame, tsIR, emitProblem) {
 				state = stepWindowSafetyOp(state, info.ops[i], tsIR);
 			}
 			const isTargetGuarded = state.guardedTargets.has(call.targetKey);
-			if (state.mayAwaited && !isTargetGuarded) {
+			if (state.mayAwaited && !isTargetGuarded && !isPostAwaitWindowCallSwallowedByTry(call.node, tsIR)) {
 				unsafe = true;
 				break;
 			}
@@ -2054,11 +2590,22 @@ export function runBackendGleamPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RUL
  * @param {{
  *   tsIR: ReturnType<import('../ir-ts.mjs').buildTsModuleIRFromSourceCode>;
  *   rules?: Set<string>;
+ *   workspaceFacts?: import('../discovery.mjs').WorkspaceFacts | null;
+ *   gitRef?: string | null;
  *   forkGuardedIpcChannels?: Set<string>;
  *   emit: (diag: any) => boolean;
  * }} ctx
  */
-export function createBackendDesktopAstPass({tsIR, rules = ALL_BACKEND_DESKTOP_RULES, forkGuardedIpcChannels, emit}) {
+export function createBackendDesktopAstPass({
+	tsIR,
+	rules = ALL_BACKEND_DESKTOP_RULES,
+	workspaceFacts = null,
+	gitRef = null,
+	isBaselinePass = false,
+	onUnpinnedBaselineLookup = null,
+	forkGuardedIpcChannels,
+	emit,
+}) {
 	const {sourceUnit, ast, directives, parentMap} = tsIR;
 	const file = sourceUnit.repoFile;
 	const {source} = sourceUnit;
@@ -2462,7 +3009,19 @@ export function createBackendDesktopAstPass({tsIR, rules = ALL_BACKEND_DESKTOP_R
 	const afterAst = () => {
 		// Rule: desktop-ipc-sender (CodePath CFG dominance + non-local handler check)
 		if (checkIpc && ipcRegistrations.length > 0) {
+			const ipcHandlerFns = new Set();
+			for (const reg of ipcRegistrations) {
+				const fn = resolveIpcHandlerFunction(reg.handlerNode, tsIR);
+				if (fn) ipcHandlerFns.add(fn);
+			}
 			const helperCache = new Map();
+			ipcEnvByCache.set(helperCache, {
+				workspaceFacts,
+				gitRef,
+				isBaselinePass,
+				onUnpinnedBaselineLookup,
+				ipcHandlerFns,
+			});
 			for (const reg of ipcRegistrations) {
 				const targetFnNode = resolveIpcHandlerFunction(reg.handlerNode, tsIR);
 				if (!targetFnNode) {
@@ -2605,6 +3164,7 @@ export function createBackendDesktopAstPass({tsIR, rules = ALL_BACKEND_DESKTOP_R
 						const targetKey = normalizeWindowReceiverKey(callee.object);
 						if (!targetKey) return;
 						frame.calls.push({
+							node: callNode,
 							calleeText: callText,
 							targetKey,
 							line,
