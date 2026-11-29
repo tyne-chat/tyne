@@ -1,0 +1,26 @@
+// Fixture corpus for tyne-chat/tyne#983 `web-safety` roadmap rules.
+import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {observer} from 'mobx-react-lite';
+import {useEffect, useRef, useState} from 'react';
+
+export const UnsafeEffectAndPersonaCard = observer(({channelId, url}: {channelId: string; url: string}) => {
+	const [ratio, setRatio] = useState<number | null>(null);
+	const leakedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const cleanedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	useEffect(() => () => {
+		if (cleanedTimerRef.current !== null) clearTimeout(cleanedTimerRef.current);
+	}, []);
+
+	useEffect(() => {
+		void fetch(url).then(() => setRatio(1.5));
+		const obs = new ResizeObserver(() => {});
+		obs.observe(document.body);
+		leakedTimerRef.current = setTimeout(() => {}, 250);
+		cleanedTimerRef.current = setTimeout(() => {}, 250);
+	}, [url]);
+
+	const active = PersonaStore.activePersonaId;
+	const matched = PersonaStore.matchOutgoingMessage(channelId, 'hi');
+	return <div>{String(ratio)}{String(active)}{matched.content}</div>;
+});
