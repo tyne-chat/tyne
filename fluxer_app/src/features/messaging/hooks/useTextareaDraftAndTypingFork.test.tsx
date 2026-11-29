@@ -1,0 +1,325 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+
+import {act, useCallback, useRef, useState} from 'react';
+import {createRoot, type Root} from 'react-dom/client';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+const draftsByKey = vi.hoisted(() => new Map<string, string>());
+const createDraftMock = vi.hoisted(() =>
+	vi.fn((owner: string, channelId: string, value: string) => {
+		draftsByKey.set(`${owner}:${channelId}`, value);
+	}),
+);
+const deleteDraftMock = vi.hoisted(() =>
+	vi.fn((owner: string, channelId: string) => {
+		draftsByKey.delete(`${owner}:${channelId}`);
+	}),
+);
+const setComposerPersonaMock = vi.hoisted(() => vi.fn());
+const handleComposerChangeMock = vi.hoisted(() => vi.fn());
+const stopTypingMock = vi.hoisted(() => vi.fn());
+const onBeforeAppStorageScopeChangeMock = vi.hoisted(() => vi.fn(() => () => {}));
+
+vi.mock('@app/features/messaging/commands/DraftCommands', () => ({
+	ownsActiveDrafts: () => true,
+	createDraft: createDraftMock,
+	deleteDraft: deleteDraftMock,
+}));
+vi.mock('@app/features/platform/state/PersistentStorage', () => ({
+	onBeforeAppStorageScopeChange: onBeforeAppStorageScopeChangeMock,
+}));
+vi.mock('@app/features/platform/utils/MobXPersistence', () => ({
+	flushPendingPersistWrites: vi.fn(),
+	makePersistent: vi.fn(),
+}));
+vi.mock('@app/features/typing/rolling/RollingTypingSender', () => ({
+	default: {
+		handleComposerChange: handleComposerChangeMock,
+		stopTyping: stopTypingMock,
+	},
+}));
+vi.mock('@app/features/signal_bar/state/SignalBarStore', () => ({
+	default: {
+		setComposerPersona: setComposerPersonaMock,
+		clearComposerPersona: vi.fn(),
+	},
+}));
+vi.mock('@app/features/persona/state/PersonaStore', () => {
+	const alpha = {
+		id: 'persona-alpha',
+		name: 'Bob-Alpha',
+		avatar_hash: null,
+		banner_hash: null,
+		pronouns: null,
+		color: null,
+		auto_tag_disabled: false,
+		bio: null,
+		persona_tags: [{prefix: 'a:', suffix: null}],
+	};
+	const beta = {
+		id: 'persona-beta',
+		name: 'Bob-Beta',
+		avatar_hash: null,
+		banner_hash: null,
+		pronouns: null,
+		color: null,
+		auto_tag_disabled: false,
+		bio: null,
+		persona_tags: [{prefix: 'b:', suffix: null}],
+	};
+	return {
+		normalizeSubprofile: (persona: {id: string; name: string}) => ({
+			id: persona.id,
+			name: persona.name,
+			avatar: null,
+		}),
+		PersonaStore: {
+			activePersonaId: beta.id,
+			isPersonaLatched: true,
+			displayTagText: '',
+			displayTagIcon: null,
+			getEffectivePersonaForText: (_channelId: string | null, content: string) => {
+				if (content.startsWith('a:')) {
+					return {persona: alpha, isFromTag: true, isTagUnfinished: false};
+				}
+				return {
+					persona: beta,
+					isFromTag: false,
+					isTagUnfinished: content.trim() === 'a',
+				};
+			},
+		},
+	};
+});
+
+const {useTextareaDraftAndTyping} = await import('@app/features/messaging/hooks/useTextareaDraftAndTyping');
+const {TextareaSegmentManager} = await import('@app/features/messaging/utils/TextareaSegmentManager');
+
+const CHANNEL_ID = '1576401538388066310';
+const OWNER = 'bob-account';
+
+interface HarnessProps {
+	draft: string | null;
+	onSetValueSpy: (next: string) => void;
+	onRegisterType: (fn: (next: string) => void) => void;
+}
+
+function Harness({draft, onSetValueSpy, onRegisterType}: HarnessProps) {
+	const [value, setValueState] = useState('');
+	const previousValueRef = useRef('');
+	const segmentManagerRef = useRef(new TextareaSegmentManager());
+
+	onRegisterType((next: string) => {
+		previousValueRef.current = next;
+		setValueState(next);
+	});
+
+	const setValue: React.Dispatch<React.SetStateAction<string>> = useCallback(
+		(next) => {
+			setValueState((prev) => {
+				const resolved = typeof next === 'function' ? next(prev) : next;
+				onSetValueSpy(resolved);
+				return resolved;
+			});
+		},
+		[onSetValueSpy],
+	);
+
+	useTextareaDraftAndTyping({
+		draftOwner: OWNER,
+		channelId: CHANNEL_ID,
+		value,
+		setValue,
+		draft,
+		draftSegments: null,
+		previousValueRef,
+		segmentManagerRef,
+		enabled: true,
+		typingEnabled: true,
+		isEditingMessageInComposer: false,
+	});
+
+	return null;
+}
+
+let container: HTMLElement | null = null;
+let root: Root | null = null;
+
+beforeEach(() => {
+	vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+	vi.useFakeTimers();
+	draftsByKey.clear();
+	createDraftMock.mockClear();
+	deleteDraftMock.mockClear();
+	setComposerPersonaMock.mockClear();
+	handleComposerChangeMock.mockClear();
+	stopTypingMock.mockClear();
+	container = document.createElement('div');
+	document.body.appendChild(container);
+	root = createRoot(container);
+});
+
+afterEach(async () => {
+	await act(async () => {
+		root?.unmount();
+	});
+	container?.remove();
+	container = null;
+	root = null;
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
+
+describe('useTextareaDraftAndTyping draft-flush vs typing race (tyne-chat/tyne#977)', () => {
+	it('keeps forwarding typing and signal persona when a 400ms draft flush lands mid-typing', async () => {
+		const setValueSpy = vi.fn();
+		let typeValue: (next: string) => void = () => {};
+		const renderDraft = async (draft: string | null) => {
+			await act(async () => {
+				root?.render(
+					<Harness
+						draft={draft}
+						onSetValueSpy={setValueSpy}
+						onRegisterType={(fn) => {
+							typeValue = fn;
+						}}
+						data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+					/>,
+				);
+			});
+		};
+
+		// Mount empty, then type unfinished prefix "a" of Bob-Alpha's tag ("a:").
+		await renderDraft(null);
+		await act(async () => {
+			typeValue('a');
+		});
+		expect(setComposerPersonaMock).toHaveBeenLastCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-beta'}),
+			expect.objectContaining({value: 'a', typingEnabled: false}),
+		);
+
+		// 400ms debounce flushes draft = "a" into Drafts store; store propagates draft = "a"
+		// before setTimeout(..., 0) would have fired.
+		await act(async () => {
+			vi.advanceTimersByTime(400);
+		});
+		expect(createDraftMock).toHaveBeenCalledWith(OWNER, CHANNEL_ID, 'a', []);
+		setComposerPersonaMock.mockClear();
+		handleComposerChangeMock.mockClear();
+
+		await renderDraft('a');
+
+		// Immediately in the same tick (before any 0ms macrotask), user finishes typing "ah well".
+		await act(async () => {
+			typeValue('ah well');
+		});
+
+		expect(setComposerPersonaMock).toHaveBeenCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-beta', name: 'Bob-Beta'}),
+			expect.objectContaining({value: 'ah well', previousValue: 'a', typingEnabled: true}),
+		);
+		expect(handleComposerChangeMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				channelId: CHANNEL_ID,
+				value: 'ah well',
+				previousValue: 'a',
+				subprofile: expect.objectContaining({id: 'persona-beta'}),
+			}),
+		);
+		expect(setValueSpy).not.toHaveBeenCalled();
+	});
+
+	it('does not overwrite newer typed text when own 400ms flush echoes back after a concurrent keystroke', async () => {
+		const setValueSpy = vi.fn();
+		let typeValue: (next: string) => void = () => {};
+		const renderDraft = async (draft: string | null) => {
+			await act(async () => {
+				root?.render(
+					<Harness
+						draft={draft}
+						onSetValueSpy={setValueSpy}
+						onRegisterType={(fn) => {
+							typeValue = fn;
+						}}
+						data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+					/>,
+				);
+			});
+		};
+
+		await renderDraft(null);
+		await act(async () => {
+			typeValue('a');
+		});
+		await act(async () => {
+			vi.advanceTimersByTime(400);
+		});
+		expect(createDraftMock).toHaveBeenCalledWith(OWNER, CHANNEL_ID, 'a', []);
+		setComposerPersonaMock.mockClear();
+		handleComposerChangeMock.mockClear();
+
+		// Value advances to "ah" concurrently with the render delivering flushed draft = "a".
+		await act(async () => {
+			typeValue('ah');
+			root?.render(
+				<Harness
+					draft="a"
+					onSetValueSpy={setValueSpy}
+					onRegisterType={(fn) => {
+						typeValue = fn;
+					}}
+					data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+				/>,
+			);
+		});
+
+		expect(setValueSpy).not.toHaveBeenCalled();
+		expect(setComposerPersonaMock).toHaveBeenCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-beta'}),
+			expect.objectContaining({value: 'ah', typingEnabled: true}),
+		);
+		expect(handleComposerChangeMock).toHaveBeenCalledWith(
+			expect.objectContaining({channelId: CHANNEL_ID, value: 'ah'}),
+		);
+	});
+
+	it('still suppresses typing during genuine async draft rehydration from storage', async () => {
+		const setValueSpy = vi.fn();
+		let typeValue: (next: string) => void = () => {};
+		const renderDraft = async (draft: string | null) => {
+			await act(async () => {
+				root?.render(
+					<Harness
+						draft={draft}
+						onSetValueSpy={setValueSpy}
+						onRegisterType={(fn) => {
+							typeValue = fn;
+						}}
+						data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+					/>,
+				);
+			});
+		};
+
+		await renderDraft(null);
+		void typeValue;
+		setComposerPersonaMock.mockClear();
+		handleComposerChangeMock.mockClear();
+
+		// Draft arrives later from persistent storage while composer is empty.
+		await renderDraft('saved from disk');
+
+		expect(setValueSpy).toHaveBeenCalledWith('saved from disk');
+		// Wait out any 0ms timer, verifying neither typing nor signal persona affirms during restore.
+		await act(async () => {
+			vi.advanceTimersByTime(1);
+		});
+		expect(setComposerPersonaMock).not.toHaveBeenCalled();
+		expect(handleComposerChangeMock).not.toHaveBeenCalled();
+	});
+});
