@@ -445,7 +445,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python /tmp/rebase_tools/rebase/rebase_orchestrator.py $REBASE_ARGS --phase repair-e2e
 
-      - name: "7. Hand the rebased branch to the publish job"
+      - name: "7. Safety lint audit (--all & --check-reviewed)"
+        id: lint
+        if: ${{ steps.prepare.outputs.skip_rebase != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python /tmp/rebase_tools/rebase/rebase_orchestrator.py $REBASE_ARGS --phase lint
+
+      - name: "7a. Agent: repair safety lints"
+        id: repair_lint
+        if: ${{ steps.prepare.outputs.skip_rebase != 'true' && steps.lint.outputs.needs_agent == 'true' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python /tmp/rebase_tools/rebase/rebase_orchestrator.py $REBASE_ARGS --phase repair-lint
+
+      - name: "8. Hand the rebased branch to the publish job"
         id: push
         if: ${{ steps.prepare.outputs.skip_rebase != 'true' }}
         env:
@@ -498,6 +514,7 @@ jobs:
             /tmp/rebase_escalation_reason.md
             /tmp/test_failures.log
             /tmp/e2e_failures.log
+            /tmp/lint_failures.log
             /tmp/antigravity_data
 
   # Pushes the rebased branch and the backup tag, opens the escalation and absorbed-commit issues
