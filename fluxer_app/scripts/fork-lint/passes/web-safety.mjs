@@ -17,6 +17,7 @@ import {
 	unwrapTsExpr,
 } from '../ir-ts.mjs';
 import {ALL_WEB_SAFETY_RULES} from '../rules.mjs';
+import {createWebSafetyRoadmapAstPass} from './web-safety-roadmap.mjs';
 
 export {ALL_WEB_SAFETY_RULES};
 
@@ -2115,7 +2116,15 @@ export function runWebSafetyCssPass({sourceUnit, rules = ALL_WEB_SAFETY_RULES, e
  *   emit: (diag: any) => boolean;
  * }} ctx
  */
-export function createWebSafetyAstPass({tsIR, rules = ALL_WEB_SAFETY_RULES, emit}) {
+export function createWebSafetyAstPass({
+	tsIR,
+	rules = ALL_WEB_SAFETY_RULES,
+	workspaceFacts = null,
+	gitRef = null,
+	isBaselinePass = false,
+	onUnpinnedBaselineLookup = null,
+	emit,
+}) {
 	const {sourceUnit, sourceCode, messagesIdent, mobxReactiveHelpers, parentMap} = tsIR;
 	const {source, displayFile} = sourceUnit;
 	const allowRawStorage = displayFile.includes('src/features/platform/state/');
@@ -2139,6 +2148,16 @@ export function createWebSafetyAstPass({tsIR, rules = ALL_WEB_SAFETY_RULES, emit
 			ignoreKinds: rule === 'zoom-blind-viewport' ? ['web-safety-ignore', 'px-ok'] : ['web-safety-ignore'],
 			ignoreLines: meta.ignoreLines ?? [line],
 		});
+
+	const roadmapPass = createWebSafetyRoadmapAstPass({
+		tsIR,
+		rules,
+		workspaceFacts,
+		gitRef,
+		isBaselinePass,
+		onUnpinnedBaselineLookup,
+		emitProblem,
+	});
 
 	const enter = (node) => {
 		const rawParent = parentMap.get(node) ?? node.parent;
@@ -2427,9 +2446,11 @@ export function createWebSafetyAstPass({tsIR, rules = ALL_WEB_SAFETY_RULES, emit
 				}
 			}
 		}
+		roadmapPass.enter(node);
 	};
 
 	const leave = (node) => {
+		roadmapPass.leave(node);
 		if (!isCoreFunctionNode(node)) return;
 		const popped = fnStack.pop();
 		const {fnIR} = popped;

@@ -18,6 +18,7 @@ const lint = (
 	reviewed?: ReviewedLintCatalog,
 	forkGuardedIpcChannels?: Set<string>,
 	extraOptions?: {
+		rules?: Set<string>;
 		desktopModuleSources?: Record<string, string>;
 		mergeBaseSource?: string | null;
 		mergeBaseRef?: string | null;
@@ -579,6 +580,10 @@ describe('fork-backend-desktop-lint', () => {
 				'\tlet _ = std::fs::read(p);',
 				'}',
 			].join('\n'),
+			'all',
+			undefined,
+			undefined,
+			{rules: new Set(['rust-async-blocking-fs'])},
 		);
 		expect(rustCfgProblems).toEqual([
 			'fluxer_messages/src/example_shard_impl.rs:14:10: [rust-async-blocking-fs] blocking `std::fs::read` inside `async fn prod_after_test` (use `tokio::fs` or `spawn_blocking`)',
