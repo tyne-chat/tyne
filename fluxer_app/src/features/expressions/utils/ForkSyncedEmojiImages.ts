@@ -33,7 +33,7 @@ import {
 
 // Emoji this close to the viewport count as on screen. `scrollMargin` extends the message list's own
 // scroll box too (Chromium); other engines ignore it. Like upstream's observers, it is a scroll distance
-// in screen pixels. px-ok: rootMargin takes px or %, never rem.
+// in screen pixels; rootMargin and scrollMargin take px or %, never rem.
 const NEAR_VIEWPORT = {rootMargin: '200px', scrollMargin: '200px'} as IntersectionObserverInit;
 
 type ViewportListener = (near: boolean, cssPixels: number) => void;
