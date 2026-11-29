@@ -2,10 +2,13 @@
 
 // Fork: tests of scripts/fork-backend-desktop-lint.mjs (tyne-chat/tyne#947).
 
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {lintBackendDesktopFile} from '../../../../scripts/fork-backend-desktop-lint.mjs';
+import {collectAffectedDesktopImporters} from '../../../../scripts/fork-lint/discovery.mjs';
 import {ReviewedLintCatalog, ReviewedLintEntry} from '../../../../scripts/fork-lint-reviewed.mjs';
 
 const lint = (
@@ -14,7 +17,12 @@ const lint = (
 	lines: 'all' | Set<number> = 'all',
 	reviewed?: ReviewedLintCatalog,
 	forkGuardedIpcChannels?: Set<string>,
-): Array<string> => lintBackendDesktopFile(relFile, source, lines, {reviewed, forkGuardedIpcChannels});
+	extraOptions?: {
+		desktopModuleSources?: Record<string, string>;
+		mergeBaseSource?: string | null;
+		mergeBaseRef?: string | null;
+	},
+): Array<string> => lintBackendDesktopFile(relFile, source, lines, {reviewed, forkGuardedIpcChannels, ...extraOptions});
 
 describe('fork-backend-desktop-lint', () => {
 	it('flags non-atomic-index-write across base and *By* index tables without BatchBuilder', () => {
@@ -574,6 +582,390 @@ describe('fork-backend-desktop-lint', () => {
 		);
 		expect(rustCfgProblems).toEqual([
 			'fluxer_messages/src/example_shard_impl.rs:14:10: [rust-async-blocking-fs] blocking `std::fs::read` inside `async fn prod_after_test` (use `tokio::fs` or `spawn_blocking`)',
+		]);
+	});
+
+	it('allows verified pure pre-guard validators, immutable Map.get + pending.senderId, and single-stmt try window sends while failing closed on spoofs (tyne-chat/tyne#973)', () => {
+		const desktopModules = {
+			'fluxer_desktop/src/main/UnreadBadge.ts': [
+				'export const UNREAD_BADGE_DOT = -1;',
+				'export function parseUnreadBadge(value: unknown): number | null {',
+				"\tif (typeof value !== 'number' || !Number.isSafeInteger(value) || value < UNREAD_BADGE_DOT) {",
+				'\t\treturn null;',
+				'\t}',
+				'\treturn value;',
+				'}',
+			].join('\n'),
+			'fluxer_desktop/src/main/DisplayMediaValidation.ts': [
+				'const MAX_DISPLAY_MEDIA_REQUEST_ID_LENGTH = 128;',
+				'export function isValidDisplayMediaRequestId(value: unknown): value is string {',
+				"\treturn typeof value === 'string' && value.length > 0 && value.length <= MAX_DISPLAY_MEDIA_REQUEST_ID_LENGTH;",
+				'}',
+			].join('\n'),
+			'fluxer_desktop/src/main/PureHelper.ts': [
+				'const MAX_BADGE = 999;',
+				'export const validateBadgePure = (v: unknown): number | null => {',
+				"\tif (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0 || v > MAX_BADGE) return null;",
+				'\treturn v;',
+				'};',
+			].join('\n'),
+			'fluxer_desktop/src/main/LocalRelHelper.ts':
+				'export function isNonEmptyList(v: unknown): boolean { return Array.isArray(v) && v.length > 0; }',
+			'fluxer_desktop/src/common/SharedPureHelper.ts':
+				"export const isModeString = (v: unknown): boolean => typeof v === 'string' && v === 'auto';",
+			'fluxer_desktop/src/main/CoerceHelper.ts': [
+				'export function unnarrowedLength(v: any): boolean { return v.length > 0; }',
+				'export function unnarrowedLessThan(v: any): boolean { return v < 10; }',
+			].join('\n'),
+			'fluxer_desktop/src/main/ImpureHelper.ts': [
+				'let counter = 0;',
+				'export function validateAndBump(v: unknown): boolean {',
+				'\tcounter++;',
+				"\treturn typeof v === 'string';",
+				'}',
+			].join('\n'),
+			'fluxer_desktop/src/main/WriteHelper.ts': [
+				'let lastSeen: unknown;',
+				'export const recordArg = (v: unknown): boolean => {',
+				'\tlastSeen = v;',
+				'\treturn true;',
+				'};',
+			].join('\n'),
+			'BASE_PURE:fluxer_desktop/src/main/DriftHelper.ts':
+				'export function checkInput(v: unknown) { return typeof v === "string"; }',
+			'fluxer_desktop/src/main/DriftHelper.ts':
+				'let leak: unknown; export function checkInput(v: unknown) { leak = v; return true; }',
+		};
+
+		const validSource = [
+			"import {parseUnreadBadge} from '@electron/main/UnreadBadge';",
+			"import {isValidDisplayMediaRequestId} from '@electron/main/DisplayMediaValidation';",
+			"import {validateBadgePure} from '@electron/main/PureHelper';",
+			"import {isNonEmptyList} from './LocalRelHelper';",
+			"import {isModeString} from '../common/SharedPureHelper';",
+			'const pendingRequests = new Map<string, {senderId: number; cached?: unknown}>();',
+			'export function registerRequest(id: string, mainWindow: BrowserWindow) {',
+			'\tpendingRequests.set(id, {senderId: mainWindow.webContents.id});',
+			'}',
+			'function localIsPositiveInt(v: unknown): boolean {',
+			"\treturn typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;",
+			'}',
+			'export function reg(mainWindow: BrowserWindow) {',
+			"\tipcMain.on('badge-op', (event, count: unknown) => {",
+			'\t\tconst badge = parseUnreadBadge(count);',
+			'\t\tconst localBox = {ok: false};',
+			'\t\tlocalBox.ok = true;',
+			'\t\tif (badge === null || !localBox.ok || !isPrivilegedRendererDocumentSender(event)) return;',
+			'\t\tapplyBadge(badge);',
+			'\t});',
+			"\tipcMain.on('arrow-helper-op', (event, val: unknown, list: unknown, mode: unknown) => {",
+			'\t\tconst parsed = validateBadgePure(val);',
+			'\t\tif (parsed === null || !localIsPositiveInt(parsed) || !isNonEmptyList(list) || !isModeString(mode)) return;',
+			'\t\tif (!isPrivilegedRendererDocumentSender(event)) return;',
+			'\t\tapplyBadge(parsed);',
+			'\t});',
+			"\tipcMain.on('select-media', (event, requestId: unknown) => {",
+			'\t\tif (!isValidDisplayMediaRequestId(requestId)) return;',
+			'\t\tconst pending = pendingRequests.get(requestId);',
+			'\t\tif (!pending) return;',
+			'\t\tif (pending.senderId !== event.sender.id) return;',
+			'\t\tpending.cached = 1;',
+			'\t\tpendingRequests.delete(requestId);',
+			'\t\tfulfill(pending);',
+			'\t});',
+			"\tipcMain.handle('concise-safe', (event, requestId: string) =>",
+			'\t\tevent.sender === mainWindow.webContents ? pendingRequests.get(requestId) : null,',
+			'\t);',
+			'}',
+		].join('\n');
+
+		expect(
+			lint('fluxer_desktop/src/main/ExamplePurePreGuard.ts', validSource, 'all', undefined, undefined, {
+				desktopModuleSources: desktopModules,
+			}),
+		).toEqual([]);
+
+		const adversarialIpc = lint(
+			'fluxer_desktop/src/main/ExamplePreGuardBypass.ts',
+			[
+				"import {parseUnreadBadge} from '@electron/main/UnreadBadge';",
+				"import {unnarrowedLength, unnarrowedLessThan} from '@electron/main/CoerceHelper';",
+				"import {validateAndBump} from '@electron/main/ImpureHelper';",
+				"import {recordArg} from '@electron/main/WriteHelper';",
+				"import {escapedPure} from '../../outside/EscapeHelper';",
+				'const verifiedMap = new Map<string, {senderId: number; count: number; cached?: unknown}>();',
+				'const untrustedProducerMap = new Map<string, {senderId: number}>();',
+				'const unseededMap = new Map<string, {senderId: number}>();',
+				'export const exportedMap = new Map<string, {senderId: number}>();',
+				'let mutableMap = new Map<string, {senderId: number}>();',
+				'export function seedMaps(id: string, win: BrowserWindow, rawSenderId: number) {',
+				'\tverifiedMap.set(id, {senderId: win.webContents.id, count: 0});',
+				'\tuntrustedProducerMap.set(id, {senderId: rawSenderId});',
+				'\texportedMap.set(id, {senderId: win.webContents.id});',
+				'}',
+				'function sideEffect(x: unknown) { logExternal(x); return x; }',
+				'export function regBad(mainWindow: BrowserWindow) {',
+				"\tipcMain.on('no-guard-only-pure', (_event, count: unknown) => { parseUnreadBadge(count); });",
+				"\tipcMain.handle('leak-parsed-return', (event, count: unknown) => {",
+				'\t\tconst badge = parseUnreadBadge(count);',
+				'\t\tif (badge !== null) return badge;',
+				"\t\trequirePrivilegedRendererDocumentSender(event, 'leak');",
+				'\t\treturn 0;',
+				'\t});',
+				"\tipcMain.on('side-effect-arg', (event, count: unknown) => {",
+				'\t\tconst badge = parseUnreadBadge(sideEffect(count));',
+				'\t\tif (badge === null || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t\tapplyBadge(badge);',
+				'\t});',
+				"\tipcMain.on('impure-imported-fn', (event, v: unknown) => {",
+				'\t\tif (!validateAndBump(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				"\tipcMain.on('impure-imported-arrow', (event, v: unknown) => {",
+				'\t\tif (!recordArg(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				"\tipcMain.on('mutable-map-get', (event, k: string) => {",
+				'\t\tconst pending = mutableMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t});',
+				"\tipcMain.on('param-spoof-pending', (event, pending: {senderId: number}) => {",
+				'\t\tif (pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				"\tipcMain.on('local-map-spoof-pending', (event) => {",
+				'\t\tconst localMap = new Map<string, {senderId: number}>();',
+				"\t\tconst pending = localMap.get('x');",
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				"\tipcMain.on('event-sender-not-id', (event, k: string) => {",
+				'\t\tconst pending = verifiedMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== (event.sender as any)) return;',
+				'\t});',
+				"\tipcMain.on('getter-arg-trap', (event, obj: any) => {",
+				'\t\tif (parseUnreadBadge(obj.secret) === null || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				"\tipcMain.on('in-operator-trap', (event, obj: any) => {",
+				"\t\tif (parseUnreadBadge('secret' in obj ? 1 : 0) === null || !isPrivilegedRendererDocumentSender(event)) return;",
+				'\t});',
+				"\tipcMain.on('untrusted-map-producer', (event, k: string) => {",
+				'\t\tconst pending = untrustedProducerMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				"\tipcMain.on('unseeded-map', (event, k: string) => {",
+				'\t\tconst pending = unseededMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				"\tipcMain.on('exported-map', (event, k: string) => {",
+				'\t\tconst pending = exportedMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				"\tipcMain.on('mutate-shared-prop-before-guard', (event, k: string) => {",
+				'\t\tconst pending = verifiedMap.get(k);',
+				'\t\tif (!pending) return;',
+				'\t\tpending.cached = 123;',
+				'\t\tif (pending.senderId !== event.sender.id) return;',
+				'\t});',
+				"\tipcMain.on('increment-shared-prop-before-guard', (event, k: string) => {",
+				'\t\tconst pending = verifiedMap.get(k);',
+				'\t\tif (!pending) return;',
+				'\t\tpending.count++;',
+				'\t\tif (pending.senderId !== event.sender.id) return;',
+				'\t});',
+				"\tipcMain.on('delete-shared-prop-before-guard', (event, k: string) => {",
+				'\t\tconst pending = verifiedMap.get(k);',
+				'\t\tif (!pending) return;',
+				'\t\tdelete pending.cached;',
+				'\t\tif (pending.senderId !== event.sender.id) return;',
+				'\t});',
+				"\tipcMain.handle('concise-leak-map-get', (event, k: string) =>",
+				'\t\tevent.sender === mainWindow.webContents ? allow() : verifiedMap.get(k),',
+				'\t);',
+				"\tipcMain.on('unnarrowed-length-validator', (event, v: unknown) => {",
+				'\t\tif (!unnarrowedLength(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				"\tipcMain.on('unnarrowed-cmp-validator', (event, v: unknown) => {",
+				'\t\tif (!unnarrowedLessThan(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				"\tipcMain.on('escaped-rel-import', (event, v: unknown) => {",
+				'\t\tif (!escapedPure(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+				'\t});',
+				'}',
+			].join('\n'),
+			'all',
+			undefined,
+			undefined,
+			{desktopModuleSources: desktopModules},
+		);
+		expect(adversarialIpc).toEqual([
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:18:2: [desktop-ipc-sender] `ipcMain.on('no-guard-only-pure')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:19:2: [desktop-ipc-sender] `ipcMain.handle('leak-parsed-return')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:25:2: [desktop-ipc-sender] `ipcMain.on('side-effect-arg')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:30:2: [desktop-ipc-sender] `ipcMain.on('impure-imported-fn')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:33:2: [desktop-ipc-sender] `ipcMain.on('impure-imported-arrow')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:36:2: [desktop-ipc-sender] `ipcMain.on('mutable-map-get')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:40:2: [desktop-ipc-sender] `ipcMain.on('param-spoof-pending')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:44:2: [desktop-ipc-sender] `ipcMain.on('local-map-spoof-pending')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:50:2: [desktop-ipc-sender] `ipcMain.on('event-sender-not-id')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:54:2: [desktop-ipc-sender] `ipcMain.on('getter-arg-trap')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:57:2: [desktop-ipc-sender] `ipcMain.on('in-operator-trap')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:60:2: [desktop-ipc-sender] `ipcMain.on('untrusted-map-producer')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:65:2: [desktop-ipc-sender] `ipcMain.on('unseeded-map')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:70:2: [desktop-ipc-sender] `ipcMain.on('exported-map')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:75:2: [desktop-ipc-sender] `ipcMain.on('mutate-shared-prop-before-guard')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:81:2: [desktop-ipc-sender] `ipcMain.on('increment-shared-prop-before-guard')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:87:2: [desktop-ipc-sender] `ipcMain.on('delete-shared-prop-before-guard')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:93:2: [desktop-ipc-sender] `ipcMain.handle('concise-leak-map-get')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:96:2: [desktop-ipc-sender] `ipcMain.on('unnarrowed-length-validator')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:99:2: [desktop-ipc-sender] `ipcMain.on('unnarrowed-cmp-validator')` lacks renderer sender validation",
+			"fluxer_desktop/src/main/ExamplePreGuardBypass.ts:102:2: [desktop-ipc-sender] `ipcMain.on('escaped-rel-import')` lacks renderer sender validation",
+		]);
+
+		// Mutating any `.senderId` field in the module invalidates verified ownership of the registry Map.
+		const senderIdMutatedProblems = lint(
+			'fluxer_desktop/src/main/ExampleSenderIdMutated.ts',
+			[
+				'const regMap = new Map<string, {senderId: number}>();',
+				'export function registerAndTamper(id: string, win: BrowserWindow, otherId: number) {',
+				'\tconst rec = {senderId: win.webContents.id};',
+				'\tregMap.set(id, rec);',
+				'\trec.senderId = otherId;',
+				'}',
+				'export function reg() {',
+				"\tipcMain.on('tampered-map', (event, k: string) => {",
+				'\t\tconst pending = regMap.get(k);',
+				'\t\tif (!pending || pending.senderId !== event.sender.id) return;',
+				'\t\trunDangerousAction();',
+				'\t});',
+				'}',
+			].join('\n'),
+			'all',
+		);
+		expect(senderIdMutatedProblems).toEqual([
+			"fluxer_desktop/src/main/ExampleSenderIdMutated.ts:8:2: [desktop-ipc-sender] `ipcMain.on('tampered-map')` lacks renderer sender validation",
+		]);
+
+		// Baseline subtraction uses gitRef's helper definition when helper purity changed between merge-base and HEAD.
+		const callerSource = [
+			"import {checkInput} from '@electron/main/DriftHelper';",
+			'export function reg() {',
+			"\tipcMain.on('drift-channel', (event, v: unknown) => {",
+			'\t\tif (!checkInput(v) || !isPrivilegedRendererDocumentSender(event)) return;',
+			'\t\trunAction();',
+			'\t});',
+			'}',
+		].join('\n');
+		const driftProblems = lint(
+			'fluxer_desktop/src/main/CallerDrift.ts',
+			callerSource,
+			new Set(),
+			undefined,
+			undefined,
+			{
+				desktopModuleSources: desktopModules,
+				mergeBaseSource: callerSource,
+				mergeBaseRef: 'BASE_PURE',
+			},
+		);
+		expect(driftProblems).toEqual([
+			"fluxer_desktop/src/main/CallerDrift.ts:3:2: [desktop-ipc-sender] `ipcMain.on('drift-channel')` lacks renderer sender validation",
+		]);
+
+		// Programmatic `mergeBaseSource` without `mergeBaseRef` or `BASE:` helper provenance fails closed instead of subtracting HEAD's helper regression.
+		const unpinnedBaseProblems = lint(
+			'fluxer_desktop/src/main/CallerDrift.ts',
+			callerSource,
+			new Set([6]),
+			undefined,
+			undefined,
+			{
+				desktopModuleSources: desktopModules,
+				mergeBaseSource: callerSource,
+			},
+		);
+		expect(unpinnedBaseProblems).toEqual([
+			"fluxer_desktop/src/main/CallerDrift.ts:3:2: [desktop-ipc-sender] `ipcMain.on('drift-channel')` lacks renderer sender validation",
+		]);
+
+		// Transitive importer discovery schedules unchanged desktop IPC files when an imported helper changes.
+		const repoRoot = path.resolve(import.meta.dirname, '../../../../..');
+		const affectedFromUnread = collectAffectedDesktopImporters(repoRoot, ['fluxer_desktop/src/main/UnreadBadge.ts']);
+		expect(affectedFromUnread).toContain('fluxer_desktop/src/main/IpcHandlers.ts');
+		const affectedFromDisplayVal = collectAffectedDesktopImporters(repoRoot, [
+			'fluxer_desktop/src/main/DisplayMediaValidation.ts',
+		]);
+		expect(affectedFromDisplayVal).toContain('fluxer_desktop/src/main/DisplayMedia.ts');
+
+		// Also verify relative transitive chain (`HelperLeaf` -> `HelperMid` -> `CallerIpc`) in an isolated temp git repo.
+		const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'fork-desktop-importers-'));
+		try {
+			const mainDir = path.join(tmpRepo, 'fluxer_desktop/src/main');
+			fs.mkdirSync(mainDir, {recursive: true});
+			fs.writeFileSync(
+				path.join(mainDir, 'HelperLeaf.ts'),
+				'export const leaf = (x: unknown) => typeof x === "string";\n',
+			);
+			fs.writeFileSync(
+				path.join(mainDir, 'HelperMid.ts'),
+				"import {leaf} from './HelperLeaf';\nexport const mid = (x: unknown) => leaf(x);\n",
+			);
+			fs.writeFileSync(
+				path.join(mainDir, 'CallerIpc.ts'),
+				"import {mid} from '@electron/main/HelperMid';\nexport const f = mid;\n",
+			);
+			execFileSync('git', ['init', '-q'], {cwd: tmpRepo});
+			expect(collectAffectedDesktopImporters(tmpRepo, ['fluxer_desktop/src/main/HelperLeaf.ts'])).toEqual([
+				'fluxer_desktop/src/main/CallerIpc.ts',
+				'fluxer_desktop/src/main/HelperMid.ts',
+			]);
+		} finally {
+			fs.rmSync(tmpRepo, {recursive: true, force: true});
+		}
+
+		const winTryProblems = lint(
+			'fluxer_desktop/src/main/ExampleWindowTry.ts',
+			[
+				"import log from 'electron-log';",
+				"import * as Sentry from '@sentry/electron/main';",
+				'export async function checkTrySwallow(win: BrowserWindow, win2: BrowserWindow, webContents: Electron.WebContents, state: unknown, items: Array<unknown>) {',
+				'\tawait doWork();',
+				"\ttry { webContents.send('safe-empty', state); } catch {}",
+				'\ttry {',
+				'\t\twin.focus();',
+				'\t} catch (err) {',
+				"\t\tlog.warn('focus failed', {err});",
+				'\t}',
+				"\ttry { win.webContents.send('a'); win2.webContents.send('b'); } catch {}",
+				"\ttry { setupSideEffect(); win.webContents.send('after-setup'); } catch {}",
+				"\ttry { win.webContents.loadURL('https://example.com'); } catch {}",
+				"\ttry { win.webContents.executeJavaScript('1'); } catch {}",
+				"\ttry { win.webContents.send('arg-effect', computeEffect()); } catch {}",
+				"\ttry { win.webContents.send('arg-spread', ...items); } catch {}",
+				"\ttry { win.webContents.send('rethrow'); } catch (e) { throw e; }",
+				"\ttry { win.webContents.send('catch-effect'); } catch { fallbackEffect(); }",
+				"\ttry { win.webContents.send('catch-prop-throw'); } catch { log.warn('bad', win.id); }",
+				"\ttry { win.webContents.send('catch-non-log-method'); } catch { (log as any).shutdown(); }",
+				"\ttry { win.webContents.send('catch-sentry'); } catch (e) { Sentry.captureException(e); }",
+				"\ttry { win.webContents.send('with-finally'); } catch {} finally { cleanup(); }",
+				'}',
+			].join('\n'),
+		);
+		expect(winTryProblems).toEqual([
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:11:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:11:35: [desktop-window-safety] post-await `win2.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:12:27: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:13:8: [desktop-window-safety] post-await `win.webContents.loadURL()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:14:8: [desktop-window-safety] post-await `win.webContents.executeJavaScript()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:15:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:16:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:17:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:18:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:19:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:20:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:21:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
+			'fluxer_desktop/src/main/ExampleWindowTry.ts:22:8: [desktop-window-safety] post-await `win.webContents.send()` without `isDestroyed()` / `isAliveWindow()` guard',
 		]);
 	});
 });
