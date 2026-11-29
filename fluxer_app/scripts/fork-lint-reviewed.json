@@ -167,15 +167,6 @@
 			"reason": "Checked in source (tyne-chat/tyne#953): aria-hidden typographic Aa font-family specimen glyph."
 		},
 		{
-			"linter": "web-safety",
-			"rule": "missing-observer",
-			"file": "fluxer_app/src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx",
-			"enclosing": "DefaultNotificationsSection",
-			"symbol": "Guilds.getGuild",
-			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): DefaultNotificationsSection reads Guilds.getGuild(guildId)!.isLargeGuild on render without observer(), and its parent GuildOverviewTab does not read isLargeGuild, so the section stays at its render-time threshold state if guild size crosses the large-guild boundary while the modal remains open."
-		},
-		{
 			"linter": "backend-desktop",
 			"rule": "desktop-window-safety",
 			"file": "fluxer_desktop/src/main/Spellcheck.ts",
