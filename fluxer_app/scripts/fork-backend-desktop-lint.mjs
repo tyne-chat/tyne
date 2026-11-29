@@ -15,7 +15,7 @@ export {ALL_BACKEND_DESKTOP_RULES, loadForkGuardedDesktopIpcChannels};
  * @param {string} relFile Path relative to repository root (e.g. `fluxer_api/src/...`)
  * @param {string} source
  * @param {'all' | Set<number>} [lines]
- * @param {{rules?: Set<string>; reviewed?: import('./fork-lint-reviewed.mjs').ReviewedLintCatalog | null | undefined; forkGuardedIpcChannels?: Set<string>}} [options]
+ * @param {{rules?: Set<string>; reviewed?: import('./fork-lint-reviewed.mjs').ReviewedLintCatalog | null | undefined; forkGuardedIpcChannels?: Set<string>; desktopModuleSources?: Map<string, string> | Record<string, string>; mergeBaseSource?: string | null; mergeBaseRef?: string | null}} [options]
  * @returns {Array<string>}
  */
 export function lintBackendDesktopFile(relFile, source, lines = 'all', options = {}) {
@@ -24,6 +24,9 @@ export function lintBackendDesktopFile(relFile, source, lines = 'all', options =
 		rules: options.rules,
 		reviewed: options.reviewed,
 		forkGuardedIpcChannels: options.forkGuardedIpcChannels,
+		desktopModuleSources: options.desktopModuleSources,
+		mergeBaseSource: options.mergeBaseSource,
+		mergeBaseRef: options.mergeBaseRef,
 		defaultPackage: '',
 	}).problems;
 }
