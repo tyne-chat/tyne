@@ -220,7 +220,7 @@ describe('notifications for a message sent as a persona', () => {
 		expect(Notification.handleMessageCreate({message: sent})).toBe(true);
 		await settle();
 
-		expect(env.shown).toEqual([{id: sent.id, title: 'Kit (#general)', icon: 'persona:a1b2c3d4'}]);
+		expect(env.shown).toEqual([{id: sent.id, title: 'Kit (#general, Garden)', icon: 'persona:a1b2c3d4'}]);
 	});
 
 	it("is titled with the author's nickname when the message has no persona, or a persona without a name", async () => {
@@ -231,8 +231,8 @@ describe('notifications for a message sent as a persona', () => {
 		await settle();
 
 		expect(env.shown.map((shown) => [shown.title, shown.icon])).toEqual([
-			['Chiara (#general)', `account:${AUTHOR}`],
-			['Chiara (#general)', `account:${AUTHOR}`],
+			['Chiara (#general, Garden)', `account:${AUTHOR}`],
+			['Chiara (#general, Garden)', `account:${AUTHOR}`],
 		]);
 	});
 
@@ -242,7 +242,7 @@ describe('notifications for a message sent as a persona', () => {
 		Notification.handleMessageCreate({message: message('general', KIT, MessageTypes.REPLY)});
 		await settle();
 
-		expect(env.shown.map((shown) => shown.title)).toEqual(['Kit (#general)']);
+		expect(env.shown.map((shown) => shown.title)).toEqual(['Kit (#general, Garden)']);
 	});
 
 	it("is titled with the persona's name alone in a DM", async () => {
