@@ -4609,6 +4609,7 @@ mod tests {
 // Fork: the personas a message mentions in its content, its embeds and what it
 // forwards, read by the same parse as the accounts in `mentions` and `users`.
 // The API turns them into `mention_personas`.
+// safety-lint-ignore[rust-items-after-test-module]: TODO(tyne-chat/tyne#990) move persona_mentions above inline #[cfg(test)] mod tests
 fn persona_mentions(mentions: &MessageMentionContext) -> Option<Vec<ApiPersonaMention>> {
     let pairs = crate::types::sorted_persona_mentions(
         mentions
