@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
+import Guilds from '@app/features/guild/state/Guilds';
 import type {FormInputs} from '@app/features/guild/utils/guild_tabs/GuildOverviewTabUtils';
-import {GuildSplashCardAlignment} from '@fluxer/constants/src/GuildConstants';
+import {GuildFeatures, GuildSplashCardAlignment} from '@fluxer/constants/src/GuildConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
-import {runInAction} from 'mobx';
+import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type React from 'react';
 import {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
@@ -12,15 +13,6 @@ import {useForm} from 'react-hook-form';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
-
-const state = await vi.hoisted(async () => {
-	const {observable} = await import('mobx');
-	return {
-		guild: observable({
-			isLargeGuild: false,
-		}),
-	};
-});
 
 vi.mock('@lingui/core/macro', () => {
 	const descriptor = (value: unknown): unknown => (typeof value === 'string' ? {message: value} : value);
@@ -37,10 +29,20 @@ vi.mock('@lingui/react/macro', () => ({
 	}),
 }));
 
-vi.mock('@app/features/guild/state/Guilds', () => ({
+vi.mock('@app/features/theme/fonts/ScriptFontLoader', () => ({
+	noteText: () => {},
+}));
+
+vi.mock('@app/features/app/state/RuntimeConfig', () => ({
 	default: {
-		getGuild: () => state.guild,
+		localInstanceDomain: 'test.local',
+		limits: {},
 	},
+}));
+
+vi.mock('@app/features/navigation/utils/RouterUtils', () => ({
+	getHistory: () => null,
+	transitionTo: () => {},
 }));
 
 vi.mock(
@@ -86,7 +88,47 @@ const {DefaultNotificationsSection} = await import(
 	'@app/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection'
 );
 
+function buildWireGuild(overrides: Partial<WireGuild> = {}): WireGuild {
+	return {
+		id: 'g-1',
+		name: 'Test Guild',
+		icon: null,
+		banner: null,
+		banner_width: null,
+		banner_height: null,
+		splash: null,
+		splash_width: null,
+		splash_height: null,
+		splash_card_alignment: GuildSplashCardAlignment.CENTER,
+		embed_splash: null,
+		embed_splash_width: null,
+		embed_splash_height: null,
+		features: [],
+		vanity_url_code: null,
+		owner_id: 'owner-1',
+		system_channel_id: null,
+		system_channel_flags: 0,
+		rules_channel_id: null,
+		afk_channel_id: null,
+		afk_timeout: 300,
+		verification_level: 0,
+		mfa_level: 0,
+		nsfw_level: 0,
+		nsfw: false,
+		explicit_content_filter: 0,
+		default_message_notifications: MessageNotifications.ALL_MESSAGES,
+		disabled_operations: 0,
+		message_history_cutoff: null,
+		member_count: 250,
+		roles: [],
+		...overrides,
+	};
+}
+
+let harnessRenderCount = 0;
+
 const SectionHarness: React.FC = () => {
+	harnessRenderCount++;
 	const form = useForm<FormInputs>({
 		defaultValues: {
 			splash_card_alignment: GuildSplashCardAlignment.CENTER,
@@ -117,8 +159,18 @@ describe('DefaultNotificationsSection MobX reactivity', () => {
 	let root: Root;
 
 	beforeEach(() => {
-		runInAction(() => {
-			state.guild.isLargeGuild = false;
+		harnessRenderCount = 0;
+		Guilds.handleGuildCreate({
+			id: 'g-1',
+			properties: buildWireGuild({member_count: 250, features: []}),
+			roles: [],
+			channels: [],
+			members: [],
+			member_count: 250,
+			emojis: [],
+			stickers: [],
+			joined_at: '2026-01-01T00:00:00.000Z',
+			unavailable: false,
 		});
 		container = document.createElement('div');
 		document.body.appendChild(container);
@@ -127,10 +179,11 @@ describe('DefaultNotificationsSection MobX reactivity', () => {
 
 	afterEach(() => {
 		act(() => root.unmount());
+		Guilds.handleGuildDelete({guildId: 'g-1', unavailable: true});
 		container.remove();
 	});
 
-	it('updates warning banner and locked combobox when guild crosses the large-guild threshold', () => {
+	it('updates warning banner and locked combobox via real Guilds.handleGuildUpdate without parent re-renders', () => {
 		act(() => {
 			root.render(<SectionHarness data-flx="guild.default-notifications-section.observer-test.root" />);
 		});
@@ -144,6 +197,7 @@ describe('DefaultNotificationsSection MobX reactivity', () => {
 			};
 		};
 
+		const initialHarnessRenders = harnessRenderCount;
 		expect(readState()).toEqual({
 			warningShown: false,
 			value: String(MessageNotifications.ALL_MESSAGES),
@@ -151,11 +205,10 @@ describe('DefaultNotificationsSection MobX reactivity', () => {
 		});
 
 		act(() => {
-			runInAction(() => {
-				state.guild.isLargeGuild = true;
-			});
+			Guilds.handleGuildUpdate(buildWireGuild({member_count: 251, features: []}));
 		});
 
+		expect(harnessRenderCount).toBe(initialHarnessRenders);
 		expect(readState()).toEqual({
 			warningShown: true,
 			value: String(MessageNotifications.ONLY_MENTIONS),
@@ -163,11 +216,21 @@ describe('DefaultNotificationsSection MobX reactivity', () => {
 		});
 
 		act(() => {
-			runInAction(() => {
-				state.guild.isLargeGuild = false;
-			});
+			Guilds.handleGuildUpdate(buildWireGuild({member_count: 250, features: [GuildFeatures.LARGE_GUILD_OVERRIDE]}));
 		});
 
+		expect(harnessRenderCount).toBe(initialHarnessRenders);
+		expect(readState()).toEqual({
+			warningShown: true,
+			value: String(MessageNotifications.ONLY_MENTIONS),
+			disabled: 'true',
+		});
+
+		act(() => {
+			Guilds.handleGuildUpdate(buildWireGuild({member_count: 250, features: []}));
+		});
+
+		expect(harnessRenderCount).toBe(initialHarnessRenders);
 		expect(readState()).toEqual({
 			warningShown: false,
 			value: String(MessageNotifications.ALL_MESSAGES),
