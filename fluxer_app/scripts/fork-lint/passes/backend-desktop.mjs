@@ -22,8 +22,13 @@ import {
 	unwrapTsExpr,
 } from '../ir-ts.mjs';
 import {ALL_BACKEND_DESKTOP_RULES} from '../rules.mjs';
+import {
+	createBackendDesktopRoadmapAstPass,
+	runBackendProtoPass,
+	runBackendRustRoadmapPass,
+} from './backend-desktop-roadmap.mjs';
 
-export {ALL_BACKEND_DESKTOP_RULES};
+export {ALL_BACKEND_DESKTOP_RULES, runBackendProtoPass};
 
 const READONLY_SAFE_IPC_CHANNELS = new Set([
 	'get-desktop-info',
@@ -2501,10 +2506,12 @@ function solveWindowSafetyCodePath(frame, tsIR, emitProblem) {
  * @param {{
  *   sourceUnit: import('../source-unit.mjs').SourceUnit;
  *   rules?: Set<string>;
+ *   getBaselineSource?: (() => string | null) | null;
  *   emit: (diag: any) => boolean;
  * }} ctx
  */
-export function runBackendRustPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULES, emit}) {
+export function runBackendRustPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULES, getBaselineSource = null, emit}) {
+	runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource, emit});
 	if (!rules.has('rust-async-blocking-fs')) return;
 	const file = sourceUnit.repoFile;
 	if (/(\/tests\/|\/benches\/|tests\.rs$|_test\.rs$|_tests\.rs$|\/examples\/|\/build\.rs$|^tools\/)/.test(file)) {
@@ -2624,7 +2631,7 @@ export function createBackendDesktopAstPass({
 	const checkZod = inSchema && !isTest && rules.has('zod-schema-trap');
 	const checkIpc = inDesktopMain && !isTest && rules.has('desktop-ipc-sender');
 	const checkWin = inDesktopMain && !isTest && rules.has('desktop-window-safety');
-	const isUpdateFile = /(Update|ShellSelfUpdate)\.ts$/.test(file);
+	const isUpdateFile = /(Updater?|ShellSelfUpdate|DesktopUpdateGate)\.ts$/.test(file);
 
 	const emitProblem = (rule, line, col, message, meta = {}) =>
 		emit({
@@ -2640,6 +2647,16 @@ export function createBackendDesktopAstPass({
 			ignoreKinds: ['safety-lint-ignore'],
 			ignoreLines: meta.ignoreLines ?? [line],
 		});
+
+	const roadmapPass = createBackendDesktopRoadmapAstPass({
+		tsIR,
+		rules,
+		workspaceFacts,
+		gitRef,
+		isBaselinePass,
+		onUnpinnedBaselineLookup,
+		emitProblem,
+	});
 
 	const seenRoutes = [];
 	const schemaStack = [];
@@ -2998,6 +3015,7 @@ export function createBackendDesktopAstPass({
 				}
 			}
 		}
+		roadmapPass.enter(node);
 	};
 
 	const leave = (node) => {
@@ -3007,6 +3025,7 @@ export function createBackendDesktopAstPass({
 	};
 
 	const afterAst = () => {
+		roadmapPass.afterAst();
 		// Rule: desktop-ipc-sender (CodePath CFG dominance + non-local handler check)
 		if (checkIpc && ipcRegistrations.length > 0) {
 			const ipcHandlerFns = new Set();
