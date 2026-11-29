@@ -900,7 +900,7 @@ function findRustCfgAnnotatedEnd(masked, attrEnd) {
 	return masked.length;
 }
 
-function maskRustSource(source) {
+export function maskRustCommentsAndLiterals(source) {
 	const chars = source.split('');
 	let i = 0;
 	while (i < chars.length) {
@@ -955,8 +955,12 @@ function maskRustSource(source) {
 		}
 		i++;
 	}
+	return chars.join('');
+}
 
-	const masked = chars.join('');
+function maskRustSource(source) {
+	const masked = maskRustCommentsAndLiterals(source);
+	const chars = masked.split('');
 	for (const m of masked.matchAll(/#!\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]/g)) {
 		if (chars[m.index] === ' ') continue;
 		const braceStack = [];
