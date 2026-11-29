@@ -183,6 +183,7 @@ export const useTextareaDraftAndTyping = ({
 	useEffect(() => {
 		return () => SignalBarStore.clearComposerPersona(channelId);
 	}, [channelId]);
+	// web-safety-ignore[web-persona-hygiene]: TODO(tyne-chat/tyne#990) migrate to PersonaStore.latchedPersonaFor(channelId)
 	const activePersonaId = PersonaStore.activePersonaId;
 	const isPersonaLatched = PersonaStore.isPersonaLatched;
 	useEffect(() => {
