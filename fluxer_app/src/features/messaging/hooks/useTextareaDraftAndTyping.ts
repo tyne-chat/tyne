@@ -10,6 +10,11 @@ import {useEffect, useRef} from 'react';
 
 // Fork imports.
 
+import {
+	type FlushedDraftSnapshot,
+	recordOwnDraftFlush,
+	shouldSkipRedundantDraftRestore,
+} from '@app/features/messaging/hooks/ForkDraftRestoreGuard';
 import {normalizeSubprofile, PersonaStore} from '@app/features/persona/state/PersonaStore';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
@@ -57,6 +62,8 @@ export const useTextareaDraftAndTyping = ({
 		value: string;
 		segments: Array<MentionSegment> | null;
 	} | null>(null);
+	// Fork: avoid re-arming restore suppression when our own debounced flush echoes back.
+	const ownFlushedDraftRef = useRef<FlushedDraftSnapshot | null>(null);
 	useEffect(() => {
 		currentDraftRef.current = draft;
 		currentDraftSegmentsRef.current = draftSegments ?? [];
@@ -94,6 +101,18 @@ export const useTextareaDraftAndTyping = ({
 		if (!draft || previousValueRef.current === undefined || !DraftCommands.ownsActiveDrafts(draftOwner)) {
 			return;
 		}
+		if (
+			shouldSkipRedundantDraftRestore({
+				flushedRef: ownFlushedDraftRef,
+				channelId,
+				draft,
+				draftSegments,
+				value,
+				segmentManager: segmentManagerRef?.current,
+			})
+		) {
+			return;
+		}
 		isRestoringDraftRef.current = true;
 		segmentManagerRef?.current.setSegments(cloneSegments(draftSegments));
 		if (draft !== value) {
@@ -125,6 +144,7 @@ export const useTextareaDraftAndTyping = ({
 				return;
 			}
 			if (pending.value) {
+				recordOwnDraftFlush(ownFlushedDraftRef, pending);
 				if (pending.segments === null) {
 					DraftCommands.createDraft(draftOwner, pending.channelId, pending.value);
 				} else {
