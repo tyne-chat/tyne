@@ -3,7 +3,7 @@
 // Fork: Stage 4 pass `px` consuming shared `CssStylesheetIR` (`.css`) and ESLint 10 ESTree
 // `TsModuleIR` (`.ts`/`.tsx`/`.js`/`.jsx`/`.mjs`).
 
-import {identName, logicalParent, spanStart, unwrapTsExpr} from '../ir-ts.mjs';
+import {identName, logicalParent, resolveScopeVariable, spanStart, traverseAst, unwrapTsExpr} from '../ir-ts.mjs';
 import {ALL_PX_RULES} from '../rules.mjs';
 import {findPositivePxMatches} from '../source-unit.mjs';
 
@@ -11,6 +11,136 @@ export {ALL_PX_RULES};
 
 const STYLE_KEY_RE =
 	/^(width|height|(?:min|max)(?:Width|Height|InlineSize|BlockSize)|inlineSize|blockSize|top|right|bottom|left|inset\w*|margin\w*|padding\w*|gap|rowGap|columnGap|fontSize|letterSpacing|textIndent|border\w*Radius|border\w*Width|outlineWidth|outlineOffset|flexBasis)$/;
+const IO_MARGIN_KEYS = new Set(['rootMargin', 'scrollMargin']);
+const IO_MARGIN_VALUE_RE =
+	/^[ \t\r\n\f]*[+-]?\d+(?:\.\d+)?(?:px|%)(?:[ \t\r\n\f]+[+-]?\d+(?:\.\d+)?(?:px|%)){0,3}[ \t\r\n\f]*$/;
+
+function fileDeclaresIntersectionObserverInitType(ast) {
+	let shadowed = false;
+	traverseAst(ast, (n) => {
+		if (shadowed) return;
+		if (
+			(n.type === 'TSTypeAliasDeclaration' ||
+				n.type === 'TSInterfaceDeclaration' ||
+				n.type === 'ClassDeclaration' ||
+				n.type === 'ClassExpression' ||
+				n.type === 'TSEnumDeclaration' ||
+				n.type === 'TSModuleDeclaration') &&
+			n.id?.name === 'IntersectionObserverInit'
+		) {
+			shadowed = true;
+			return;
+		}
+		if (n.type === 'TSTypeParameter') {
+			const paramName = typeof n.name === 'string' ? n.name : n.name?.name;
+			if (paramName === 'IntersectionObserverInit') {
+				shadowed = true;
+				return;
+			}
+		}
+		if (
+			(n.type === 'ImportSpecifier' || n.type === 'ImportDefaultSpecifier' || n.type === 'ImportNamespaceSpecifier') &&
+			n.local?.name === 'IntersectionObserverInit'
+		) {
+			shadowed = true;
+		}
+	});
+	return shadowed;
+}
+
+function isUnparameterizedIntersectionObserverInitRef(tsType) {
+	return Boolean(
+		tsType?.type === 'TSTypeReference' &&
+			tsType.typeName?.type === 'Identifier' &&
+			tsType.typeName.name === 'IntersectionObserverInit' &&
+			!tsType.typeArguments &&
+			!tsType.typeParameters,
+	);
+}
+
+function isUnshadowedIntersectionObserverCtor(expr, sourceCode) {
+	const callee = unwrapTsExpr(expr);
+	if (callee?.type === 'Identifier' && callee.name === 'IntersectionObserver') {
+		const v = resolveScopeVariable(sourceCode, callee);
+		return !v || v.defs.length === 0;
+	}
+	if (
+		callee?.type === 'MemberExpression' &&
+		!callee.computed &&
+		!callee.optional &&
+		callee.object?.type === 'Identifier' &&
+		(callee.object.name === 'window' || callee.object.name === 'globalThis') &&
+		callee.property?.type === 'Identifier' &&
+		callee.property.name === 'IntersectionObserver'
+	) {
+		const objVar = resolveScopeVariable(sourceCode, callee.object);
+		return !objVar || objVar.defs.length === 0;
+	}
+	return false;
+}
+
+function isIntersectionObserverMarginLiteral(literalNode, tsIR, getHasLocalInitTypeShadow) {
+	if (typeof literalNode.value !== 'string' || !IO_MARGIN_VALUE_RE.test(literalNode.value)) return false;
+	const {parentMap, sourceCode} = tsIR;
+
+	let valNode = literalNode;
+	let prop = parentMap.get(valNode) ?? valNode.parent;
+	while (prop?.type === 'ParenthesizedExpression') {
+		valNode = prop;
+		prop = parentMap.get(valNode) ?? valNode.parent;
+	}
+	if (
+		prop?.type !== 'Property' ||
+		prop.kind !== 'init' ||
+		prop.computed ||
+		prop.method ||
+		prop.shorthand ||
+		prop.value !== valNode
+	) {
+		return false;
+	}
+	if (!IO_MARGIN_KEYS.has(identName(prop.key))) return false;
+
+	const obj = parentMap.get(prop) ?? prop.parent;
+	if (obj?.type !== 'ObjectExpression') return false;
+
+	let wrappedObj = obj;
+	let holder = parentMap.get(wrappedObj) ?? wrappedObj.parent;
+	while (holder?.type === 'ParenthesizedExpression') {
+		wrappedObj = holder;
+		holder = parentMap.get(wrappedObj) ?? wrappedObj.parent;
+	}
+	if (!holder) return false;
+
+	if (
+		holder.type === 'NewExpression' &&
+		!holder.optional &&
+		holder.arguments?.length === 2 &&
+		holder.arguments[0]?.type !== 'SpreadElement' &&
+		holder.arguments[1] === wrappedObj &&
+		isUnshadowedIntersectionObserverCtor(holder.callee, sourceCode)
+	) {
+		return true;
+	}
+
+	if (getHasLocalInitTypeShadow()) return false;
+
+	if (
+		(holder.type === 'TSAsExpression' ||
+			holder.type === 'TSSatisfiesExpression' ||
+			holder.type === 'TSTypeAssertion') &&
+		holder.expression === wrappedObj &&
+		isUnparameterizedIntersectionObserverInitRef(holder.typeAnnotation)
+	) {
+		return true;
+	}
+
+	if (holder.type === 'VariableDeclarator' && holder.init === wrappedObj) {
+		return isUnparameterizedIntersectionObserverInitRef(holder.id?.typeAnnotation?.typeAnnotation);
+	}
+
+	return false;
+}
 
 function isStyleObjectExpression(node, parent, parentMap) {
 	if (node.type !== 'ObjectExpression' || !parent) return false;
@@ -98,13 +228,21 @@ export function runPxCssPass({sourceUnit, rules = ALL_PX_RULES, emit}) {
  */
 export function createPxAstPass({tsIR, rules = ALL_PX_RULES, emit}) {
 	if (!rules.has('px-lint')) return {};
-	const {sourceUnit, parentMap} = tsIR;
+	const {ast, sourceUnit, parentMap} = tsIR;
 	const {displayFile} = sourceUnit;
 	const found = [];
+	let cachedLocalInitTypeShadow = null;
+	const getHasLocalInitTypeShadow = () => {
+		if (cachedLocalInitTypeShadow === null) {
+			cachedLocalInitTypeShadow = fileDeclaresIntersectionObserverInitType(ast);
+		}
+		return cachedLocalInitTypeShadow;
+	};
 
 	return {
 		enter(node) {
 			if (node.type === 'Literal' && typeof node.value === 'string') {
+				if (isIntersectionObserverMarginLiteral(node, tsIR, getHasLocalInitTypeShadow)) return;
 				const rawText = String(node.raw ?? '');
 				const inner = rawText.length >= 2 ? rawText.slice(1, -1) : node.value;
 				for (const m of findPositivePxMatches(inner)) {
