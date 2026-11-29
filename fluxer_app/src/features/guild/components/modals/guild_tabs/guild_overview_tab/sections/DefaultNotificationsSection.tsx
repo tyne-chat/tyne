@@ -13,6 +13,10 @@ import type React from 'react';
 import type {UseFormReturn} from 'react-hook-form';
 import {Controller} from 'react-hook-form';
 
+// Fork imports.
+
+import {observer} from 'mobx-react-lite';
+
 const DEFAULT_NOTIFICATION_SETTINGS_DESCRIPTOR = msg({
 	message: 'Default notification settings',
 	comment: 'Short label in the default notifications section. Keep it concise.',
@@ -25,7 +29,7 @@ const MENTIONS_ONLY_DESCRIPTOR = msg({
 	message: 'Mentions only',
 	comment: 'Short label in the default notifications section. Keep it concise.',
 });
-export const DefaultNotificationsSection: React.FC<{
+const DefaultNotificationsSectionBase: React.FC<{
 	form: UseFormReturn<FormInputs>;
 	canManageGuild: boolean;
 	guildId: string;
@@ -70,3 +74,6 @@ export const DefaultNotificationsSection: React.FC<{
 		</SettingsSection>
 	);
 };
+
+// Fork: wrap in observer so large-guild notification lock updates reactively.
+export const DefaultNotificationsSection = observer(DefaultNotificationsSectionBase);
