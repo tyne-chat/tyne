@@ -343,7 +343,7 @@ export function enclosingAstSymbol(nodeOrAncestors, includeSelf = false) {
  */
 export function traverseAst(node, enter, leave = undefined, visitorKeys = tseslint.parser?.visitorKeys) {
 	if (!node || typeof node.type !== 'string') return;
-	enter(node);
+	if (enter(node) === false) return;
 	const keys = visitorKeys?.[node.type] ?? Object.keys(node);
 	for (const key of keys) {
 		if (key === 'parent' || key === 'loc' || key === 'range') continue;
