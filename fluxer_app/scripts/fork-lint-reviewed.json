@@ -115,15 +115,6 @@
 		{
 			"linter": "string",
 			"rule": "string-lint",
-			"file": "fluxer_app/src/features/channel/components/embeds/AltTextBadge.tsx",
-			"enclosing": "AltTextBadge",
-			"target": "JSX text",
-			"symbol": "ALT",
-			"reason": "Checked in source (tyne-chat/tyne#953): compact visual ALT acronym badge paired with translated aria-label and AltTextTooltip."
-		},
-		{
-			"linter": "string",
-			"rule": "string-lint",
 			"file": "fluxer_app/src/features/channel/components/embeds/attachments/AttachmentGridItem.tsx",
 			"enclosing": "AttachmentGridItem",
 			"target": "JSX text",
