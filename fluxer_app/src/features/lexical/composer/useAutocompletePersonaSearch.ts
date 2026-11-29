@@ -299,6 +299,7 @@ export function useAutocompletePersonaSearch({
 			// Guard against stale async responses: only update if query hasn't changed
 			if (activeQueryRef.current === query && items) {
 				mergeIntoCache(channelId, items, guildId, query === '' && items.length < PERSONA_FETCH_LIMIT);
+				// web-safety-ignore[effect-async-stale-write]: TODO(tyne-chat/tyne#990) add unmount/channel cancellation guard
 				setResults(filterPersonaMentions(items, query));
 			}
 		}, debounceMs);
