@@ -107,8 +107,8 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 	});
 
 	it('preserves legacy wrapper constants and workspace discovery helpers', () => {
-		expect(ALL_WEB_SAFETY_RULES.size).toBe(7);
-		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(8);
+		expect(ALL_WEB_SAFETY_RULES.size).toBe(13);
+		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(16);
 		expect(typeof discoverMobxStateModules).toBe('function');
 		expect(typeof loadForkGuardedDesktopIpcChannels).toBe('function');
 	});
@@ -827,6 +827,60 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 			expect(() => readGitFilesAtRef(os.tmpdir(), 'HEAD', ['x.ts'])).toThrow(/git cat-file --batch/);
 		} finally {
 			fs.rmSync(batchTmp, {recursive: true, force: true});
+		}
+	});
+
+	it('schedules affected makeSyncedField web stores on proto-only and codec-only diffs (F-003, F-035)', () => {
+		const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fork-lint-proto-diff-'));
+		try {
+			const appDir = path.join(tmpRoot, 'fluxer_app');
+			fs.mkdirSync(path.join(appDir, 'src', 'features', 'acc', 'state'), {recursive: true});
+			fs.mkdirSync(path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1'), {recursive: true});
+			fs.writeFileSync(
+				path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1', 'acc.proto'),
+				'syntax = "proto3";\nmessage AccSettings { bool keep_me = 1; }\n',
+			);
+			fs.writeFileSync(
+				path.join(appDir, 'src', 'features', 'acc', 'state', 'AccCodec.ts'),
+				'export const encodeAcc = (s: {keepMe: boolean}) => ({keepMe: s.keepMe});\n',
+			);
+			fs.writeFileSync(
+				path.join(appDir, 'src', 'features', 'acc', 'state', 'AccStore.ts'),
+				[
+					"import {encodeAcc} from '@app/features/acc/state/AccCodec';",
+					'export function init(s: any, makeSyncedField: any, AccSettingsSchema: any) {',
+					'\treturn makeSyncedField(s, {',
+					'\t\tschema: AccSettingsSchema,',
+					'\t\ttoMessage: (st: any) => encodeAcc(st),',
+					'\t\tapplyMessage: (st: any, m: any) => { st.keepMe = m.keepMe; },',
+					'\t});',
+					'}',
+				].join('\n'),
+			);
+			execFileSync('git', ['init'], {cwd: tmpRoot});
+			execFileSync('git', ['config', 'user.email', 'test@example.com'], {cwd: tmpRoot});
+			execFileSync('git', ['config', 'user.name', 'Test'], {cwd: tmpRoot});
+			execFileSync('git', ['add', '.'], {cwd: tmpRoot});
+			execFileSync('git', ['commit', '-m', 'upstream'], {cwd: tmpRoot});
+			execFileSync('git', ['branch', 'upstream-ref'], {cwd: tmpRoot});
+
+			// Modify ONLY the .proto file; AccStore.ts must still be discovered in web-safety diff mode.
+			fs.writeFileSync(
+				path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1', 'acc.proto'),
+				'syntax = "proto3";\nmessage AccSettings { bool keep_me = 1; bool new_opt = 2; }\n',
+			);
+			const protoOnlyTargets = discoverMonorepoTargets({
+				repoRoot: tmpRoot,
+				appDir,
+				upstream: 'upstream-ref',
+				all: false,
+				activeLinters: new Set(['web-safety']),
+			});
+			const scheduledStore = protoOnlyTargets.find((t) => t.appFile === 'src/features/acc/state/AccStore.ts');
+			expect(scheduledStore?.changeKind).toBe('modified');
+			expect(scheduledStore?.forkLines?.size).toBe(0);
+		} finally {
+			fs.rmSync(tmpRoot, {recursive: true, force: true});
 		}
 	});
 });
