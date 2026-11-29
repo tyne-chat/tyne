@@ -1,0 +1,26 @@
+// Fixture corpus for tyne-chat/tyne#983 `backend-desktop` roadmap rules.
+import type {BuildChannel} from '@electron/common/BuildChannel';
+
+const MISSING_OVERRIDE_APP_NAMES: Record<BuildChannel, string> = {
+	stable: 'Fluxer',
+	canary: 'Fluxer Canary',
+	development: 'Fluxer Development',
+};
+
+const OVERRIDDEN_APP_NAMES: Record<BuildChannel, string> = {
+	stable: 'Fluxer',
+	canary: 'Fluxer Canary',
+	development: 'Fluxer Development',
+};
+if (typeof process.env === 'object' && process.env.FLUXER_FORK_IDENTITY === '1') {
+	OVERRIDDEN_APP_NAMES.stable = 'Tyne';
+}
+
+export async function probeAllAttachments(
+	items: Array<string>,
+	attachmentService: {isExplicitStoredMedia(key: string): Promise<boolean>},
+): Promise<Array<boolean>> {
+	return Promise.all(items.map((key) => attachmentService.isExplicitStoredMedia(key)));
+}
+
+export {MISSING_OVERRIDE_APP_NAMES, OVERRIDDEN_APP_NAMES};

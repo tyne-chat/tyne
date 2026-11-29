@@ -26,7 +26,12 @@ import {
 	WorkspaceFacts,
 } from './discovery.mjs';
 import {runWithESLintTsHost} from './ir-ts.mjs';
-import {createBackendDesktopAstPass, runBackendGleamPass, runBackendRustPass} from './passes/backend-desktop.mjs';
+import {
+	createBackendDesktopAstPass,
+	runBackendGleamPass,
+	runBackendProtoPass,
+	runBackendRustPass,
+} from './passes/backend-desktop.mjs';
 import {createPxAstPass, runPxCssPass} from './passes/px.mjs';
 import {createRenderFetchAstPass} from './passes/render-fetch.mjs';
 import {createStringAstPass} from './passes/string.mjs';
@@ -420,8 +425,8 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 		return {diagnosticsByLinter, parseCount: 0};
 	}
 
-	// Rust / Gleam sources (`backend-desktop`).
-	if (file.endsWith('.rs') || file.endsWith('.gleam')) {
+	// Rust / Gleam / Proto sources (`backend-desktop`).
+	if (file.endsWith('.rs') || file.endsWith('.gleam') || file.endsWith('.proto')) {
 		if (!activeLinters.has('backend-desktop')) {
 			return {diagnosticsByLinter, parseCount: 0};
 		}
@@ -429,9 +434,24 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 		const bdRules = rulesFor('backend-desktop');
 		ranRulesByLinter.set('backend-desktop', bdRules);
 		if (file.endsWith('.rs')) {
-			runBackendRustPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
-		} else {
+			const getBaselineSource = () => {
+				if (options.isBaselinePass) return null;
+				if (options.mergeBaseSource !== undefined && options.mergeBaseSource !== null) {
+					return options.mergeBaseSource;
+				}
+				if (typeof options.getMergeBaseSource === 'function') {
+					return options.getMergeBaseSource();
+				}
+				if (options.mergeBaseRef) {
+					return readGitFilesAtRef(REPO_ROOT, options.mergeBaseRef, [repoFile]).get(repoFile) ?? null;
+				}
+				return null;
+			};
+			runBackendRustPass({sourceUnit, rules: bdRules, getBaselineSource, emit: emitDiagnostic});
+		} else if (file.endsWith('.gleam')) {
 			runBackendGleamPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
+		} else {
+			runBackendProtoPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
 		}
 		emitDirectiveDiagnostics();
 		sortDiagnostics(diagnosticsByLinter.get('backend-desktop'));
@@ -477,7 +497,17 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 				passes.push(createRenderFetchAstPass({tsIR, rules: rulesFor('render-fetch'), emit: emitDiagnostic}));
 			}
 			if (wantWebSafety) {
-				passes.push(createWebSafetyAstPass({tsIR, rules: rulesFor('web-safety'), emit: emitDiagnostic}));
+				passes.push(
+					createWebSafetyAstPass({
+						tsIR,
+						rules: rulesFor('web-safety'),
+						workspaceFacts,
+						gitRef: options.gitRef ?? null,
+						isBaselinePass: options.isBaselinePass === true,
+						onUnpinnedBaselineLookup: options.onUnpinnedBaselineLookup ?? null,
+						emit: emitDiagnostic,
+					}),
+				);
 			}
 			if (wantBackendDesktop) {
 				passes.push(
@@ -616,7 +646,7 @@ function applyReviewedAndDedupe(list, reviewed, unknownProvenance, baseReviewedB
 export function lintSourceUnitWithPipeline(sourceUnit, options) {
 	const hasLazyBase = typeof options.getMergeBaseSource === 'function';
 	const hasEagerBase = options.mergeBaseSource !== undefined && options.mergeBaseSource !== null;
-	if ((hasLazyBase || hasEagerBase) && sourceUnit.forkLines instanceof Set) {
+	if (!options.isAllMode && (hasLazyBase || hasEagerBase) && sourceUnit.forkLines instanceof Set) {
 		const headAllUnit = createSourceUnit({
 			repoFile: sourceUnit.repoFile,
 			displayFile: sourceUnit.displayFile,
@@ -662,7 +692,7 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
 				lines: 'all',
 				forkLines: null,
 			});
-			let unpinnedBaselineDesktopLookup = false;
+			let unpinnedBaselineCrossFileLookup = false;
 			const baseRes = runSinglePassOnSourceUnit(baseUnit, {
 				...options,
 				reviewed: null,
@@ -671,12 +701,12 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
 				gitRef: options.mergeBaseRef ?? null,
 				isBaselinePass: true,
 				onUnpinnedBaselineLookup: () => {
-					unpinnedBaselineDesktopLookup = true;
+					unpinnedBaselineCrossFileLookup = true;
 				},
 				onParse: undefined,
 			});
 			for (const [linter, list] of baseRes.diagnosticsByLinter.entries()) {
-				if (unpinnedBaselineDesktopLookup && linter === 'backend-desktop') {
+				if (unpinnedBaselineCrossFileLookup && (linter === 'backend-desktop' || linter === 'web-safety')) {
 					continue;
 				}
 				for (const diag of list) {
@@ -758,8 +788,13 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
  *   rules?: Set<string>;
  *   forkLines?: 'all' | Set<number> | null;
  *   mergeBaseSource?: string | null;
+ *   mergeBaseRef?: string | null;
  *   mobxStateModules?: Set<string>;
  *   forkGuardedIpcChannels?: Set<string>;
+ *   desktopModuleSources?: Map<string, string> | Record<string, string>;
+ *   webModuleSources?: Map<string, string> | Record<string, string>;
+ *   protoMessagesMap?: Map<string, any>;
+ *   baseProtoMessagesMap?: Map<string, any>;
  *   reviewed?: import('../fork-lint-reviewed.mjs').ReviewedLintCatalog | null | undefined;
  *   defaultPackage?: string;
  *   onParse?: (displayFile: string) => void;
@@ -787,6 +822,9 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 		mobxStateModules: options.mobxStateModules,
 		forkGuardedIpcChannels: options.forkGuardedIpcChannels,
 		desktopModuleSources: options.desktopModuleSources,
+		webModuleSources: options.webModuleSources,
+		protoMessagesMap: options.protoMessagesMap,
+		baseProtoMessagesMap: options.baseProtoMessagesMap,
 	});
 
 	const {problemsByLinter, diagnosticsByLinter, parseCount} = lintSourceUnitWithPipeline(unit, {
@@ -926,11 +964,21 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	const getMergeBaseSourceForTarget = (target) => {
 		const ref = target.mergeBase;
 		if (!ref) return null;
-		if (!mergeBaseCacheByRef.has(ref)) {
-			const files = pendingTargetsByRef.get(ref) ?? [target.repoFile];
-			mergeBaseCacheByRef.set(ref, readGitFilesAtRef(REPO_ROOT, ref, files));
+		let cacheForRef = mergeBaseCacheByRef.get(ref);
+		if (!cacheForRef) {
+			cacheForRef = new Map();
+			mergeBaseCacheByRef.set(ref, cacheForRef);
 		}
-		const sourceText = mergeBaseCacheByRef.get(ref).get(target.repoFile) ?? null;
+		if (!cacheForRef.has(target.repoFile)) {
+			const toRead = pendingTargetsByRef.has(ref)
+				? [...new Set([...pendingTargetsByRef.get(ref), target.repoFile])]
+				: [target.repoFile];
+			pendingTargetsByRef.delete(ref);
+			for (const [k, v] of readGitFilesAtRef(REPO_ROOT, ref, toRead)) {
+				cacheForRef.set(k, v);
+			}
+		}
+		const sourceText = cacheForRef.get(target.repoFile) ?? null;
 		if (sourceText === null) {
 			throw new Error(`Unable to read baseline blob ${ref}:${target.repoFile}.`);
 		}
@@ -954,12 +1002,16 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 				forkLines: target.forkLines,
 				unknownProvenance: target.unknownProvenance,
 			});
-			const hasMergeBase = !all && target.changeKind === 'modified' && Boolean(target.mergeBase);
+			const hasDiffBaseline = !all && target.changeKind === 'modified' && Boolean(target.mergeBase);
+			const hasRustHeaderBase =
+				target.repoFile.endsWith('.rs') && target.changeKind === 'modified' && Boolean(target.mergeBase);
+			const hasMergeBase = hasDiffBaseline || hasRustHeaderBase;
 			const {problemsByLinter} = lintSourceUnitWithPipeline(unit, {
 				activeLinters,
 				rulesByLinter,
 				workspaceFacts,
 				reviewed: catalog,
+				isAllMode: all,
 				isAllUnfiltered: all && givenArgs.length === 0,
 				explicitRules,
 				explicitLinters,
