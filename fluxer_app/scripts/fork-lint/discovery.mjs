@@ -8,7 +8,15 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {isPureSyncValidatorFunction, parseAndBuildTsModuleIR, unwrapTsExpr} from './ir-ts.mjs';
+import {
+	identName,
+	isFunctionNode,
+	isPureSyncValidatorFunction,
+	parseAndBuildTsModuleIR,
+	resolveSameFileCallableFromIdentifier,
+	traverseAst,
+	unwrapTsExpr,
+} from './ir-ts.mjs';
 import {ALL_MONOREPO_LINTERS} from './rules.mjs';
 import {createSourceUnit} from './source-unit.mjs';
 
@@ -33,6 +41,7 @@ export const TEST_FILE_RE = /(\.test\.|\.spec\.|\/tests\/|\/__tests__\/|\/__fixt
 const BACKEND_DESKTOP_DIFF_SCOPES = [
 	'fluxer_api/src',
 	'packages/schema/src/domains',
+	'packages/schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway',
 	'*.rs',
@@ -40,6 +49,7 @@ const BACKEND_DESKTOP_DIFF_SCOPES = [
 const BACKEND_DESKTOP_ALL_SCOPES = [
 	'fluxer_api/src',
 	'packages/schema/src/domains',
+	'packages/schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway/test',
 	'*.rs',
@@ -101,12 +111,17 @@ function readGitFilesWithBatchZ(repoRoot, ref, uniqueFiles) {
 			results.set(repoFile, null);
 			continue;
 		}
-		const lastSpace = header.lastIndexOf(' ');
-		const size = lastSpace === -1 ? Number.NaN : Number(header.slice(lastSpace + 1));
+		const headerParts = header.split(' ');
+		const objType = headerParts.length >= 2 ? headerParts.at(-2) : '';
+		const size = Number(headerParts.at(-1));
 		if (!Number.isFinite(size) || size < 0 || offset + size > buf.length) {
 			throw new Error(`Invalid git cat-file --batch -Z payload for ${ref}:${repoFile}`);
 		}
-		results.set(repoFile, buf.subarray(offset, offset + size).toString('utf8'));
+		if (objType === 'blob') {
+			results.set(repoFile, buf.subarray(offset, offset + size).toString('utf8'));
+		} else {
+			results.set(repoFile, null);
+		}
 		offset += size;
 		if (buf[offset] === 0x00) offset += 1;
 	}
@@ -114,12 +129,14 @@ function readGitFilesWithBatchZ(repoRoot, ref, uniqueFiles) {
 }
 
 function readSingleGitBlob(repoRoot, ref, repoFile) {
+	let objType = '';
 	try {
-		execFileSync('git', ['cat-file', '-e', `${ref}:${repoFile}`], {
+		objType = execFileSync('git', ['cat-file', '-t', `${ref}:${repoFile}`], {
 			cwd: repoRoot,
 			env: GIT_C_ENV,
+			encoding: 'utf8',
 			stdio: ['pipe', 'pipe', 'pipe'],
-		});
+		}).trim();
 	} catch (error) {
 		const stderr = error?.stderr?.toString?.('utf8') ?? '';
 		if (/(?:not a valid|invalid) object name|does not exist|exists on disk, but not in/i.test(stderr)) {
@@ -127,6 +144,7 @@ function readSingleGitBlob(repoRoot, ref, repoFile) {
 		}
 		throw new Error(`git cat-file failed for ${ref}:${repoFile}: ${error?.message ?? String(error)}`);
 	}
+	if (objType !== 'blob') return null;
 	try {
 		return execFileSync('git', ['cat-file', 'blob', `${ref}:${repoFile}`], {
 			cwd: repoRoot,
@@ -174,12 +192,17 @@ function readGitFilesWithNewlineBatch(repoRoot, ref, uniqueFiles) {
 				results.set(repoFile, null);
 				continue;
 			}
-			const lastSpace = header.lastIndexOf(' ');
-			const size = lastSpace === -1 ? Number.NaN : Number(header.slice(lastSpace + 1));
+			const headerParts = header.split(' ');
+			const objType = headerParts.length >= 2 ? headerParts.at(-2) : '';
+			const size = Number(headerParts.at(-1));
 			if (!Number.isFinite(size) || size < 0 || offset + size > buf.length) {
 				throw new Error(`Invalid git cat-file --batch payload for ${ref}:${repoFile}`);
 			}
-			results.set(repoFile, buf.subarray(offset, offset + size).toString('utf8'));
+			if (objType === 'blob') {
+				results.set(repoFile, buf.subarray(offset, offset + size).toString('utf8'));
+			} else {
+				results.set(repoFile, null);
+			}
 			offset += size;
 			if (buf[offset] === 0x0a) offset += 1;
 		}
@@ -242,6 +265,278 @@ function walkEstree(node, visit, visitorKeys = tseslint.parser?.visitorKeys) {
 
 const mobxModulesCache = new Map();
 const ipcGuardCache = new Map();
+const protoMessagesCache = new Map();
+
+function snakeToLowerCamel(name) {
+	return name.replace(/_([a-zA-Z0-9])/g, (_, c) => c.toUpperCase());
+}
+
+const PROTO_MAX_FIELD_NUMBER = 536870911;
+
+function stripProtoCommentsPreservingOffsets(rawSource) {
+	const chars = rawSource.split('');
+	let i = 0;
+	while (i < chars.length) {
+		const ch = chars[i];
+		const next = chars[i + 1];
+		if (ch === '"' || ch === "'") {
+			const q = ch;
+			i++;
+			while (i < chars.length && chars[i] !== q) {
+				if (chars[i] === '\\' && i + 1 < chars.length) {
+					i += 2;
+					continue;
+				}
+				i++;
+			}
+			if (i < chars.length) i++;
+			continue;
+		}
+		if (ch === '/' && next === '/') {
+			while (i < chars.length && chars[i] !== '\n') chars[i++] = ' ';
+			continue;
+		}
+		if (ch === '/' && next === '*') {
+			chars[i++] = ' ';
+			chars[i++] = ' ';
+			while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/')) {
+				if (chars[i] !== '\n') chars[i] = ' ';
+				i++;
+			}
+			if (i + 1 < chars.length) {
+				chars[i++] = ' ';
+				chars[i++] = ' ';
+			}
+			continue;
+		}
+		i++;
+	}
+	return chars.join('');
+}
+
+function buildLineStarts(text) {
+	const starts = [0];
+	for (let i = 0; i < text.length; i++) {
+		if (text[i] === '\n') starts.push(i + 1);
+	}
+	return starts;
+}
+
+function offsetToLineCol(lineStarts, offset) {
+	let lo = 0;
+	let hi = lineStarts.length - 1;
+	while (lo <= hi) {
+		const mid = (lo + hi) >> 1;
+		if (lineStarts[mid] <= offset) lo = mid + 1;
+		else hi = mid - 1;
+	}
+	const lineIdx = Math.max(0, hi);
+	return {line: lineIdx + 1, col: offset - lineStarts[lineIdx] + 1};
+}
+
+function recordProtoStatementIntoMessage(stmtRaw, stmtStartOffset, lineStarts, topFrame) {
+	const {entry, kind} = topFrame;
+	const leadingWs = stmtRaw.length - stmtRaw.trimStart().length;
+	const trimmed = stmtRaw.trim();
+	if (!trimmed || trimmed.startsWith('option ')) return;
+
+	if (kind === 'message' && /^reserved\b/.test(trimmed)) {
+		const body = trimmed.slice('reserved'.length).trim();
+		for (const strMatch of body.matchAll(/"([^"]+)"|'([^']+)'/g)) {
+			entry.reservedNames.add(strMatch[1] ?? strMatch[2]);
+		}
+		if (!body.includes('"') && !body.includes("'")) {
+			for (const item of body.split(',')) {
+				const rangeMatch = /^\s*(\d+)\s+to\s+(max|\d+)\s*$/.exec(item);
+				if (rangeMatch) {
+					const lo = Number(rangeMatch[1]);
+					const hi = rangeMatch[2] === 'max' ? PROTO_MAX_FIELD_NUMBER : Number(rangeMatch[2]);
+					if (lo <= hi) entry.reservedRanges.push([lo, hi]);
+				} else if (/^\s*\d+\s*$/.test(item)) {
+					const n = Number(item.trim());
+					entry.reservedRanges.push([n, n]);
+				}
+			}
+		}
+		return;
+	}
+
+	const fieldMatch =
+		/^(?:(?:optional|repeated|required)\s+)?(?:map\s*<[^>]+>|[A-Za-z0-9_.]+)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\d+)\b/s.exec(
+			trimmed,
+		);
+	if (fieldMatch) {
+		const protoName = fieldMatch[1];
+		const number = Number(fieldMatch[2]);
+		const nameOffsetInTrimmed = fieldMatch.index + fieldMatch[0].indexOf(protoName);
+		const {line, col} = offsetToLineCol(lineStarts, stmtStartOffset + leadingWs + nameOffsetInTrimmed);
+		const fieldInfo = {
+			protoName,
+			camelName: snakeToLowerCamel(protoName),
+			number,
+			line,
+			col,
+			isOneofArm: kind === 'oneof',
+		};
+		entry.wireFields.push(fieldInfo);
+		if (kind === 'message') {
+			entry.fields.push(fieldInfo);
+		}
+	}
+}
+
+/**
+ * Parses protobuf `message` definitions with comment-aware, multiline statement scanning
+ * and balanced-brace scoping (recording both normal fields and `oneof` arm wire tags, plus
+ * inclusive `reserved` intervals without truncation).
+ * @param {string} rawSource
+ * @param {string} [repoFile]
+ * @returns {Map<string, {name: string; shortName: string; repoFile: string; fields: Array<any>; wireFields: Array<any>; reservedRanges: Array<[number, number]>; hasReservedNumber: (n: number) => boolean; reservedNames: Set<string>}>}
+ */
+export function parseProtoMessages(rawSource, repoFile = '') {
+	const stripped = stripProtoCommentsPreservingOffsets(rawSource);
+	const lineStarts = buildLineStarts(stripped);
+	const messages = new Map();
+	const stack = [];
+
+	let stmtStart = 0;
+	let inQuote = null;
+	for (let i = 0; i < stripped.length; i++) {
+		const ch = stripped[i];
+		if (inQuote) {
+			if (ch === '\\' && i + 1 < stripped.length) {
+				i++;
+				continue;
+			}
+			if (ch === inQuote) inQuote = null;
+			continue;
+		}
+		if (ch === '"' || ch === "'") {
+			inQuote = ch;
+			continue;
+		}
+		if (ch === '{') {
+			const headerRaw = stripped.slice(stmtStart, i);
+			const leadingWs = headerRaw.length - headerRaw.trimStart().length;
+			const header = headerRaw.trim();
+			const msgMatch = /\bmessage\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(header);
+			const enumMatch = /\benum\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(header);
+			const oneofMatch = /\boneof\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(header);
+			if (msgMatch) {
+				const parentPrefix = stack
+					.filter((s) => s.kind === 'message')
+					.map((s) => s.shortName)
+					.join('_');
+				const shortName = msgMatch[1];
+				const fullName = parentPrefix ? `${parentPrefix}_${shortName}` : shortName;
+				const reservedRanges = [];
+				const msgEntry = {
+					name: fullName,
+					shortName,
+					repoFile,
+					fields: [],
+					wireFields: [],
+					reservedRanges,
+					hasReservedNumber(num) {
+						return reservedRanges.some(([lo, hi]) => num >= lo && num <= hi);
+					},
+					reservedNames: new Set(),
+				};
+				messages.set(fullName, msgEntry);
+				if (!parentPrefix) {
+					messages.set(shortName, msgEntry);
+				}
+				stack.push({kind: 'message', shortName, entry: msgEntry});
+			} else if (enumMatch) {
+				stack.push({kind: 'enum', shortName: enumMatch[1]});
+			} else if (oneofMatch) {
+				const topMsg = stack.at(-1)?.kind === 'message' ? stack.at(-1).entry : null;
+				if (topMsg) {
+					const nameOffset = stmtStart + leadingWs + header.lastIndexOf(oneofMatch[1]);
+					const {line, col} = offsetToLineCol(lineStarts, nameOffset);
+					topMsg.fields.push({
+						protoName: oneofMatch[1],
+						camelName: snakeToLowerCamel(oneofMatch[1]),
+						number: -1,
+						line,
+						col,
+						isOneof: true,
+					});
+					stack.push({kind: 'oneof', shortName: oneofMatch[1], entry: topMsg});
+				} else {
+					stack.push({kind: 'other'});
+				}
+			} else {
+				stack.push({kind: 'other'});
+			}
+			stmtStart = i + 1;
+		} else if (ch === ';') {
+			const top = stack.at(-1);
+			if (top && (top.kind === 'message' || top.kind === 'oneof')) {
+				recordProtoStatementIntoMessage(stripped.slice(stmtStart, i), stmtStart, lineStarts, top);
+			}
+			stmtStart = i + 1;
+		} else if (ch === '}') {
+			const top = stack.at(-1);
+			if (top && (top.kind === 'message' || top.kind === 'oneof')) {
+				const rem = stripped.slice(stmtStart, i);
+				if (rem.trim()) {
+					recordProtoStatementIntoMessage(rem, stmtStart, lineStarts, top);
+				}
+			}
+			stack.pop();
+			stmtStart = i + 1;
+		}
+	}
+	return messages;
+}
+
+/**
+ * Loads all protobuf message definitions under `packages/schema/proto/`.
+ * Cached per resolved `repoRoot`.
+ * @param {string} [repoRoot]
+ */
+export function loadProtoMessagesMap(repoRoot = REPO_ROOT) {
+	const resolvedRoot = path.resolve(repoRoot);
+	const cached = protoMessagesCache.get(resolvedRoot);
+	if (cached) return cached;
+
+	const combined = new Map();
+	const protoDir = path.join(resolvedRoot, 'packages', 'schema', 'proto');
+	for (const full of walkFiles(protoDir)) {
+		if (!full.endsWith('.proto')) continue;
+		const repoFile = path.relative(resolvedRoot, full).replace(/\\/g, '/');
+		const src = fs.readFileSync(full, 'utf8');
+		for (const [msgName, msgEntry] of parseProtoMessages(src, repoFile)) {
+			combined.set(msgName, msgEntry);
+		}
+	}
+	protoMessagesCache.set(resolvedRoot, combined);
+	return combined;
+}
+
+function loadProtoMessagesMapAtRef(repoRoot, gitRef) {
+	const combined = new Map();
+	if (!gitRef) return combined;
+	let protoFiles = [];
+	try {
+		protoFiles = git(repoRoot, 'ls-tree', '-r', '-z', '--name-only', gitRef, '--', 'packages/schema/proto')
+			.split('\0')
+			.filter((f) => f.endsWith('.proto'));
+	} catch {
+		return combined;
+	}
+	if (protoFiles.length === 0) return combined;
+	const blobs = readGitFilesAtRef(repoRoot, gitRef, protoFiles);
+	for (const repoFile of protoFiles) {
+		const src = blobs.get(repoFile);
+		if (typeof src !== 'string') continue;
+		for (const [msgName, msgEntry] of parseProtoMessages(src, repoFile)) {
+			combined.set(msgName, msgEntry);
+		}
+	}
+	return combined;
+}
 
 /**
  * Discovers MobX state modules under `fluxer_app/src/features` as `@app/...` specifiers.
@@ -424,26 +719,181 @@ export function collectAffectedDesktopImporters(repoRoot, changedRepoFiles, merg
 	return [...affected].sort();
 }
 
+function toSourceMap(val) {
+	if (val instanceof Map) return val;
+	if (val && typeof val === 'object') return new Map(Object.entries(val));
+	return null;
+}
+
+function resolveAppModuleCandidates(fromDisplayFile, specifier) {
+	if (typeof specifier !== 'string' || !specifier) return [];
+	let base = null;
+	if (specifier.startsWith('@app/')) {
+		base = `fluxer_app/src/${specifier.slice('@app/'.length)}`;
+	} else if ((specifier.startsWith('./') || specifier.startsWith('../')) && typeof fromDisplayFile === 'string') {
+		const normalizedFrom = fromDisplayFile.startsWith('fluxer_app/')
+			? fromDisplayFile
+			: `fluxer_app/${fromDisplayFile}`;
+		base = path.posix.join(path.posix.dirname(normalizedFrom), specifier);
+	}
+	if (!base) return [];
+	const normalized = path.posix.normalize(base);
+	if (!normalized.startsWith('fluxer_app/src/') || normalized.includes('..')) return [];
+	const stripped = normalized.replace(/\.(ts|tsx|js|jsx|mjs)$/, '');
+	const raw = [normalized, `${stripped}.ts`, `${stripped}.tsx`, `${stripped}/index.ts`, `${stripped}/index.tsx`];
+	return [...new Set(raw)].filter((f) => !f.endsWith('.d.ts') && !APP_SKIPPED_RE.test(f));
+}
+
+function findExportedFnNode(modIR, exportName) {
+	for (const stmt of modIR.ast.body ?? []) {
+		if (stmt.type !== 'ExportNamedDeclaration' || stmt.source || stmt.exportKind === 'type') continue;
+		const decl = stmt.declaration;
+		if (decl?.type === 'FunctionDeclaration' && decl.id?.name === exportName) {
+			return decl;
+		}
+		if (decl?.type === 'VariableDeclaration') {
+			for (const d of decl.declarations ?? []) {
+				if (d?.id?.type === 'Identifier' && d.id.name === exportName && d.init) {
+					const fn = unwrapTsExpr(d.init);
+					if (isFunctionNode(fn)) return fn;
+				}
+			}
+		}
+		for (const spec of stmt.specifiers ?? []) {
+			if (spec.exportKind !== 'type' && identName(spec.exported) === exportName && spec.local?.type === 'Identifier') {
+				return resolveSameFileCallableFromIdentifier(spec.local, modIR.sourceCode);
+			}
+		}
+	}
+	return null;
+}
+
+function collectIdentsFromCodecFn(fnNode, sourceCode, outIdents, visitedFns = new Set()) {
+	if (!fnNode || visitedFns.has(fnNode)) return;
+	visitedFns.add(fnNode);
+	traverseAst(fnNode.body ?? fnNode, (n) => {
+		// Ignore no-op `void m.field` expressions so dead reads do not satisfy parity.
+		if (n.type === 'UnaryExpression' && n.operator === 'void') {
+			return false;
+		}
+		if (n.type === 'Identifier') {
+			outIdents.add(n.name);
+		} else if (n.type === 'Property' && !n.computed && identName(n.key)) {
+			outIdents.add(identName(n.key));
+		} else if (n.type === 'CallExpression') {
+			const callee = unwrapTsExpr(n.callee);
+			if (callee?.type === 'Identifier') {
+				const helperFn = resolveSameFileCallableFromIdentifier(callee, sourceCode);
+				if (helperFn && !visitedFns.has(helperFn)) {
+					collectIdentsFromCodecFn(helperFn, sourceCode, outIdents, visitedFns);
+				}
+			}
+		}
+	});
+}
+
+function collectWriteKeysFromCodecFn(fnNode, sourceCode, outKeys, visitedFns = new Set()) {
+	if (!fnNode || visitedFns.has(fnNode)) return;
+	visitedFns.add(fnNode);
+	traverseAst(fnNode.body ?? fnNode, (n) => {
+		// Destructuring patterns ({foo} = src or param ({foo}) => ...) read keys rather than writing them.
+		if (n.type === 'ObjectPattern' || n.type === 'ArrayPattern') return false;
+		if (n.type === 'Property' && !n.computed && identName(n.key)) {
+			outKeys.add(identName(n.key));
+		} else if (
+			n.type === 'AssignmentExpression' &&
+			n.operator === '=' &&
+			n.left?.type === 'MemberExpression' &&
+			!n.left.computed &&
+			identName(n.left.property)
+		) {
+			outKeys.add(identName(n.left.property));
+		} else if (n.type === 'CallExpression') {
+			const callee = unwrapTsExpr(n.callee);
+			if (callee?.type === 'Identifier') {
+				const helperFn = resolveSameFileCallableFromIdentifier(callee, sourceCode);
+				if (helperFn && !visitedFns.has(helperFn)) {
+					collectWriteKeysFromCodecFn(helperFn, sourceCode, outKeys, visitedFns);
+				}
+			}
+		}
+	});
+}
+
+function readDesktopModuleAtMode(repoRoot, repoFilesMap, repoFile, {gitRef = null, isBaselinePass = false} = {}) {
+	let overrideKey = repoFile;
+	if (gitRef) overrideKey = `${gitRef}:${repoFile}`;
+	else if (isBaselinePass) overrideKey = `BASE:${repoFile}`;
+	if (repoFilesMap?.has(overrideKey)) return repoFilesMap.get(overrideKey) ?? null;
+	if (gitRef) {
+		return readGitFilesAtRef(repoRoot, gitRef, [repoFile]).get(repoFile) ?? null;
+	}
+	const allowedRoot = path.resolve(repoRoot, 'fluxer_desktop/src');
+	const abs = path.resolve(repoRoot, repoFile);
+	if ((abs === allowedRoot || abs.startsWith(`${allowedRoot}${path.sep}`)) && fs.existsSync(abs)) {
+		const realAllowed = fs.existsSync(allowedRoot) ? fs.realpathSync(allowedRoot) : allowedRoot;
+		const realAbs = fs.realpathSync(abs);
+		if (realAbs.startsWith(`${realAllowed}${path.sep}`) && fs.statSync(realAbs).isFile()) {
+			return fs.readFileSync(realAbs, 'utf8');
+		}
+	}
+	return null;
+}
+
+function extractDesktopStaticRuntimeImports(fromRepoFile, src) {
+	const targets = [];
+	const unit = createSourceUnit({repoFile: fromRepoFile, displayFile: fromRepoFile, source: src, lines: 'all'});
+	const modIR = parseAndBuildTsModuleIR(unit);
+	if (modIR.parseError) return targets;
+	for (const stmt of modIR.ast.body ?? []) {
+		let spec = null;
+		if (stmt.type === 'ImportDeclaration' && stmt.importKind !== 'type') {
+			spec = stmt.source?.value;
+		} else if (
+			(stmt.type === 'ExportNamedDeclaration' || stmt.type === 'ExportAllDeclaration') &&
+			stmt.exportKind !== 'type' &&
+			stmt.source
+		) {
+			spec = stmt.source?.value;
+		}
+		if (typeof spec === 'string') {
+			const resolved = resolveDesktopHelperModuleRepoPath(fromRepoFile, spec);
+			if (resolved) targets.push(resolved);
+		}
+	}
+	return targets;
+}
+
 /**
  * Lazily resolved workspace-wide facts shared across all files in a pipeline run.
  */
 export class WorkspaceFacts {
 	/**
-	 * @param {{repoRoot?: string; appDir?: string; mobxStateModules?: Set<string>; forkGuardedIpcChannels?: Set<string>; desktopModuleSources?: Map<string, string> | Record<string, string> | null}} [options]
+	 * @param {{
+	 *   repoRoot?: string;
+	 *   appDir?: string;
+	 *   mobxStateModules?: Set<string>;
+	 *   forkGuardedIpcChannels?: Set<string>;
+	 *   desktopModuleSources?: Map<string, string> | Record<string, string> | null;
+	 *   webModuleSources?: Map<string, string> | Record<string, string> | null;
+	 *   protoMessagesMap?: Map<string, any> | null;
+	 *   baseProtoMessagesMap?: Map<string, any> | null;
+	 * }} [options]
 	 */
 	constructor(options = {}) {
 		this.repoRoot = path.resolve(options.repoRoot ?? REPO_ROOT);
 		this.appDir = path.resolve(options.appDir ?? path.join(this.repoRoot, 'fluxer_app'));
 		this._mobxStateModules = options.mobxStateModules ?? null;
 		this._forkGuardedIpcChannels = options.forkGuardedIpcChannels ?? null;
-		if (options.desktopModuleSources instanceof Map) {
-			this._desktopModuleSources = options.desktopModuleSources;
-		} else if (options.desktopModuleSources && typeof options.desktopModuleSources === 'object') {
-			this._desktopModuleSources = new Map(Object.entries(options.desktopModuleSources));
-		} else {
-			this._desktopModuleSources = null;
-		}
+		this._protoMessagesMap = options.protoMessagesMap ?? null;
+		this._baseProtoMessagesMap = options.baseProtoMessagesMap ?? null;
+		this._protoMessagesByRef = new Map();
+		this._desktopModuleSources = toSourceMap(options.desktopModuleSources);
+		this._webModuleSources = toSourceMap(options.webModuleSources);
 		this._pureDesktopExportCache = new Map();
+		this._webCodecIdentCache = new Map();
+		this._webCodecWriteKeyCache = new Map();
+		this._desktopSplashGraphCache = new Map();
 	}
 
 	/** @returns {Set<string>} */
@@ -460,6 +910,277 @@ export class WorkspaceFacts {
 			this._forkGuardedIpcChannels = loadForkGuardedDesktopIpcChannels(this.repoRoot);
 		}
 		return this._forkGuardedIpcChannels;
+	}
+
+	/**
+	 * Returns parsed protobuf message definitions, pinned to `gitRef` during baseline comparison.
+	 * @param {{gitRef?: string | null; isBaselinePass?: boolean; onUnpinnedBaselineLookup?: (() => void) | null}} [options]
+	 * @returns {ReturnType<typeof loadProtoMessagesMap>}
+	 */
+	getProtoMessagesMap({gitRef = null, isBaselinePass = false, onUnpinnedBaselineLookup = null} = {}) {
+		if (isBaselinePass && !gitRef) {
+			if (this._baseProtoMessagesMap) return this._baseProtoMessagesMap;
+			onUnpinnedBaselineLookup?.();
+			return new Map();
+		}
+		if (gitRef) {
+			if (this._baseProtoMessagesMap && isBaselinePass) return this._baseProtoMessagesMap;
+			if (!this._protoMessagesByRef.has(gitRef)) {
+				this._protoMessagesByRef.set(gitRef, loadProtoMessagesMapAtRef(this.repoRoot, gitRef));
+			}
+			return this._protoMessagesByRef.get(gitRef);
+		}
+		if (!this._protoMessagesMap) {
+			this._protoMessagesMap = loadProtoMessagesMap(this.repoRoot);
+		}
+		return this._protoMessagesMap;
+	}
+
+	_resolveExportedWebCodecFnNode(
+		fromDisplayFile,
+		specifier,
+		exportName,
+		cache,
+		collector,
+		{gitRef = null, isBaselinePass = false, onUnpinnedBaselineLookup = null} = {},
+	) {
+		const candidates = resolveAppModuleCandidates(fromDisplayFile, specifier);
+		if (candidates.length === 0 || typeof exportName !== 'string' || !exportName) return null;
+
+		if (isBaselinePass && !gitRef) {
+			const hasPinnedBase = candidates.some((c) => this._webModuleSources?.has(`BASE:${c}`));
+			if (!hasPinnedBase) {
+				onUnpinnedBaselineLookup?.();
+				return null;
+			}
+		}
+
+		const mode = gitRef ?? (isBaselinePass ? 'BASE_OVERRIDE' : 'WORKTREE');
+		const cacheKey = `${mode}\0${candidates[0]}\0${exportName}`;
+		if (cache.has(cacheKey)) {
+			return cache.get(cacheKey);
+		}
+
+		let targetFile = null;
+		let modSrc = null;
+		for (const cand of candidates) {
+			let key = cand;
+			if (gitRef) key = `${gitRef}:${cand}`;
+			else if (isBaselinePass) key = `BASE:${cand}`;
+			if (this._webModuleSources?.has(key)) {
+				targetFile = cand;
+				modSrc = this._webModuleSources.get(key) ?? null;
+				break;
+			}
+		}
+		if (modSrc === null && !isBaselinePass && !gitRef) {
+			for (const cand of candidates) {
+				const allowedRoot = path.resolve(this.repoRoot, 'fluxer_app/src');
+				const abs = path.resolve(this.repoRoot, cand);
+				if ((abs === allowedRoot || abs.startsWith(`${allowedRoot}${path.sep}`)) && fs.existsSync(abs)) {
+					const realAllowed = fs.existsSync(allowedRoot) ? fs.realpathSync(allowedRoot) : allowedRoot;
+					const realAbs = fs.realpathSync(abs);
+					if (realAbs.startsWith(`${realAllowed}${path.sep}`) && fs.statSync(realAbs).isFile()) {
+						targetFile = cand;
+						modSrc = fs.readFileSync(realAbs, 'utf8');
+						break;
+					}
+				}
+			}
+		}
+		if (modSrc === null && gitRef) {
+			const blobs = readGitFilesAtRef(this.repoRoot, gitRef, candidates);
+			for (const cand of candidates) {
+				const text = blobs.get(cand);
+				if (typeof text === 'string') {
+					targetFile = cand;
+					modSrc = text;
+					break;
+				}
+			}
+		}
+
+		let result = null;
+		if (targetFile && typeof modSrc === 'string') {
+			const display = targetFile.startsWith('fluxer_app/') ? targetFile.slice('fluxer_app/'.length) : targetFile;
+			const unit = createSourceUnit({repoFile: targetFile, displayFile: display, source: modSrc, lines: 'all'});
+			const modIR = parseAndBuildTsModuleIR(unit);
+			if (!modIR.parseError) {
+				const fnNode = findExportedFnNode(modIR, exportName);
+				if (fnNode) {
+					result = new Set();
+					collector(fnNode, modIR.sourceCode, result);
+				}
+			}
+		}
+		cache.set(cacheKey, result);
+		return result;
+	}
+
+	/**
+	 * Resolves an exported helper function from a `fluxer_app/src/` module (pinned to `gitRef` in
+	 * baseline runs) and returns the identifier names reachable inside its body and local helpers.
+	 * Returns `null` if the module or export cannot be inspected statically.
+	 * @param {string} fromDisplayFile
+	 * @param {string} specifier
+	 * @param {string} exportName
+	 * @param {{gitRef?: string | null; isBaselinePass?: boolean; onUnpinnedBaselineLookup?: (() => void) | null}} [options]
+	 * @returns {Set<string> | null}
+	 */
+	getExportedWebCodecIdents(fromDisplayFile, specifier, exportName, options = {}) {
+		return this._resolveExportedWebCodecFnNode(
+			fromDisplayFile,
+			specifier,
+			exportName,
+			this._webCodecIdentCache,
+			collectIdentsFromCodecFn,
+			options,
+		);
+	}
+
+	/**
+	 * Resolves an exported encoder helper from `fluxer_app/src/` and returns property/assignment keys written by it.
+	 * @param {string} fromDisplayFile
+	 * @param {string} specifier
+	 * @param {string} exportName
+	 * @param {{gitRef?: string | null; isBaselinePass?: boolean; onUnpinnedBaselineLookup?: (() => void) | null}} [options]
+	 * @returns {Set<string> | null}
+	 */
+	getExportedWebCodecWriteKeys(fromDisplayFile, specifier, exportName, options = {}) {
+		return this._resolveExportedWebCodecFnNode(
+			fromDisplayFile,
+			specifier,
+			exportName,
+			this._webCodecWriteKeyCache,
+			collectWriteKeysFromCodecFn,
+			options,
+		);
+	}
+
+	/**
+	 * Checks whether importing `specifier` from `fromRepoFile` introduces or participates in a
+	 * static runtime path from `fluxer_desktop/src/main/index.ts` to `SplashWindow.ts`.
+	 * Bootstrap-only modules such as `ShellUpdateSplash.ts` return `false`.
+	 * @param {string} fromRepoFile
+	 * @param {string} specifier
+	 * @param {{gitRef?: string | null; isBaselinePass?: boolean; onUnpinnedBaselineLookup?: (() => void) | null}} [options]
+	 * @returns {boolean}
+	 */
+	isDesktopSplashReachableImport(
+		fromRepoFile,
+		specifier,
+		{gitRef = null, isBaselinePass = false, onUnpinnedBaselineLookup = null} = {},
+	) {
+		const targetFile = resolveDesktopHelperModuleRepoPath(fromRepoFile, specifier);
+		if (!targetFile) return false;
+		const splashFile = 'fluxer_desktop/src/main/SplashWindow.ts';
+		const entryFile = 'fluxer_desktop/src/main/index.ts';
+
+		if (isBaselinePass && !gitRef && !this._desktopModuleSources?.has(`BASE:${entryFile}`)) {
+			onUnpinnedBaselineLookup?.();
+			return false;
+		}
+
+		const cacheMode = gitRef ?? (isBaselinePass ? 'BASE_OVERRIDE' : 'WORKTREE');
+		let graph = this._desktopSplashGraphCache.get(cacheMode);
+		if (!graph) {
+			const forwardEdges = new Map();
+			const reverseEdges = new Map();
+			const visitedFromEntry = new Set();
+			const queue = [entryFile];
+			while (queue.length > 0) {
+				const cur = queue.pop();
+				if (visitedFromEntry.has(cur)) continue;
+				visitedFromEntry.add(cur);
+				const src = readDesktopModuleAtMode(this.repoRoot, this._desktopModuleSources, cur, {gitRef, isBaselinePass});
+				if (typeof src !== 'string') continue;
+				const imports = extractDesktopStaticRuntimeImports(cur, src);
+				forwardEdges.set(cur, imports);
+				for (const next of imports) {
+					if (!reverseEdges.has(next)) reverseEdges.set(next, new Set());
+					reverseEdges.get(next).add(cur);
+					if (!visitedFromEntry.has(next)) queue.push(next);
+				}
+			}
+			// Walk backward from SplashWindow through desktop main files to catch re-export chains too.
+			const canReachSplash = new Set([splashFile]);
+			if (!visitedFromEntry.has(fromRepoFile) && targetFile !== splashFile) {
+				// Also inspect targetFile's own local closure lazily when fromRepoFile is checked directly.
+				const tQueue = [targetFile];
+				const tVisited = new Set();
+				while (tQueue.length > 0) {
+					const cur = tQueue.pop();
+					if (tVisited.has(cur)) continue;
+					tVisited.add(cur);
+					const src = readDesktopModuleAtMode(this.repoRoot, this._desktopModuleSources, cur, {gitRef, isBaselinePass});
+					if (typeof src !== 'string') continue;
+					for (const next of extractDesktopStaticRuntimeImports(cur, src)) {
+						if (!reverseEdges.has(next)) reverseEdges.set(next, new Set());
+						reverseEdges.get(next).add(cur);
+						if (!tVisited.has(next)) tQueue.push(next);
+					}
+				}
+			}
+			const rQueue = [splashFile];
+			while (rQueue.length > 0) {
+				const cur = rQueue.pop();
+				for (const caller of reverseEdges.get(cur) ?? []) {
+					if (!canReachSplash.has(caller)) {
+						canReachSplash.add(caller);
+						rQueue.push(caller);
+					}
+				}
+			}
+			graph = {
+				visitedFromEntry,
+				canReachSplash,
+				parsedImports: new Map(forwardEdges),
+				extraReach: new Map(),
+			};
+			this._desktopSplashGraphCache.set(cacheMode, graph);
+		}
+
+		if (targetFile === splashFile) {
+			return graph.visitedFromEntry.has(fromRepoFile);
+		}
+		if (!graph.visitedFromEntry.has(fromRepoFile)) return false;
+		if (graph.canReachSplash.has(targetFile)) return true;
+		if (graph.visitedFromEntry.has(targetFile)) return false;
+		if (graph.extraReach.has(targetFile)) return graph.extraReach.get(targetFile);
+
+		// Lazy check if targetFile reaches SplashWindow outside main/index closure in synthetic tests.
+		const tQueue = [targetFile];
+		const tVisited = new Set();
+		let reachesSplash = false;
+		while (tQueue.length > 0) {
+			const cur = tQueue.pop();
+			if (cur === splashFile) {
+				reachesSplash = true;
+				break;
+			}
+			if (graph.canReachSplash.has(cur)) {
+				reachesSplash = true;
+				break;
+			}
+			if (graph.visitedFromEntry.has(cur) || tVisited.has(cur)) continue;
+			tVisited.add(cur);
+			let imports = graph.parsedImports.get(cur);
+			if (!imports) {
+				const src = readDesktopModuleAtMode(this.repoRoot, this._desktopModuleSources, cur, {gitRef, isBaselinePass});
+				imports = typeof src === 'string' ? extractDesktopStaticRuntimeImports(cur, src) : [];
+				graph.parsedImports.set(cur, imports);
+			}
+			for (const next of imports) {
+				if (next === splashFile || graph.canReachSplash.has(next)) {
+					reachesSplash = true;
+					break;
+				}
+				if (!graph.visitedFromEntry.has(next) && !tVisited.has(next)) tQueue.push(next);
+			}
+			if (reachesSplash) break;
+		}
+		graph.extraReach.set(targetFile, reachesSplash);
+		return reachesSplash;
 	}
 
 	/**
@@ -699,6 +1420,189 @@ function toTargetDescriptor(repoFile, {lines, forkLines, changeKind, mergeBase, 
  *   givenArgs?: Array<string>;
  * }} options
  */
+function collectAffectedSyncedFieldStores(repoRoot, mergeBase) {
+	if (!mergeBase) return [];
+	const changedProtoFiles = new Set();
+	const deletedProtoFiles = new Set();
+	const changedAppScripts = new Set();
+	const deletedAppScripts = new Set();
+	try {
+		for (const f of git(
+			repoRoot,
+			'-c',
+			'core.quotePath=false',
+			'diff',
+			'--name-only',
+			'-z',
+			'--no-ext-diff',
+			'--no-renames',
+			'--diff-filter=AM',
+			mergeBase,
+			'--',
+			'packages/schema/proto',
+		)
+			.split('\0')
+			.filter(Boolean)) {
+			if (f.endsWith('.proto')) changedProtoFiles.add(f);
+		}
+		for (const f of git(
+			repoRoot,
+			'-c',
+			'core.quotePath=false',
+			'diff',
+			'--name-only',
+			'-z',
+			'--no-ext-diff',
+			'--no-renames',
+			'--diff-filter=D',
+			mergeBase,
+			'--',
+			'packages/schema/proto',
+		)
+			.split('\0')
+			.filter(Boolean)) {
+			if (f.endsWith('.proto')) deletedProtoFiles.add(f);
+		}
+		for (const f of git(repoRoot, 'ls-files', '-z', '--others', '--exclude-standard', '--', 'packages/schema/proto')
+			.split('\0')
+			.filter(Boolean)) {
+			if (f.endsWith('.proto')) changedProtoFiles.add(f);
+		}
+		for (const f of git(
+			repoRoot,
+			'-c',
+			'core.quotePath=false',
+			'diff',
+			'--name-only',
+			'-z',
+			'--no-ext-diff',
+			'--no-renames',
+			'--diff-filter=AM',
+			mergeBase,
+			'--',
+			'fluxer_app/src',
+		)
+			.split('\0')
+			.filter(Boolean)) {
+			changedAppScripts.add(f);
+		}
+		for (const f of git(
+			repoRoot,
+			'-c',
+			'core.quotePath=false',
+			'diff',
+			'--name-only',
+			'-z',
+			'--no-ext-diff',
+			'--no-renames',
+			'--diff-filter=D',
+			mergeBase,
+			'--',
+			'fluxer_app/src',
+		)
+			.split('\0')
+			.filter(Boolean)) {
+			deletedAppScripts.add(f);
+		}
+		for (const f of git(repoRoot, 'ls-files', '-z', '--others', '--exclude-standard', '--', 'fluxer_app/src')
+			.split('\0')
+			.filter(Boolean)) {
+			changedAppScripts.add(f);
+		}
+	} catch {
+		return [];
+	}
+
+	const changedProtoMsgNames = new Set();
+	for (const f of changedProtoFiles) {
+		const abs = path.join(repoRoot, f);
+		if (fs.existsSync(abs)) {
+			for (const name of parseProtoMessages(fs.readFileSync(abs, 'utf8'), f).keys()) {
+				changedProtoMsgNames.add(name);
+			}
+		}
+	}
+	const baseProtoFiles = [...changedProtoFiles, ...deletedProtoFiles];
+	if (baseProtoFiles.length > 0) {
+		try {
+			const blobs = readGitFilesAtRef(repoRoot, mergeBase, baseProtoFiles);
+			for (const f of baseProtoFiles) {
+				const src = blobs.get(f);
+				if (typeof src === 'string') {
+					for (const name of parseProtoMessages(src, f).keys()) {
+						changedProtoMsgNames.add(name);
+					}
+				}
+			}
+		} catch {
+			// Best-effort outside full git history in unit tests.
+		}
+	}
+
+	const affectedHelpers = new Set([...changedAppScripts, ...deletedAppScripts]);
+	if (changedProtoMsgNames.size === 0 && affectedHelpers.size === 0) return [];
+
+	let appFiles = [];
+	try {
+		appFiles = [
+			...git(repoRoot, 'ls-files', '-z', '--', 'fluxer_app/src').split('\0').filter(Boolean),
+			...git(repoRoot, 'ls-files', '-z', '--others', '--exclude-standard', '--', 'fluxer_app/src')
+				.split('\0')
+				.filter(Boolean),
+		];
+	} catch {
+		return [];
+	}
+
+	const out = [];
+	for (const repoFile of appFiles) {
+		const appFile = repoFile.startsWith('fluxer_app/') ? repoFile.slice('fluxer_app/'.length) : repoFile;
+		if (!APP_SCRIPT_SOURCE_RE.test(appFile) || APP_SKIPPED_RE.test(appFile)) continue;
+		const abs = path.join(repoRoot, repoFile);
+		if (!fs.existsSync(abs)) continue;
+		const src = fs.readFileSync(abs, 'utf8');
+		if (!src.includes('makeSyncedField')) continue;
+
+		let matchesChangedProto = false;
+		if (changedProtoMsgNames.size > 0) {
+			for (const schemaMatch of src.matchAll(/\bschema\s*:\s*([A-Za-z_][A-Za-z0-9_]*)Schema\b/g)) {
+				if (changedProtoMsgNames.has(schemaMatch[1])) {
+					matchesChangedProto = true;
+					break;
+				}
+			}
+		}
+		let importsChangedHelper = false;
+		if (!matchesChangedProto && affectedHelpers.size > 0) {
+			STATIC_MODULE_SPECIFIER_RE.lastIndex = 0;
+			for (let m = STATIC_MODULE_SPECIFIER_RE.exec(src); m !== null; m = STATIC_MODULE_SPECIFIER_RE.exec(src)) {
+				for (const cand of resolveAppModuleCandidates(appFile, m[1])) {
+					if (affectedHelpers.has(cand)) {
+						importsChangedHelper = true;
+						break;
+					}
+				}
+				if (importsChangedHelper) break;
+			}
+		}
+		if (matchesChangedProto || importsChangedHelper) {
+			out.push(repoFile);
+		}
+	}
+	return [...new Set(out)].sort();
+}
+
+/**
+ * Discovers lint targets and fork-change provenance across the monorepo.
+ * @param {{
+ *   repoRoot?: string;
+ *   appDir?: string;
+ *   upstream?: string;
+ *   all?: boolean;
+ *   activeLinters: Set<string>;
+ *   givenArgs?: string[];
+ * }} options
+ */
 export function discoverMonorepoTargets({
 	repoRoot = REPO_ROOT,
 	appDir = APP_DIR,
@@ -804,6 +1708,18 @@ export function discoverMonorepoTargets({
 			)) {
 				if (entryMap.has(affectedImporter)) continue;
 				entryMap.set(affectedImporter, {
+					lines: new Set(),
+					forkLines: new Set(),
+					changeKind: 'modified',
+					mergeBase: forkInfo.mergeBase,
+					unknownProvenance: false,
+				});
+			}
+		}
+		if (wantApp && forkInfo.mergeBase) {
+			for (const affectedStore of collectAffectedSyncedFieldStores(resolvedRoot, forkInfo.mergeBase)) {
+				if (entryMap.has(affectedStore)) continue;
+				entryMap.set(affectedStore, {
 					lines: new Set(),
 					forkLines: new Set(),
 					changeKind: 'modified',
