@@ -508,6 +508,7 @@ class SignalBarStore {
 		next.delete(channelId);
 		this.myChats = next;
 		for (const ref of chat.signals) this.removeLocal(channelId, ref.signal_id, userId);
+		// web-safety-ignore[web-unbounded-parallel-io]: TODO(tyne-chat/tyne#990) bound concurrent signal delete requests
 		const failed = await Promise.all(
 			chat.signals.map(async (ref) => {
 				try {
