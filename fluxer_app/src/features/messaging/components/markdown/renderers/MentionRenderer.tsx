@@ -38,8 +38,7 @@ import type React from 'react';
 
 // Fork imports.
 
-import Messages from '@app/features/messaging/state/MessagingMessages';
-import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {useMentionedPersona} from '@app/features/persona/hooks/useMentionedPersona';
 import {personaMentionStyle} from '@app/features/persona/utils/PersonaMentionStyle';
 
 const UNKNOWN_ROLE_DESCRIPTOR = msg({
@@ -147,6 +146,8 @@ export const MentionRenderer = observer(function MentionRenderer({
 	const {channelId} = options;
 	const i18n = options.i18n!;
 	const shouldDisableInteractions = options.disableInteractions === true;
+	const isUser = kind.kind === MentionKind.User;
+	const mentionedPersona = useMentionedPersona(isUser ? kind.personaId : null, isUser ? kind.id : null, channelId);
 	switch (kind.kind) {
 		case MentionKind.User: {
 			const channel = channelId ? Channels.getChannel(channelId) : undefined;
@@ -154,30 +155,7 @@ export const MentionRenderer = observer(function MentionRenderer({
 			const user = kind.id ? Users.getUser(kind.id) : null;
 
 			if (kind.personaId) {
-				let persona = PersonaStore.getKnownPersona(kind.personaId);
-				if (!persona && channelId) {
-					// web-safety-ignore[messages-untracked-read]: best-effort synchronous cache fallback when message subprofile is omitted (tyne-chat/tyne#947)
-					const cachedMsgs = Messages.getCachedMessages(channelId);
-					if (cachedMsgs) {
-						cachedMsgs.forEach(
-							(msg) => {
-								const sub = msg.subprofile;
-								if (sub != null && sub.id === kind.personaId) {
-									persona = sub;
-									PersonaStore.recordKnownPersona(sub, kind.id);
-									return false;
-								}
-								return true;
-							},
-							undefined,
-							true,
-						);
-					}
-				}
-				if (!persona && kind.id) {
-					// render-fetch-ignore[render-fetch]: batched and 60s-cooldown guarded by PersonaLookupBatcher
-					void PersonaStore.fetchPersona(kind.id, kind.personaId);
-				}
+				const persona = mentionedPersona;
 				const personaName = persona?.name || kind.personaId;
 				const personaMentionLabel = `@${personaName}`;
 				const personaStyle = personaMentionStyle(persona);
