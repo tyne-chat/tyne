@@ -19,7 +19,7 @@ guides: `fluxer_app/src/features/signal_bar/AGENTS.md` (web, desktop) and tyne-c
 - A signal stays lit while its owner is online and for 12 hours after they go offline
   (tyne-chat/tyne#89).
 - Signals everywhere (tyne-chat/tyne#223): from the globe button at the end of the bar, a user sets
-  one signal in every chat where they have one on (plus the open chat), turns all of theirs off, or
+  one signal in every chat where they have one on, turns all of theirs off, or
   restores what the last such change replaced. Managers tick which signals may be set everywhere.
 
 ## Where things are
@@ -97,12 +97,13 @@ persona), mutate 30 per minute, everywhere 10 per minute; all count toward the g
 ## Signals everywhere
 
 - **Scope.** `setEverywhere` works on the chats in `signalbar:user:<id>` (signals still on the bar),
-  plus `channel_id` when setting; at most `MAX_USER_SIGNAL_CHATS` (200), the open chat first. Each
+  plus `channel_id` when setting (no client sends it since tyne-chat/tyne#995); at most
+  `MAX_USER_SIGNAL_CHATS` (200), that chat first. Each
   chat is opened through `getChannelAuthenticated` (the controller's `chatAuthenticator`; a chat the
   user cannot see is null).
 - **Set** lights the signal and turns the user's others there off. A chat where they may no longer
   light (`canLight`: the same checks as lighting, without throwing) is left as it is. Each chat keeps
-  the persona of its newest signal; the open chat takes `persona_id`, checked like lighting. A
+  the persona of its newest signal; a `channel_id` chat takes `persona_id`, checked like lighting. A
   persona deleted since falls back to the account.
 - **Off** (`signal_id: null`) clears every chat, including ones the user can no longer see.
 - **Snapshot.** Each change everywhere saves, for the chats it changed, the signals and personas it
