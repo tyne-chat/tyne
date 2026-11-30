@@ -19,7 +19,7 @@ import {useContext} from 'react';
 
 // Fork imports.
 
-import Messages from '@app/features/messaging/state/MessagingMessages';
+import {useMentionedPersona} from '@app/features/persona/hooks/useMentionedPersona';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {personaMentionStyle} from '@app/features/persona/utils/PersonaMentionStyle';
 
@@ -47,6 +47,11 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 	const {guildId, channelId, plainText} = useContext(ComposerMentionContext);
 	const {i18n} = useLingui();
 	const resolvedPersonaId = fork.personaId ?? (fork.wire ? PERSONA_WIRE_RE.exec(fork.wire)?.[2] : undefined);
+	const mentionedPersona = useMentionedPersona(
+		!plainText && mentionType === 'user' ? resolvedPersonaId : null,
+		mentionId,
+		channelId,
+	);
 	if (plainText) {
 		let text = display;
 		if (resolvedPersonaId) {
@@ -99,30 +104,7 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 
 	if (mentionType === 'user') {
 		if (resolvedPersonaId) {
-			let persona = PersonaStore.getKnownPersona(resolvedPersonaId);
-			if (!persona && channelId) {
-				// web-safety-ignore[messages-untracked-read]: best-effort synchronous cache fallback before async persona profile lookup (tyne-chat/tyne#947)
-				const cachedMsgs = Messages.getCachedMessages(channelId);
-				if (cachedMsgs) {
-					cachedMsgs.forEach(
-						(msg) => {
-							const sub = msg.subprofile;
-							if (sub != null && sub.id === resolvedPersonaId) {
-								persona = sub;
-								PersonaStore.recordKnownPersona(sub, mentionId);
-								return false;
-							}
-							return true;
-						},
-						undefined,
-						true,
-					);
-				}
-			}
-			if (!persona && mentionId) {
-				// render-fetch-ignore[render-fetch]: batched and 60s-cooldown guarded by PersonaLookupBatcher
-				void PersonaStore.fetchPersona(mentionId, resolvedPersonaId);
-			}
+			const persona = mentionedPersona;
 			const label = persona?.name ? `@${persona.name}` : display;
 			const user = Users.getUser(mentionId);
 			const fullTag = user ? `@${DisplayNameUtils.formatUserTagForStreamerMode(user)}` : null;

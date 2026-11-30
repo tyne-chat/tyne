@@ -213,8 +213,9 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   for all of them (`SignalBarStore.affirmPersona`).
 - **Edit:** one PATCH, at most five retries (network and gateway errors, and 429s unless the
   message was published). **Delete:** one. **Reaction:** one; a 429 is retried three times.
-- **Render:** `MentionRenderer` calls `PersonaStore.fetchPersona` for an unknown persona on every
-  render (tyne-chat/tyne#121). Add no fetches to rendering.
+- **Render:** none. `MentionRenderer` looks an unknown persona up after render, at most one
+  `fetchPersona` per mention as it mounts (`persona/hooks/useMentionedPersona.ts`, tyne-chat/tyne#121).
+  Add no fetches to rendering.
 
 ## Tests
 

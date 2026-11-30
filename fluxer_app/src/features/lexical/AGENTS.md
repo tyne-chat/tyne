@@ -76,8 +76,9 @@ under `composer/` unless stated.
   take the pill for a half-typed `@name`, or Enter picks from the list and does not send:
   `$getTextUpToCursor` masks pills, keeping their length (tyne-chat/tyne#297).
 - **The pill** takes `wire` and `personaId` in `...fork`. A branch atop the `user` case shows the
-  current name: `PersonaStore.getKnownPersona`, else the persona on a cached message (recorded as
-  known), else the stored `@Name` while it calls `fetchPersona` from render ("Network calls").
+  current name from `useMentionedPersona` (`persona/hooks/`): `PersonaStore.getKnownPersona`, and for
+  an unknown persona, after render, the persona on a cached message (recorded as known) or else a
+  `fetchPersona`; the stored `@Name` meanwhile ("Network calls").
 - **Editing a message** gives persona pills: messaging's `withPersonaMentionSegments` adds them to
   upstream's `convertMarkdownToSegments` (tyne-chat/tyne#99). **Pasting from outside** still gives
   raw text, because `detectPastedSegments` matches `<@id>` only; the text is sent unchanged.
@@ -164,9 +165,9 @@ one shared predicate.
   tyne-chat/tyne#317).
   A failure caches nothing and the next change asks again. The server lists the guild's members
   each time. `persona/events/PersonaEvents.ts` clears the cache.
-- **An unknown persona's pill** (a draft restored after a reload): `PersonaStore.fetchPersona` →
-  `GET /users/:owner/personas/:persona` on every render until one succeeds, per pill; failures are
-  not remembered (tyne-chat/tyne#121).
+- **An unknown persona's pill** (a draft restored after a reload): one `PersonaStore.fetchPersona`
+  per pill when it mounts (`useMentionedPersona`), batched by `PersonaLookupBatcher`; a failure is
+  asked again only when the pill mounts again (tyne-chat/tyne#121).
 - Upstream's: member search 200 ms after typing; GIFs 250 ms after, cached per query.
 
 Before adding one, answer the root `AGENTS.md`'s "Network calls".
