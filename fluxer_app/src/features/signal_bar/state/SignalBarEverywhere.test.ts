@@ -157,19 +157,17 @@ describe('SignalBarStore signals everywhere', () => {
 		expect(getMock).toHaveBeenCalledTimes(1);
 	});
 
-	it('sets a signal everywhere in one request with the open chat and its persona, and takes the answer', async () => {
+	it('sets a signal everywhere in one request naming no chat, and takes the answer (tyne-chat/tyne#995)', async () => {
 		putMock.mockResolvedValue({
 			ok: true,
-			body: summary([{channel_id: 'open', signals: [{signal_id: 'sleeping', persona_id: '7'}], updated_at: 3}], true),
+			body: summary([{channel_id: 'listed', signals: [{signal_id: 'sleeping', persona_id: '7'}], updated_at: 3}], true),
 		} as never);
 
-		await SignalBarStore.setEverywhere('sleeping', 'open', '7');
+		await SignalBarStore.setEverywhere('sleeping');
 
 		expect(putMock).toHaveBeenCalledTimes(1);
-		expect(putMock).toHaveBeenCalledWith(ForkEndpoints.USER_SIGNALS, {
-			body: {signal_id: 'sleeping', channel_id: 'open', persona_id: '7'},
-		});
-		expect(SignalBarStore.myChatList.map((chat) => chat.channel_id)).toEqual(['open']);
+		expect(putMock).toHaveBeenCalledWith(ForkEndpoints.USER_SIGNALS, {body: {signal_id: 'sleeping'}});
+		expect(SignalBarStore.myChatList.map((chat) => chat.channel_id)).toEqual(['listed']);
 		expect(SignalBarStore.restoreAvailable).toBe(true);
 		expect(getMock).not.toHaveBeenCalled();
 	});
@@ -177,7 +175,7 @@ describe('SignalBarStore signals everywhere', () => {
 	it('turns all off with a null signal and no chat', async () => {
 		putMock.mockResolvedValue({ok: true, body: summary([], true)} as never);
 
-		await SignalBarStore.setEverywhere(null, 'open', '7');
+		await SignalBarStore.setEverywhere(null);
 
 		expect(putMock).toHaveBeenCalledWith(ForkEndpoints.USER_SIGNALS, {body: {signal_id: null}});
 	});
@@ -186,8 +184,8 @@ describe('SignalBarStore signals everywhere', () => {
 		let answer: (value: unknown) => void = () => {};
 		putMock.mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
 
-		const first = SignalBarStore.setEverywhere('sleeping', null, null);
-		await SignalBarStore.setEverywhere(null, null, null);
+		const first = SignalBarStore.setEverywhere('sleeping');
+		await SignalBarStore.setEverywhere(null);
 		await SignalBarStore.restoreEverywhere();
 		expect(SignalBarStore.everywhereBusy).toBe(true);
 		answer({ok: true, body: summary([])});
@@ -202,7 +200,7 @@ describe('SignalBarStore signals everywhere', () => {
 		putMock.mockRejectedValue(new Error('429'));
 		getMock.mockResolvedValue({ok: true, body: summary([])} as never);
 
-		await SignalBarStore.setEverywhere('sleeping', null, null);
+		await SignalBarStore.setEverywhere('sleeping');
 		await vi.waitFor(() => expect(getMock).toHaveBeenCalledTimes(1));
 
 		expect(putMock).toHaveBeenCalledTimes(1);
