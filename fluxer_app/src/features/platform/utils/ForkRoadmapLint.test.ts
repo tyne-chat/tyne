@@ -331,11 +331,8 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		);
 		expect(ctrlRes.problems).toEqual([
 			'fluxer_api/src/api/persona/BadController.ts:2:9: [api-persona-and-message-hygiene] `loadPersonaImageSources` imported outside persona export / import-preview modules risks leaking external PluralKit links (`api/persona/AGENTS.md`)',
-			'fluxer_api/src/api/persona/BadController.ts:5:35: [api-controller-hygiene] inline schema `z.object({})` in `Validator` fails `RouteExtractor` during `pnpm openapi:generate` (export a named schema from `@fluxer/schema` instead; `packages/schema/AGENTS.md`)',
-			'fluxer_api/src/api/persona/BadController.ts:5:102: [api-controller-hygiene] inline schema `z.object({})` in `OpenAPI.requestSchema` fails `RouteExtractor` during `pnpm openapi:generate` (export a named schema from `@fluxer/schema` instead; `packages/schema/AGENTS.md`)',
 			'fluxer_api/src/api/persona/BadController.ts:6:36: [api-controller-hygiene] controller-local schema `LocalBodySchema` in `GatedJsonValidator(control)` fails `pnpm openapi:generate` as "Unknown OpenAPI schema" (export from `packages/schema/src/domains/` instead)',
 			'fluxer_api/src/api/persona/BadController.ts:6:91: [api-controller-hygiene] aliased schema import `OtherSchema as AliasedSchema` in `OpenAPI.responseSchema` fails `RouteExtractor` during `pnpm openapi:generate`',
-			'fluxer_api/src/api/persona/BadController.ts:6:130: [api-controller-hygiene] inline schema `z.object({})` in `OpenAPI.acceptedResponseSchema` fails `RouteExtractor` during `pnpm openapi:generate` (export a named schema from `@fluxer/schema` instead; `packages/schema/AGENTS.md`)',
 			'fluxer_api/src/api/persona/BadController.ts:7:2: [api-persona-and-message-hygiene] `generateSnowflake()` in `api/persona/` breaks ms-ordered PluralKit export IDs (use `PersonaIdGenerator`; `api/persona/AGENTS.md`)',
 			'fluxer_api/src/api/persona/BadController.ts:8:7: [api-persona-and-message-hygiene] `loadPersonaImageSources()` called outside persona export / import-preview modules (`api/persona/AGENTS.md`)',
 			'fluxer_api/src/api/persona/BadController.ts:9:7: [api-persona-and-message-hygiene] rewriting existing message via `messages.upsertMessage(row, oldRow)` outside `withFreshMessage(...)` (or in a helper/timer also reachable without the lock) risks lost concurrent updates (`api/channel/AGENTS.md`)',
@@ -375,7 +372,8 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'fluxer_api/src/api/persona/PersonaService.ts:9:28: [api-persona-and-message-hygiene] rewriting existing message via `messages.upsertMessage(row, oldRow)` outside `withFreshMessage(...)` (or in a helper/timer also reachable without the lock) risks lost concurrent updates (`api/channel/AGENTS.md`)',
 		]);
 
-		// F-021, F-022, F-046: oneof arms, multiline fields, full reserved 100 to max intervals.
+		// F-021, F-022, F-046: oneof arms and multiline fields; a field on a `reserved` number is left to
+		// `buf`, which refuses it (tyne-chat/tyne#990).
 		const protoRes = lintFileWithPipeline(
 			'packages/schema/proto/fluxer/user/preferences/v1/preferences.proto',
 			[
@@ -398,11 +396,10 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		);
 		expect(protoRes.problems).toEqual([
 			'packages/schema/proto/fluxer/user/preferences/v1/preferences.proto:5:10: [proto-retired-fields] field `SyncedPreferences.oneof_retired = 120` reuses retired fork tag 120 stripped by `RetiredSyncedPreferenceFields.ts` (tyne-chat/tyne#125, #127)',
-			'packages/schema/proto/fluxer/user/preferences/v1/preferences.proto:8:5: [proto-retired-fields] field `SyncedPreferences.multiline_reserved = 2200` reuses `reserved` tag 2200',
 		]);
 
 		// F-004, F-023, F-033, F-047: MessageRequest enum, Option with deserialize_with,
-		// serde(rename="default"), modified struct header, and char '{' literal before #[cfg(test)].
+		// serde(rename="default") and modified struct header.
 		const rustMsgRes = lintFileWithPipeline(
 			'fluxer_messages/src/types.rs',
 			[
@@ -430,7 +427,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'all',
 			{
 				linters: ['backend-desktop'],
-				rules: new Set(['rust-fork-serde-default', 'rust-items-after-test-module']),
+				rules: new Set(['rust-fork-serde-default']),
 				forkLines: new Set([2, 4, 5, 6, 7, 12, 20]),
 			},
 		);
@@ -438,7 +435,6 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'fluxer_messages/src/types.rs:5:9: [rust-fork-serde-default] fork-added field `Message.renamed_req` on `Deserialize` type lacks `#[serde(default)]` (breaks rolling NATS/stored-row deserialization; `fluxer_messages/AGENTS.md`)',
 			'fluxer_messages/src/types.rs:7:9: [rust-fork-serde-default] fork-added field `Message.persona_id` on `Deserialize` type `Option<T>` with custom `deserialize_with`/`with` still requires `#[serde(default)]` when field is absent (breaks rolling NATS/stored-row deserialization; `fluxer_messages/AGENTS.md`)',
 			'fluxer_messages/src/types.rs:12:9: [rust-fork-serde-default] fork-added field `MessageRequest::GetResponseById.threads_mask` on `Deserialize` type lacks `#[serde(default)]` (breaks rolling NATS/stored-row deserialization; `fluxer_messages/AGENTS.md`)',
-			'fluxer_messages/src/types.rs:20:1: [rust-items-after-test-module] item placed after inline `#[cfg(test)] mod tests { ... }` triggers Clippy `items_after_test_module` (place items before the test module)',
 		]);
 
 		// Shared closing brace `}` on fork-added ApiPersonaMention vs rewritten upstream struct in baseline (F-047).
@@ -655,9 +651,8 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'all',
 			{linters: ['backend-desktop'], rules: new Set(['api-controller-hygiene'])},
 		);
-		expect(ctrlR2.problems).toEqual([
-			'fluxer_api/src/api/persona/PersonaR2Controller.ts:3:84: [api-controller-hygiene] inline schema `null` in `OpenAPI.acceptedResponseSchema` fails `RouteExtractor` during `pnpm openapi:generate` (export a named schema from `@fluxer/schema` instead; `packages/schema/AGENTS.md`)',
-		]);
+		// `acceptedResponseSchema: null` is left to `pnpm openapi:generate`, which refuses it (tyne-chat/tyne#990).
+		expect(ctrlR2.problems).toEqual([]);
 
 		const personaServiceR2 = lintFileWithPipeline(
 			'fluxer_api/src/api/persona/PersonaService.ts',
@@ -982,7 +977,9 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'all',
 			{linters: ['backend-desktop'], rules: new Set(['unbounded-parallel-io', 'api-controller-hygiene'])},
 		);
-		expect(r3ApiCtrlAndIo.problems).toHaveLength(3);
+		// The two unbounded batches; the inline schema under a computed key is left to
+		// `pnpm openapi:generate`, which refuses it (tyne-chat/tyne#990).
+		expect(r3ApiCtrlAndIo.problems).toHaveLength(2);
 
 		const pProto = parseProtoMessages(
 			['syntax = "proto3";', 'message Destr {', '  bool extra_field = 1;', '}'].join('\n'),
