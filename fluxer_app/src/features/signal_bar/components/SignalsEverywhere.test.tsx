@@ -33,12 +33,25 @@ vi.mock('react-dnd', () => ({
 vi.mock('@app/features/ui/tooltip/Tooltip', () => ({
 	Tooltip: ({children}: {children?: React.ReactNode}) => children,
 }));
+/** The last popout content handed to `Popout`, so a test can draw what the globe opens. */
+const popout = vi.hoisted(() => ({render: null as null | ((props: {onClose: () => void}) => React.ReactNode)}));
 vi.mock('@app/features/ui/popover/PopoverPopout', () => ({
-	Popout: ({children, tooltip}: {children?: React.ReactNode; tooltip?: string}) => (
-		<span data-tooltip={tooltip} data-flx="signal-bar.signals-everywhere-test.popout">
-			{children}
-		</span>
-	),
+	Popout: ({
+		children,
+		tooltip,
+		render,
+	}: {
+		children?: React.ReactNode;
+		tooltip?: string;
+		render?: (props: {onClose: () => void}) => React.ReactNode;
+	}) => {
+		popout.render = render ?? null;
+		return (
+			<span data-tooltip={tooltip} data-flx="signal-bar.signals-everywhere-test.popout">
+				{children}
+			</span>
+		);
+	},
 }));
 vi.mock('@app/features/ui/action_menu/MenuGroup', () => ({
 	MenuGroup: ({children}: {children?: React.ReactNode}) => (
@@ -219,7 +232,7 @@ describe('signals everywhere on the web', () => {
 		expect(button('Your signals everywhere')).toBeDefined();
 	});
 
-	it('offers only ticked signals, counts the open chat, and sets one in a single request with its persona', async () => {
+	it('from the globe in a chat with no signal on, counts and sets only the listed chats (tyne-chat/tyne#995)', async () => {
 		await setSummary(
 			summary([
 				{channel_id: 'art', signals: [{signal_id: 'reading', persona_id: null}], updated_at: 3},
@@ -227,25 +240,24 @@ describe('signals everywhere on the web', () => {
 			]),
 		);
 		SignalBarStore.setComposerPersona('open', {id: '7'} as never);
-		const onClose = vi.fn();
 		await render(
-			<SignalsEverywherePanel
-				channel={channel('open')}
-				onClose={onClose}
-				data-flx="signal-bar.signals-everywhere-test.panel"
-			/>,
+			<SignalBar channel={channel('open')} attached={true} data-flx="signal-bar.signals-everywhere-test.bar" />,
 		);
+		expect(button('Your signals everywhere')).toBeDefined();
+		// What the globe's popout shows, drawn in place of the bar.
+		const globePanel = popout.render;
+		expect(globePanel).not.toBeNull();
+		const onClose = vi.fn();
+		await render(globePanel?.({onClose}));
 
-		expect(container.textContent).toContain('Set everywhere (3 chats)');
+		expect(container.textContent).toContain('Set everywhere (2 chats)');
 		expect(button('Set Sleeping everywhere')).toBeDefined();
 		expect(button('Set Reading everywhere')).toBeUndefined();
 
 		await act(async () => button('Set Sleeping everywhere')?.click());
 
 		expect(putMock).toHaveBeenCalledTimes(1);
-		expect(putMock).toHaveBeenCalledWith(ForkEndpoints.USER_SIGNALS, {
-			body: {signal_id: 'sleeping', channel_id: 'open', persona_id: '7'},
-		});
+		expect(putMock).toHaveBeenCalledWith(ForkEndpoints.USER_SIGNALS, {body: {signal_id: 'sleeping'}});
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
@@ -264,9 +276,7 @@ describe('signals everywhere on the web', () => {
 			]),
 		);
 		const onClose = vi.fn();
-		await render(
-			<SignalsEverywherePanel channel={null} onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />,
-		);
+		await render(<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />);
 
 		const rows = Array.from(container.querySelectorAll('[data-flx="signal-bar.signals-everywhere-panel.row"]'));
 		expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual(['art, Reading, Sleeping', 'lore, Reading']);
@@ -286,9 +296,7 @@ describe('signals everywhere on the web', () => {
 			summary([{channel_id: 'art', signals: [{signal_id: 'reading', persona_id: null}], updated_at: 1}]),
 		);
 		const onClose = vi.fn();
-		await render(
-			<SignalsEverywherePanel channel={null} onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />,
-		);
+		await render(<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />);
 
 		const restore = buttons().find((node) => node.textContent === 'Restore…');
 		expect(restore?.disabled).toBe(true);
@@ -344,9 +352,7 @@ describe('signals everywhere on the web', () => {
 			]),
 		);
 		const onClose = vi.fn();
-		await render(
-			<SignalsEverywherePanel channel={null} onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />,
-		);
+		await render(<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.signals-everywhere-test.panel" />);
 		const rows = () =>
 			Array.from(container.querySelectorAll('[data-flx="signal-bar.signals-everywhere-panel.row"]')).map((row) =>
 				row.getAttribute('aria-label'),
@@ -420,9 +426,7 @@ describe('signals everywhere on the web', () => {
 		await setSummary(
 			summary([{channel_id: 'unknown', signals: [{signal_id: 'reading', persona_id: null}], updated_at: 1}]),
 		);
-		await render(
-			<SignalsEverywherePanel channel={null} onClose={() => {}} data-flx="signal-bar.signals-everywhere-test.panel" />,
-		);
+		await render(<SignalsEverywherePanel onClose={() => {}} data-flx="signal-bar.signals-everywhere-test.panel" />);
 
 		expect(container.querySelectorAll('[data-flx="signal-bar.signals-everywhere-panel.row"]')).toHaveLength(0);
 		expect(buttons().find((node) => node.textContent === 'Turn all off')?.disabled).toBe(false);
