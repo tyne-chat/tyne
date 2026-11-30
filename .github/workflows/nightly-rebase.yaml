@@ -83,10 +83,11 @@ jobs:
   nightly-rebase:
     if: ${{ !inputs.test_issue }}
     runs-on: ubuntu-24.04
-    # Worst case from the 01:00 Pacific dispatch: this link 250 min plus 10 for its publish job, then the
-    # refresh-only SDK (20 + 10) and app (180 + 10) runs, ends 09:00; in practice those take minutes
-    # (a short gate), and the app's refresh ends before 06:30. The SDK and app chain started beside this
-    # link (20 + 10 + 180 + 10) ends by 04:40. Since 2026-11-24 this link has 250 (budget 240): the Gleam
+    # Worst case from the 01:00 Pacific dispatch: the SDK and app chain started beside this link
+    # (20 + 10 + 300 + 10) ends by 06:40, before the 07:40 sync of the app. This link takes 250 min plus
+    # 10 for its publish job, then starts refresh-only SDK and app runs; those take minutes in practice
+    # (a short gate), but the app's waits for the app's own run to end. Since 2026-11-30 the app has 300
+    # (budget 280; 180 and 170 before). Since 2026-11-24 this link has 250 (budget 240): the Gleam
     # gateway's suite made each of its gates about 20 minutes longer (tyne-chat/tyne#905), and the two
     # chains run side by side so that this link's length no longer delays the app's rebase.
     timeout-minutes: 250
