@@ -34,7 +34,6 @@ RUN mkdir /manifests \
 
 FROM app-toolchain AS app-build
 
-ARG BUILD_VERSION
 ARG PUBLIC_ASSET_BASE_URL
 
 WORKDIR /usr/src/app
@@ -48,6 +47,10 @@ RUN pnpm install --frozen-lockfile --filter fluxer_app...
 
 COPY . .
 
+# Fork: declared here rather than at the top of the stage. A build argument whose value changes
+# reruns every RUN after its declaration, and the deploy passes a new version each time, which
+# would redo pnpm install, apt and the Rust toolchain on every deploy (tyne-chat/tyne#999).
+ARG BUILD_VERSION
 ENV BUILD_VERSION=${BUILD_VERSION} \
 	PUBLIC_ASSET_BASE_URL=${PUBLIC_ASSET_BASE_URL} \
 	FLUXER_CI_BIN=/usr/local/bin/fluxer-ci
