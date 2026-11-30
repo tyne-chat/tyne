@@ -497,8 +497,9 @@ class SignalBarStore {
 
 	/**
 	 * Turns off the account's signals in one chat, from the signals-everywhere panel: the chat leaves
-	 * the summary and the channel at once, and one DELETE goes out per signal. A failure reloads the
-	 * summary once, and the channel once if it is loaded.
+	 * the summary and the channel at once, and one DELETE goes out per signal, one at a time, since a
+	 * bar holds up to 50 signals (tyne-chat/tyne#990). A failure reloads the summary once, and the
+	 * channel once if it is loaded.
 	 */
 	async turnOffChat(channelId: string): Promise<void> {
 		const userId = Authentication.currentUserId;
@@ -508,19 +509,17 @@ class SignalBarStore {
 		next.delete(channelId);
 		this.myChats = next;
 		for (const ref of chat.signals) this.removeLocal(channelId, ref.signal_id, userId);
-		// web-safety-ignore[web-unbounded-parallel-io]: TODO(tyne-chat/tyne#990) bound concurrent signal delete requests
-		const failed = await Promise.all(
-			chat.signals.map(async (ref) => {
-				try {
-					const res = await http.delete(ForkEndpoints.CHANNEL_SIGNAL_ME(channelId, ref.signal_id));
-					return !res.ok;
-				} catch (err) {
-					logger.error('Error turning off signals in a chat', err);
-					return true;
-				}
-			}),
-		);
-		if (!failed.some(Boolean)) return;
+		let failed = false;
+		for (const ref of chat.signals) {
+			try {
+				const res = await http.delete(ForkEndpoints.CHANNEL_SIGNAL_ME(channelId, ref.signal_id));
+				if (!res.ok) failed = true;
+			} catch (err) {
+				logger.error('Error turning off signals in a chat', err);
+				failed = true;
+			}
+		}
+		if (!failed) return;
 		void this.fetchMyChats();
 		if (this.entriesByChannel.has(channelId)) void this.fetchChannel(channelId);
 	}
