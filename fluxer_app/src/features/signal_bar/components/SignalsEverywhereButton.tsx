@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Channel} from '@app/features/channel/models/Channel';
 import styles from '@app/features/signal_bar/components/SignalBar.module.css';
 import {getKnownSignalChats} from '@app/features/signal_bar/components/SignalChatParts';
 import {SignalsEverywherePanel} from '@app/features/signal_bar/components/SignalsEverywherePanel';
@@ -20,7 +19,7 @@ const SIGNALS_EVERYWHERE_DESCRIPTOR = msg({
 });
 
 /** The globe at the end of the bar: how many chats have the account's signals on, and the panel for them. */
-export const SignalsEverywhereButton = observer(({channel}: {channel: Channel}) => {
+export const SignalsEverywhereButton = observer(() => {
 	const {i18n} = useLingui();
 	const count = SignalBarStore.myChats ? getKnownSignalChats().length : null;
 	const label = i18n._(SIGNALS_EVERYWHERE_DESCRIPTOR, {count: count ?? 0});
@@ -31,11 +30,7 @@ export const SignalsEverywhereButton = observer(({channel}: {channel: Channel}) 
 			animationType="none"
 			tooltip={label}
 			render={({onClose}) => (
-				<SignalsEverywherePanel
-					channel={channel}
-					onClose={onClose}
-					data-flx="signal-bar.signals-everywhere-button.panel"
-				/>
+				<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.signals-everywhere-button.panel" />
 			)}
 			data-flx="signal-bar.signals-everywhere-button.popout"
 		>
