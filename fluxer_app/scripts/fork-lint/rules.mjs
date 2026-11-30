@@ -132,11 +132,6 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
-	'rust-items-after-test-module': Object.freeze({
-		linter: 'backend-desktop',
-		forkOnlyInAllSweep: false,
-		cssForkOnlyInAllSweep: false,
-	}),
 	'rust-fork-serde-default': Object.freeze({
 		linter: 'backend-desktop',
 		forkOnlyInAllSweep: false,
