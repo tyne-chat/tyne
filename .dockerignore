@@ -78,3 +78,7 @@
 # where they hold about 2.9 GB.
 /fluxer_desktop/native/**/target/
 /fluxer_desktop/native/**/node_modules/
+
+# Fork: the fork's compiled catalogue, left out like upstream's above, so an image build compiles it
+# from the commit's .po files instead of copying a working tree's (tyne-chat/tyne#992).
+/fluxer_app/src/features/i18n/fork_locales/*/messages.mjs
