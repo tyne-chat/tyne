@@ -20,6 +20,8 @@ const setComposerPersonaMock = vi.hoisted(() => vi.fn());
 const handleComposerChangeMock = vi.hoisted(() => vi.fn());
 const stopTypingMock = vi.hoisted(() => vi.fn());
 const onBeforeAppStorageScopeChangeMock = vi.hoisted(() => vi.fn(() => () => {}));
+/** The persona selected in the test's channel, as `PersonaStore.latchedPersonaFor` answers it. */
+const channelSelection = vi.hoisted(() => ({personaId: 'persona-beta'}));
 
 vi.mock('@app/features/messaging/commands/DraftCommands', () => ({
 	ownsActiveDrafts: () => true,
@@ -75,16 +77,15 @@ vi.mock('@app/features/persona/state/PersonaStore', () => {
 			avatar: null,
 		}),
 		PersonaStore: {
-			activePersonaId: beta.id,
-			isPersonaLatched: true,
 			displayTagText: '',
 			displayTagIcon: null,
+			latchedPersonaFor: (_channelId: string | null) => (channelSelection.personaId === alpha.id ? alpha : beta),
 			getEffectivePersonaForText: (_channelId: string | null, content: string) => {
 				if (content.startsWith('a:')) {
 					return {persona: alpha, isFromTag: true, isTagUnfinished: false};
 				}
 				return {
-					persona: beta,
+					persona: channelSelection.personaId === alpha.id ? alpha : beta,
 					isFromTag: false,
 					isTagUnfinished: content.trim() === 'a',
 				};
@@ -149,6 +150,7 @@ let root: Root | null = null;
 beforeEach(() => {
 	vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 	vi.useFakeTimers();
+	channelSelection.personaId = 'persona-beta';
 	draftsByKey.clear();
 	createDraftMock.mockClear();
 	deleteDraftMock.mockClear();
@@ -321,5 +323,51 @@ describe('useTextareaDraftAndTyping draft-flush vs typing race (tyne-chat/tyne#9
 		});
 		expect(setComposerPersonaMock).not.toHaveBeenCalled();
 		expect(handleComposerChangeMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("useTextareaDraftAndTyping and the channel's own persona (tyne-chat/tyne#990)", () => {
+	it('passes a persona picked in this channel on at once, without waiting for a keystroke', async () => {
+		let typeValue: (next: string) => void = () => {};
+		const render = async () => {
+			await act(async () => {
+				root?.render(
+					<Harness
+						draft={null}
+						onSetValueSpy={vi.fn()}
+						onRegisterType={(fn) => {
+							typeValue = fn;
+						}}
+						data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+					/>,
+				);
+			});
+		};
+
+		await render();
+		await act(async () => {
+			typeValue('hello');
+		});
+		expect(setComposerPersonaMock).toHaveBeenLastCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-beta'}),
+			expect.objectContaining({value: 'hello'}),
+		);
+		setComposerPersonaMock.mockClear();
+		handleComposerChangeMock.mockClear();
+
+		// With personas kept per channel, picking one changes this channel's selection only; the
+		// selection for every channel stays as it was. The composer re-renders as an observer would.
+		channelSelection.personaId = 'persona-alpha';
+		await render();
+
+		expect(setComposerPersonaMock).toHaveBeenLastCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-alpha'}),
+			expect.objectContaining({value: 'hello'}),
+		);
+		expect(handleComposerChangeMock).toHaveBeenLastCalledWith(
+			expect.objectContaining({channelId: CHANNEL_ID, subprofile: expect.objectContaining({id: 'persona-alpha'})}),
+		);
 	});
 });
