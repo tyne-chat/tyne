@@ -270,6 +270,15 @@
 			"rule": "desktop-ipc-sender",
 			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
 			"enclosing": "registerIpcHandlers",
+			"target": "'window-is-shown'",
+			"count": 1,
+			"reason": "Checked in source (2026-11-30): reads only whether BrowserWindow.fromWebContents(event.sender) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight)."
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/IpcHandlers.ts",
+			"enclosing": "registerIpcHandlers",
 			"target": "'set-zoom-factor'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
