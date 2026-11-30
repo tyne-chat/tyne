@@ -127,9 +127,10 @@ barrier), the persona resolved from the draft. Badges draw `entry.subprofile` wi
   by `measureSignalBar` with a `ResizeObserver`); trying the pair first keeps it from flipping.
   Collapsed with nothing lit in the chat, only the caret is left. The globe shows how many known
   chats have the account's signals on: brand colour, grey at 0, nothing until loaded.
-- **Panel** (`Popout` from the globe; the same panel from the profile popout, with no open chat):
-  "Set everywhere (N chats)" over the signals ticked `everywhere` (N counts the open chat when the
-  bar is on there and the account may post), then Turn all off and Restore…, then every known chat,
+- **Panel** (`Popout` from the globe, and the same panel from the profile popout): "Set everywhere
+  (N chats)" over the signals ticked `everywhere`, N being the chats listed below. A tile changes
+  only those, never the open chat besides (Seraphim, tyne-chat/tyne#995). Then Turn all off and
+  Restore…, then every known chat,
   newest first, as in the Quick Switcher: icon with the channel type in the corner (a DM: the
   person), bold name, community (or Direct message / Group DM), and the chat's signals in columns
   against the right edge, each row filling them from the first, as large as the chat's icon and
@@ -139,7 +140,7 @@ barrier), the persona resolved from the draft. Badges draw `entry.subprofile` wi
   A right-click offers "Turn off signals" for that chat (`turnOffChat`), and the panel stays open.
   Chats the client does not know are left out of the list and the count, but Turn all off and the
   profile row go by every chat the server lists, so signals left in such chats (tyne-chat/tyne#305)
-  can still be cleared. The open chat's signal is lit as `getEffectivePersonaId`; the others keep their persona.
+  can still be cleared. Each chat keeps the persona of its newest signal.
 - **Restore…** loads the preview (one GET); when it would change nothing (`restoreChangesSomething`)
   it says there is nothing to restore. Otherwise upstream's `ConfirmModal`: what the last change
   was and when, every chat with what is on now and after (past ten it scrolls under sticky
@@ -241,8 +242,8 @@ store's requests ("the requests SignalBarStore sends").
 - `state/SignalBarEverywhere.test.ts`: the summary loaded once, the minute's wait after a failure,
   events in loaded and unloaded channels, one request per action, the busy guard, the reload after
   a failure, READY. `components/SignalsEverywhere.test.tsx`: the globe's count (grey 0, unknown
-  chats left out), no globe when collapsed with nothing lit, ticked tiles and the open chat's
-  persona, rows, columns and navigation, Turn all off and Restore, the profile row,
+  chats left out), no globe when collapsed with nothing lit, ticked tiles and the globe setting
+  only the listed chats, rows, columns and navigation, Turn all off and Restore, the profile row,
   `signalsWrapBesidePair`.
 - `state/SignalBarStore.test.ts`: entries, the persona rules (typing, other channels), version
   refetch, rollbacks, the enabled flag; after READY: the copy kept and unconfirmed, an older answer
