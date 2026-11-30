@@ -272,6 +272,35 @@ describe('SignalBarStore signals everywhere', () => {
 		expect(getMock).toHaveBeenCalledTimes(1);
 	});
 
+	it('turns off a chat one DELETE at a time, and still sends the rest after one fails (tyne-chat/tyne#990)', async () => {
+		const ids = ['s1', 's2', 's3', 's4', 's5'];
+		getMock.mockResolvedValue({
+			ok: true,
+			body: summary([{channel_id: 'a', signals: ids.map((id) => ({signal_id: id, persona_id: null})), updated_at: 2}]),
+		} as never);
+		await SignalBarStore.fetchMyChats();
+		const held: Array<(ok: boolean) => void> = [];
+		deleteMock.mockImplementation(
+			(() =>
+				new Promise((resolve) => {
+					held.push((ok) => resolve({ok} as never));
+				})) as never,
+		);
+
+		const done = SignalBarStore.turnOffChat('a');
+		// Exactly one more goes out each time the one in flight is answered; the second fails.
+		for (let sent = 1; sent <= ids.length; sent++) {
+			await vi.waitFor(() => expect(deleteMock).toHaveBeenCalledTimes(sent));
+			held[sent - 1]?.(sent !== 2);
+		}
+		await done;
+
+		expect(deleteMock.mock.calls.map(([path]) => path)).toEqual(
+			ids.map((id) => ForkEndpoints.CHANNEL_SIGNAL_ME('a', id)),
+		);
+		expect(getMock.mock.calls.map(([path]) => path)).toEqual([ForkEndpoints.USER_SIGNALS, ForkEndpoints.USER_SIGNALS]);
+	});
+
 	it('reloads the summary once when turning off a chat fails, however many signals failed', async () => {
 		getMock.mockResolvedValue({
 			ok: true,
