@@ -148,8 +148,9 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   (`_knownPersonaOwners`), filled from messages' `mention_personas` (owners read from the
   `<@userId:personaId>` text, `utils/MentionedPersonas.ts`), reaction events, signals, lookups, a pick
   in the mention autocomplete and the composer pill's scan of cached messages. `MentionRenderer`,
-  `Plaintext` and `ComposerMentionPill` resolve a mention's name from that cache, then from cached
-  messages; `MentionRenderer`, `ComposerMentionPill` and thread owners then call `fetchPersona`.
+  `Plaintext` and `ComposerMentionPill` resolve a mention's name from that cache. `MentionRenderer`
+  and `ComposerMentionPill` look an unknown one up after render (`hooks/useMentionedPersona.ts`): in
+  cached messages, then with `fetchPersona`, as thread owners do.
 - **`fetchPersona` looks personas up by ID** (`POST /personas/lookup`, which also names private
   personas) through `PersonaLookupBatcher`: lookups within 50 ms share one request, a lookup in
   flight is shared, and a failed or empty answer is not asked again for a while. It may be called
