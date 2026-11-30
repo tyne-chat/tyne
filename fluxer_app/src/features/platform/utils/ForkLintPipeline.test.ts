@@ -108,7 +108,8 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 
 	it('preserves legacy wrapper constants and workspace discovery helpers', () => {
 		expect(ALL_WEB_SAFETY_RULES.size).toBe(13);
-		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(16);
+		// 15 since rust-items-after-test-module was dropped for Clippy's own check (tyne-chat/tyne#990).
+		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(15);
 		expect(typeof discoverMobxStateModules).toBe('function');
 		expect(typeof loadForkGuardedDesktopIpcChannels).toBe('function');
 	});
