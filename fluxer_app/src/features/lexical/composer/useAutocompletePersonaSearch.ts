@@ -293,18 +293,21 @@ export function useAutocompletePersonaSearch({
 
 		// Fast debounce: 60ms for search refinement (0ms for empty query prefetch)
 		const debounceMs = query ? 60 : 0;
+		// Set when this run is replaced or the composer unmounts. The query alone cannot tell: another
+		// channel, or the list closed and reopened, asks with the same text (tyne-chat/tyne#990).
+		let cancelled = false;
 
 		debounceTimerRef.current = setTimeout(async () => {
 			const items = await fetchChannelPersonas(channelId, query, PERSONA_FETCH_LIMIT);
 			// Guard against stale async responses: only update if query hasn't changed
-			if (activeQueryRef.current === query && items) {
+			if (!cancelled && activeQueryRef.current === query && items) {
 				mergeIntoCache(channelId, items, guildId, query === '' && items.length < PERSONA_FETCH_LIMIT);
-				// web-safety-ignore[effect-async-stale-write]: TODO(tyne-chat/tyne#990) add unmount/channel cancellation guard
 				setResults(filterPersonaMentions(items, query));
 			}
 		}, debounceMs);
 
 		return () => {
+			cancelled = true;
 			if (debounceTimerRef.current != null) {
 				clearTimeout(debounceTimerRef.current);
 				debounceTimerRef.current = null;
