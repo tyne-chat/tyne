@@ -224,8 +224,9 @@ search like that ✕, at every width, and moves focus to the message box.
 | A reaction, "Change persona" | one request each (429 retries are messaging's). In "Your reactions" and "React as…", one per toggle; opening them sends none ("React as…" refreshes the personas, behind `fetchPersonas`' 2 s cooldown) |
 | Saving an inline edit with new files | one plan request, one PUT per file (or its parts), one completion when an upload was in parts, one PATCH; or, with no presigned uploads or when the plan request fails, one multipart PATCH. Only on Save. A failure shows once, is not retried, and leaves the files in the box |
 
-Nothing here fetches while rendering, but rows render mentions through messaging's
-`MentionRenderer`, which does (tyne-chat/tyne#121). Do not add persona-search callers without a test
+Nothing here fetches while rendering; rows render mentions through messaging's `MentionRenderer`,
+which looks an unknown persona up after render (`persona/hooks/useMentionedPersona.ts`,
+tyne-chat/tyne#121). Do not add persona-search callers without a test
 that counts requests (root `AGENTS.md`, "Network calls").
 
 ## Tests
