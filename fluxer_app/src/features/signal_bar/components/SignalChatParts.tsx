@@ -6,13 +6,12 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
 import {DIRECT_MESSAGE_DESCRIPTOR, GROUP_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import Permission from '@app/features/permissions/state/Permission';
 import styles from '@app/features/signal_bar/components/SignalChatParts.module.css';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import {getSignalImageUrl} from '@app/features/signal_bar/utils/SignalUtils';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import Users from '@app/features/user/state/Users';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {SignalBarSignal, UserSignalChat} from '@fluxer/schema/src/domains/signal_bar/SignalBarSchemas';
 import type {I18n} from '@lingui/core';
 import {clsx} from 'clsx';
@@ -50,12 +49,6 @@ export const SignalChatIcon = observer(({channel, size}: {channel: Channel; size
 export function getSignalChatPlace(channel: Channel, i18n: I18n): string {
 	if (channel.guildId) return Guilds.getGuild(channel.guildId)?.name ?? '';
 	return i18n._(channel.type === ChannelTypes.GROUP_DM ? GROUP_DM_DESCRIPTOR : DIRECT_MESSAGE_DESCRIPTOR);
-}
-
-/** Whether a click on the bar's globe may set a signal in this chat now. */
-export function canSetSignalIn(channel: Channel): boolean {
-	if (!SignalBarStore.isEnabled(channel.id)) return false;
-	return channel.guildId == null || Permission.can(Permissions.SEND_MESSAGES, channel);
 }
 
 export interface KnownSignalChat {
