@@ -72,6 +72,17 @@ import {
 } from '@app/api/discord_import/ImportExpressionReplace';
 import {fitFilename} from '@app/api/discord_import/ImportFilenames';
 import {canonical, changedSince, mergeFields, mergeSets, same} from '@app/api/discord_import/ImportMerge';
+import {
+	deleteIfEmpty,
+	type MoveDeps,
+	type MoveResult,
+	moveMessages,
+	moveThread,
+	type PlanMovedFrom,
+	type PlanRemoval,
+	rewriteTyneLinks,
+	updateReferences,
+} from '@app/api/discord_import/ImportMove';
 import {createNewChannel, type PlanNewChannel} from '@app/api/discord_import/ImportNewChannel';
 import {createNewDm, markNewDmRead, type PlanNewDm} from '@app/api/discord_import/ImportNewDm';
 import {PersonaTagHolders} from '@app/api/discord_import/ImportPersonaTags';
@@ -87,7 +98,7 @@ import {
 	setInjectedSnowflakeService,
 	setInjectedWorkerService,
 } from '@app/api/middleware/ServiceRegistry';
-import {getCacheService, getEntityAssetService} from '@app/api/middleware/ServiceSingletons';
+import {getCacheService, getEntityAssetService, getInviteRepository} from '@app/api/middleware/ServiceSingletons';
 import {getMessageSearchService, initializeSearch} from '@app/api/SearchFactory';
 import {ChannelState, MessageReactions, Messages, MessagesByAuthorV2} from '@app/api/Tables';
 import {JetStreamWorkerQueue} from '@app/api/worker/JetStreamWorkerQueue';
@@ -349,9 +360,13 @@ interface Plan {
 		emoji?: Record<string, PlanEmoji>;
 		stickers?: Record<string, PlanSticker>;
 	};
-	/** Messages earlier imports wrote into this channel that the plan no longer has, as they wrote them:
-	 * removed unless someone changed them on Tyne. */
-	remove?: Array<PlanMessage>;
+	/** Messages earlier imports wrote that the plan no longer has, as they wrote them, each with the channel it was
+	 * written to (`written_in`; this one when absent): removed from there unless someone changed them on Tyne. */
+	remove?: Array<PlanMessage & {written_in?: string | null}>;
+	/** Where an earlier import of this channel wrote, when its decision has since sent it elsewhere (ImportMove.ts). */
+	moved_from?: PlanMovedFrom | null;
+	/** Its decision skips it now: what imports of it wrote is removed (ImportMove.ts). */
+	removal?: (PlanRemoval & {parent_id?: string | null; parent_created?: boolean}) | null;
 }
 type Kind = 'message' | 'placeholder' | 'persona' | 'emoji' | 'sticker';
 interface Ledger {
@@ -380,6 +395,8 @@ interface Ledger {
 	/** Objects an earlier import wrote that this run brought up to date. */
 	updated: Record<Kind, Array<string>>;
 	removed: {message: Array<string>};
+	/** Messages this run moved here from where an earlier import wrote them (ImportMove.ts). */
+	moved?: Array<string>;
 	/** Changes made on Tyne that this run kept, by what they were. */
 	kept: Record<string, number>;
 	/** The avatar hash each placeholder or persona got when this run wrote its avatar. */
@@ -758,7 +775,7 @@ async function main(): Promise<void> {
 	if (channelCreated) {
 		// Created once: when an earlier import of this channel wrote to it and it is gone, it was deleted on
 		// Tyne, and the import stops rather than make it again.
-		if (Object.keys(plan.previous?.messages ?? {}).length)
+		if (Object.keys(plan.previous?.messages ?? {}).length && plan.moved_from?.kind !== 'channel')
 			throw new Error(`the channel ${channelId} an earlier import created is gone; not creating it again`);
 		const made = await createNewChannel(newChannel, deps, dryRun);
 		if (made.createdCategory)
@@ -771,7 +788,7 @@ async function main(): Promise<void> {
 	// The plan's channel goes to a new DM; or a thread moved to a DM goes into one the plan creates.
 	const dmCreated = !destination && !dmThread && newDm != null;
 	const threadDmCreated = dmThread && newDm != null;
-	if (dmCreated && Object.keys(plan.previous?.messages ?? {}).length)
+	if (dmCreated && Object.keys(plan.previous?.messages ?? {}).length && plan.moved_from?.kind !== 'channel')
 		throw new Error(`the DM ${channelId} an earlier import created is gone; not creating it again`);
 	if (!destination && !dmCreated && !dmThread && !(dryRun && (threadCreated || channelCreated)))
 		throw new Error(`destination channel ${channelId} does not exist`);
@@ -1419,6 +1436,54 @@ async function main(): Promise<void> {
 		});
 	};
 
+	// A channel or thread its decision has sent elsewhere since an earlier import (tyne-chat/tyne#984): a channel's
+	// messages move here first, from where they were, and the loop below brings them up to date as usual; a thread
+	// moves to its new parent with its messages.
+	const movedFrom = plan.moved_from ?? null;
+	const moveDeps: MoveDeps = {
+		channelRepository: deps.channelRepository,
+		userRepository: deps.userRepository,
+		storageService: deps.storageService,
+		purgeQueue: deps.purgeQueue,
+		gatewayService: deps.gatewayService,
+		userCacheService: deps.userCacheService,
+		commands,
+		invites: getInviteRepository(),
+		webhooks: deps.webhookRepository,
+		guilds: deps.guildRepository,
+		cdn,
+	};
+	const destGuild =
+		destination?.guildId ?? (plan.destination.new_channel ? id<GuildID>(plan.destination.new_channel.guild_id) : null);
+	let moved: MoveResult | null = null;
+	if (movedFrom?.kind === 'channel') {
+		moved = await moveMessages({
+			ids: movedFrom.messages ?? [],
+			from: id<ChannelID>(movedFrom.channel_id),
+			to: channelId,
+			toGuild: destGuild,
+			deps: moveDeps,
+			dryRun,
+		});
+		ledger.moved = moved.moved;
+		console.log(
+			`${dryRun ? 'would move' : 'moved'} ${moved.moved.length} messages (${moved.reactions} reactions, ${moved.files} files` +
+				`${moved.filesMissing ? `, ${moved.filesMissing} not in storage` : ''}) from ${movedFrom.path || movedFrom.channel_id}` +
+				`${moved.missing.length ? `; ${moved.missing.length} no longer there (deleted on Tyne)` : ''}`,
+		);
+		save();
+	} else if (movedFrom?.kind === 'thread' && plan.destination.thread) {
+		const how = await moveThread({
+			threadId: channelId,
+			parentId: id<ChannelID>(plan.destination.thread.parent_id),
+			deps: moveDeps,
+			dryRun,
+		});
+		console.log(
+			`${dryRun ? 'would move' : 'moved'} the thread ${plan.destination.thread.name} from ${movedFrom.path} (${how})`,
+		);
+	}
+
 	let minBucket = BucketUtils.makeBucket(channelId);
 	let n = 0;
 	let rewritten = 0;
@@ -1582,35 +1647,44 @@ async function main(): Promise<void> {
 
 	// Messages an earlier import wrote here that the plan no longer has: removed with everything that
 	// goes with them, unless someone changed them on Tyne (edited, reacted, pinned...).
-	const removable: Array<MessageID> = [];
+	// Each from the channel it was written to: here, or where an earlier import wrote it before the channel moved or was
+	// skipped (tyne-chat/tyne#984).
+	const removable = new Map<string, Array<MessageID>>();
 	for (const prev of plan.remove ?? []) {
+		const from = prev.written_in ? id<ChannelID>(prev.written_in) : channelId;
 		const messageId = id<MessageID>(prev.message_id);
 		const bucket = BucketUtils.makeBucket(messageId);
-		const row = await fetchMessage(bucket, messageId);
+		const row = await fetchOne<MessageRow>(FETCH_MESSAGE.bind({channel_id: from, bucket, message_id: messageId}));
 		if (!row) continue;
 		const wrote = planReactions(prev);
-		const theirs = [...(await currentReactions(bucket, messageId))].some((key) => !wrote.has(key));
+		const current = await fetchMany<MessageReactionRow>(
+			FETCH_REACTIONS.bind({channel_id: from, bucket, message_id: messageId}),
+		);
+		const theirs = current.map(reactionKey).some((key) => !wrote.has(key));
 		if (
 			theirs ||
 			storedFiles(row) !== plannedFiles(prev) ||
-			changedSince(messageFields(prev, channelId), rowFields(row), MESSAGE_FIELDS)
+			changedSince(messageFields(prev, from), rowFields(row), MESSAGE_FIELDS)
 		) {
 			keep('message no longer planned, kept: changed on Tyne');
 			continue;
 		}
-		removable.push(messageId);
+		removable.set(from.toString(), [...(removable.get(from.toString()) ?? []), messageId]);
 	}
-	if (removable.length && !dryRun) {
+	for (const [channel, ids] of removable) {
+		if (dryRun) continue;
+		const from = id<ChannelID>(channel);
 		const messages = await Promise.all(
-			removable.map((messageId) => deps.channelRepository.messages.getMessage(channelId, messageId)),
+			ids.map((messageId) => deps.channelRepository.messages.getMessage(from, messageId)),
 		);
-		await deps.channelRepository.messages.bulkDeleteMessages(channelId, removable);
+		await deps.channelRepository.messages.bulkDeleteMessages(from, ids);
 		for (const message of messages) {
 			if (message) await purgeMessageAttachments(message, deps.storageService, deps.purgeQueue);
 		}
-		await getMessageSearchService()?.deleteMessages(removable);
+		await getMessageSearchService()?.deleteMessages(ids);
 	}
-	ledger.removed.message.push(...removable.map((messageId) => messageId.toString()));
+	const removedIds = [...removable.values()].flat();
+	ledger.removed.message.push(...removedIds.map((messageId) => messageId.toString()));
 	save();
 
 	// A thread counts its messages apart (ThreadStats), which the repository's writes leave alone: this
@@ -1618,7 +1692,8 @@ async function main(): Promise<void> {
 	// closed it; one that existed keeps the state people gave it on Tyne.
 	if (destination && THREAD_CHANNEL_TYPES.has(destination.type) && !dryRun) {
 		const created = ledger.messages.length;
-		await deps.channelRepository.channelData.adjustThreadStats(channelId, created - removable.length, created);
+		const removedHere = removable.get(channelId.toString())?.length ?? 0;
+		await deps.channelRepository.channelData.adjustThreadStats(channelId, created - removedHere, created);
 		if (threadCreated && thread.archived && thread.archive_timestamp) {
 			const closedAt = new Date(thread.archive_timestamp);
 			await deps.channelRepository.threads.updateState(channelId, () => ({
@@ -1636,6 +1711,56 @@ async function main(): Promise<void> {
 	if (dmThread && thread?.read_for?.length && !dryRun && plan.messages.length > 0) {
 		const last = plan.messages.reduce((max, m) => (BigInt(m.message_id) > BigInt(max) ? m.message_id : max), '0');
 		await markNewDmRead({channel_id: plan.destination.channel_id, members: [], open_for: thread.read_for}, last, deps);
+	}
+
+	// After a move (tyne-chat/tyne#984): replies and forwards to the moved messages, and links to their old place in
+	// messages people wrote on Tyne, point here now; and a channel, DM or thread an import made that the move or a
+	// removal left empty is deleted (ImportMove.ts).
+	const origins = [Config.endpoints.webApp, plan.origin ?? Config.endpoints.webApp];
+	const tidy = async (place: string | null | undefined, created: boolean | undefined) => {
+		if (!place || !created) return;
+		const done = await deleteIfEmpty({channelId: id<ChannelID>(place), deps: moveDeps, dryRun});
+		if (done) console.log(dryRun ? `would have: ${done}` : done);
+	};
+	if (movedFrom?.kind === 'channel' && moved) {
+		const from = id<ChannelID>(movedFrom.channel_id);
+		const references = await updateReferences({
+			moved: moved.moved,
+			from,
+			to: channelId,
+			toGuild: destGuild,
+			deps: moveDeps,
+			dryRun,
+		});
+		const links = await rewriteTyneLinks({
+			from: {channelId: movedFrom.channel_id, path: movedFrom.path},
+			to: {channelId: channelId.toString(), path: plan.destination.path},
+			origins,
+			// A channel people made stays: links to it, and mentions of it, still mean it; only links to what moved follow.
+			onlyMessages: movedFrom.created ? undefined : new Set(moved.moved),
+			deps: moveDeps,
+			dryRun,
+		});
+		console.log(
+			`${dryRun ? 'would point' : 'pointed'} ${references} replies and forwards, and ${links} messages people wrote with links, at the new place`,
+		);
+		await tidy(movedFrom.channel_id, movedFrom.created);
+	} else if (movedFrom?.kind === 'thread') {
+		const links = await rewriteTyneLinks({
+			from: {channelId: movedFrom.channel_id, path: movedFrom.path},
+			to: {channelId: channelId.toString(), path: plan.destination.path},
+			origins,
+			deps: moveDeps,
+			dryRun,
+		});
+		console.log(
+			`${dryRun ? 'would point' : 'pointed'} ${links} messages people wrote with links at the thread's new place`,
+		);
+		await tidy(movedFrom.parent_id, movedFrom.parent_created);
+	}
+	if (plan.removal) {
+		await tidy(channelId.toString(), plan.removal.created);
+		await tidy(plan.removal.parent_id, plan.removal.parent_created);
 	}
 
 	// A plan with no messages (emoji or stickers only) leaves the channel alone.
@@ -1679,7 +1804,7 @@ async function main(): Promise<void> {
 			`${ledger.reactions} reactions, ${ledger.placeholders.length} placeholders, ${ledger.personas.length} personas, ` +
 			`${ledger.emoji.length} emoji, ${ledger.stickers.length} stickers; updated ${count('message')} messages, ` +
 			`${count('placeholder')} placeholders, ${count('persona')} personas, ${count('emoji')} emoji, ` +
-			`${count('sticker')} stickers; removed ${ledger.removed.message.length} messages; ` +
+			`${count('sticker')} stickers; removed ${ledger.removed.message.length} messages; moved ${ledger.moved?.length ?? 0} messages; ` +
 			`emoji renamed, moved or archived ${fates.done.length}, copied ${fates.copied.length}, ` +
 			`replaced ${replacements.done.length} (unchanged ${replacements.unchanged.length}); ` +
 			`skipped ${ledger.skipped_existing} already there, ${ledger.unchanged ?? 0} messages unchanged; kept from Tyne: ${JSON.stringify(ledger.kept)}`,
