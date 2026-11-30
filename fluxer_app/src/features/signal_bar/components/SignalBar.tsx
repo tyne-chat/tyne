@@ -379,9 +379,7 @@ export const SignalBar = observer(({channel, attached = false}: SignalBarProps) 
 					className={clsx(styles.endButtons, stacked && styles.endButtonsStacked)}
 					data-flx="signal-bar.signal-bar.end-buttons"
 				>
-					{showGlobe && (
-						<SignalsEverywhereButton channel={channel} data-flx="signal-bar.signal-bar.signals-everywhere-button" />
-					)}
+					{showGlobe && <SignalsEverywhereButton data-flx="signal-bar.signal-bar.signals-everywhere-button" />}
 					<Tooltip text={toggleLabel} data-flx="signal-bar.signal-bar.tooltip">
 						<FocusRing offset={-2} data-flx="signal-bar.signal-bar.focus-ring">
 							<button

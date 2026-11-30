@@ -482,16 +482,12 @@ class SignalBarStore {
 	}
 
 	/**
-	 * Sets one signal in every chat where the account has one on, and in `channelId`, turning its others
-	 * there off; with `signalId` null, turns every signal of the account's off. One request; the chats
-	 * follow through their events.
+	 * Sets one signal in every chat where the account has one on, and only there (tyne-chat/tyne#995);
+	 * with `signalId` null, turns every signal of the account's off. One request; the chats follow
+	 * through their events.
 	 */
-	async setEverywhere(signalId: string | null, channelId: string | null, personaId: string | null): Promise<void> {
+	async setEverywhere(signalId: string | null): Promise<void> {
 		const body: UserSignalsUpdateRequest = {signal_id: signalId};
-		if (signalId !== null && channelId) {
-			body.channel_id = channelId;
-			body.persona_id = personaId;
-		}
 		await this.sendEverywhere(() => http.put<UserSignalsResponse>(ForkEndpoints.USER_SIGNALS, {body}));
 	}
 
