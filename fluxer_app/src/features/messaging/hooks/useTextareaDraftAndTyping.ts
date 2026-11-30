@@ -183,9 +183,9 @@ export const useTextareaDraftAndTyping = ({
 	useEffect(() => {
 		return () => SignalBarStore.clearComposerPersona(channelId);
 	}, [channelId]);
-	// web-safety-ignore[web-persona-hygiene]: TODO(tyne-chat/tyne#990) migrate to PersonaStore.latchedPersonaFor(channelId)
-	const activePersonaId = PersonaStore.activePersonaId;
-	const isPersonaLatched = PersonaStore.isPersonaLatched;
+	// This channel's selection, which with per-channel personas the selection for every channel does
+	// not follow: the effect below runs again when it changes (tyne-chat/tyne#990).
+	const latchedPersonaId = PersonaStore.latchedPersonaFor(channelId)?.id ?? null;
 	useEffect(() => {
 		const flushBeforeUnload = (): void => {
 			flushDraftRef.current();
@@ -237,5 +237,5 @@ export const useTextareaDraftAndTyping = ({
 			isEditingMessageInComposer: isEditingMessageInComposerRef.current,
 			subprofile,
 		});
-	}, [channelId, value, enabled, typingEnabled, activePersonaId, isPersonaLatched]);
+	}, [channelId, value, enabled, typingEnabled, latchedPersonaId]);
 };
