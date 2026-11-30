@@ -8,7 +8,6 @@ ARG APP_ASSETS_PLATFORM=$BUILDPLATFORM
 
 FROM node:26-trixie-slim AS app-build
 
-ARG BUILD_VERSION
 ARG PUBLIC_ASSET_BASE_URL
 
 WORKDIR /usr/src/app
@@ -102,6 +101,10 @@ RUN printf '%s\n' \
 COPY fluxer_app/scripts/ ./fluxer_app/scripts/
 COPY fluxer_app/src/ ./fluxer_app/src/
 
+# Fork: declared here rather than at the top of the stage. A build argument whose value changes
+# reruns every RUN after its declaration, and the deploy passes a new version each time, which
+# would redo pnpm install, apt and the Rust toolchain on every deploy (tyne-chat/tyne#999).
+ARG BUILD_VERSION
 ENV BUILD_VERSION=${BUILD_VERSION} \
 	PUBLIC_ASSET_BASE_URL=${PUBLIC_ASSET_BASE_URL}
 
