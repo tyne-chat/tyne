@@ -5,7 +5,6 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import {getDMDisplayName} from '@app/features/channel/utils/ChannelUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {
-	canSetSignalIn,
 	getKnownSignalChats,
 	getSignalChatPlace,
 	LitSignalEmoji,
@@ -165,16 +164,16 @@ const SignalChatRow = observer(
 );
 
 interface SignalsEverywherePanelProps {
-	/** The chat whose bar opened the panel; setting a signal everywhere includes it. Null from the profile popout. */
-	channel: Channel | null;
 	onClose: () => void;
 }
 
 /**
  * Every chat where the account has a signal on, with the actions that span them: set a ticked signal
- * everywhere, turn all off, restore. Opened from the bar's globe and from the profile popout.
+ * everywhere, turn all off, restore. Opened from the bar's globe and from the profile popout, and the
+ * same from both: a signal set everywhere changes only the chats listed, never the open one besides
+ * (Seraphim, tyne-chat/tyne#995).
  */
-export const SignalsEverywherePanel = observer(({channel, onClose}: SignalsEverywherePanelProps) => {
+export const SignalsEverywherePanel = observer(({onClose}: SignalsEverywherePanelProps) => {
 	const {i18n} = useLingui();
 	useEffect(() => {
 		void SignalBarStore.fetchMyChats();
@@ -183,22 +182,17 @@ export const SignalsEverywherePanel = observer(({channel, onClose}: SignalsEvery
 	// A popout draws no focus ring without a scope of its own (tyne-chat/tyne#839).
 	const containerRef = useRef<HTMLDivElement>(null);
 	const chats = getKnownSignalChats();
-	const openChannel = channel && canSetSignalIn(channel) ? channel : null;
-	const scope = chats.length + (openChannel && !chats.some((item) => item.channel.id === openChannel.id) ? 1 : 0);
+	const scope = chats.length;
 	const tiles = SignalBarStore.signals.filter((signal) => signal.everywhere);
 	const columns = Math.max(1, ...chats.map((item) => item.chat.signals.length));
 	const busy = SignalBarStore.everywhereBusy;
 	// A tile or Turn all off acts and closes the panel (Chiara, 2026-11-11); the bar shows the result.
 	const setEverywhere = useCallback(
 		(signalId: string) => {
-			void SignalBarStore.setEverywhere(
-				signalId,
-				openChannel?.id ?? null,
-				openChannel ? SignalBarStore.getEffectivePersonaId(openChannel.id) : null,
-			);
+			void SignalBarStore.setEverywhere(signalId);
 			onClose();
 		},
-		[openChannel, onClose],
+		[onClose],
 	);
 	const openChat = useCallback(
 		(target: Channel) => {
@@ -257,7 +251,7 @@ export const SignalsEverywherePanel = observer(({channel, onClose}: SignalsEvery
 						// Every chat the server lists, those this client cannot show included, so they can be cleared.
 						disabled={busy || SignalBarStore.myChatList.length === 0}
 						onClick={() => {
-							void SignalBarStore.setEverywhere(null, null, null);
+							void SignalBarStore.setEverywhere(null);
 							onClose();
 						}}
 						data-flx="signal-bar.signals-everywhere-panel.turn-all-off"
