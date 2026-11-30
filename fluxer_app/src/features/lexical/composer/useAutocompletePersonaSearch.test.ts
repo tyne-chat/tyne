@@ -510,6 +510,30 @@ describe('the requests useAutocompletePersonaSearch sends', () => {
 		expect(getCachedPersonaMentionItems().map((item) => item.id)).toEqual([BOB.id]);
 	});
 
+	it('drops the late answer for the channel left behind when the next one asks with the same text (tyne-chat/tyne#990)', async () => {
+		type('', 'channel-1');
+		await wait(0);
+		type('', 'channel-2');
+		await wait(0);
+		expect(requests).toHaveLength(2);
+
+		await settle(() => requests[0]?.answer([ALICE]));
+		expect(latest).toEqual([]);
+
+		await settle(() => requests[1]?.answer([BOB]));
+		expect(latest.map((item) => item.id)).toEqual([BOB.id]);
+	});
+
+	it('drops an answer that lands after the list closed (tyne-chat/tyne#990)', async () => {
+		type('');
+		await wait(0);
+		show({triggerType: null, matchedText: '', channelId: 'channel-1', guildId: 'guild-1'});
+		await settle(() => requests[0]?.answer([ALICE]));
+
+		expect(latest).toEqual([]);
+		expect(requests).toHaveLength(1);
+	});
+
 	it('sends nothing outside a mention, or without a channel', async () => {
 		show({triggerType: 'emoji', matchedText: 'ali', channelId: 'channel-1'});
 		await wait(1000);
