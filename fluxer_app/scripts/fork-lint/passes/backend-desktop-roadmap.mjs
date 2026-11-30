@@ -552,7 +552,7 @@ function splitTopLevelEnumVariants(bodyStartOffset, enumBodyMasked) {
 }
 
 /**
- * Checks `.proto` files under `packages/schema/proto/` for retired/reserved field reuse.
+ * Checks `.proto` files under `packages/schema/proto/` for reuse of the fork's retired field numbers.
  */
 export function runBackendProtoPass({sourceUnit, rules, emit}) {
 	if (!rules.has('proto-retired-fields')) return;
@@ -573,11 +573,9 @@ export function runBackendProtoPass({sourceUnit, rules, emit}) {
 				(sourceUnit.isForkLine(f.line) || is64BitProtoType)
 			) {
 				violation = `field \`${msg.name}.${f.protoName} = ${f.number}\` reuses retired 64-bit fork tag ${f.number} stripped by \`RetiredSyncedPreferenceFields.ts\` (tyne-chat/tyne#125, #127)`;
-			} else if (msg.hasReservedNumber(f.number)) {
-				violation = `field \`${msg.name}.${f.protoName} = ${f.number}\` reuses \`reserved\` tag ${f.number}`;
-			} else if (msg.reservedNames.has(f.protoName)) {
-				violation = `field \`${msg.name}.${f.protoName}\` reuses \`reserved\` field name "${f.protoName}"`;
 			}
+			// A field on a `reserved` number or name is left to `buf`, which refuses it at both gates
+			// (`@fluxer/schema generate`; tyne-chat/tyne#990).
 			if (violation) {
 				emit({
 					linter: 'backend-desktop',
@@ -597,8 +595,8 @@ export function runBackendProtoPass({sourceUnit, rules, emit}) {
 }
 
 /**
- * Checks Rust roadmap rules (`rust-items-after-test-module`, `rust-fork-serde-default`,
- * `markdown-fork-binary-tag-range`) using `MaskedBracedIR`.
+ * Checks Rust roadmap rules (`rust-fork-serde-default`, `markdown-fork-binary-tag-range`) using
+ * `MaskedBracedIR`. Clippy's own `items_after_test_module` needs no rule here (tyne-chat/tyne#990).
  */
 export function runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource = null, emit}) {
 	const file = sourceUnit.repoFile;
@@ -606,51 +604,7 @@ export function runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource 
 	const {source} = sourceUnit;
 	const {masked} = sourceUnit.getMaskedIR('rust');
 
-	// 1. rust-items-after-test-module
-	if (
-		rules.has('rust-items-after-test-module') &&
-		!/(?:\/tests\/|\/benches\/|tests\.rs$|_test\.rs$|_tests\.rs$)/.test(file) &&
-		source.includes('cfg(test)')
-	) {
-		const codeOnly = maskRustCommentsAndLiterals(source);
-		const modTestRe =
-			/#\[\s*cfg\s*\(\s*test\s*\)\s*\](?:\s*#\[[^\]]*\])*\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{/g;
-		for (const m of codeOnly.matchAll(modTestRe)) {
-			let preDepth = 0;
-			for (let k = 0; k < m.index; k++) {
-				if (codeOnly[k] === '{') preDepth++;
-				else if (codeOnly[k] === '}') preDepth = Math.max(0, preDepth - 1);
-			}
-			if (preDepth !== 0) continue;
-			const openBrace = codeOnly.indexOf('{', m.index + m[0].length - 1);
-			const closeBrace = openBrace === -1 ? -1 : findMatchingCloseBrace(codeOnly, openBrace);
-			if (closeBrace !== -1) {
-				const trailing = masked.slice(closeBrace + 1);
-				const nonWsMatch = /\S/.exec(trailing);
-				if (nonWsMatch) {
-					const itemOffset = closeBrace + 1 + nonWsMatch.index;
-					const {line, col} = offsetToLineCol(masked, itemOffset);
-					const message =
-						'item placed after inline `#[cfg(test)] mod tests { ... }` triggers Clippy `items_after_test_module` (place items before the test module)';
-					emit({
-						linter: 'backend-desktop',
-						rule: 'rust-items-after-test-module',
-						line,
-						col,
-						enclosing: '',
-						symbol: 'items_after_test_module',
-						target: 'mod tests',
-						message,
-						formatted: `${file}:${line}:${col}: [rust-items-after-test-module] ${message}`,
-						ignoreKinds: ['safety-lint-ignore'],
-					});
-					break;
-				}
-			}
-		}
-	}
-
-	// 2. rust-fork-serde-default (structs and enum struct-variants in fluxer_messages/src/)
+	// 1. rust-fork-serde-default (structs and enum struct-variants in fluxer_messages/src/)
 	if (rules.has('rust-fork-serde-default') && file.startsWith('fluxer_messages/src/')) {
 		let cachedBaselineMasked;
 		const getBaselineMasked = () => {
@@ -718,7 +672,7 @@ export function runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource 
 		}
 	}
 
-	// 3. markdown-fork-binary-tag-range (constants + literal write discriminants / read arms)
+	// 2. markdown-fork-binary-tag-range (constants + literal write discriminants / read arms)
 	if (rules.has('markdown-fork-binary-tag-range') && file === 'packages/markdown_parser/rust/src/binary.rs') {
 		const reportedLines = new Set();
 		const emitTagViolation = (line, col, symbol, valStr, valNum) => {
@@ -1132,24 +1086,13 @@ export function createBackendDesktopRoadmapAstPass({
 
 	const checkControllerSchemaExpr = (exprNode, contextDesc, fallbackLine, fallbackCol, enclosing) => {
 		const unwrapped = unwrapTsExpr(exprNode);
-		if (!unwrapped) return;
-		const allowsNull = contextDesc === 'OpenAPI.responseSchema';
-		const allowsUndefined = contextDesc.startsWith('OpenAPI.');
-		if (allowsNull && unwrapped.type === 'Literal' && unwrapped.value === null) return;
-		if (allowsUndefined && unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') return;
+		// Anything but a name is left to `pnpm openapi:generate`, which rejects an inline schema (and a
+		// `null` where none is allowed) at both gates. A local or aliased name it rejects too, unless the
+		// name is also an exported schema's: then it documents that one instead, without a word, so
+		// those two stay here (tyne-chat/tyne#990).
+		if (unwrapped?.type !== 'Identifier') return;
 		const line = unwrapped.loc?.start.line ?? fallbackLine;
 		const col = (unwrapped.loc?.start.column ?? fallbackCol - 1) + 1;
-		if (unwrapped.type !== 'Identifier') {
-			const exprText = source.slice(spanStart(unwrapped), Math.min(spanEnd(unwrapped), spanStart(unwrapped) + 48));
-			emitProblem(
-				'api-controller-hygiene',
-				line,
-				col,
-				`inline schema \`${exprText}\` in \`${contextDesc}\` fails \`RouteExtractor\` during \`pnpm openapi:generate\` (export a named schema from \`@fluxer/schema\` instead; \`packages/schema/AGENTS.md\`)`,
-				{enclosing, symbol: contextDesc, target: contextDesc},
-			);
-			return;
-		}
 		const name = unwrapped.name;
 		if (localTopLevelValueDecls.has(name)) {
 			emitProblem(
