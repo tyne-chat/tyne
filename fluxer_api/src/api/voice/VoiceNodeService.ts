@@ -58,11 +58,15 @@ import type {
 import {lookupGeoipByIp} from '@pkgs/geoip/src/GeoipLookup';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
+// Fork imports.
+
+import {forkVoiceJoinCommand} from '@app/api/voice/ForkVoiceJoinCommand';
+
 export const VOICE_JOIN_TOKEN_PREFIX = 'fvj_';
 
 export function voiceJoinCommand(webApp: string, baseDomain: string, token: string): string {
 	const instance = URL.parse(webApp)?.host || baseDomain;
-	return `curl -fsSL https://fluxer.dev/install.sh | sh -s -- voice ${instance} ${token}`;
+	return forkVoiceJoinCommand(instance, token);
 }
 
 function operatorManaged(backend: string | null): boolean {
