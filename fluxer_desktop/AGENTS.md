@@ -249,8 +249,16 @@ deleted; `forkReleaseAssetName` uses them. A main-process string needs `FALLBACK
 - **The API**: proxied requests count against the user's rate limit as a browser's do. A restored
   layout of N extra windows boots the web app N+1 times, spaced only by the load queue; an account
   change reloads every other window. No test counts these requests.
-- **Linux spellcheck** downloads dictionaries from upstream's static host (`STATIC_CDN_URL`),
-  retrying at 5, 15 and 45 s; the fork does not override it.
+- **Spellcheck dictionaries** (Hunspell: Linux, and the other systems when chosen) are in the
+  build, never downloaded: upstream fetches them from Fluxer's static host (`STATIC_CDN_URL`).
+  `build.mjs` calls `scripts/fork-spellcheck-dictionaries.mjs`, which takes each catalogue entry
+  (`SpellcheckDictionaries.ts`) from its npm package, checks it against the catalogue's SHA-256 pin
+  and writes it gzipped to `dist/fork-spellcheck-dictionaries/` (39 packages, about 30 MB; 151 MB
+  unpacked), cached in `node_modules/.cache`. `ForkSpellcheckDictionaries.ts` reads them first and
+  refuses downloads (hand-overs in `Spellcheck.ts`); a language missing from the build falls back
+  as after a failed download: the system's Hunspell dictionary where upstream allows it, or none on
+  Linux, the system spellchecker elsewhere (tyne-chat/tyne#1034). When upstream changes a pin, the
+  build fetches the new version, and stops if npm has no matching file.
 
 ## Tests and checks
 
