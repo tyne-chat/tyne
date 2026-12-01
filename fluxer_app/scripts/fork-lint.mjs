@@ -6,7 +6,7 @@
 //
 //   node scripts/fork-lint.mjs [--upstream <git ref>] [--all] [--linter <l1,l2>] [--rule <r1,r2>]
 //                              [--include-reviewed] [--check-reviewed] [--audit-json]
-//                              [--reviewed <path>] [<file>...]
+//                              [--update-reviewed-hashes] [--reviewed <path>] [<file>...]
 
 import {pathToFileURL} from 'node:url';
 import {ALL_MONOREPO_LINTERS} from './fork-lint/discovery.mjs';
