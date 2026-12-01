@@ -59,6 +59,10 @@ import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
+
 const SEND_GIFT_TITLE_DESCRIPTOR = msg({
 	message: 'Send a gift',
 	comment: 'Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.',
@@ -352,7 +356,7 @@ export const GiftSendModal = observer(function GiftSendModal({
 			})),
 		[i18n, readyGroups],
 	);
-	const guildOptions = useMemo(
+	const guildOptions = useMobxMemo(
 		() =>
 			Guilds.getGuilds()
 				.map((guild) => ({value: guild.id, label: guild.name}))
