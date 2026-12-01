@@ -17,7 +17,6 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import {convertMarkdownToSegments} from '@app/features/messaging/utils/MarkdownToSegmentUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import Permission from '@app/features/permissions/state/Permission';
-import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Form} from '@app/features/ui/components/form/Form';
@@ -89,6 +88,7 @@ import {useForm} from 'react-hook-form';
 
 // Fork imports.
 
+import {useForkSelectedGuildProfileFetch} from '@app/features/user/components/modals/tabs/ForkSelectedGuildProfileFetch';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 
 const COMMUNITY_PROFILE_UPDATED_DESCRIPTOR = msg({
@@ -151,8 +151,6 @@ const YOU_DON_T_HAVE_PERMISSION_TO_CHANGE_YOUR_DESCRIPTOR = msg({
 	message: "You can't change your nickname here",
 	comment: 'Label in the my profile tab. Keep the tone plain and specific.',
 });
-
-const logger = new Logger('MyProfileTab');
 
 function sameBadgeKeys(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
 	return a.length === b.length && a.every((key) => b.includes(key));
@@ -313,26 +311,8 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 		},
 		[selectedGuildId],
 	);
-	useEffect(() => {
-		if (!user?.id) return;
-		if (!selectedGuildId) {
-			setProfileData(null);
-			setIsLoadingProfile(false);
-			return;
-		}
-		const fetchProfile = async () => {
-			setIsLoadingProfile(true);
-			try {
-				const profile = await UserProfileCommands.fetch(user.id, selectedGuildId);
-				setProfileData(profile);
-			} catch (error) {
-				logger.error('Failed to fetch profile', error);
-			} finally {
-				setIsLoadingProfile(false);
-			}
-		};
-		fetchProfile();
-	}, [selectedGuildId, user?.id]);
+	// Fork: drops a superseded community's answer (tyne-chat/tyne#990).
+	useForkSelectedGuildProfileFetch(user?.id, selectedGuildId, setProfileData, setIsLoadingProfile);
 	const profileRemoteValues: ProfileRemoteValues | null = (() => {
 		if (!user) return null;
 		const commonValues = {
