@@ -146,7 +146,7 @@ enum KlipyJsonFetch<T> {
 impl KlipyClient {
     pub fn new(media_proxy: MediaProxyUrlBuilder) -> anyhow::Result<Self> {
         let http_client = reqwest::Client::builder()
-            .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
+            .user_agent(crate::fork_user_agent::FORK_USER_AGENT)
             .timeout(Duration::from_secs(30))
             .no_gzip()
             .no_brotli()
