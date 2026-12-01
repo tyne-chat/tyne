@@ -324,7 +324,7 @@ fn build_l2_cache(
 
 fn base_http_client_builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
-        .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
+        .user_agent(fork_user_agent::FORK_USER_AGENT)
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
         .no_gzip()
@@ -436,3 +436,7 @@ impl ShardService for UnfurlShard {
         }
     }
 }
+
+// Fork: Tyne's user agent for link previews, used by base_http_client_builder (tyne-chat/tyne#1038).
+#[path = "fork_user_agent.rs"]
+mod fork_user_agent;
