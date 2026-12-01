@@ -1627,7 +1627,7 @@
 			"file": "fluxer_desktop/src/main/LocalAppCSP.ts",
 			"symbol": "fluxer.app",
 			"count": 9,
-			"reason": "TODO(tyne-chat/tyne#1035): the desktop CSP allows Fluxer's hosts.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1035): upstream's source lists; under the fork identity the block at the end of LocalAppCSP.ts drops every Fluxer host from the built policy.",
 			"hash": [
 				"21c369bda760badb",
 				"286ca20cf5da38b1",
@@ -1645,7 +1645,7 @@
 			"file": "fluxer_desktop/src/main/LocalAppCSP.ts",
 			"symbol": "fluxer.media",
 			"count": 7,
-			"reason": "TODO(tyne-chat/tyne#1035): the desktop CSP allows Fluxer's hosts.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1035): upstream's source lists; under the fork identity the block at the end of LocalAppCSP.ts drops every Fluxer host from the built policy.",
 			"hash": ["286ca20cf5da38b1", "80a0136e619ddb2b", "9c76818e0bd2fe33"]
 		},
 		{
@@ -1654,7 +1654,7 @@
 			"file": "fluxer_desktop/src/main/LocalAppCSP.ts",
 			"symbol": "fluxer.com",
 			"count": 4,
-			"reason": "TODO(tyne-chat/tyne#1035): the desktop CSP allows Fluxer's hosts.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1035): upstream's source lists; under the fork identity the block at the end of LocalAppCSP.ts drops every Fluxer host from the built policy.",
 			"hash": ["92254e0780394a46", "a33cd7ff8357e6aa"]
 		},
 		{
@@ -1662,7 +1662,7 @@
 			"rule": "upstream-branding",
 			"file": "fluxer_desktop/src/main/LocalAppCSP.ts",
 			"symbol": "fluxerstatus.com",
-			"reason": "TODO(tyne-chat/tyne#1035): the desktop CSP allows Fluxer's hosts.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1035): upstream's source lists; under the fork identity the block at the end of LocalAppCSP.ts drops every Fluxer host from the built policy.",
 			"hash": "80a0136e619ddb2b"
 		},
 		{
