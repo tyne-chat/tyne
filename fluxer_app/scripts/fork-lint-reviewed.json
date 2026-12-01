@@ -936,7 +936,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/config/I18nDisplayConstants.ts",
 			"symbol": "weblate.fluxer.tools",
-			"reason": "TODO(tyne-chat/tyne#1033): Language settings link Fluxer's Weblate.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1033): the Language tab's notice that links it renders only on Fluxer's instance (OfficialInstanceOnlyDiv).",
 			"hash": "1eb30631d0824a0f"
 		},
 		{
@@ -960,7 +960,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/config/I18nDisplayConstants.ts",
 			"symbol": "fluxer.dev",
-			"reason": "TODO(tyne-chat/tyne#1030): Settings > Applications links Fluxer's API docs.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1030): Settings > Applications shows the docs link only on Fluxer's instance (OfficialInstanceOnlyLink).",
 			"hash": "29d290155ea92dc9"
 		},
 		{
