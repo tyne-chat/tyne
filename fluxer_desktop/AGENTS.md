@@ -63,7 +63,8 @@ A handler that touches accounts, storage or windows checks its sender with
 - `scripts/build.mjs` compiles `FLUXER_FORK_IDENTITY` (`'1'` unless built with `=0`) and
   `FLUXER_FORK_RELEASES` (default `tyne-chat/tyne`). Under the first, code at module load
   overwrites the `stable` entry of upstream's per-channel tables (name, bundle, desktop-entry,
-  Velopack and Windows IDs, tray GUID, data folder `tyne`, scheme `tyne`); the block after
+  Velopack and Windows IDs, tray GUID, data folder `tyne`, scheme `tyne`, Linux flags files
+  `tyne-flags.conf` and `tyne_desktop-flags.conf`); the block after
   `CHANNELS` in `electron-builder.config.cjs` packages the same.
 - **These IDs never change once shipped**: the system would take the app for another one.
   `ForkIdentityConsistency.test.mjs` holds the app, packaging, workflow and release scripts to them.
@@ -223,7 +224,7 @@ A handler that touches accounts, storage or windows checks its sender with
   (`fork-desktop-release*.yaml`, `fork-macos-icon.yaml`).
 - **Appended blocks** in `Window.ts`, `ShellDownloadFormats.ts` and the builder config; override
   blocks after the tables they change in `DesktopIdentity.ts`, `Constants.ts`, `UserDataPath.ts`,
-  `DesktopTray.ts`; one-line hand-overs in `index.ts`, `DeepLinks.ts`, `DesktopRuntimeDiscovery.ts`,
+  `DesktopTray.ts`, `ChromiumRuntime.ts`; one-line hand-overs in `index.ts`, `DeepLinks.ts`, `DesktopRuntimeDiscovery.ts`,
   `Updater.ts`, `UpdaterDownloads.ts`, `preload/index.ts`, `common/Types.ts`, `build.mjs`.
 - **Inside upstream's lines**, where conflicts come: `Window.ts` (`getMainWindow`,
   `isAppDocumentWindowContents`, `showWindow`, `setQuitting`, the fullscreen guard, `createWindow`'s
