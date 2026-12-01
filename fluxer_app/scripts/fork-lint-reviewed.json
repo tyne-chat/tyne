@@ -558,36 +558,9 @@
 			"rule": "synced-field-proto-parity",
 			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
 			"enclosing": "Accessibility.initPersistence",
-			"symbol": "AccessibilitySettings.syncReducedMotionWithSystem",
-			"target": "AccessibilitySettingsSchema",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "synced-field-proto-parity",
-			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
-			"enclosing": "Accessibility.initPersistence",
-			"symbol": "AccessibilitySettings.reducedMotionOverride",
-			"target": "AccessibilitySettingsSchema",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "synced-field-proto-parity",
-			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
-			"enclosing": "Accessibility.initPersistence",
-			"symbol": "AccessibilitySettings.zoomLevel",
-			"target": "AccessibilitySettingsSchema",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "synced-field-proto-parity",
-			"file": "fluxer_app/src/features/accessibility/state/Accessibility.ts",
-			"enclosing": "Accessibility.initPersistence",
 			"symbol": "AccessibilitySettings.firstClickPassThroughWhenUnfocused",
 			"target": "AccessibilitySettingsSchema",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads first_click_pass_through_when_unfocused (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing."
 		},
 		{
 			"linter": "web-safety",
@@ -814,7 +787,7 @@
 			"enclosing": "Nagbar.initPersistence",
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing."
 		},
 		{
 			"linter": "web-safety",
