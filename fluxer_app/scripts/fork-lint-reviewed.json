@@ -1284,7 +1284,7 @@
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxer.app",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
@@ -1293,7 +1293,7 @@
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxer.com",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
@@ -1302,7 +1302,7 @@
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxer.dev",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
@@ -1311,7 +1311,7 @@
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxerstatus.com",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
@@ -1319,7 +1319,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxer.gg",
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
@@ -1327,7 +1327,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
 			"symbol": "fluxer.gift",
-			"reason": "TODO(tyne-chat/tyne#1028): Fluxer's domains skip the external-link warning.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
 			"hash": "beb113365fc33c6e"
 		},
 		{
