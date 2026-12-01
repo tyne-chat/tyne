@@ -31,6 +31,10 @@ import type {ForgotPasswordRequest, ResetPasswordRequest} from '@fluxer/schema/s
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import {ms} from 'itty-time';
 
+// Fork imports.
+
+import {FORK_USER_AGENT} from '@fluxer/constants/src/ForkUserAgent';
+
 const PWNED_PASSWORDS_TIMEOUT_MS = ms('5 seconds');
 const PWNED_PASSWORD_CACHE_MAX_PREFIXES = 128;
 const PASSWORD_RESET_CLAIM_KEY_PREFIX = 'auth:password-reset:claimed:';
@@ -134,7 +138,7 @@ export async function isPasswordPwned(_ctx: ApiContext, password: string): Promi
 	try {
 		const response = await fetch(`https://api.pwnedpasswords.com/range/${hashPrefix}`, {
 			headers: {
-				'User-Agent': `Mozilla/5.0 (compatible; Fluxerbot/1.0; +${Config.endpoints.marketing})`,
+				'User-Agent': FORK_USER_AGENT,
 				'Add-Padding': 'true',
 			},
 			signal: AbortSignal.timeout(PWNED_PASSWORDS_TIMEOUT_MS),
