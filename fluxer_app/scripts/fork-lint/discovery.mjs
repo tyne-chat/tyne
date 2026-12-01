@@ -41,6 +41,8 @@ export const TEST_FILE_RE = /(\.test\.|\.spec\.|\/tests\/|\/__tests__\/|\/__fixt
 const BACKEND_DESKTOP_DIFF_SCOPES = [
 	'fluxer_api/src',
 	'packages/schema/src/domains',
+	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
+	'packages/*/src/*',
 	'packages/schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway',
@@ -49,6 +51,8 @@ const BACKEND_DESKTOP_DIFF_SCOPES = [
 const BACKEND_DESKTOP_ALL_SCOPES = [
 	'fluxer_api/src',
 	'packages/schema/src/domains',
+	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
+	'packages/*/src/*',
 	'packages/schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway/test',
