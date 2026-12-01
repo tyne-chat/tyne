@@ -20,6 +20,10 @@ import log from 'electron-log';
 import {franc} from 'franc-min';
 import {type Hunspell, type HunspellFactory, loadModule} from 'hunspell-asm';
 
+// Fork imports.
+
+import {loadForkBundledDictionary, refuseForkDictionaryDownload} from '@electron/main/ForkSpellcheckDictionaries';
+
 const requireModule = createRequire(import.meta.url);
 
 type SystemHunspellNative = {
@@ -263,6 +267,7 @@ const downloadDictionaryFile = async (
 	dict: SpellcheckDictionaryCatalogEntry,
 	fileName: 'index.aff' | 'index.dic',
 ): Promise<Buffer> => {
+	refuseForkDictionaryDownload(dict);
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), DICTIONARY_DOWNLOAD_TIMEOUT_MS);
 	try {
@@ -310,6 +315,8 @@ const loadLazyDictionaryData = async (
 	const existing = dictionaryDataPromises.get(key);
 	if (existing) return existing;
 	const promise = (async () => {
+		const bundled = await loadForkBundledDictionary(dict);
+		if (bundled) return bundled;
 		const cachedAff = await readCachedDictionaryFile(dict, 'index.aff');
 		const cachedDic = await readCachedDictionaryFile(dict, 'index.dic');
 		if (cachedAff && cachedDic) {
