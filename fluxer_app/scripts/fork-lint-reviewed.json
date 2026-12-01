@@ -619,15 +619,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "effect-async-stale-write",
-			"file": "fluxer_app/src/features/channel/components/guild_members_page/MembersTableView.tsx",
-			"enclosing": "MembersTableView",
-			"symbol": "setMembersVerified()",
-			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-async-stale-write",
 			"file": "fluxer_app/src/features/channel/components/InviteEmbed.tsx",
 			"enclosing": "GuildInviteEmbedPreview",
 			"symbol": "setBase64AspectRatio()",
