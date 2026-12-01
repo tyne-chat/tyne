@@ -231,4 +231,61 @@ describe('SyncedPreferences protobuf fork range and web preservation guards', ()
 			spy.mockRestore();
 		}
 	});
+
+	it("keeps the phone's motion and text-size settings across a web save, without using them (#1009)", async () => {
+		vi.resetModules();
+		const syncedFieldMod = await import('@app/features/user/state/SyncedField');
+		let captured: SyncedFieldConfig<Record<string, unknown>, 'accessibility', AccessibilitySettings> | null = null;
+		const spy = vi.spyOn(syncedFieldMod, 'makeSyncedField').mockImplementation(async (_store, config) => {
+			if (config.field === 'accessibility') {
+				captured = config as unknown as SyncedFieldConfig<
+					Record<string, unknown>,
+					'accessibility',
+					AccessibilitySettings
+				>;
+			}
+		});
+		try {
+			const Accessibility = (await import('@app/features/accessibility/state/Accessibility')).default;
+			expect(captured).not.toBeNull();
+			const store = Object.create(Object.getPrototypeOf(Accessibility)) as Record<string, unknown>;
+			Object.assign(store, Accessibility);
+			const webOwn = {
+				zoomLevel: store.zoomLevel,
+				syncReducedMotionWithSystem: store.syncReducedMotionWithSystem,
+				reducedMotionOverride: store.reducedMotionOverride,
+			};
+
+			// The phone set "always reduce motion" and a larger text size; the web then saves.
+			captured!.applyMessage(
+				store,
+				create(AccessibilitySettingsSchema, {
+					syncReducedMotionWithSystem: false,
+					reducedMotionOverride: true,
+					zoomLevel: 1.25,
+				}),
+			);
+			const saved = create(AccessibilitySettingsSchema, captured!.toMessage(store));
+			expect(saved.syncReducedMotionWithSystem).toBe(false);
+			expect(saved.reducedMotionOverride).toBe(true);
+			expect(saved.zoomLevel).toBe(1.25);
+			// The web keeps its own per-device motion and zoom settings.
+			expect({
+				zoomLevel: store.zoomLevel,
+				syncReducedMotionWithSystem: store.syncReducedMotionWithSystem,
+				reducedMotionOverride: store.reducedMotionOverride,
+			}).toEqual(webOwn);
+
+			// Never set by the phone: the web sends none either, rather than defaults.
+			const unsetStore = Object.create(Object.getPrototypeOf(Accessibility)) as Record<string, unknown>;
+			Object.assign(unsetStore, Accessibility);
+			captured!.applyMessage(unsetStore, create(AccessibilitySettingsSchema, {}));
+			const unsaved = captured!.toMessage(unsetStore) as Record<string, unknown>;
+			expect(unsaved.syncReducedMotionWithSystem).toBeUndefined();
+			expect(unsaved.reducedMotionOverride).toBeUndefined();
+			expect(unsaved.zoomLevel).toBeUndefined();
+		} finally {
+			spy.mockRestore();
+		}
+	});
 });
