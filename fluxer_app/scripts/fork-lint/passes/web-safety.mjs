@@ -17,6 +17,7 @@ import {
 	unwrapTsExpr,
 } from '../ir-ts.mjs';
 import {ALL_WEB_SAFETY_RULES} from '../rules.mjs';
+import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 import {createWebSafetyRoadmapAstPass} from './web-safety-roadmap.mjs';
 
 export {ALL_WEB_SAFETY_RULES};
@@ -2165,6 +2166,19 @@ export function createWebSafetyAstPass({
 		const grandParent = parent ? logicalParent(parent, parentMap) : undefined;
 		const line = node.loc?.start.line;
 		const col = (node.loc?.start.column ?? 0) + 1;
+
+		// Rule: web-upstream-branding (tyne-chat/tyne#1018)
+		if (rules.has('web-upstream-branding') && line) {
+			const text = brandingTextOf(node, rawParent);
+			if (text !== null) {
+				for (const host of upstreamBrandingMatches(text)) {
+					emitProblem('web-upstream-branding', line, col, upstreamBrandingMessage(host), {
+						enclosing: tsIR.enclosingSymbol(node),
+						symbol: host,
+					});
+				}
+			}
+		}
 
 		// Rule: raw-web-storage
 		if (
