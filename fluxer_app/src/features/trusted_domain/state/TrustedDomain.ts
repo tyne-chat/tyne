@@ -99,7 +99,7 @@ class TrustedDomainState {
 		const normalizedHostname = toComparableHost(hostname);
 		const currentHostname = toComparableHost(globalThis.location?.hostname ?? '');
 		if (currentHostname !== '' && normalizedHostname === currentHostname) return true;
-		const patterns = [...BUILT_IN_TRUST_PATTERNS, ...configuredTrustedDomainPatterns(), ...this.trustedDomains];
+		const patterns = [...forkBuiltInTrustPatterns(), ...configuredTrustedDomainPatterns(), ...this.trustedDomains];
 		return patterns.some((pattern) => coversHost(pattern, normalizedHostname));
 	}
 
@@ -110,3 +110,10 @@ class TrustedDomainState {
 }
 
 export default new TrustedDomainState();
+
+// Fork: Fluxer's own domains are trusted only on Fluxer's instance. On a self-hosted one such as
+// Tyne's, a link to Fluxer leaves for another service and gets the warning like any other site; the
+// instance's own hosts are trusted by `configuredTrustedDomainPatterns` (tyne-chat/tyne#1028).
+function forkBuiltInTrustPatterns(): ReadonlyArray<string> {
+	return RuntimeConfig.isSelfHosted() ? [] : BUILT_IN_TRUST_PATTERNS;
+}
