@@ -97,7 +97,8 @@ Mechanical rules (enforced where possible by the placement/safety lints):
   `*-ignore[<rule>]:` (`i18n-ignore:` and `px-ok:` on single-rule linters) explains why on its line
   or the line above (unused or unscoped directives fail); reviewed upstream `--all` findings live in
   `fluxer_app/scripts/fork-lint-reviewed.json` (with `--check-reviewed` and optional `count`;
-  never suppresses fork lines), never inline in untouched upstream files.
+  never suppresses fork lines; each records a `hash` of the code reviewed, so a change resurfaces
+  it: re-check, then `--update-reviewed-hashes`), never inline in untouched upstream files.
 - **Strings, generated files, data:** fork catalogues only ("Translations"); never hand-edit
   generated files ("Generated code"); fork-only data in fork tables next to `Personas` ("Personas").
 
