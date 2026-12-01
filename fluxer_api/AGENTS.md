@@ -48,7 +48,11 @@ A domain has controllers, services and repositories, with models that build resp
 `// Fork imports.`), its tables in `ForkTables.ts` (the signal bar's two are an exception,
 declared in `SignalBarSettingsRepository.ts`) and in `tools/dev/cassandra_target_schema.json`, its
 buckets at the end of
-`UserRateLimitConfig.ts`'s object. A fork error code is added to `ApiErrorCodes.ts` and mapped in
+`UserRateLimitConfig.ts`'s object. `registerForkControllers` runs before upstream's controllers, so a
+fork route on one of upstream's paths answers first (`download/ForkDownloadController.ts` answers
+`/dl/*` with 404 instead of upstream's redirects to Fluxer's package host; tyne-chat/tyne#1037). The
+served `/openapi.json` takes `info.contact` from the instance (`openapi/ForkOpenAPIInfo.ts`, one line
+in `OpenAPIController.ts`). A fork error code is added to `ApiErrorCodes.ts` and mapped in
 `ErrorCodeMappings.ts` to one of upstream's translated messages: fork codes have no messages of
 their own yet, so pick the closest and list the code in `fluxer_docs` (`http-api/errors.md`).
 
