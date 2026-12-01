@@ -944,7 +944,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/config/I18nDisplayConstants.ts",
 			"symbol": "canary.fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1032): the desktop download fallback used inside the desktop app.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1032): upstream's desktop download fallback, never used: forkAppDownloadPageUrl() always answers.",
 			"hash": "89ed9066d6ae3480"
 		},
 		{
