@@ -8,6 +8,10 @@ import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {resolveAssetPath} from '@app/api/utils/AssetPaths';
 import type {Hono} from 'hono';
 
+// Fork imports.
+
+import {forkOpenAPIInfo} from '@app/api/openapi/ForkOpenAPIInfo';
+
 const SPEC_PATH = resolveAssetPath('openapi', 'openapi.json');
 const SPEC_DOCUMENT = JSON.parse(fs.readFileSync(SPEC_PATH, 'utf-8')) as Record<string, unknown>;
 
@@ -16,6 +20,7 @@ let specBody: string | null = null;
 function buildOpenAPISpecBody(apiClientEndpoint: string): string {
 	return JSON.stringify({
 		...SPEC_DOCUMENT,
+		info: forkOpenAPIInfo(SPEC_DOCUMENT.info),
 		servers: [{url: `${apiClientEndpoint.trim().replace(/\/+$/u, '')}/v1`, description: 'This deployment'}],
 	});
 }
