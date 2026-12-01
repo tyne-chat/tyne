@@ -1544,7 +1544,7 @@
 			"rule": "upstream-branding",
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "web.fluxer.app",
-			"reason": "TODO(tyne-chat/tyne#1015): STABLE_APP_URL is the YouTube embed Referer; its legacy-harvest use is served locally.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1015): STABLE_APP_URL is the YouTube embed Referer only with upstream's identity (forkEmbedFrameReferrer answers under the fork's); its legacy-harvest use is served locally.",
 			"hash": "88a88297b1be0653"
 		},
 		{
