@@ -1709,14 +1709,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "packages/constants/src/Core.ts",
-			"symbol": "fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1038): outgoing requests identify as Fluxerbot.",
-			"hash": "3ae53de782656373"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "packages/constants/src/ExternalUrls.ts",
 			"symbol": "fluxerstatus.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): only in the devtools scheduled-maintenance mock.",
