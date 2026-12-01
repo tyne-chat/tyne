@@ -765,24 +765,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "effect-async-stale-write",
-			"file": "fluxer_app/src/features/user/components/modals/tabs/MyProfileTab.tsx",
-			"enclosing": "MyProfileTabComponent",
-			"symbol": "setProfileData()",
-			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-async-stale-write",
-			"file": "fluxer_app/src/features/user/components/modals/tabs/MyProfileTab.tsx",
-			"enclosing": "MyProfileTabComponent",
-			"symbol": "setIsLoadingProfile()",
-			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-async-stale-write",
 			"file": "fluxer_app/src/features/user/components/modals/tabs/notifications_tab/useSoundSettings.ts",
 			"enclosing": "useSoundSettings",
 			"symbol": "setCustomSounds()",
