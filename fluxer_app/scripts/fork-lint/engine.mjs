@@ -207,7 +207,17 @@ function backendDesktopNeedsAst(repoFile) {
 	if (repoFile.startsWith('fluxer_api/src/')) return true;
 	if (!isTest && repoFile.startsWith('packages/schema/src/domains/')) return true;
 	if (!isTest && repoFile.startsWith('fluxer_desktop/src/')) return true;
+	// Fork: other packages' sources, for `upstream-branding` only (tyne-chat/tyne#1018).
+	if (!isTest && BRANDING_ONLY_PACKAGE_RE.test(repoFile)) return true;
 	return false;
+}
+
+const BRANDING_ONLY_PACKAGE_RE = /^packages\/(?!schema\/src\/domains\/)[^/]+\/src\/.*\.(?:ts|tsx|mjs|js)$/;
+
+/** The `backend-desktop` rules that run on `repoFile`: only `upstream-branding` in other packages. */
+function backendDesktopRulesFor(repoFile, rules) {
+	if (!repoFile.startsWith('packages/') || repoFile.startsWith('packages/schema/src/domains/')) return rules;
+	return new Set([...rules].filter((rule) => rule === 'upstream-branding'));
 }
 
 function isRuleEnabledForSweep(rule, sourceUnit, line, options) {
@@ -484,7 +494,9 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 	if (wantPx) ranRulesByLinter.set('px', rulesFor('px'));
 	if (wantRenderFetch) ranRulesByLinter.set('render-fetch', rulesFor('render-fetch'));
 	if (wantWebSafety) ranRulesByLinter.set('web-safety', rulesFor('web-safety'));
-	if (wantBackendDesktop) ranRulesByLinter.set('backend-desktop', rulesFor('backend-desktop'));
+	if (wantBackendDesktop) {
+		ranRulesByLinter.set('backend-desktop', backendDesktopRulesFor(repoFile, rulesFor('backend-desktop')));
+	}
 
 	// Stage 3 + Stage 4: Single ESLint 10 `Linter` parse + shared TsModuleIR + single pass walk.
 	const hostResult = runWithESLintTsHost(sourceUnit, {
@@ -520,7 +532,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 				passes.push(
 					createBackendDesktopAstPass({
 						tsIR,
-						rules: rulesFor('backend-desktop'),
+						rules: backendDesktopRulesFor(repoFile, rulesFor('backend-desktop')),
 						workspaceFacts,
 						gitRef: options.gitRef ?? null,
 						isBaselinePass: options.isBaselinePass === true,
