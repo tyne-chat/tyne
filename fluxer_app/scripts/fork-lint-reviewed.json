@@ -1578,7 +1578,7 @@
 			"rule": "upstream-branding",
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "fluxerstatic.com",
-			"reason": "TODO(tyne-chat/tyne#1034): spellcheck dictionaries are downloaded from Fluxer's CDN.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1034): the dictionary download base, used only with upstream's identity: Tyne's builds carry the dictionaries and refuse downloads (ForkSpellcheckDictionaries.ts).",
 			"hash": "c11113a67668575e"
 		},
 		{
