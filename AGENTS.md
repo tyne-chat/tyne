@@ -179,6 +179,9 @@ Add a request-counting test covering missing data and failing requests (`tyne-ch
 
 - **Follow callers, not only diffs:** for any network call, loop or per-render trigger, state max
   requests per action and failure behaviour (including error non-looping).
+- **Tests wait for the result, never a fixed pause in real time:** `vi.waitFor`, an awaited promise
+  or fake timers. `fork-test-sleep` reports a timer resolving a promise and `timers/promises` sleeps
+  on fork lines (it skips a whole file that uses fake timers); Gleam has `gleam-fork-test-sleep`.
 - **Turn bug classes into AST lint rules, as routine as regression tests.** When fixing a bug,
   reviewing a failure or auditing code, check if the bug class has an AST-detectable shape (or
   propose one on the issue). Add or tighten a pass in the unified pipeline
