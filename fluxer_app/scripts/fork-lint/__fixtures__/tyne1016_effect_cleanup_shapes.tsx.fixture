@@ -1,0 +1,104 @@
+// Fixture corpus for `effect-missing-cleanup` cleanup shapes (tyne-chat/tyne#1016): every line marked
+// `// reported` is reported, the rest are released in a cleanup the rule now sees.
+import React, {useCallback, useEffect, useLayoutEffect, useRef} from 'react';
+import {useCallback as useStableCallback} from './stableHooks';
+
+// Shape 1: a constructor in a branch of a conditional binds the variable.
+export function useConditionalObserver(el: HTMLElement) {
+	useLayoutEffect(() => {
+		const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {});
+		observer?.observe(el);
+		return () => observer?.disconnect();
+	}, [el]);
+}
+
+export function useWrappedObserver(el: HTMLElement) {
+	useLayoutEffect(() => {
+		const observer = new ResizeObserver(() => {}) as ResizeObserver;
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [el]);
+}
+
+export function useConditionalObserverLeak(el: HTMLElement) {
+	useLayoutEffect(() => {
+		const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {}) : null; // reported
+		observer?.observe(el);
+		return () => {};
+	}, [el]);
+}
+
+export function useConditionalObserverWrongTarget(el: HTMLElement, other: ResizeObserver | null) {
+	useLayoutEffect(() => {
+		const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {}) : null; // reported
+		observer?.observe(el);
+		return () => other?.disconnect();
+	}, [el, other]);
+}
+
+// Shape 2: the effect returns a callback by name that clears a `useRef` timer.
+export function useReturnedCallback(delay: number) {
+	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const clearTimer = useCallback(() => {
+		if (timerRef.current) clearTimeout(timerRef.current);
+	}, []);
+	useEffect(() => {
+		timerRef.current = setTimeout(() => {}, delay);
+		return clearTimer;
+	}, [delay, clearTimer]);
+}
+
+export function useReturnedNamespaceCallback(delay: number) {
+	const nsTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const stopAll = React.useCallback(() => {
+		if (nsTimerRef.current) clearTimeout(nsTimerRef.current);
+	}, []);
+	useEffect(() => {
+		nsTimerRef.current = setTimeout(() => {}, delay);
+		return stopAll;
+	}, [delay, stopAll]);
+}
+
+export function useReturnedPlainHelper(delay: number) {
+	const helperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const stop = () => {
+		if (helperTimerRef.current) clearTimeout(helperTimerRef.current);
+	};
+	useEffect(() => {
+		helperTimerRef.current = setTimeout(() => {}, delay);
+		return stop;
+	});
+}
+
+export function useReturnedCallbackThatKeepsTimer(delay: number) {
+	const keptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const noop = useCallback(() => {}, []);
+	useEffect(() => {
+		keptTimerRef.current = setTimeout(() => {}, delay); // reported
+		return noop;
+	}, [delay, noop]);
+}
+
+// A memoized callback may be an earlier render's: a per-render holder is not the same object.
+export function useReturnedCallbackOnRenderLocal(delay: number) {
+	const holder = {current: null as ReturnType<typeof setTimeout> | null};
+	const clearHolder = useCallback(() => {
+		if (holder.current) clearTimeout(holder.current);
+	}, []);
+	useEffect(() => {
+		holder.current = setTimeout(() => {}, delay); // reported
+		return clearHolder;
+	}, [delay, clearHolder]);
+}
+
+// Only React's `useCallback` is known to return its argument.
+export function useReturnedForeignCallback(delay: number) {
+	const foreignTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const clearForeign = useStableCallback(() => {
+		if (foreignTimerRef.current) clearTimeout(foreignTimerRef.current);
+	});
+	useEffect(() => {
+		foreignTimerRef.current = setTimeout(() => {}, delay); // reported
+		return clearForeign;
+	}, [delay, clearForeign]);
+}
