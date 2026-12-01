@@ -43,7 +43,7 @@ app. Upstream's self-hosting stack, compose file included, is embedded in `rexct
 | Push | `fluxer_push` (Rust) | APNs, FCM, Web Push; the same binary is the public push relay (`--mode relay`) | answers `push.job.*` requests in a queue group; reads devices and badge counts from the API's `/internal/rpc` |
 | Media proxy | `fluxer_media_proxy` (Rust) | object storage and signed external media, image transforms; internal `/_metadata`, `/_sniff`, `/_thumbnail`, `/_frames`; the upload relay, which writes into `uploads` | HTTP |
 | App proxy | `fluxer_app_proxy` (Rust) | serves the built web app with its CSP | HTTP |
-| Static | `fluxer_static` (a Caddy image, no code) | default avatars, badges, emoji, favicons and app icons, spellcheck dictionaries (the desktop app takes them from upstream's host unless configured otherwise) | HTTP |
+| Static | `fluxer_static` (a Caddy image, no code) | default avatars, badges, emoji, favicons and app icons, spellcheck dictionaries (Tyne's desktop app carries its own, tyne-chat/tyne#1034) | HTTP |
 | Admin | `fluxer_admin` (Rust) | server-rendered admin panel | the API's admin routes |
 | Web app | `fluxer_app` (React, MobX, Rspack) | the client (see "Web app") | REST, gateway, media |
 | Desktop | `fluxer_desktop` (Electron; 22 native add-ons in `native/`, loaded as `optionalDependencies`) | a shell around a bundled build of the web app | as the web app |
