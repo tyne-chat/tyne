@@ -25,6 +25,7 @@ waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne
 | Animated AVIF to animated WebP (fork) | `src/media_process/fork_animated_avif.rs` (fixtures in `fork_animated_avif_fixtures/`), route `src/server/routes/fork_animated_avif.rs` (`/_fork/animated_avif_to_webp`, one statement in `build_router`), `fluxer_fork_ffmpeg_decode_avif_track` at the end of `src/native_shim/animation_decode.c` |
 | Audio covers and waveforms, strip without the cover (fork) | `src/media_process/fork_audio_extras.rs` (`audio_extras`, `fork_strip_av_metadata`, one call in `src/server/media_operations/strip.rs`), `src/native_shim/fork_audio_extras.c`; route `src/server/routes/fork_audio_extras.rs` (`/_fork/audio_extras`, and `cover=1` and `waveform=1` through one statement in `serve_public_read`, `src/server/routes/dispatch.rs`) |
 | The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts` |
+| Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, the value of `OUTBOUND_USER_AGENT` in `src/constants.rs` (tyne-chat/tyne#1038) |
 
 ## Uploads go through `/_strip`
 
