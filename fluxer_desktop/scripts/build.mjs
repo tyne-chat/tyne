@@ -9,6 +9,7 @@ import * as esbuild from 'esbuild';
 // Fork imports.
 
 import {forkPublicBuildDefines} from './ForkBuildDefines.mjs';
+import {bundleForkSpellcheckDictionaries} from './fork-spellcheck-dictionaries.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const SRC_DIR = path.join(ROOT_DIR, 'src');
@@ -976,6 +977,7 @@ async function build() {
 	await Promise.all([buildMain(), buildPreload(), buildAccountEngine()]);
 	assertBuildChannelDefined();
 	copySplashAssets();
+	await bundleForkSpellcheckDictionaries(DIST_DIR);
 	writeBuildInfo();
 	fs.rmSync(BUILD_IN_PROGRESS_FILE, {force: true});
 	console.log('Build complete!');
