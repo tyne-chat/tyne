@@ -22,6 +22,10 @@ import {
 } from '@fluxer/constants/src/ThreadConstants';
 import {MaxThreadMembersError} from '@fluxer/errors/src/domains/channel/MaxThreadMembersError';
 
+// Fork imports.
+
+import {rewriteMessageLocked} from '@app/api/channel/services/message/ForkLockedMessageRewrite';
+
 export interface ThreadMentionScopeDeps {
 	channelRepository: ChannelRepository;
 	gatewayService: IGatewayService;
@@ -107,10 +111,17 @@ export class ThreadMentionScope {
 		threadRoleMentionCappedTotal.inc();
 		const message = await this.deps.channelRepository.messages.getMessage(this.channel.id, this.messageId);
 		if (!message || (message.flags & ServerMessageFlags.FAILED_TO_MENTION_SOME_ROLES_IN_THREAD) !== 0) return;
-		const updated = await this.deps.channelRepository.messages.upsertMessage(
-			{...message.toRow(), flags: message.flags | ServerMessageFlags.FAILED_TO_MENTION_SOME_ROLES_IN_THREAD},
-			message.toRow(),
+		// Fork: under the write lock, from a fresh read (tyne-chat/tyne#1010).
+		const {written: updated} = await rewriteMessageLocked(
+			this.deps.channelRepository.messages,
+			this.channel.id,
+			this.messageId,
+			(fresh) =>
+				(fresh.flags & ServerMessageFlags.FAILED_TO_MENTION_SOME_ROLES_IN_THREAD) !== 0
+					? null
+					: {...fresh.toRow(), flags: fresh.flags | ServerMessageFlags.FAILED_TO_MENTION_SOME_ROLES_IN_THREAD},
 		);
+		if (!updated) return;
 		await dispatchThreadEvents(this.deps.gatewayService, this.channel.guildId, [
 			{
 				event: 'MESSAGE_UPDATE',
