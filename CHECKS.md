@@ -44,7 +44,8 @@ pnpm --filter fluxer_app test
 # Multi-rule inline ignores require rule scope (`*-ignore[<rule>]: <reason>`); unused/unscoped ignores fail.
 # Reviewed upstream `--all` exceptions live in `fluxer_app/scripts/fork-lint-reviewed.json`
 # (`--check-reviewed`, `--include-reviewed`, optional `count`, never suppresses fork lines), never inline
-# in untouched upstream files. Changes under `fluxer_app/scripts/fork-lint*`, `fork-*-lint.mjs` or
+# in untouched upstream files. Each entry records a `hash` of the code it was reviewed against; when that
+# code changes the entry goes stale: re-check the finding, then run `--update-reviewed-hashes`. Changes under `fluxer_app/scripts/fork-lint*`, `fork-*-lint.mjs` or
 # `fork-i18n.mjs` must also pass `node scripts/fork-lint.mjs --all --check-reviewed` (default `--all`
 # keeps `px` fork-only; pass `--linter px --all` for full px) and their Vitest/`__fixtures__` tests.
 (cd fluxer_app && node scripts/fork-i18n.mjs check --upstream upstream/main && node scripts/fork-lint.mjs --upstream upstream/main) && pnpm --filter fluxer_app lingui:compile
