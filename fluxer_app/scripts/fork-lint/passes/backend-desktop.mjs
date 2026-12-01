@@ -27,6 +27,7 @@ import {
 	runBackendProtoPass,
 	runBackendRustRoadmapPass,
 } from './backend-desktop-roadmap.mjs';
+import {createForkTestSleepChecker, isForkTestSleepCandidate} from './fork-test-sleep.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 
 export {ALL_BACKEND_DESKTOP_RULES, runBackendProtoPass};
@@ -2631,6 +2632,10 @@ export function createBackendDesktopAstPass({
 		inApi && !isTest && rules.has('api-controller-hygiene') && source.includes('Permissions.VIEW_CHANNEL');
 	const checkZod = inSchema && !isTest && rules.has('zod-schema-trap');
 	const checkBranding = !isTest && !file.includes('/test/') && rules.has('upstream-branding');
+	const testSleep =
+		rules.has('fork-test-sleep') && isForkTestSleepCandidate(file)
+			? createForkTestSleepChecker({ast, source, parentOf: (node) => parentMap.get(node) ?? node.parent})
+			: null;
 	const checkIpc = inDesktopMain && !isTest && rules.has('desktop-ipc-sender');
 	const checkWin = inDesktopMain && !isTest && rules.has('desktop-window-safety');
 	const isUpdateFile = /(Updater?|ShellSelfUpdate|DesktopUpdateGate)\.ts$/.test(file);
@@ -2680,6 +2685,17 @@ export function createBackendDesktopAstPass({
 						symbol: host,
 					});
 				}
+			}
+		}
+
+		// Rule: fork-test-sleep (tyne-chat/tyne#1019); test code only.
+		if (testSleep && line) {
+			const found = testSleep.check(node);
+			if (found) {
+				emitProblem('fork-test-sleep', found.line, found.col, found.message, {
+					enclosing: tsIR.enclosingSymbol(node),
+					symbol: found.symbol,
+				});
 			}
 		}
 
