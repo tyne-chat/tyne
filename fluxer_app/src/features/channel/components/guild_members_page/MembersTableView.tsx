@@ -220,13 +220,18 @@ export const MembersTableView: React.FC<{guildId: string}> = observer(({guildId}
 		const allUserIds = searchMembers.map((m) => m.userId);
 		const inviterIds = searchMembers.map((m) => m.inviterId).filter((id): id is string => id != null);
 		const idsToLoad = [...new Set([...allUserIds, ...inviterIds])];
+		// Fork: a newer page's load decides when it is ready (tyne-chat/tyne#990).
+		let superseded = false;
 		GuildMembers.ensureMembersLoaded(guildId, idsToLoad)
 			.catch((error) => {
 				logger.error('Failed to fetch guild members:', error);
 			})
 			.finally(() => {
-				setMembersVerified(true);
+				if (!superseded) setMembersVerified(true);
 			});
+		return () => {
+			superseded = true;
+		};
 	}, [searchMembers, guildId]);
 	const debouncedSetQuery = useMemo(
 		() =>
