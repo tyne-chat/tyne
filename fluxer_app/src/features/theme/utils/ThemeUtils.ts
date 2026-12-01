@@ -24,7 +24,7 @@ const THEME_CONFIG: CodeLinkUtils.CodeLinkConfig = {
 		return [
 			appendThemePath(RuntimeConfig.webAppBaseUrl),
 			appendThemePath(RuntimeConfig.marketingEndpoint),
-			...OFFICIAL_THEME_URL_BASES,
+			...forkOfficialThemeUrlBases(),
 		];
 	},
 };
@@ -55,4 +55,10 @@ export function buildThemeCssFetchUrl(snapshot: RuntimeConfigSnapshot, themeId: 
 		throw new Error(`Theme runtime has no usable instance key (apiEndpoint: "${snapshot.apiEndpoint}")`);
 	}
 	return wrapDesktopLocalResourceURLForInstance(rawUrl, instanceKey);
+}
+
+// Fork: Fluxer's theme links are this instance's themes only on Fluxer's instance, as with gift and
+// invite links. On a self-hosted one such as Tyne's they are ordinary links (tyne-chat/tyne#1029).
+function forkOfficialThemeUrlBases(): ReadonlyArray<string> {
+	return RuntimeConfig.isSelfHosted() ? [] : OFFICIAL_THEME_URL_BASES;
 }
