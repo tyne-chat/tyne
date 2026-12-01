@@ -78,6 +78,10 @@ const LINUX_FLAGS_CONFIG_FILE_NAMES: Record<BuildChannel, Array<string>> = {
 	canary: ['fluxer_desktop_canary-flags.conf', 'fluxer-canary-flags.conf'],
 	development: ['fluxer_desktop_development-flags.conf', 'fluxer-development-flags.conf'],
 };
+// Fork: Tyne reads its own flags files, named after its packages, not Fluxer's (tyne-chat/tyne#1013).
+if (typeof process.env === 'object' && process.env.FLUXER_FORK_IDENTITY === '1') {
+	LINUX_FLAGS_CONFIG_FILE_NAMES.stable = ['tyne_desktop-flags.conf', 'tyne-flags.conf'];
+}
 
 export const MIDDLE_CLICK_AUTOSCROLL_BLINK_FEATURE = 'MiddleClickAutoscroll';
 
