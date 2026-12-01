@@ -29,6 +29,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect} from 'react';
 
+// Fork imports.
+
+import {OfficialInstanceOnlyLink} from '@app/features/app/components/ForkOfficialInstanceOnly';
+
 const READ_DOCUMENTATION_DESCRIPTOR = msg({
 	message: 'Read the documentation ({domain})',
 	comment: 'Developer applications link label. domain is the documentation domain.',
@@ -153,7 +157,7 @@ const ApplicationsTab: React.FC = observer(() => {
 								<Trans>Create application</Trans>
 							</Button>
 						)}
-						<a
+						<OfficialInstanceOnlyLink
 							className={styles.documentationLink}
 							href={FLUXER_DOCS_URL}
 							target="_blank"
@@ -167,7 +171,7 @@ const ApplicationsTab: React.FC = observer(() => {
 								data-flx="user.applications-tab.documentation-icon"
 							/>
 							{i18n._(READ_DOCUMENTATION_DESCRIPTOR, {domain: FLUXER_DOCS_DOMAIN})}
-						</a>
+						</OfficialInstanceOnlyLink>
 					</div>
 					<ApplicationsList
 						applications={store.applications}
