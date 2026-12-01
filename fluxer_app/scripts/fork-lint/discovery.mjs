@@ -17,6 +17,7 @@ import {
 	traverseAst,
 	unwrapTsExpr,
 } from './ir-ts.mjs';
+import {isForkTestSleepCandidate} from './passes/fork-test-sleep.mjs';
 import {ALL_MONOREPO_LINTERS} from './rules.mjs';
 import {createSourceUnit} from './source-unit.mjs';
 
@@ -38,7 +39,18 @@ export const APP_SKIPPED_RE =
 	/(\.test\.|\.spec\.|\.stories\.|\.bench\.|\/__tests__\/|\/__fixtures__\/|\/test\/|\/testing\/|\.d\.ts$|^src\/features\/i18n\/(?:locales|fork_locales)\/[^/]+\/messages\.mjs$)/;
 export const TEST_FILE_RE = /(\.test\.|\.spec\.|\/tests\/|\/__tests__\/|\/__fixtures__\/|\/testing\/|\.d\.ts$)/;
 
+// Fork: the web app's test code, for `fork-test-sleep` only (git's `*` crosses `/`; tyne-chat/tyne#1019).
+const APP_TEST_SCOPES = [
+	'fluxer_app/src/*.test.*',
+	'fluxer_app/src/*.spec.*',
+	'fluxer_app/src/*/test/*',
+	'fluxer_app/src/*/tests/*',
+	'fluxer_app/src/*/__tests__/*',
+	'fluxer_app/src/*/testing/*',
+];
+
 const BACKEND_DESKTOP_DIFF_SCOPES = [
+	...APP_TEST_SCOPES,
 	'fluxer_api/src',
 	'packages/schema/src/domains',
 	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
@@ -49,6 +61,7 @@ const BACKEND_DESKTOP_DIFF_SCOPES = [
 	'*.rs',
 ];
 const BACKEND_DESKTOP_ALL_SCOPES = [
+	...APP_TEST_SCOPES,
 	'fluxer_api/src',
 	'packages/schema/src/domains',
 	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
@@ -1740,7 +1753,9 @@ export function discoverMonorepoTargets({
 		const desc = toTargetDescriptor(repoFile, meta, resolvedRoot);
 		if (!fs.existsSync(desc.absPath)) continue;
 		if (desc.domain === 'app') {
-			if (!APP_SOURCE_WITH_CSS_RE.test(desc.appFile) || APP_SKIPPED_RE.test(desc.appFile)) continue;
+			if (!APP_SOURCE_WITH_CSS_RE.test(desc.appFile)) continue;
+			// Fork: app test code only for `backend-desktop`'s `fork-test-sleep` (tyne-chat/tyne#1019).
+			if (APP_SKIPPED_RE.test(desc.appFile) && !(wantBackendDesktop && isForkTestSleepCandidate(repoFile))) continue;
 		} else if (!wantBackendDesktop) {
 			continue;
 		}
