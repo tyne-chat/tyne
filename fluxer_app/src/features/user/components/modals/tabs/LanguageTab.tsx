@@ -47,6 +47,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type ReactElement, useCallback, useMemo, useState} from 'react';
 
+// Fork imports.
+
+import {OfficialInstanceOnlyDiv} from '@app/features/app/components/ForkOfficialInstanceOnly';
+
 const LANGUAGE_FLAG_DESCRIPTOR = msg({message: '{languageName} flag'});
 const MISSING_LANGUAGE_DESCRIPTOR = msg({
 	message: "Don't see your language?",
@@ -552,7 +556,7 @@ const LanguageTab = observer(() => {
 							onChange={handleLocaleChange}
 							data-flx="user.language-tab.language-selector.locale-change"
 						/>
-						<div className={styles.notice} data-flx="user.language-tab.notice">
+						<OfficialInstanceOnlyDiv className={styles.notice} data-flx="user.language-tab.notice">
 							<p className={styles.noticeText} data-flx="user.language-tab.notice-text">
 								<Trans>
 									Help translate {ph({PRODUCT_NAME: RuntimeConfig.productName})} into your language on{' '}
@@ -573,7 +577,7 @@ const LanguageTab = observer(() => {
 									</ExternalLink>
 								</p>
 							)}
-						</div>
+						</OfficialInstanceOnlyDiv>
 					</div>
 				</SettingsSection>
 				<SettingsSection
