@@ -312,24 +312,6 @@
 		},
 		{
 			"linter": "backend-desktop",
-			"rule": "api-persona-and-message-hygiene",
-			"file": "fluxer_api/src/api/channel/services/interaction/MessagePinService.ts",
-			"enclosing": "MessagePinService.pinMessage",
-			"symbol": "messages.upsertMessage(row, oldRow)",
-			"target": "withFreshMessage",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "api-persona-and-message-hygiene",
-			"file": "fluxer_api/src/api/channel/services/interaction/MessagePinService.ts",
-			"enclosing": "MessagePinService.unpinMessage",
-			"symbol": "messages.upsertMessage(row, oldRow)",
-			"target": "withFreshMessage",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "backend-desktop",
 			"rule": "unbounded-parallel-io",
 			"file": "fluxer_api/src/api/channel/services/message/MessageHelpers.ts",
 			"enclosing": "purgeMessageAttachments",
@@ -368,28 +350,10 @@
 			"linter": "backend-desktop",
 			"rule": "api-persona-and-message-hygiene",
 			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
-			"enclosing": "MessageProcessingService.handleMentions",
-			"symbol": "messages.upsertMessage(row, oldRow)",
-			"target": "withFreshMessage",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "api-persona-and-message-hygiene",
-			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
-			"enclosing": "MessageProcessingService.repairMentionsOnRead",
-			"symbol": "messages.upsertMessage(row, oldRow)",
-			"target": "withFreshMessage",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "api-persona-and-message-hygiene",
-			"file": "fluxer_api/src/api/channel/services/message/MessageProcessingService.ts",
 			"enclosing": "MessageProcessingService.handleNonAuthorEdit",
 			"symbol": "messages.upsertMessage(row, oldRow)",
 			"target": "withFreshMessage",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#1010): the only caller, MessageEditService.editMessage, runs this inside messageWriteLock.withFreshMessage with the fresh message, so the rewrite is already locked and fresh; the rule looks for the lock inside the method itself."
 		},
 		{
 			"linter": "backend-desktop",
@@ -524,15 +488,6 @@
 			"enclosing": "syncUrlBlocklists",
 			"symbol": "fetch()",
 			"target": "Promise.allSettled",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "api-persona-and-message-hygiene",
-			"file": "fluxer_api/src/api/worker/tasks/ThreadMentionScope.ts",
-			"enclosing": "ThreadMentionScope.finish",
-			"symbol": "messages.upsertMessage(row, oldRow)",
-			"target": "withFreshMessage",
 			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
 		},
 		{
