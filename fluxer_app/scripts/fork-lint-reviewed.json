@@ -1430,7 +1430,7 @@
 			"rule": "upstream-branding",
 			"file": "fluxer_api/src/api/download/DownloadRedirects.ts",
 			"symbol": "pkgs.fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1037): /dl/* redirects to Fluxer's package host.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1037): never reached on Tyne: ForkDownloadController, registered before upstream's controllers, answers /dl/* with 404.",
 			"hash": "fc24c53eb2e2bff2"
 		},
 		{
@@ -1843,7 +1843,7 @@
 			"rule": "upstream-branding",
 			"file": "packages/openapi/src/OpenAPIGenerator.ts",
 			"symbol": "fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1037): the served spec's contact is support@fluxer.com.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1037): the generated spec keeps upstream's contact; the served spec replaces it with the instance's (forkOpenAPIInfo).",
 			"hash": "f3692d2445dc9095"
 		},
 		{
