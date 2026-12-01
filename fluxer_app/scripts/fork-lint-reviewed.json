@@ -308,7 +308,7 @@
 			"enclosing": "AttachmentUploadService.deleteFormDataFiles",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per file of a failed upload, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -317,7 +317,7 @@
 			"enclosing": "purgeMessageAttachments",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -326,7 +326,7 @@
 			"enclosing": "MessagePersistenceService.flagExplicitOwnedEmbedMedia",
 			"symbol": "attachmentService.isExplicitStoredMedia()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one check per owned embed media item of a message, at most MAX_EMBEDS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -335,7 +335,7 @@
 			"enclosing": "MessagePersistenceService.classifyStoredAttachments",
 			"symbol": "attachmentService.classifyStoredMedia()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one classification per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -344,7 +344,7 @@
 			"enclosing": "MessagePersistenceService.deleteStrippedEmbedObjects",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per stripped embed object of a message, at most MAX_EMBEDS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -362,7 +362,7 @@
 			"enclosing": "MessageSendService.deleteForwardCopiesOnFailure",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.allSettled",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per copied attachment of a failed forward, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -371,7 +371,7 @@
 			"enclosing": "GuildOperationsService.purgeGuild",
 			"symbol": "inviteRepository.delete()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites, at most MAX_GUILD_INVITES (1000), once when the guild is purged; the database pool (20 connections by default) queues them."
 		},
 		{
 			"linter": "backend-desktop",
@@ -380,7 +380,7 @@
 			"enclosing": "GuildOperationsService.purgeGuild",
 			"symbol": "webhookRepository.delete()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks, at most MAX_WEBHOOKS_PER_GUILD (1000), once when the guild is purged; the database pool (20 connections by default) queues them."
 		},
 		{
 			"linter": "backend-desktop",
@@ -389,7 +389,7 @@
 			"enclosing": "GuildRoleService.updateRolePositionsByList",
 			"symbol": "guildRepository.upsertRole()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per role moved, at most MAX_GUILD_ROLES (250)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -398,7 +398,7 @@
 			"enclosing": "sanitizeExpiredPremiumMemberPerks",
 			"symbol": "guildRepository.upsertMember()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one member row per guild of one user, at most MAX_GUILDS_PREMIUM (200)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -407,7 +407,7 @@
 			"enclosing": "OAuth2RequestService.deleteAuthorizations",
 			"symbol": "oauth2TokenRepository.deleteAllTokensForUserAndApplication()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one delete per application in the request, at most 100 (OAuth2AuthorizationsBulkRevokeRequest .max(100))."
 		},
 		{
 			"linter": "backend-desktop",
@@ -416,7 +416,7 @@
 			"enclosing": "RpcService.migrateGuildStickersForRpc",
 			"symbol": "guildRepository.upsertSticker()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per legacy sticker without `animated`, at most MAX_GUILD_STICKERS (500), once per guild."
 		},
 		{
 			"linter": "backend-desktop",
@@ -425,7 +425,7 @@
 			"enclosing": "RpcService.deletePushSubscriptions",
 			"symbol": "userRepository.deletePushSubscription()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the push service's dead subscriptions of one user, at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -434,7 +434,7 @@
 			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
 			"symbol": "inviteRepository.delete()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites whose channel is gone, at most MAX_GUILD_INVITES (1000); a repair, queued by the database pool."
 		},
 		{
 			"linter": "backend-desktop",
@@ -443,7 +443,7 @@
 			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
 			"symbol": "webhookRepository.delete()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks whose channel is gone, at most MAX_WEBHOOKS_PER_GUILD (1000); a repair, queued by the database pool."
 		},
 		{
 			"linter": "backend-desktop",
@@ -452,7 +452,7 @@
 			"enclosing": "RpcService.kickTemporaryMember",
 			"symbol": "guildRepository.deleteMember()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one removal per guild of one user's temporary memberships, at most MAX_GUILDS_PREMIUM (200)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -461,7 +461,7 @@
 			"enclosing": "UserAccountSettingsService.deleteGuildSettingsOutsideCurrentGuilds",
 			"symbol": "userAccountRepository.deleteGuildSettings()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one user's settings rows for guilds left since the last settings save, which runs this cleanup each time."
 		},
 		{
 			"linter": "backend-desktop",
@@ -470,7 +470,7 @@
 			"enclosing": "UserContentService.collectSavedMessages",
 			"symbol": "userRepository.deleteSavedMessage()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one user's saved messages that no longer resolve, at most MAX_BOOKMARKS_PREMIUM (300)."
 		},
 		{
 			"linter": "backend-desktop",
@@ -479,7 +479,7 @@
 			"enclosing": "processAssetDeletionQueue",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.allSettled",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one queue batch, at most BATCH_SIZE (50) items."
 		},
 		{
 			"linter": "backend-desktop",
@@ -488,7 +488,7 @@
 			"enclosing": "syncUrlBlocklists",
 			"symbol": "fetch()",
 			"target": "Promise.allSettled",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one fetch per blocklist feed category, a fixed handful (BLOCKLIST_FEED_CATEGORIES)."
 		},
 		{
 			"linter": "web-safety",
@@ -569,7 +569,7 @@
 			"enclosing": "captureFrameImages",
 			"symbol": "fetch()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): images already shown in the captured frame, re-read with cache: 'force-cache' from the media proxy, not the API, within CAPTURE_FETCH_BUDGET_MS."
 		},
 		{
 			"linter": "web-safety",
@@ -688,7 +688,7 @@
 			"enclosing": "uploadFileInChunks",
 			"symbol": "http.put()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): already throttled by its own ConcurrencyGate(MAX_CONCURRENT_PARTS), which the rule does not recognise; the PUTs go to presigned storage URLs (auth: 'none'), not the API."
 		},
 		{
 			"linter": "web-safety",
@@ -697,7 +697,7 @@
 			"enclosing": "unregisterAllPushSubscriptions",
 			"symbol": "http.delete()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): one DELETE per push subscription of the user: at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100), in practice one per browser, since revoked sessions and dead endpoints are pruned (AuthSessionRevocation, RpcService.deletePushSubscriptions); runs on sign-out or when notifications are turned off."
 		},
 		{
 			"linter": "web-safety",
@@ -706,7 +706,7 @@
 			"enclosing": "installChunkIntegrityRecovery",
 			"symbol": "fetch()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the JS and CSS file of one failed chunk, at most two static files, not the API."
 		},
 		{
 			"linter": "web-safety",
@@ -724,7 +724,7 @@
 			"enclosing": "ReadStates.postLegacyAckEntries",
 			"symbol": "http.post()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): a fallback for servers without the bulk ack endpoint, which Tyne's has; the parallel part covers only manual (mark unread) entries, one per click."
 		},
 		{
 			"linter": "web-safety",
@@ -760,7 +760,7 @@
 			"enclosing": "flushPendingGuildSettings",
 			"symbol": "http.patch()",
 			"target": "Promise.all",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): only guilds changed one by one within the 3-second coalescing window; bulk changes go through bulkPersistenceQueue one guild at a time with BULK_PERSIST_DELAY_MS between."
 		},
 		{
 			"linter": "web-safety",
