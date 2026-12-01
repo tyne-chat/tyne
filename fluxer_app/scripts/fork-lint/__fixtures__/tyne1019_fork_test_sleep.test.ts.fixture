@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Fixture for `fork-test-sleep` (tyne-chat/tyne#1019): lines ending in `// reported` are reported.
+
+import * as timers from 'node:timers/promises';
+import {scheduler, setTimeout as delay} from 'node:timers/promises';
+import {expect, it, vi} from 'vitest';
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)); // reported
+
+it('sleeps in real time', async () => {
+	await new Promise((resolve) => setTimeout(resolve, 50)); // reported
+	await new Promise<void>((r) => { setTimeout(() => r(), 20); }); // reported
+	await new Promise((resolve) => globalThis.setTimeout(resolve, 30)); // reported
+	await new Promise((resolve) => window.setTimeout(() => { resolve(undefined); }, 30)); // reported
+	await delay(25); // reported
+	await timers.setTimeout(10); // reported
+	await scheduler.wait(5); // reported
+	await timers.scheduler.wait(5); // reported
+	await sleep(1);
+});
+
+it('waits for one event-loop turn, for a condition, or for a deadline', async () => {
+	const done: Array<number> = [];
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	await new Promise((resolve) => setTimeout(resolve));
+	await delay(0);
+	await new Promise(process.nextTick);
+	await new Promise((resolve) => setImmediate(resolve));
+	await Promise.race([
+		Promise.resolve(1),
+		new Promise((_, reject) => setTimeout(() => reject(new Error('deadline')), 5000)),
+	]);
+	const timer = setTimeout(() => done.push(1), 100);
+	clearTimeout(timer);
+	await vi.waitFor(() => expect(done).toEqual([]));
+});
