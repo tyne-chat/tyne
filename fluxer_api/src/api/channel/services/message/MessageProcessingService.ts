@@ -25,6 +25,7 @@ import type {AllowedMentionsRequest} from '@fluxer/schema/src/domains/message/Sh
 
 // Fork imports.
 
+import {rewriteMessageLocked, unchangedSince} from '@app/api/channel/services/message/ForkLockedMessageRewrite';
 import {
 	dmThreadMentionRecipientIds,
 	isDmThreadChannel,
@@ -230,7 +231,14 @@ export class MessageProcessingService {
 					: null,
 			mention_everyone: mentions.mentionsEveryone,
 		};
-		const updatedMessage = await this.channelRepository.messages.upsertMessage(updatedMessageData, message.toRow());
+		// Fork: only onto the message they were worked out from; a newer edit works out its own (tyne-chat/tyne#1010).
+		const {fresh, written: updatedMessage} = await rewriteMessageLocked(
+			this.channelRepository.messages,
+			message.channelId,
+			message.id,
+			(current) => (unchangedSince(current, message) ? updatedMessageData : null),
+		);
+		if (!updatedMessage) return {message: fresh ?? message, mentionChannels: []};
 		return {message: updatedMessage, mentionChannels: validChannelMentions};
 	}
 
@@ -282,7 +290,14 @@ export class MessageProcessingService {
 			mention_everyone: repair.mentionsEveryone,
 		};
 		try {
-			return await this.channelRepository.messages.upsertMessage(updatedMessageData, message.toRow());
+			// Fork: only onto the message the repair was worked out from (tyne-chat/tyne#1010).
+			const {fresh, written} = await rewriteMessageLocked(
+				this.channelRepository.messages,
+				message.channelId,
+				message.id,
+				(current) => (unchangedSince(current, message) ? updatedMessageData : null),
+			);
+			return written ?? fresh ?? message;
 		} catch (error) {
 			Logger.warn(
 				{
