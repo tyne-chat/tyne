@@ -14,6 +14,7 @@ import {
 	normalizeRepoRelPath,
 	reviewedCatalogExists,
 } from '../fork-lint-reviewed.mjs';
+import {contextHash, createContextHasher} from './context-hash.mjs';
 import {
 	ALL_MONOREPO_LINTERS,
 	APP_DIR,
@@ -278,6 +279,8 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 	const isCssFile = file.endsWith('.css');
 	const ranRulesByLinter = new Map();
 	let activeDirectives = null;
+	/** Hash of the code a finding on a line is reviewed against (`context-hash.mjs`); set once parsed. */
+	let lineContextHasher = null;
 	let nextSeq = 0;
 	const suppressedDedupeKeys = new Set();
 	const emittedDedupeKeys = new Set();
@@ -322,6 +325,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 
 		const catalogFile = rawDiag.linter === 'backend-desktop' ? repoFile : normalizeRepoRelPath(file, 'fluxer_app');
 		const sourceLine = sourceUnit.sourceLineAt(rawDiag.line).trim();
+		const diagContextHash = lineContextHasher ? lineContextHasher(rawDiag.line) : contextHash(sourceLine);
 		if (
 			effectiveReviewed?.matches({
 				linter: rawDiag.linter,
@@ -331,6 +335,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 				symbol: rawDiag.symbol,
 				target: rawDiag.target,
 				sourceLine,
+				contextHash: diagContextHash,
 				isForkLine: isFork,
 			})
 		) {
@@ -356,6 +361,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 			dedupeKey: rawDiag.dedupeKey,
 			catalogFile,
 			sourceLine,
+			contextHash: diagContextHash,
 			isFork,
 			message: rawDiag.message,
 			formatted: rawDiag.formatted,
@@ -486,6 +492,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 		onParse,
 		createPasses(tsIR) {
 			activeDirectives = tsIR.directives;
+			lineContextHasher = createContextHasher(tsIR.sourceCode);
 			const passes = [];
 			if (wantString) {
 				passes.push(createStringAstPass({tsIR, rules: rulesFor('string'), emit: emitDiagnostic}));
@@ -597,6 +604,7 @@ function applyReviewedAndDedupe(list, reviewed, unknownProvenance, baseReviewedB
 				symbol: diag.symbol,
 				target: diag.target,
 				sourceLine: diag.sourceLine,
+				contextHash: diag.contextHash,
 				isForkLine: diag.isFork,
 			})
 		) {
@@ -912,9 +920,9 @@ function parseLintSelection(args, defaultLinters) {
  */
 export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	const defaultLinters = config.defaultLinters ?? ALL_MONOREPO_LINTERS;
-	const {reviewedPath, includeReviewed, checkReviewed, restArgs} = extractReviewedCliArgs(argv);
+	const {reviewedPath, includeReviewed, checkReviewed, updateReviewedHashes, restArgs} = extractReviewedCliArgs(argv);
 	const auditJson = restArgs.includes('--audit-json');
-	const explicitAll = restArgs.includes('--all') || auditJson;
+	const explicitAll = restArgs.includes('--all') || auditJson || updateReviewedHashes;
 	const all = explicitAll || checkReviewed;
 	const upstream = optionValue(restArgs, '--upstream', 'upstream/main');
 	const {activeLinters, rulesByLinter, explicitRules, explicitLinters} = parseLintSelection(restArgs, defaultLinters);
@@ -926,8 +934,8 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 
 	// In `--audit-json`, always load the reviewed catalog (never bypass via `--include-reviewed`).
 	const catalog = loadReviewedCatalogOrExit(reviewedPath, {
-		includeReviewed: auditJson ? false : includeReviewed,
-		checkReviewed: checkReviewed || auditJson,
+		includeReviewed: auditJson || updateReviewedHashes ? false : includeReviewed,
+		checkReviewed: checkReviewed || auditJson || updateReviewedHashes,
 	});
 
 	const hasReviewedCss = Boolean(catalog?.entries.some((e) => e.linter === 'web-safety' && e.file.endsWith('.css')));
@@ -1088,6 +1096,15 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 			}
 			process.exit(0);
 		}
+	}
+
+	// `--update-reviewed-hashes`: after re-checking the findings, record the hash of the code each
+	// entry now names (tyne-chat/tyne#990). Entries that name nothing keep theirs and stay stale.
+	if (updateReviewedHashes && catalog?.diskPath) {
+		const {text, updated} = catalog.withUpdatedHashes();
+		fs.writeFileSync(catalog.diskPath, text);
+		console.log(`${catalog.sourcePath}: recorded hashes for ${updated} entry/entries.`);
+		process.exit(0);
 	}
 
 	// `--all` combined with `--check-reviewed` verifies BOTH stale entries AND unreviewed violations.
