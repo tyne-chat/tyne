@@ -70,6 +70,9 @@ A handler that touches accounts, storage or windows checks its sender with
   `ForkIdentityConsistency.test.mjs` holds the app, packaging, workflow and release scripts to them.
 - **New upstream tables are not covered.** When upstream adds a `Record<BuildChannel, …>` table of
   names or IDs, Tyne ships Fluxer's value until the fork overrides it. Look for one after a rebase.
+- **YouTube embeds** carry Tyne's website (`FORK_WEBSITE_URL`) as their Referer instead of upstream's
+  web app, which YouTube needs to play them (`ForkEmbedFrameReferrer.ts`, one hand-over in
+  `DesktopRuntimeSecurity.ts`; tyne-chat/tyne#1015).
 - **Icons: upstream's files, Tyne's artwork.** `build_resources/icons-tyne/` has the files of
   upstream's `icons-stable/` in their formats and sizes, written from Tyne's icon kit by the
   maintainers' installer; only the artwork differs (the `.ico` files keep the kit's extra sizes).
