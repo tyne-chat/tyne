@@ -27,6 +27,7 @@ import {
 	runBackendProtoPass,
 	runBackendRustRoadmapPass,
 } from './backend-desktop-roadmap.mjs';
+import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 
 export {ALL_BACKEND_DESKTOP_RULES, runBackendProtoPass};
 
@@ -2629,6 +2630,7 @@ export function createBackendDesktopAstPass({
 	const checkApiViewPerm =
 		inApi && !isTest && rules.has('api-controller-hygiene') && source.includes('Permissions.VIEW_CHANNEL');
 	const checkZod = inSchema && !isTest && rules.has('zod-schema-trap');
+	const checkBranding = !isTest && !file.includes('/test/') && rules.has('upstream-branding');
 	const checkIpc = inDesktopMain && !isTest && rules.has('desktop-ipc-sender');
 	const checkWin = inDesktopMain && !isTest && rules.has('desktop-window-safety');
 	const isUpdateFile = /(Updater?|ShellSelfUpdate|DesktopUpdateGate)\.ts$/.test(file);
@@ -2667,6 +2669,19 @@ export function createBackendDesktopAstPass({
 	const enter = (node) => {
 		const line = node.loc?.start.line;
 		const col = (node.loc?.start.column ?? 0) + 1;
+
+		// Rule: upstream-branding (tyne-chat/tyne#1018); tests may name upstream hosts.
+		if (checkBranding && line) {
+			const text = brandingTextOf(node, parentMap.get(node) ?? node.parent);
+			if (text !== null) {
+				for (const host of upstreamBrandingMatches(text)) {
+					emitProblem('upstream-branding', line, col, upstreamBrandingMessage(host), {
+						enclosing: tsIR.enclosingSymbol(node),
+						symbol: host,
+					});
+				}
+			}
+		}
 
 		// Track top-level schema declarators for zod-schema-trap.
 		if (checkZod && node.type === 'VariableDeclarator' && node.id?.type === 'Identifier' && node.init) {
