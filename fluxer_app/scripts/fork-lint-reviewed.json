@@ -8,7 +8,8 @@
 			"enclosing": "useChannelMenuData",
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open."
+			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
+			"hash": "bbf571a78f893ee9"
 		},
 		{
 			"linter": "web-safety",
@@ -17,7 +18,8 @@
 			"enclosing": "useDMMenuData",
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open."
+			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
+			"hash": "40a5f53d8f53f88d"
 		},
 		{
 			"linter": "web-safety",
@@ -26,7 +28,8 @@
 			"enclosing": "useGuildMenuData",
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open."
+			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
+			"hash": "7a0cd9056e8f31ef"
 		},
 		{
 			"linter": "web-safety",
@@ -35,7 +38,8 @@
 			"enclosing": "useGuildMenuData",
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open."
+			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
+			"hash": "7a0cd9056e8f31ef"
 		},
 		{
 			"linter": "web-safety",
@@ -44,7 +48,8 @@
 			"enclosing": "AccessibilityTabPreview",
 			"symbol": "Users.getCurrentUser",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): fakeData constructs a static preview fixture (fakeChannel registered/deleted in Channels by useEffect with a fixed tabOpenedAt timestamp)."
+			"reason": "Checked in source (tyne-chat/tyne#948): fakeData constructs a static preview fixture (fakeChannel registered/deleted in Channels by useEffect with a fixed tabOpenedAt timestamp).",
+			"hash": "143dcb42ea8ecd26"
 		},
 		{
 			"linter": "web-safety",
@@ -53,7 +58,8 @@
 			"enclosing": "MarkdownTab",
 			"symbol": "Users.getCurrentUser",
 			"target": "useMemo",
-			"reason": "Checked in source (tyne-chat/tyne#948): developer component-gallery static markdown preview fixture with fakeChannel and fixed tabOpenedAt timestamp."
+			"reason": "Checked in source (tyne-chat/tyne#948): developer component-gallery static markdown preview fixture with fakeChannel and fixed tabOpenedAt timestamp.",
+			"hash": "c4fdf2f6059b7d73"
 		},
 		{
 			"linter": "string",
@@ -61,7 +67,8 @@
 			"file": "fluxer_app/src/features/app/components/setup/SetupWizardWelcomeRotation.ts",
 			"target": "*",
 			"count": 37,
-			"reason": "Checked in source (tyne-chat/tyne#953): intentional multi-language Welcome rotation table across 37 locales."
+			"reason": "Checked in source (tyne-chat/tyne#953): intentional multi-language Welcome rotation table across 37 locales.",
+			"hash": "6d412c1cc19248b4"
 		},
 		{
 			"linter": "string",
@@ -69,7 +76,15 @@
 			"file": "fluxer_app/src/features/voice/diagnostics/VoiceDebugStatsHtml.tsx",
 			"target": "*",
 			"count": 28,
-			"reason": "Checked in source (tyne-chat/tyne#953): developer-only WebRTC/voice debug diagnostics HTML export, intentionally untranslated."
+			"reason": "Checked in source (tyne-chat/tyne#953): developer-only WebRTC/voice debug diagnostics HTML export, intentionally untranslated.",
+			"hash": [
+				"904108c4515f0122",
+				"a17556c18926b3da",
+				"b324a90aab3e2dda",
+				"ce7e9ad783026fe1",
+				"d50c4163294958a6",
+				"ea89f759dac0616b"
+			]
 		},
 		{
 			"linter": "string",
@@ -77,7 +92,8 @@
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/index.tsx",
 			"target": "*",
 			"count": 5,
-			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
+			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
+			"hash": "7a94e8fca4cba50f"
 		},
 		{
 			"linter": "string",
@@ -85,7 +101,8 @@
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx",
 			"target": "*",
 			"count": 6,
-			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
+			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
+			"hash": "1b985d7d67957230"
 		},
 		{
 			"linter": "string",
@@ -93,7 +110,8 @@
 			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx",
 			"target": "*",
 			"count": 2,
-			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated."
+			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
+			"hash": "c4fdf2f6059b7d73"
 		},
 		{
 			"linter": "string",
@@ -101,7 +119,8 @@
 			"file": "fluxer_app/src/features/devtools/utils/CommandUtils.ts",
 			"enclosing": "executeCommand",
 			"target": "createSystemMessage()",
-			"reason": "Checked in source (tyne-chat/tyne#953): untouched upstream devtools slash-command fallback system message (fork_locales holds fork-only strings)."
+			"reason": "Checked in source (tyne-chat/tyne#953): untouched upstream devtools slash-command fallback system message (fork_locales holds fork-only strings).",
+			"hash": "fe444a668332b198"
 		},
 		{
 			"linter": "string",
@@ -110,7 +129,8 @@
 			"enclosing": "VoiceEngineV2AppControllerHost.runAndWait",
 			"target": "variable description",
 			"symbol": "voice engine v2 command",
-			"reason": "Checked in source (tyne-chat/tyne#953): internal voice engine v2 command timeout/telemetry label, never shown in UI."
+			"reason": "Checked in source (tyne-chat/tyne#953): internal voice engine v2 command timeout/telemetry label, never shown in UI.",
+			"hash": "398057f07b0c7f6a"
 		},
 		{
 			"linter": "string",
@@ -119,7 +139,8 @@
 			"enclosing": "AttachmentGridItem",
 			"target": "JSX text",
 			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF)."
+			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
+			"hash": "0258116fde7ed7c9"
 		},
 		{
 			"linter": "string",
@@ -128,7 +149,8 @@
 			"enclosing": "GifIndicator",
 			"target": "JSX text",
 			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF)."
+			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
+			"hash": "dddc30ea3226c5ac"
 		},
 		{
 			"linter": "string",
@@ -137,7 +159,8 @@
 			"enclosing": "GifIndicator",
 			"target": "JSX text",
 			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF)."
+			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
+			"hash": "9ec74f812c51d2bf"
 		},
 		{
 			"linter": "string",
@@ -146,7 +169,8 @@
 			"enclosing": "GifIndicator",
 			"target": "JSX text",
 			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF)."
+			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
+			"hash": "4ca30c31a48312cc"
 		},
 		{
 			"linter": "string",
@@ -155,7 +179,8 @@
 			"enclosing": "TextControl",
 			"target": "JSX text",
 			"symbol": "Aa",
-			"reason": "Checked in source (tyne-chat/tyne#953): aria-hidden typographic Aa font-family specimen glyph."
+			"reason": "Checked in source (tyne-chat/tyne#953): aria-hidden typographic Aa font-family specimen glyph.",
+			"hash": "0be13ad029145bf1"
 		},
 		{
 			"linter": "backend-desktop",
@@ -164,7 +189,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.resolve",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.resolve(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.resolve(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -173,7 +199,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.cancelResolution",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.cancel(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.cancel(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -182,7 +209,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.prepare",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.prepare(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.prepare(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -191,7 +219,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.commit",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.commit(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.commit(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -200,7 +229,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.abort",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.abort(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.abort(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -209,7 +239,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.finalize",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.finalize(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.finalize(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -218,7 +249,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.rollback",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.rollback(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.rollback(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -227,7 +259,8 @@
 			"enclosing": "registerDesktopRuntimeConfigHandlers",
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.deactivate",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.deactivate(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig')."
+			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.deactivate(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
+			"hash": "169feff099f8695e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -236,7 +269,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-minimize'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -245,7 +279,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-maximize'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -254,7 +289,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-close'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -263,7 +299,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-is-maximized'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender)."
+			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender).",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -272,7 +309,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-is-shown'",
 			"count": 1,
-			"reason": "Checked in source (2026-11-30): reads only whether BrowserWindow.fromWebContents(event.sender) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight)."
+			"reason": "Checked in source (2026-11-30): reads only whether BrowserWindow.fromWebContents(event.sender) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight).",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -281,7 +319,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'set-zoom-factor'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window."
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
+			"hash": "61f83a7c17c72116"
 		},
 		{
 			"linter": "backend-desktop",
@@ -290,7 +329,8 @@
 			"enclosing": "registerBrowserHandoffHandlers",
 			"target": "channel",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopBrowserHandoff with createPrivilegedRendererDocumentOwners('BrowserHandoff')."
+			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopBrowserHandoff with createPrivilegedRendererDocumentOwners('BrowserHandoff').",
+			"hash": "49017eb1f3ca84f9"
 		},
 		{
 			"linter": "backend-desktop",
@@ -299,7 +339,8 @@
 			"enclosing": "registerGatewayTransportHandlers",
 			"target": "channel",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopNativeGatewayTransport with createPrivilegedRendererDocumentOwners('NativeGateway')."
+			"reason": "Checked in source (tyne-chat/tyne#955): delegates route handlers constructed by DesktopNativeGatewayTransport with createPrivilegedRendererDocumentOwners('NativeGateway').",
+			"hash": "a4cab1827cca12d2"
 		},
 		{
 			"linter": "backend-desktop",
@@ -308,7 +349,8 @@
 			"enclosing": "AttachmentUploadService.deleteFormDataFiles",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per file of a failed upload, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per file of a failed upload, at most MAX_ATTACHMENTS_PER_MESSAGE (10).",
+			"hash": "eb9046e91a9665b6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -317,7 +359,8 @@
 			"enclosing": "purgeMessageAttachments",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10).",
+			"hash": "88ebc881b08b0359"
 		},
 		{
 			"linter": "backend-desktop",
@@ -326,7 +369,8 @@
 			"enclosing": "MessagePersistenceService.flagExplicitOwnedEmbedMedia",
 			"symbol": "attachmentService.isExplicitStoredMedia()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one check per owned embed media item of a message, at most MAX_EMBEDS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one check per owned embed media item of a message, at most MAX_EMBEDS_PER_MESSAGE (10).",
+			"hash": "6024029808c8fb5e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -335,7 +379,8 @@
 			"enclosing": "MessagePersistenceService.classifyStoredAttachments",
 			"symbol": "attachmentService.classifyStoredMedia()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one classification per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one classification per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10).",
+			"hash": "0a440ddd4446d759"
 		},
 		{
 			"linter": "backend-desktop",
@@ -344,7 +389,8 @@
 			"enclosing": "MessagePersistenceService.deleteStrippedEmbedObjects",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per stripped embed object of a message, at most MAX_EMBEDS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per stripped embed object of a message, at most MAX_EMBEDS_PER_MESSAGE (10).",
+			"hash": "19095c473141248a"
 		},
 		{
 			"linter": "backend-desktop",
@@ -353,7 +399,8 @@
 			"enclosing": "MessageProcessingService.handleNonAuthorEdit",
 			"symbol": "messages.upsertMessage(row, oldRow)",
 			"target": "withFreshMessage",
-			"reason": "Checked in source (tyne-chat/tyne#1010): the only caller, MessageEditService.editMessage, runs this inside messageWriteLock.withFreshMessage with the fresh message, so the rewrite is already locked and fresh; the rule looks for the lock inside the method itself."
+			"reason": "Checked in source (tyne-chat/tyne#1010): the only caller, MessageEditService.editMessage, runs this inside messageWriteLock.withFreshMessage with the fresh message, so the rewrite is already locked and fresh; the rule looks for the lock inside the method itself.",
+			"hash": "fc161a7e77c34fb6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -362,7 +409,8 @@
 			"enclosing": "MessageSendService.deleteForwardCopiesOnFailure",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.allSettled",
-			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per copied attachment of a failed forward, at most MAX_ATTACHMENTS_PER_MESSAGE (10)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per copied attachment of a failed forward, at most MAX_ATTACHMENTS_PER_MESSAGE (10).",
+			"hash": "a6e0fd8d7a1af17d"
 		},
 		{
 			"linter": "backend-desktop",
@@ -371,7 +419,8 @@
 			"enclosing": "GuildOperationsService.purgeGuild",
 			"symbol": "inviteRepository.delete()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites, at most MAX_GUILD_INVITES (1000), once when the guild is purged; the database pool (20 connections by default) queues them."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites, at most MAX_GUILD_INVITES (1000), once when the guild is purged; the database pool (20 connections by default) queues them.",
+			"hash": "59ea851dae7cb4c9"
 		},
 		{
 			"linter": "backend-desktop",
@@ -380,7 +429,8 @@
 			"enclosing": "GuildOperationsService.purgeGuild",
 			"symbol": "webhookRepository.delete()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks, at most MAX_WEBHOOKS_PER_GUILD (1000), once when the guild is purged; the database pool (20 connections by default) queues them."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks, at most MAX_WEBHOOKS_PER_GUILD (1000), once when the guild is purged; the database pool (20 connections by default) queues them.",
+			"hash": "59ea851dae7cb4c9"
 		},
 		{
 			"linter": "backend-desktop",
@@ -389,7 +439,8 @@
 			"enclosing": "GuildRoleService.updateRolePositionsByList",
 			"symbol": "guildRepository.upsertRole()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per role moved, at most MAX_GUILD_ROLES (250)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per role moved, at most MAX_GUILD_ROLES (250).",
+			"hash": "01ceeb58139d3d19"
 		},
 		{
 			"linter": "backend-desktop",
@@ -398,7 +449,8 @@
 			"enclosing": "sanitizeExpiredPremiumMemberPerks",
 			"symbol": "guildRepository.upsertMember()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one member row per guild of one user, at most MAX_GUILDS_PREMIUM (200)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one member row per guild of one user, at most MAX_GUILDS_PREMIUM (200).",
+			"hash": "51931aca141bccb2"
 		},
 		{
 			"linter": "backend-desktop",
@@ -407,7 +459,8 @@
 			"enclosing": "OAuth2RequestService.deleteAuthorizations",
 			"symbol": "oauth2TokenRepository.deleteAllTokensForUserAndApplication()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one delete per application in the request, at most 100 (OAuth2AuthorizationsBulkRevokeRequest .max(100))."
+			"reason": "Checked in source (tyne-chat/tyne#990): one delete per application in the request, at most 100 (OAuth2AuthorizationsBulkRevokeRequest .max(100)).",
+			"hash": "e9694d4266b9ccdd"
 		},
 		{
 			"linter": "backend-desktop",
@@ -416,7 +469,8 @@
 			"enclosing": "RpcService.migrateGuildStickersForRpc",
 			"symbol": "guildRepository.upsertSticker()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per legacy sticker without `animated`, at most MAX_GUILD_STICKERS (500), once per guild."
+			"reason": "Checked in source (tyne-chat/tyne#990): one upsert per legacy sticker without `animated`, at most MAX_GUILD_STICKERS (500), once per guild.",
+			"hash": "8da13ddb391d0fa0"
 		},
 		{
 			"linter": "backend-desktop",
@@ -425,7 +479,8 @@
 			"enclosing": "RpcService.deletePushSubscriptions",
 			"symbol": "userRepository.deletePushSubscription()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): the push service's dead subscriptions of one user, at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the push service's dead subscriptions of one user, at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100).",
+			"hash": "f97a61bf460e4e3b"
 		},
 		{
 			"linter": "backend-desktop",
@@ -434,7 +489,8 @@
 			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
 			"symbol": "inviteRepository.delete()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites whose channel is gone, at most MAX_GUILD_INVITES (1000); a repair, queued by the database pool."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites whose channel is gone, at most MAX_GUILD_INVITES (1000); a repair, queued by the database pool.",
+			"hash": "771580cf9a2c3c77"
 		},
 		{
 			"linter": "backend-desktop",
@@ -443,7 +499,8 @@
 			"enclosing": "RpcService.repairOrphanedInvitesAndWebhooks",
 			"symbol": "webhookRepository.delete()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks whose channel is gone, at most MAX_WEBHOOKS_PER_GUILD (1000); a repair, queued by the database pool."
+			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks whose channel is gone, at most MAX_WEBHOOKS_PER_GUILD (1000); a repair, queued by the database pool.",
+			"hash": "771580cf9a2c3c77"
 		},
 		{
 			"linter": "backend-desktop",
@@ -452,7 +509,8 @@
 			"enclosing": "RpcService.kickTemporaryMember",
 			"symbol": "guildRepository.deleteMember()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one removal per guild of one user's temporary memberships, at most MAX_GUILDS_PREMIUM (200)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one removal per guild of one user's temporary memberships, at most MAX_GUILDS_PREMIUM (200).",
+			"hash": "c1f39dee53dc3e4f"
 		},
 		{
 			"linter": "backend-desktop",
@@ -461,7 +519,8 @@
 			"enclosing": "UserAccountSettingsService.deleteGuildSettingsOutsideCurrentGuilds",
 			"symbol": "userAccountRepository.deleteGuildSettings()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one user's settings rows for guilds left since the last settings save, which runs this cleanup each time."
+			"reason": "Checked in source (tyne-chat/tyne#990): one user's settings rows for guilds left since the last settings save, which runs this cleanup each time.",
+			"hash": "ecebea3210d21a44"
 		},
 		{
 			"linter": "backend-desktop",
@@ -470,7 +529,8 @@
 			"enclosing": "UserContentService.collectSavedMessages",
 			"symbol": "userRepository.deleteSavedMessage()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one user's saved messages that no longer resolve, at most MAX_BOOKMARKS_PREMIUM (300)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one user's saved messages that no longer resolve, at most MAX_BOOKMARKS_PREMIUM (300).",
+			"hash": "db1089c1de3744ec"
 		},
 		{
 			"linter": "backend-desktop",
@@ -479,7 +539,8 @@
 			"enclosing": "processAssetDeletionQueue",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.allSettled",
-			"reason": "Checked in source (tyne-chat/tyne#990): one queue batch, at most BATCH_SIZE (50) items."
+			"reason": "Checked in source (tyne-chat/tyne#990): one queue batch, at most BATCH_SIZE (50) items.",
+			"hash": "6d266b20771e8578"
 		},
 		{
 			"linter": "backend-desktop",
@@ -488,7 +549,8 @@
 			"enclosing": "syncUrlBlocklists",
 			"symbol": "fetch()",
 			"target": "Promise.allSettled",
-			"reason": "Checked in source (tyne-chat/tyne#990): one fetch per blocklist feed category, a fixed handful (BLOCKLIST_FEED_CATEGORIES)."
+			"reason": "Checked in source (tyne-chat/tyne#990): one fetch per blocklist feed category, a fixed handful (BLOCKLIST_FEED_CATEGORIES).",
+			"hash": "7ce4a212a5ea7afb"
 		},
 		{
 			"linter": "web-safety",
@@ -497,7 +559,8 @@
 			"enclosing": "AppWrapper",
 			"symbol": "subscribe()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "d2c2856b8e09e806"
 		},
 		{
 			"linter": "web-safety",
@@ -506,7 +569,8 @@
 			"enclosing": "RootComponent",
 			"symbol": "setHasHandledNotificationNav()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): always writes true, only gating the ?fromNotification=1 clean-up in the always-mounted root; cancelling on dependency changes would drop real notification navigations during an account switch."
+			"reason": "Checked in source (tyne-chat/tyne#990): always writes true, only gating the ?fromNotification=1 clean-up in the always-mounted root; cancelling on dependency changes would drop real notification navigations during an account switch.",
+			"hash": "a5db1283dbcf8fcb"
 		},
 		{
 			"linter": "web-safety",
@@ -515,7 +579,8 @@
 			"enclosing": "Accessibility.initPersistence",
 			"symbol": "AccessibilitySettings.firstClickPassThroughWhenUnfocused",
 			"target": "AccessibilitySettingsSchema",
-			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads first_click_pass_through_when_unfocused (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing."
+			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads first_click_pass_through_when_unfocused (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
+			"hash": "30146b1b010987f1"
 		},
 		{
 			"linter": "web-safety",
@@ -524,7 +589,8 @@
 			"enclosing": "AuthLayout",
 			"symbol": "setI18nReady()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): deps [i18nReady]; it only goes from false to true and always writes true."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [i18nReady]; it only goes from false to true and always writes true.",
+			"hash": "88fcd12c14d6a79a"
 		},
 		{
 			"linter": "web-safety",
@@ -533,7 +599,8 @@
 			"enclosing": "useAuthShellHintCapture",
 			"symbol": "ResizeObserver",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns stop, which disconnects both observers and clears the timer; it also stops itself once captured. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns stop, which disconnects both observers and clears the timer; it also stops itself once captured. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "043f2f6d6d9e051d"
 		},
 		{
 			"linter": "web-safety",
@@ -542,7 +609,8 @@
 			"enclosing": "useDesktopAllowTransparency",
 			"symbol": "setAllowTransparency()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): deps [isNative], which is constant on desktop; in a browser override both branches give false."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [isNative], which is constant on desktop; in a browser override both branches give false.",
+			"hash": "6684c3af6dde3ddf"
 		},
 		{
 			"linter": "web-safety",
@@ -551,7 +619,8 @@
 			"enclosing": "useGuildBannerPresentation",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup calls resizeObserver?.disconnect(); the observer is built in a typeof ResizeObserver conditional. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup calls resizeObserver?.disconnect(); the observer is built in a typeof ResizeObserver conditional. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "d20dc274a967a38f"
 		},
 		{
 			"linter": "web-safety",
@@ -560,7 +629,8 @@
 			"enclosing": "usePasskeyBridgeReturn",
 			"symbol": "setIsRedeeming()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): mount-only, guarded by handledRef with the hash cleared before the await; the finally is local state, and the sign-in it completes is single-use."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only, guarded by handledRef with the hash cleared before the await; the finally is local state, and the sign-in it completes is single-use.",
+			"hash": "7661224082416d9a"
 		},
 		{
 			"linter": "web-safety",
@@ -569,7 +639,8 @@
 			"enclosing": "captureFrameImages",
 			"symbol": "fetch()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): images already shown in the captured frame, re-read with cache: 'force-cache' from the media proxy, not the API, within CAPTURE_FETCH_BUDGET_MS."
+			"reason": "Checked in source (tyne-chat/tyne#990): images already shown in the captured frame, re-read with cache: 'force-cache' from the media proxy, not the API, within CAPTURE_FETCH_BUDGET_MS.",
+			"hash": "9739bf4fee13f41a"
 		},
 		{
 			"linter": "web-safety",
@@ -578,7 +649,8 @@
 			"enclosing": "LazyGuildMemberList",
 			"symbol": "ResizeObserver",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer, removes both listeners and cancels the animation frame. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer, removes both listeners and cancels the animation frame. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "73f604acca454371"
 		},
 		{
 			"linter": "web-safety",
@@ -587,7 +659,8 @@
 			"enclosing": "CreateDMBottomSheet",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer and removes the resize listener. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer and removes the resize listener. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "ed6b76694b24a5ec"
 		},
 		{
 			"linter": "web-safety",
@@ -596,7 +669,8 @@
 			"enclosing": "useMeasuredCompactTimestampWidth",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup cancels the frame, disconnects the row's observer and removes the CSS variable, so nothing piles up across rows. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup cancels the frame, disconnects the row's observer and removes the CSS variable, so nothing piles up across rows. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "439d8fe683afb206"
 		},
 		{
 			"linter": "web-safety",
@@ -605,7 +679,8 @@
 			"enclosing": "TextualAttachmentPreview",
 			"symbol": "setStatus()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id."
+			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id.",
+			"hash": "34f9bd12c99d6cf5"
 		},
 		{
 			"linter": "web-safety",
@@ -614,7 +689,8 @@
 			"enclosing": "TextualAttachmentPreview",
 			"symbol": "setPreviewError()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id."
+			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id.",
+			"hash": "34f9bd12c99d6cf5"
 		},
 		{
 			"linter": "web-safety",
@@ -624,7 +700,8 @@
 			"symbol": "setBase64AspectRatio()",
 			"target": "useEffect",
 			"count": 2,
-			"reason": "Checked in source (tyne-chat/tyne#990): its only render site keys it by the splash URL override, so the dependency never changes within one instance."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only render site keys it by the splash URL override, so the dependency never changes within one instance.",
+			"hash": "9e37198fccc61e23"
 		},
 		{
 			"linter": "web-safety",
@@ -633,7 +710,8 @@
 			"enclosing": "useChannelSearch",
 			"symbol": "pollingTimeoutRef.current",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns stopPolling (a useCallback) that clears the timer; the unmount effect stops it too and poll() checks mountedRef. The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns stopPolling (a useCallback) that clears the timer; the unmount effect stops it too and poll() checks mountedRef. The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "5f9d2a951e20e5e6"
 		},
 		{
 			"linter": "web-safety",
@@ -643,7 +721,8 @@
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1014): losing Mention Everyone while composing next to a pill can break the IME composition; parked, very rare."
+			"reason": "TODO(tyne-chat/tyne#1014): losing Mention Everyone while composing next to a pill can break the IME composition; parked, very rare.",
+			"hash": "aaf1b42cefe1c176"
 		},
 		{
 			"linter": "web-safety",
@@ -652,7 +731,8 @@
 			"enclosing": "SlashSlotNode.ensurePlaceholder",
 			"symbol": "$createSlashSlotPlaceholderNode",
 			"target": "$createSlashSlotPlaceholderNode",
-			"reason": "Checked in source (tyne-chat/tyne#990): its only caller, selectValueEnd, is reached only from editor.update or $-functions run inside updates; it also starts with getWritable(), which throws outside an update."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only caller, selectValueEnd, is reached only from editor.update or $-functions run inside updates; it also starts with getWritable(), which throws outside an update.",
+			"hash": "cf49da3c567b8655"
 		},
 		{
 			"linter": "web-safety",
@@ -661,7 +741,8 @@
 			"enclosing": "registerSlashSlotPlugin",
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
-			"reason": "Checked in source (tyne-chat/tyne#990): the paragraph transform only writes when the number of missing optional slots changes; slots come from autocomplete picks, never typing, and Lexical never transforms the composing node. One contrived case (an IME composition started over a selection covering the command pill, Firefox/iOS) is noted on tyne-chat/tyne#990."
+			"reason": "Checked in source (tyne-chat/tyne#990): the paragraph transform only writes when the number of missing optional slots changes; slots come from autocomplete picks, never typing, and Lexical never transforms the composing node. One contrived case (an IME composition started over a selection covering the command pill, Firefox/iOS) is noted on tyne-chat/tyne#990.",
+			"hash": "bd28996e1c7dd527"
 		},
 		{
 			"linter": "web-safety",
@@ -670,7 +751,8 @@
 			"enclosing": "registerSearchChipTransform",
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
-			"reason": "Checked in source (tyne-chat/tyne#990): the flagged transform turns line breaks into spaces; line breaks come only from Shift+Enter or paste, and Lexical ends a composition before inserting one. The from: chip transform is guarded and re-run after composition."
+			"reason": "Checked in source (tyne-chat/tyne#990): the flagged transform turns line breaks into spaces; line breaks come only from Shift+Enter or paste, and Lexical ends a composition before inserting one. The from: chip transform is guarded and re-run after composition.",
+			"hash": "c82e528a97d39b4f"
 		},
 		{
 			"linter": "web-safety",
@@ -679,7 +761,8 @@
 			"enclosing": "uploadFileInChunks",
 			"symbol": "http.put()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): already throttled by its own ConcurrencyGate(MAX_CONCURRENT_PARTS), which the rule does not recognise; the PUTs go to presigned storage URLs (auth: 'none'), not the API."
+			"reason": "Checked in source (tyne-chat/tyne#990): already throttled by its own ConcurrencyGate(MAX_CONCURRENT_PARTS), which the rule does not recognise; the PUTs go to presigned storage URLs (auth: 'none'), not the API.",
+			"hash": "a4cf1c92c08af778"
 		},
 		{
 			"linter": "web-safety",
@@ -688,7 +771,8 @@
 			"enclosing": "unregisterAllPushSubscriptions",
 			"symbol": "http.delete()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one DELETE per push subscription of the user: at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100), in practice one per browser, since revoked sessions and dead endpoints are pruned (AuthSessionRevocation, RpcService.deletePushSubscriptions); runs on sign-out or when notifications are turned off."
+			"reason": "Checked in source (tyne-chat/tyne#990): one DELETE per push subscription of the user: at most MAX_PUSH_SUBSCRIPTIONS_PER_USER (100), in practice one per browser, since revoked sessions and dead endpoints are pruned (AuthSessionRevocation, RpcService.deletePushSubscriptions); runs on sign-out or when notifications are turned off.",
+			"hash": "e1b02185d874dd8e"
 		},
 		{
 			"linter": "web-safety",
@@ -697,7 +781,8 @@
 			"enclosing": "installChunkIntegrityRecovery",
 			"symbol": "fetch()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): the JS and CSS file of one failed chunk, at most two static files, not the API."
+			"reason": "Checked in source (tyne-chat/tyne#990): the JS and CSS file of one failed chunk, at most two static files, not the API.",
+			"hash": "b416630cd78a9665"
 		},
 		{
 			"linter": "web-safety",
@@ -706,7 +791,8 @@
 			"enclosing": "useCustomStatusExpiryTick",
 			"symbol": "timerRef.current",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns clearTimer (a useCallback), and every run starts with clearTimer(). The rule misses this shape (tyne-chat/tyne#1016)."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns clearTimer (a useCallback), and every run starts with clearTimer(). The rule misses this shape (tyne-chat/tyne#1016).",
+			"hash": "4ad24b7d6dc8f0b6"
 		},
 		{
 			"linter": "web-safety",
@@ -715,7 +801,8 @@
 			"enclosing": "ReadStates.postLegacyAckEntries",
 			"symbol": "http.post()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a fallback for servers without the bulk ack endpoint, which Tyne's has; the parallel part covers only manual (mark unread) entries, one per click."
+			"reason": "Checked in source (tyne-chat/tyne#990): a fallback for servers without the bulk ack endpoint, which Tyne's has; the parallel part covers only manual (mark unread) entries, one per click.",
+			"hash": "8d0591abf4902638"
 		},
 		{
 			"linter": "web-safety",
@@ -724,7 +811,8 @@
 			"enclosing": "DesktopWindowSection",
 			"symbol": "setSettings()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; the IPC get is sent before any toggle and both handlers are synchronous, so its reply arrives first."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; the IPC get is sent before any toggle and both handlers are synchronous, so its reply arrives first.",
+			"hash": "7d769965bf3c3dcb"
 		},
 		{
 			"linter": "web-safety",
@@ -733,7 +821,8 @@
 			"enclosing": "Nagbar.initPersistence",
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
-			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing."
+			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
+			"hash": "a361334e2fbe6069"
 		},
 		{
 			"linter": "web-safety",
@@ -742,7 +831,8 @@
 			"enclosing": "useModalLogic",
 			"symbol": "setHasMounted()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; writes the constant true after a microtask."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; writes the constant true after a microtask.",
+			"hash": "29e000166512c4e4"
 		},
 		{
 			"linter": "web-safety",
@@ -751,7 +841,8 @@
 			"enclosing": "flushPendingGuildSettings",
 			"symbol": "http.patch()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): only guilds changed one by one within the 3-second coalescing window; bulk changes go through bulkPersistenceQueue one guild at a time with BULK_PERSIST_DELAY_MS between."
+			"reason": "Checked in source (tyne-chat/tyne#990): only guilds changed one by one within the 3-second coalescing window; bulk changes go through bulkPersistenceQueue one guild at a time with BULK_PERSIST_DELAY_MS between.",
+			"hash": "505826d49f1e2b72"
 		},
 		{
 			"linter": "web-safety",
@@ -760,7 +851,8 @@
 			"enclosing": "LinkedAccountsTab",
 			"symbol": "setLoaded()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): writes the constant true; a re-run on a streamer-mode toggle refetches the same connections."
+			"reason": "Checked in source (tyne-chat/tyne#990): writes the constant true; a re-run on a streamer-mode toggle refetches the same connections.",
+			"hash": "1f85672cd4adbb76"
 		},
 		{
 			"linter": "web-safety",
@@ -769,7 +861,8 @@
 			"enclosing": "useSoundSettings",
 			"symbol": "setCustomSounds()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): deps [soundTypeLabels] change only with the locale, and every run reads the same IndexedDB result."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [soundTypeLabels] change only with the locale, and every run reads the same IndexedDB result.",
+			"hash": "2e3979a76a22516f"
 		},
 		{
 			"linter": "web-safety",
@@ -778,7 +871,8 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setCameraPermissionGranted()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
+			"hash": "d2de938c5d7dd4a0"
 		},
 		{
 			"linter": "web-safety",
@@ -787,7 +881,8 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setStatus()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
+			"hash": "d2de938c5d7dd4a0"
 		},
 		{
 			"linter": "web-safety",
@@ -796,7 +891,8 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setError()",
 			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
+			"hash": "d2de938c5d7dd4a0"
 		},
 		{
 			"linter": "backend-desktop",
@@ -804,7 +900,8 @@
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "CHANNEL_APP_URLS",
 			"target": "CHANNEL_APP_URLS",
-			"reason": "Checked in source (tyne-chat/tyne#990): only feeds the allowlist for a persisted app_origin and the one-time legacy origin harvest, which finds nothing in Tyne's own profile folder and never runs again; a Tyne value would find nothing either."
+			"reason": "Checked in source (tyne-chat/tyne#990): only feeds the allowlist for a persisted app_origin and the one-time legacy origin harvest, which finds nothing in Tyne's own profile folder and never runs again; a Tyne value would find nothing either.",
+			"hash": "e4af7e7cfaf406d7"
 		},
 		{
 			"linter": "backend-desktop",
@@ -812,15 +909,8 @@
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "DOWNLOAD_PAGE_URLS",
 			"target": "DOWNLOAD_PAGE_URLS",
-			"reason": "Checked in source (tyne-chat/tyne#990): its only reader, UpdaterDownloads.ts, prefers forkReleasesPageUrl(), which is always compiled in, so Tyne opens its own GitHub releases page; the fork overrides it at the reader."
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "desktop-build-channel-override",
-			"file": "fluxer_desktop/src/main/ChromiumRuntime.ts",
-			"symbol": "LINUX_FLAGS_CONFIG_FILE_NAMES",
-			"target": "LINUX_FLAGS_CONFIG_FILE_NAMES",
-			"reason": "TODO(tyne-chat/tyne#1013): Tyne on Linux reads Fluxer's flags files; waiting on a decision about existing users' flags."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only reader, UpdaterDownloads.ts, prefers forkReleasesPageUrl(), which is always compiled in, so Tyne opens its own GitHub releases page; the fork overrides it at the reader.",
+			"hash": "c789a7ab15396ea1"
 		}
 	]
 }
