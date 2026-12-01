@@ -251,7 +251,7 @@ impl NSFWClient {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_millis(NSFW_CONNECT_TIMEOUT_MS))
             .pool_idle_timeout(Duration::from_secs(NSFW_POOL_IDLE_TIMEOUT_SECONDS))
-            .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
+            .user_agent(crate::fork_user_agent::FORK_USER_AGENT)
             .build()?;
         Ok(Self {
             transport: Some(NSFWTransport { http, endpoint }),
