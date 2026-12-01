@@ -117,6 +117,12 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	// Fork: upstream's tests are upstream's to pace (tyne-chat/tyne#1019).
+	'fork-test-sleep': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: true,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'unbounded-parallel-io': Object.freeze({
 		linter: 'backend-desktop',
 		forkOnlyInAllSweep: false,
