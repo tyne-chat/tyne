@@ -714,6 +714,11 @@ class Accessibility {
 	showSelectedChannelTypingIndicator?: boolean = undefined;
 	mobileSplashZoomAnimation?: boolean = undefined;
 	announceCallJoinsAndLeaves?: boolean = undefined;
+	// Fork: the phone's synced motion and text size, carried through web saves and never used here: the
+	// web's own are per device (tyne-chat/tyne#1009).
+	syncedSyncReducedMotionWithSystem?: boolean = undefined;
+	syncedReducedMotionOverride?: boolean = undefined;
+	syncedZoomLevel?: number = undefined;
 	saturationFactor = 1;
 	alwaysUnderlineLinks = false;
 	dimStrikethroughText = true;
@@ -840,6 +845,9 @@ class Accessibility {
 				'showSelectedChannelTypingIndicator',
 				'mobileSplashZoomAnimation',
 				'announceCallJoinsAndLeaves',
+				'syncedSyncReducedMotionWithSystem',
+				'syncedReducedMotionOverride',
+				'syncedZoomLevel',
 				'saturationFactor',
 				'alwaysUnderlineLinks',
 				'dimStrikethroughText',
@@ -911,6 +919,9 @@ class Accessibility {
 				showSelectedChannelTypingIndicator: s.showSelectedChannelTypingIndicator,
 				mobileSplashZoomAnimation: s.mobileSplashZoomAnimation,
 				announceCallJoinsAndLeaves: s.announceCallJoinsAndLeaves,
+				syncReducedMotionWithSystem: s.syncedSyncReducedMotionWithSystem,
+				reducedMotionOverride: s.syncedReducedMotionOverride,
+				zoomLevel: s.syncedZoomLevel,
 				saturationFactor: s.saturationFactor,
 				alwaysUnderlineLinks: s.alwaysUnderlineLinks,
 				dimStrikethroughText: s.dimStrikethroughText,
@@ -993,6 +1004,10 @@ class Accessibility {
 					s.showSelectedChannelTypingIndicator = m.showSelectedChannelTypingIndicator;
 				if (m.mobileSplashZoomAnimation !== undefined) s.mobileSplashZoomAnimation = m.mobileSplashZoomAnimation;
 				if (m.announceCallJoinsAndLeaves !== undefined) s.announceCallJoinsAndLeaves = m.announceCallJoinsAndLeaves;
+				// Fork: the phone's, kept for the next save only (tyne-chat/tyne#1009).
+				s.syncedSyncReducedMotionWithSystem = m.syncReducedMotionWithSystem;
+				s.syncedReducedMotionOverride = m.reducedMotionOverride;
+				s.syncedZoomLevel = m.zoomLevel;
 				if (m.saturationFactor !== undefined) s.saturationFactor = m.saturationFactor;
 				s.alwaysUnderlineLinks = m.alwaysUnderlineLinks;
 				if (m.dimStrikethroughText !== undefined) s.dimStrikethroughText = m.dimStrikethroughText;
