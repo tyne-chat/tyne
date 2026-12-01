@@ -107,7 +107,7 @@ pub fn build_raw(options: HTTPClientOptions) -> Result<reqwest::Client, reqwest:
     let mut builder = reqwest::Client::builder()
         .connect_timeout(Duration::from_millis(options.connect_timeout_ms.get()))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
+        .user_agent(crate::fork_user_agent::FORK_USER_AGENT)
         .no_gzip()
         .no_brotli()
         .no_zstd()
