@@ -107,10 +107,11 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 	});
 
 	it('preserves legacy wrapper constants and workspace discovery helpers', () => {
-		// 14 and 16 with web-upstream-branding and upstream-branding (tyne-chat/tyne#1018).
+		// 14 and 16 with web-upstream-branding and upstream-branding (tyne-chat/tyne#1018); 17 backend-desktop
+		// rules with fork-test-sleep (tyne-chat/tyne#1019).
 		expect(ALL_WEB_SAFETY_RULES.size).toBe(14);
 		// rust-items-after-test-module was dropped for Clippy's own check (tyne-chat/tyne#990).
-		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(16);
+		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(17);
 		expect(typeof discoverMobxStateModules).toBe('function');
 		expect(typeof loadForkGuardedDesktopIpcChannels).toBe('function');
 	});
