@@ -1,0 +1,27 @@
+// Fixture corpus for `web-upstream-branding` / `upstream-branding` (tyne-chat/tyne#1018): every line marked
+// `// reported` names an upstream (Fluxer) host or ID in a literal; the rest do not.
+import type {FluxerAppState} from 'fluxer.app';
+import {fluxerAppLink} from './fluxer.com';
+
+type Host = 'web.fluxer.app';
+
+// Mentions of fluxer.app in comments are not code.
+const fluxerAppLabel = 'Fluxer';
+export const DOWNLOAD = 'https://fluxer.com/download'; // reported
+export const INVITE = `https://fluxer.gg/${fluxerAppLabel}`; // reported
+export const PLAY = 'https://play.google.com/store/apps/details?id=com.fluxer'; // reported
+export const STORE = 'https://apps.apple.com/app/id6761338365'; // reported
+export const ORG = 'https://github.com/fluxerapp/fluxer'; // reported
+export const DESKTOP_ID = 'app.fluxer.FluxerDesktop'; // reported
+export const GIFT = 'fluxer.gift/abc'; // reported
+export const TRANSLATE = 'https://weblate.fluxer.tools/projects'; // reported
+export const SUPPORT = 'support@fluxer.com'; // reported
+export const COMMUNITY = 'https://fluxer.community';
+export const CHANNEL_ID = 'com.fluxer.chat.audio';
+export const TYNE = 'https://tyne.chat';
+export const STATE: FluxerAppState | null = fluxerAppLink === null ? null : null;
+export const HOST: Host = 'web.fluxer.app' as Host; // reported
+
+export function Banner() {
+	return <p>Visit fluxer.app for more</p>; // reported
+}
