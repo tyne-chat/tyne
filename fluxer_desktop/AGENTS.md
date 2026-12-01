@@ -39,7 +39,9 @@ fork-owned preload module, as `ForkAppWindowContract.ts` and `ForkAppWindowPrelo
 A handler that touches accounts, storage or windows checks its sender with
 `requirePrivilegedRendererDocumentSender` or `createPrivilegedRendererDocumentOwners`
 (`PrivilegedRendererDocuments.ts`); the latter accepts only windows for which
-`isAppDocumentWindowContents` (`Window.ts`) holds, extra windows included.
+`isAppDocumentWindowContents` (`Window.ts`) holds, extra windows included. Under the identity
+switch the bundled app's CSP names no Fluxer host, except an instance the app is set up for (the
+block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/tyne#1035).
 
 ## The web app inside
 
