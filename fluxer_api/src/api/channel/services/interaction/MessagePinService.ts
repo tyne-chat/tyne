@@ -29,6 +29,10 @@ import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMes
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import type {ChannelPinResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
+// Fork imports.
+
+import {rewriteMessageLocked} from '@app/api/channel/services/message/ForkLockedMessageRewrite';
+
 const PIN_LIST_UNBOUNDED_TIMESTAMP = new Date('9999-12-31T23:59:59.999Z');
 
 export class MessagePinService {
@@ -132,8 +136,14 @@ export class MessagePinService {
 		const message = await this.loadPinnableMessage(authChannel, messageId);
 		if (message.pinnedTimestamp) return;
 		const now = new Date();
-		const updatedMessageData = {...message.toRow(), pinned_timestamp: now};
-		const updatedMessage = await this.channelRepository.messages.upsertMessage(updatedMessageData, message.toRow());
+		// Fork: under the write lock, from a fresh read (tyne-chat/tyne#1010).
+		const {written: updatedMessage} = await rewriteMessageLocked(
+			this.channelRepository.messages,
+			channel.id,
+			messageId,
+			(fresh) => (fresh.pinnedTimestamp ? null : {...fresh.toRow(), pinned_timestamp: now}),
+		);
+		if (!updatedMessage) return;
 		await this.channelRepository.messageInteractions.addChannelPin(channel.id, messageId, now);
 		const updatedChannelData = {...channel.toRow(), last_pin_timestamp: now};
 		const updatedChannel = await this.channelRepository.channelData.upsert(updatedChannelData, channel.toRow());
@@ -161,8 +171,14 @@ export class MessagePinService {
 		const {channel} = authChannel;
 		const message = await this.loadPinnableMessage(authChannel, messageId);
 		if (!message.pinnedTimestamp) return;
-		const updatedMessageData = {...message.toRow(), pinned_timestamp: null};
-		const updatedMessage = await this.channelRepository.messages.upsertMessage(updatedMessageData, message.toRow());
+		// Fork: under the write lock, from a fresh read (tyne-chat/tyne#1010).
+		const {written: updatedMessage} = await rewriteMessageLocked(
+			this.channelRepository.messages,
+			channel.id,
+			messageId,
+			(fresh) => (fresh.pinnedTimestamp ? {...fresh.toRow(), pinned_timestamp: null} : null),
+		);
+		if (!updatedMessage) return;
 		await this.channelRepository.messageInteractions.removeChannelPin(channel.id, messageId);
 		await this.dispatchChannelPinsUpdate(channel);
 		await dispatchMessageUpdateBroadcast({

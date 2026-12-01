@@ -16,7 +16,7 @@ it: a message, reaction or thread stores only a persona id, checked on the way i
 | Access | `services/BaseChannelAuthService.ts` (`getChannelAuthenticated`) |
 | Send, edit, delete | `services/message/MessageSendService.ts`, `MessageEditService.ts`, `MessageDeleteService.ts` |
 | Row writes | `services/message/MessagePersistenceService.ts` → `repositories/MessageRepository.ts` |
-| Rewriting a message | `services/message/MessageWriteLock.ts` (`withFreshMessage`) |
+| Rewriting a message | `services/message/MessageWriteLock.ts` (`withFreshMessage`); `ForkLockedMessageRewrite.ts` (`rewriteMessageLocked`) where no lock is at hand |
 | Message JSON, persona hydration | `services/message/MessageResponseDataService.ts` (the `svc.messages` client) |
 | Events | `services/message/MessageGatewayDispatch.ts`, `services/ChannelGatewayDispatch.ts` |
 | Reactions | `services/interaction/MessageReactionService.ts`, `repositories/MessageInteractionRepository.ts` |
@@ -99,7 +99,9 @@ which cannot change its persona. The author's edit writes through
 ## Rules and traps
 
 - **Message JSON comes only from `svc.messages`** through `MessageResponseDataService`.
-- **Rewrite an existing message only inside `withFreshMessage`** (a lock and a re-read).
+- **Rewrite an existing message only inside `withFreshMessage`** (a lock and a re-read), and build the
+  new row from the fresh copy: `upsertMessage` writes every column that differs from the old row it is
+  given, and its pin rows. A service without a lock uses `rewriteMessageLocked` (tyne-chat/tyne#1010).
 - **`hydratePersonas` touches no repository when nothing names a persona.** Upstream's
   `MessageResponseDataService.test.ts` builds the service without one. The method is `protected`
   because the API's test stand-in subclasses the service and calls it.
