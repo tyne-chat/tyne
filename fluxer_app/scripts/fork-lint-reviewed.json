@@ -621,16 +621,6 @@
 		},
 		{
 			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/app/components/skeleton/AuthShellHint.ts",
-			"enclosing": "useAuthShellHintCapture",
-			"symbol": "ResizeObserver",
-			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns stop, which disconnects both observers and clears the timer; it also stops itself once captured. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "043f2f6d6d9e051d"
-		},
-		{
-			"linter": "web-safety",
 			"rule": "effect-async-stale-write",
 			"file": "fluxer_app/src/features/app/hooks/useDesktopAllowTransparency.ts",
 			"enclosing": "useDesktopAllowTransparency",
@@ -638,16 +628,6 @@
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): deps [isNative], which is constant on desktop; in a browser override both branches give false.",
 			"hash": "6684c3af6dde3ddf"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/app/hooks/useGuildBannerPresentation.ts",
-			"enclosing": "useGuildBannerPresentation",
-			"symbol": "ResizeObserver",
-			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup calls resizeObserver?.disconnect(); the observer is built in a typeof ResizeObserver conditional. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "d20dc274a967a38f"
 		},
 		{
 			"linter": "web-safety",
@@ -668,36 +648,6 @@
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): images already shown in the captured frame, re-read with cache: 'force-cache' from the media proxy, not the API, within CAPTURE_FETCH_BUDGET_MS.",
 			"hash": "9739bf4fee13f41a"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/channel/components/bottomsheets/ChannelDetailsBottomSheetMemberList.tsx",
-			"enclosing": "LazyGuildMemberList",
-			"symbol": "ResizeObserver",
-			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer, removes both listeners and cancels the animation frame. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "73f604acca454371"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/channel/components/bottomsheets/CreateDMBottomSheet.tsx",
-			"enclosing": "CreateDMBottomSheet",
-			"symbol": "ResizeObserver",
-			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer and removes the resize listener. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "ed6b76694b24a5ec"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/channel/components/CompactMessageLayout.tsx",
-			"enclosing": "useMeasuredCompactTimestampWidth",
-			"symbol": "ResizeObserver",
-			"target": "useLayoutEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup cancels the frame, disconnects the row's observer and removes the CSS variable, so nothing piles up across rows. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "439d8fe683afb206"
 		},
 		{
 			"linter": "web-safety",
@@ -729,16 +679,6 @@
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#990): its only render site keys it by the splash URL override, so the dependency never changes within one instance.",
 			"hash": "9e37198fccc61e23"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/channel/hooks/useChannelSearch.ts",
-			"enclosing": "useChannelSearch",
-			"symbol": "pollingTimeoutRef.current",
-			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns stopPolling (a useCallback) that clears the timer; the unmount effect stops it too and poll() checks mountedRef. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "5f9d2a951e20e5e6"
 		},
 		{
 			"linter": "web-safety",
@@ -810,16 +750,6 @@
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): the JS and CSS file of one failed chunk, at most two static files, not the API.",
 			"hash": "b416630cd78a9665"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "effect-missing-cleanup",
-			"file": "fluxer_app/src/features/presence/hooks/usePresenceCustomStatus.ts",
-			"enclosing": "useCustomStatusExpiryTick",
-			"symbol": "timerRef.current",
-			"target": "useEffect",
-			"reason": "Checked in source (tyne-chat/tyne#990): returns clearTimer (a useCallback), and every run starts with clearTimer(). The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "4ad24b7d6dc8f0b6"
 		},
 		{
 			"linter": "web-safety",
