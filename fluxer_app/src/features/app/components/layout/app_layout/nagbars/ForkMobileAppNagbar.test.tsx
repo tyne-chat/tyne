@@ -10,9 +10,7 @@ const gate = vi.hoisted(() => ({override: undefined as boolean | undefined}));
 
 vi.mock('@app/features/app/components/layout/app_layout/nagbars/ForkMobileAppNagbar', async (importOriginal) => {
 	const real =
-		await importOriginal<
-			typeof import('@app/features/app/components/layout/app_layout/nagbars/ForkMobileAppNagbar')
-		>();
+		await importOriginal<typeof import('@app/features/app/components/layout/app_layout/nagbars/ForkMobileAppNagbar')>();
 	return {
 		forkAllowsFluxerMobileAppNagbar: () => gate.override ?? real.forkAllowsFluxerMobileAppNagbar(),
 	};
