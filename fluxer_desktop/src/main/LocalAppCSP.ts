@@ -132,6 +132,7 @@ export function buildLocalAppCSP({nonce, instanceOrigins = []}: LocalAppCSPReque
 	directives.push(`object-src ${NONE_SOURCE}`);
 	directives.push(`base-uri ${SELF_SOURCE}`);
 	directives.push(`frame-ancestors ${NONE_SOURCE}`);
+	forkDropFluxerHostSources(directives, instanceSources);
 
 	return directives.join(DIRECTIVE_SEPARATOR);
 }
@@ -161,5 +162,24 @@ function extendFrom(target: Array<string>, defaults: ReadonlyArray<string>): voi
 		if (!target.includes(source)) {
 			target.push(source);
 		}
+	}
+}
+
+// Fork: Tyne's builds name no Fluxer host in the bundled app's CSP (tyne-chat/tyne#1035). Upstream
+// allows Fluxer's web, media, status and marketing hosts for scripts, workers, the manifest, styles
+// and fonts, which widens what an injected script or a custom CSS could load, and for images, media
+// and connections, which the https: and wss: ceilings already allow. The origins of the instances
+// the app is set up for (instanceOrigins) stay, even on a Fluxer host. Builds with upstream's
+// identity (FLUXER_FORK_IDENTITY=0) keep upstream's list.
+const FORK_FLUXER_HOST_SOURCE = /^(?:https|wss):\/\/(?:\*\.)?(?:[a-z0-9-]+\.)*fluxer[a-z0-9-]*\.[a-z]+$/u;
+
+function forkDropFluxerHostSources(directives: Array<string>, instanceSources: ReadonlyArray<string>): void {
+	if (process.env.FLUXER_FORK_IDENTITY !== '1') {
+		return;
+	}
+	for (const [index, directive] of directives.entries()) {
+		const [name, ...sources] = directive.split(' ');
+		const kept = sources.filter((source) => !FORK_FLUXER_HOST_SOURCE.test(source) || instanceSources.includes(source));
+		directives[index] = [name, ...kept].join(' ');
 	}
 }
