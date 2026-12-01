@@ -27,6 +27,11 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		cssForkOnlyInAllSweep: false,
 	}),
 	'raw-web-storage': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'web-upstream-branding': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'messages-untracked-read': Object.freeze({
 		linter: 'web-safety',
 		forkOnlyInAllSweep: false,
@@ -103,6 +108,11 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		cssForkOnlyInAllSweep: false,
 	}),
 	'gleam-fork-test-sleep': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'upstream-branding': Object.freeze({
 		linter: 'backend-desktop',
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
