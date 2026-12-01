@@ -62,6 +62,33 @@
 			"hash": "c4fdf2f6059b7d73"
 		},
 		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/gift/components/GiftRecipientField.tsx",
+			"symbol": "GuildMembers.getMembers",
+			"target": "useMemo",
+			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
+			"hash": "b49113e362027e00"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/gift/components/GiftRecipientField.tsx",
+			"symbol": "Users.getUser",
+			"target": "useMemo",
+			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
+			"hash": "b49113e362027e00"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/gift/components/GiftSendModal.tsx",
+			"symbol": "Guilds.getGuilds",
+			"target": "useMemo",
+			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
+			"hash": "5f8540ac05d31f94"
+		},
+		{
 			"linter": "string",
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/app/components/setup/SetupWizardWelcomeRotation.ts",
@@ -420,7 +447,7 @@
 			"symbol": "inviteRepository.delete()",
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): a guild's invites, at most MAX_GUILD_INVITES (1000), once when the guild is purged; the database pool (20 connections by default) queues them.",
-			"hash": "59ea851dae7cb4c9"
+			"hash": "49f8537428f3eadd"
 		},
 		{
 			"linter": "backend-desktop",
@@ -430,7 +457,7 @@
 			"symbol": "webhookRepository.delete()",
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): a guild's webhooks, at most MAX_WEBHOOKS_PER_GUILD (1000), once when the guild is purged; the database pool (20 connections by default) queues them.",
-			"hash": "59ea851dae7cb4c9"
+			"hash": "49f8537428f3eadd"
 		},
 		{
 			"linter": "backend-desktop",
@@ -822,7 +849,27 @@
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
 			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
-			"hash": "a361334e2fbe6069"
+			"hash": "73006702ce69e666"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
+			"enclosing": "Nagbar.initPersistence",
+			"symbol": "NagbarDismissals.androidApp",
+			"target": "NagbarDismissalsSchema",
+			"reason": "Checked in source after the 2026-12-01 rebase: upstream #4328 replaced the web's android_app and ios_app dismissals with one mobile_app; no client sets or reads the old fields any more (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops them loses nothing.",
+			"hash": "73006702ce69e666"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
+			"enclosing": "Nagbar.initPersistence",
+			"symbol": "NagbarDismissals.iosApp",
+			"target": "NagbarDismissalsSchema",
+			"reason": "Checked in source after the 2026-12-01 rebase: upstream #4328 replaced the web's android_app and ios_app dismissals with one mobile_app; no client sets or reads the old fields any more (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops them loses nothing.",
+			"hash": "73006702ce69e666"
 		},
 		{
 			"linter": "web-safety",
