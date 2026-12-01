@@ -19,6 +19,7 @@ import {
 	ALL_MONOREPO_LINTERS,
 	APP_DIR,
 	APP_SCRIPT_SOURCE_RE,
+	APP_SKIPPED_RE,
 	discoverMonorepoTargets,
 	isUpstreamRefResolvable,
 	REPO_ROOT,
@@ -33,6 +34,7 @@ import {
 	runBackendProtoPass,
 	runBackendRustPass,
 } from './passes/backend-desktop.mjs';
+import {isForkTestSleepCandidate, mayHoldTestSleep} from './passes/fork-test-sleep.mjs';
 import {createPxAstPass, runPxCssPass} from './passes/px.mjs';
 import {createRenderFetchAstPass} from './passes/render-fetch.mjs';
 import {createStringAstPass} from './passes/string.mjs';
@@ -205,6 +207,8 @@ export function mapUnchangedHeadToBaseLines(baseSource, headSource, forkLines) {
 function backendDesktopNeedsAst(repoFile) {
 	const isTest = TEST_FILE_RE.test(repoFile);
 	if (repoFile.startsWith('fluxer_api/src/')) return true;
+	// Fork: test code anywhere, for `fork-test-sleep` only (tyne-chat/tyne#1019).
+	if (isForkTestSleepCandidate(repoFile)) return true;
 	if (!isTest && repoFile.startsWith('packages/schema/src/domains/')) return true;
 	if (!isTest && repoFile.startsWith('fluxer_desktop/src/')) return true;
 	// Fork: other packages' sources, for `upstream-branding` only (tyne-chat/tyne#1018).
@@ -214,8 +218,14 @@ function backendDesktopNeedsAst(repoFile) {
 
 const BRANDING_ONLY_PACKAGE_RE = /^packages\/(?!schema\/src\/domains\/)[^/]+\/src\/.*\.(?:ts|tsx|mjs|js)$/;
 
-/** The `backend-desktop` rules that run on `repoFile`: only `upstream-branding` in other packages. */
+/**
+ * The `backend-desktop` rules that run on `repoFile`: only `fork-test-sleep` on test code outside the
+ * API, and only `upstream-branding` in other packages.
+ */
 function backendDesktopRulesFor(repoFile, rules) {
+	if (!repoFile.startsWith('fluxer_api/src/') && isForkTestSleepCandidate(repoFile)) {
+		return new Set([...rules].filter((rule) => rule === 'fork-test-sleep'));
+	}
 	if (!repoFile.startsWith('packages/') || repoFile.startsWith('packages/schema/src/domains/')) return rules;
 	return new Set([...rules].filter((rule) => rule === 'upstream-branding'));
 }
@@ -479,12 +489,18 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 	}
 
 	// Determine which JS/TS passes apply to this file before parsing.
-	const isAppScript = APP_SCRIPT_SOURCE_RE.test(file);
+	// Fork: app tests reach here only for `fork-test-sleep`, never for the app's linters (tyne-chat/tyne#1019).
+	const isAppScript = APP_SCRIPT_SOURCE_RE.test(file) && !APP_SKIPPED_RE.test(file);
 	const wantString = isAppScript && activeLinters.has('string');
 	const wantPx = isAppScript && activeLinters.has('px');
 	const wantRenderFetch = isAppScript && activeLinters.has('render-fetch');
 	const wantWebSafety = isAppScript && activeLinters.has('web-safety');
-	const wantBackendDesktop = activeLinters.has('backend-desktop') && backendDesktopNeedsAst(repoFile);
+	const wantBackendDesktop =
+		activeLinters.has('backend-desktop') &&
+		backendDesktopNeedsAst(repoFile) &&
+		(repoFile.startsWith('fluxer_api/src/') ||
+			!isForkTestSleepCandidate(repoFile) ||
+			mayHoldTestSleep(sourceUnit.source));
 
 	if (!wantString && !wantPx && !wantRenderFetch && !wantWebSafety && !wantBackendDesktop) {
 		return {diagnosticsByLinter, parseCount: 0};
