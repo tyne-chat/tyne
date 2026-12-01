@@ -1525,14 +1525,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/voice/VoiceNodeService.ts",
-			"symbol": "fluxer.dev",
-			"reason": "TODO(tyne-chat/tyne#1036): the voice node join command runs Fluxer's installer.",
-			"hash": "5d225f3678bbe9b0"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "fluxer_api/src/api/webhook/WebhookService.ts",
 			"symbol": "fluxer.app",
 			"count": 2,
