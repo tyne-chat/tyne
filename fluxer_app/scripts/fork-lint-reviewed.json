@@ -59,7 +59,7 @@
 			"symbol": "Users.getCurrentUser",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): developer component-gallery static markdown preview fixture with fakeChannel and fixed tabOpenedAt timestamp.",
-			"hash": "c4fdf2f6059b7d73"
+			"hash": "74d5d6d4018cd299"
 		},
 		{
 			"linter": "web-safety",
@@ -138,7 +138,7 @@
 			"target": "*",
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
-			"hash": "c4fdf2f6059b7d73"
+			"hash": "74d5d6d4018cd299"
 		},
 		{
 			"linter": "string",
@@ -927,9 +927,9 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/config/I18nDisplayConstants.ts",
 			"symbol": "fluxer.com",
-			"count": 3,
-			"reason": "TODO(tyne-chat/tyne#1031): line 25 (support@fluxer.com) is shown only when not self-hosted; line 44 is the Accessibility preview example link (#1031); line 48 is the desktop download fallback (#1032).",
-			"hash": ["66a86022304864db", "86fc471b04a77fdf", "89ed9066d6ae3480"]
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1018): SUPPORT_EMAIL is shown only when not self-hosted; DESKTOP_DOWNLOAD_URLS.stable is upstream's fallback, which forkAppDownloadPageUrl() never leaves to (tyne-chat/tyne#1032).",
+			"hash": ["66a86022304864db", "89ed9066d6ae3480"]
 		},
 		{
 			"linter": "web-safety",
@@ -1345,15 +1345,6 @@
 			"symbol": "app.fluxer.fluxer",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): the default appstream ID of the 'managed-package' unsupported-update path, which the desktop app never reports (it sends only 'unpackaged'); Flatpak passes FLATPAK_ID.",
 			"hash": "6d70fa08cd634e0c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx",
-			"symbol": "fluxer.com",
-			"count": 4,
-			"reason": "TODO(tyne-chat/tyne#1031): the developer-mode design gallery links fluxer.com and support@fluxer.com.",
-			"hash": "c4fdf2f6059b7d73"
 		},
 		{
 			"linter": "web-safety",
