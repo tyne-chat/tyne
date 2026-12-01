@@ -497,7 +497,7 @@
 			"enclosing": "AppWrapper",
 			"symbol": "subscribe()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -506,7 +506,7 @@
 			"enclosing": "RootComponent",
 			"symbol": "setHasHandledNotificationNav()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): always writes true, only gating the ?fromNotification=1 clean-up in the always-mounted root; cancelling on dependency changes would drop real notification navigations during an account switch."
 		},
 		{
 			"linter": "web-safety",
@@ -524,7 +524,7 @@
 			"enclosing": "AuthLayout",
 			"symbol": "setI18nReady()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [i18nReady]; it only goes from false to true and always writes true."
 		},
 		{
 			"linter": "web-safety",
@@ -533,7 +533,7 @@
 			"enclosing": "useAuthShellHintCapture",
 			"symbol": "ResizeObserver",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns stop, which disconnects both observers and clears the timer; it also stops itself once captured. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -542,7 +542,7 @@
 			"enclosing": "useDesktopAllowTransparency",
 			"symbol": "setAllowTransparency()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [isNative], which is constant on desktop; in a browser override both branches give false."
 		},
 		{
 			"linter": "web-safety",
@@ -551,7 +551,7 @@
 			"enclosing": "useGuildBannerPresentation",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup calls resizeObserver?.disconnect(); the observer is built in a typeof ResizeObserver conditional. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -560,7 +560,7 @@
 			"enclosing": "usePasskeyBridgeReturn",
 			"symbol": "setIsRedeeming()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only, guarded by handledRef with the hash cleared before the await; the finally is local state, and the sign-in it completes is single-use."
 		},
 		{
 			"linter": "web-safety",
@@ -578,7 +578,7 @@
 			"enclosing": "LazyGuildMemberList",
 			"symbol": "ResizeObserver",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer, removes both listeners and cancels the animation frame. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -587,7 +587,7 @@
 			"enclosing": "CreateDMBottomSheet",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup disconnects the observer and removes the resize listener. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -596,7 +596,7 @@
 			"enclosing": "useMeasuredCompactTimestampWidth",
 			"symbol": "ResizeObserver",
 			"target": "useLayoutEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the cleanup cancels the frame, disconnects the row's observer and removes the CSS variable, so nothing piles up across rows. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -605,7 +605,7 @@
 			"enclosing": "TextualAttachmentPreview",
 			"symbol": "setStatus()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id."
 		},
 		{
 			"linter": "web-safety",
@@ -614,7 +614,7 @@
 			"enclosing": "TextualAttachmentPreview",
 			"symbol": "setPreviewError()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id."
 		},
 		{
 			"linter": "web-safety",
@@ -624,7 +624,7 @@
 			"symbol": "setBase64AspectRatio()",
 			"target": "useEffect",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only render site keys it by the splash URL override, so the dependency never changes within one instance."
 		},
 		{
 			"linter": "web-safety",
@@ -633,7 +633,7 @@
 			"enclosing": "useChannelSearch",
 			"symbol": "pollingTimeoutRef.current",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns stopPolling (a useCallback) that clears the timer; the unmount effect stops it too and poll() checks mountedRef. The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -643,7 +643,7 @@
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
 			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "TODO(tyne-chat/tyne#1014): losing Mention Everyone while composing next to a pill can break the IME composition; parked, very rare."
 		},
 		{
 			"linter": "web-safety",
@@ -652,7 +652,7 @@
 			"enclosing": "SlashSlotNode.ensurePlaceholder",
 			"symbol": "$createSlashSlotPlaceholderNode",
 			"target": "$createSlashSlotPlaceholderNode",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only caller, selectValueEnd, is reached only from editor.update or $-functions run inside updates; it also starts with getWritable(), which throws outside an update."
 		},
 		{
 			"linter": "web-safety",
@@ -661,7 +661,7 @@
 			"enclosing": "registerSlashSlotPlugin",
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the paragraph transform only writes when the number of missing optional slots changes; slots come from autocomplete picks, never typing, and Lexical never transforms the composing node. One contrived case (an IME composition started over a selection covering the command pill, Firefox/iOS) is noted on tyne-chat/tyne#990."
 		},
 		{
 			"linter": "web-safety",
@@ -670,7 +670,7 @@
 			"enclosing": "registerSearchChipTransform",
 			"symbol": "registerNodeTransform",
 			"target": "isComposing",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): the flagged transform turns line breaks into spaces; line breaks come only from Shift+Enter or paste, and Lexical ends a composition before inserting one. The from: chip transform is guarded and re-run after composition."
 		},
 		{
 			"linter": "web-safety",
@@ -706,7 +706,7 @@
 			"enclosing": "useCustomStatusExpiryTick",
 			"symbol": "timerRef.current",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): returns clearTimer (a useCallback), and every run starts with clearTimer(). The rule misses this shape (tyne-chat/tyne#1016)."
 		},
 		{
 			"linter": "web-safety",
@@ -724,7 +724,7 @@
 			"enclosing": "DesktopWindowSection",
 			"symbol": "setSettings()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; the IPC get is sent before any toggle and both handlers are synchronous, so its reply arrives first."
 		},
 		{
 			"linter": "web-safety",
@@ -742,7 +742,7 @@
 			"enclosing": "useModalLogic",
 			"symbol": "setHasMounted()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): mount-only; writes the constant true after a microtask."
 		},
 		{
 			"linter": "web-safety",
@@ -760,7 +760,7 @@
 			"enclosing": "LinkedAccountsTab",
 			"symbol": "setLoaded()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): writes the constant true; a re-run on a streamer-mode toggle refetches the same connections."
 		},
 		{
 			"linter": "web-safety",
@@ -769,7 +769,7 @@
 			"enclosing": "useSoundSettings",
 			"symbol": "setCustomSounds()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): deps [soundTypeLabels] change only with the locale, and every run reads the same IndexedDB result."
 		},
 		{
 			"linter": "web-safety",
@@ -778,7 +778,7 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setCameraPermissionGranted()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
 		},
 		{
 			"linter": "web-safety",
@@ -787,7 +787,7 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setStatus()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
 		},
 		{
 			"linter": "web-safety",
@@ -796,7 +796,7 @@
 			"enclosing": "CameraPreviewModalContent",
 			"symbol": "setError()",
 			"target": "useEffect",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result."
 		},
 		{
 			"linter": "backend-desktop",
@@ -804,7 +804,7 @@
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "CHANNEL_APP_URLS",
 			"target": "CHANNEL_APP_URLS",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): only feeds the allowlist for a persisted app_origin and the one-time legacy origin harvest, which finds nothing in Tyne's own profile folder and never runs again; a Tyne value would find nothing either."
 		},
 		{
 			"linter": "backend-desktop",
@@ -812,7 +812,7 @@
 			"file": "fluxer_desktop/src/common/Constants.ts",
 			"symbol": "DOWNLOAD_PAGE_URLS",
 			"target": "DOWNLOAD_PAGE_URLS",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "Checked in source (tyne-chat/tyne#990): its only reader, UpdaterDownloads.ts, prefers forkReleasesPageUrl(), which is always compiled in, so Tyne opens its own GitHub releases page; the fork overrides it at the reader."
 		},
 		{
 			"linter": "backend-desktop",
@@ -820,7 +820,7 @@
 			"file": "fluxer_desktop/src/main/ChromiumRuntime.ts",
 			"symbol": "LINUX_FLAGS_CONFIG_FILE_NAMES",
 			"target": "LINUX_FLAGS_CONFIG_FILE_NAMES",
-			"reason": "TODO(tyne-chat/tyne#990): triage/fix pre-existing upstream finding uncovered by #983 linter rollout."
+			"reason": "TODO(tyne-chat/tyne#1013): Tyne on Linux reads Fluxer's flags files; waiting on a decision about existing users' flags."
 		}
 	]
 }
