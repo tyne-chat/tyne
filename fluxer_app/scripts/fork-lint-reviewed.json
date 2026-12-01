@@ -1235,7 +1235,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "fluxer.app",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
@@ -1243,7 +1243,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "canary.fluxer.app",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
@@ -1251,7 +1251,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "web.fluxer.app",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
@@ -1259,7 +1259,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "web.canary.fluxer.app",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
@@ -1267,7 +1267,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
@@ -1275,7 +1275,7 @@
 			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
 			"symbol": "canary.fluxer.com",
-			"reason": "TODO(tyne-chat/tyne#1029): Fluxer theme links are treated as this instance's themes.",
+			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
 			"hash": "01ed6bc52852cd83"
 		},
 		{
