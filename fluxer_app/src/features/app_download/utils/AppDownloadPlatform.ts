@@ -145,12 +145,16 @@ function currentOrigin(): string {
 	return typeof window === 'undefined' ? '' : window.location.origin;
 }
 
+// Tyne's desktop releases, newest first; each lists the Linux packages the updater cannot update.
+export const DESKTOP_RELEASES_URL = 'https://github.com/tyne-chat/tyne/releases/latest';
+
 /**
  * Tyne's download page for upstream's `DESKTOP_DOWNLOAD_URL`, which points at Fluxer's
- * (tyne-chat/tyne#558). The desktop app loads the web app from the instance, so the page's origin
- * is the instance in both. Null where there is no page origin (tests without a window).
+ * (tyne-chat/tyne#558): this instance's page where the web app has a web origin. The desktop app
+ * loads its bundled web app from `fluxer-app://app` before it knows the instance, so there (and
+ * with no window at all) it is Tyne's desktop releases (tyne-chat/tyne#1032).
  */
-export function forkAppDownloadPageUrl(): string | null {
+export function forkAppDownloadPageUrl(): string {
 	const origin = currentOrigin();
-	return origin.startsWith('http') ? absoluteAppDownloadPageUrl(origin) : null;
+	return origin.startsWith('http') ? absoluteAppDownloadPageUrl(origin) : DESKTOP_RELEASES_URL;
 }
