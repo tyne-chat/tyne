@@ -4,6 +4,7 @@
 // ESLint 10 `TsModuleIR` (`ScopeManager`, `FunctionIR`, `stateSetterNames`) and `WorkspaceFacts`.
 
 import {
+	getStrictImmutableConstInit,
 	identName,
 	isCoreFunctionNode,
 	isFunctionNode,
@@ -220,6 +221,52 @@ function resolveImportedCodecCall(fnOrExprNode, sourceCode) {
 	};
 	inspect(body);
 	return {importedCalls, localRoots};
+}
+
+/**
+ * Whether `node` names React's hook `hookName`: imported from 'react' under that name, or read off a
+ * default or namespace import of 'react' (tyne-chat/tyne#1016).
+ * @param {any} node
+ * @param {string} hookName
+ * @param {any} sourceCode
+ */
+function isReactHookCallee(node, hookName, sourceCode) {
+	const callee = unwrapTsExpr(node);
+	const viaNamespace =
+		callee?.type === 'MemberExpression' && !callee.computed && identName(callee.property) === hookName;
+	const ident = viaNamespace ? unwrapTsExpr(callee.object) : callee;
+	if (ident?.type !== 'Identifier') return false;
+	const def = resolveScopeVariable(sourceCode, ident)?.defs?.find((d) => d.type === 'ImportBinding');
+	if (def?.parent?.source?.value !== 'react') return false;
+	if (viaNamespace) {
+		return def.node?.type === 'ImportDefaultSpecifier' || def.node?.type === 'ImportNamespaceSpecifier';
+	}
+	return def.node?.type === 'ImportSpecifier' && identName(def.node.imported) === hookName;
+}
+
+/**
+ * The function a never-reassigned `const name = useCallback(fn, deps)` holds (React's `useCallback`).
+ * @param {any} identNode
+ * @param {any} sourceCode
+ */
+function useCallbackFunctionOf(identNode, sourceCode) {
+	const init = getStrictImmutableConstInit(identNode, sourceCode);
+	if (init?.type !== 'CallExpression' || !isReactHookCallee(init.callee, 'useCallback', sourceCode)) return null;
+	const fn = unwrapTsExpr(init.arguments?.[0]);
+	return isFunctionNode(fn) ? fn : null;
+}
+
+/**
+ * Whether `refVar` is a never-reassigned `const` holding React's `useRef(...)`, one object for every
+ * render of the component.
+ * @param {any} refVar
+ * @param {any} sourceCode
+ */
+function isStableReactRef(refVar, sourceCode) {
+	const def = refVar?.defs?.length === 1 ? refVar.defs[0] : null;
+	if (def?.type !== 'Variable' || def.node?.type !== 'VariableDeclarator' || def.node.id !== def.name) return false;
+	const init = getStrictImmutableConstInit(def.name, sourceCode);
+	return init?.type === 'CallExpression' && isReactHookCallee(init.callee, 'useRef', sourceCode);
 }
 
 function subtreeClearsTimerRef(rootNode, refVar, refName, sourceCode, visitedFns = new Set()) {
@@ -1757,7 +1804,19 @@ export function createWebSafetyRoadmapAstPass({
 	const lexicalDollarImports = new Set();
 
 	const findBoundReceiver = (exprNode) => {
-		const p = logicalParent(exprNode, parentMap);
+		// A branch of a conditional (`typeof X === 'undefined' ? null : new X(cb)`) or a TypeScript wrapper
+		// still binds the resource to the same target (tyne-chat/tyne#1016).
+		let child = exprNode;
+		let p = logicalParent(exprNode, parentMap);
+		while (
+			(p?.type === 'ConditionalExpression' && (p.consequent === child || p.alternate === child)) ||
+			p?.type === 'TSAsExpression' ||
+			p?.type === 'TSNonNullExpression' ||
+			p?.type === 'TSSatisfiesExpression'
+		) {
+			child = p;
+			p = logicalParent(p, parentMap);
+		}
 		if (p?.type === 'VariableDeclarator' && p.id?.type === 'Identifier') {
 			return {varObj: sourceCode.getDeclaredVariables(p)[0] ?? null, isRef: false};
 		}
@@ -1848,6 +1907,7 @@ export function createWebSafetyRoadmapAstPass({
 					node,
 					timerRefAssignments: [],
 					effectCleanupNodes: [],
+					effectCleanupCallbacks: [],
 				});
 			}
 			if (exprCleanupNodes.length > 0) {
@@ -1873,7 +1933,11 @@ export function createWebSafetyRoadmapAstPass({
 					const helper = resolveSameFileCallableFromIdentifier(argU, sourceCode);
 					if (helper) {
 						curFn.cleanupFnNodes.push(helper);
+						// The timer-ref check reads the helper's body, not the returned name (tyne-chat/tyne#1016).
+						curHost?.effectCleanupNodes.push(helper);
 					} else {
+						const callback = useCallbackFunctionOf(argU, sourceCode);
+						if (callback) curHost?.effectCleanupCallbacks.push(callback);
 						const retVar = resolveScopeVariable(sourceCode, argU);
 						if (retVar) curFn.returnedCleanupVars.add(retVar);
 					}
@@ -2413,9 +2477,16 @@ export function createWebSafetyRoadmapAstPass({
 			const host = hostScopeStack.pop();
 			if (host && rules.has('effect-missing-cleanup') && host.timerRefAssignments.length > 0) {
 				for (const assign of host.timerRefAssignments) {
-					const clearedInAnyEffect = host.effectCleanupNodes.some((cleanupNode) =>
-						subtreeClearsTimerRef(cleanupNode, assign.refVar, assign.refName, sourceCode),
-					);
+					const clearedInAnyEffect =
+						host.effectCleanupNodes.some((cleanupNode) =>
+							subtreeClearsTimerRef(cleanupNode, assign.refVar, assign.refName, sourceCode),
+						) ||
+						// A returned `useCallback` may be an earlier render's function, so it counts only for a
+						// `useRef` every render shares (tyne-chat/tyne#1016).
+						(isStableReactRef(assign.refVar, sourceCode) &&
+							host.effectCleanupCallbacks.some((fn) =>
+								subtreeClearsTimerRef(fn.body ?? fn, assign.refVar, assign.refName, sourceCode),
+							));
 					if (!clearedInAnyEffect) {
 						const hookName = assign.effectState.fnIR.hookCall.hook;
 						emitProblem(
