@@ -7,6 +7,10 @@ import {parseLocalAppRuntimeRoute} from '@electron/main/LocalAppRuntimePlans';
 import {isLocalAppURL} from '@electron/main/LocalAppURL';
 import {LOCAL_APP_REMOTE_PROXY_PATH_PREFIX} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 
+// Fork imports.
+
+import {forkEmbedFrameReferrer} from '@electron/main/ForkEmbedFrameReferrer';
+
 const SUB_FRAME_RESOURCE_TYPE = 'subFrame';
 
 const REFERER_REQUEST_HEADER = 'Referer';
@@ -190,7 +194,7 @@ function injectEmbedFrameReferrer(detailsValue: unknown, settlement: Record<stri
 			next[name] = value;
 		}
 	}
-	next[REFERER_REQUEST_HEADER] = embedFrameReferrer();
+	next[REFERER_REQUEST_HEADER] = forkEmbedFrameReferrer() ?? embedFrameReferrer();
 	return {...settlement, requestHeaders: next};
 }
 
