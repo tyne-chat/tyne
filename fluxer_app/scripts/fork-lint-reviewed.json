@@ -62,33 +62,6 @@
 			"hash": "74d5d6d4018cd299"
 		},
 		{
-			"linter": "web-safety",
-			"rule": "mobx-stale-memo",
-			"file": "fluxer_app/src/features/gift/components/GiftRecipientField.tsx",
-			"symbol": "GuildMembers.getMembers",
-			"target": "useMemo",
-			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
-			"hash": "b49113e362027e00"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "mobx-stale-memo",
-			"file": "fluxer_app/src/features/gift/components/GiftRecipientField.tsx",
-			"symbol": "Users.getUser",
-			"target": "useMemo",
-			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
-			"hash": "b49113e362027e00"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "mobx-stale-memo",
-			"file": "fluxer_app/src/features/gift/components/GiftSendModal.tsx",
-			"symbol": "Guilds.getGuilds",
-			"target": "useMemo",
-			"reason": "TODO(tyne-chat/tyne#1042): upstream's new gift send UI memoises a store read without tracking it; reachable only where premium purchases are available.",
-			"hash": "5f8540ac05d31f94"
-		},
-		{
 			"linter": "string",
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/app/components/setup/SetupWizardWelcomeRotation.ts",
