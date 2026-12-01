@@ -31,7 +31,24 @@ const VALID_ENTRY_KEYS = new Set([
 	'code',
 	'count',
 	'reason',
+	'hash',
 ]);
+const HASH_PATTERN = /^[0-9a-f]{16}$/;
+
+/**
+ * Optional `hash`: one `context-hash.mjs` hash, or a list of them for an entry that matches in
+ * several functions (tyne-chat/tyne#990).
+ * @returns {ReadonlyArray<string> | undefined}
+ */
+function optionalHashes(map, index) {
+	if (!Object.hasOwn(map, 'hash')) return undefined;
+	const value = map.hash;
+	const list = Array.isArray(value) ? value : [value];
+	if (list.length === 0 || !list.every((h) => typeof h === 'string' && HASH_PATTERN.test(h))) {
+		throw new Error(`Entry #${index} \`hash\` must be a 16-hex-digit hash or a non-empty list of them.`);
+	}
+	return Object.freeze([...list]);
+}
 
 /**
  * Normalizes a file path to a forward-slash repository-relative path so `fluxer_app`-relative
@@ -91,9 +108,11 @@ export class ReviewedLintEntry {
 	 *   target?: string;
 	 *   code?: string;
 	 *   count?: number;
+	 *   hashes?: ReadonlyArray<string>;
+	 *   raw?: Record<string, unknown>;
 	 * }} fields
 	 */
-	constructor({linter, file, reason, rule, enclosing, symbol, target, code, count}) {
+	constructor({linter, file, reason, rule, enclosing, symbol, target, code, count, hashes, raw}) {
 		this.linter = linter;
 		this.file = file;
 		this.reason = reason;
@@ -103,6 +122,10 @@ export class ReviewedLintEntry {
 		this.target = target;
 		this.code = code;
 		this.count = count;
+		/** Hashes of the code this entry was reviewed against (`context-hash.mjs`); none when unrecorded. */
+		this.hashes = hashes;
+		/** The entry as read from the catalogue file, kept to write updated hashes back. */
+		this.raw = raw;
 	}
 
 	/** Expected match count when verifying catalogue coverage (defaults to `1`). */
@@ -139,6 +162,7 @@ export class ReviewedLintEntry {
 		const target = optionalNonEmptyString(raw, 'target', index);
 		const code = optionalNonEmptyString(raw, 'code', index);
 		const count = optionalPositiveInteger(raw, 'count', index);
+		const hashes = optionalHashes(raw, index);
 
 		const allowedRules = VALID_RULE_NAMES[linter];
 		if (target === '*' && linter !== 'string') {
@@ -166,7 +190,7 @@ export class ReviewedLintEntry {
 			}
 		}
 
-		return new ReviewedLintEntry({linter, file, reason, rule, enclosing, symbol, target, code, count});
+		return new ReviewedLintEntry({linter, file, reason, rule, enclosing, symbol, target, code, count, hashes, raw});
 	}
 
 	/**
@@ -183,6 +207,16 @@ export class ReviewedLintEntry {
 	 * @returns {boolean}
 	 */
 	matches(candidate) {
+		return this.matchesKeys(candidate) && this.matchesHash(candidate);
+	}
+
+	/** Whether the recorded hash, if any, is the hash of the candidate's code. */
+	matchesHash(candidate) {
+		return this.hashes === undefined || this.hashes.includes(candidate.contextHash ?? '');
+	}
+
+	/** Whether the candidate is the finding this entry names, whatever its code now is. */
+	matchesKeys(candidate) {
 		if (candidate.linter !== this.linter || candidate.file !== this.file) {
 			return false;
 		}
@@ -220,6 +254,7 @@ export class ReviewedLintEntry {
 		if (this.target) parts.push(`target=${this.target}`);
 		if (this.code) parts.push(`code=${this.code}`);
 		if (this.count !== undefined) parts.push(`count=${this.count}`);
+		if (this.hashes !== undefined) parts.push(`hash=${this.hashes.join(',')}`);
 		return parts.join(' ');
 	}
 }
@@ -230,6 +265,12 @@ export class ReviewedLintCatalog {
 		this.sourcePath = sourcePath;
 		this._matchCounts = new Map();
 		this._suppressedByLinter = new Map();
+		/** Per entry index: hashes of the code of every finding it names (`--update-reviewed-hashes`). */
+		this._seenHashes = new Map();
+		/** Per entry index: hashes seen that the entry does not record (code changed since review). */
+		this._changedHashes = new Map();
+		/** Set for the real catalogue file: an entry without a hash is reported stale. */
+		this.requireHashes = false;
 	}
 
 	static empty(sourcePath = DEFAULT_REVIEWED_LINT_PATH) {
@@ -265,7 +306,14 @@ export class ReviewedLintCatalog {
 		if (!resolved.exists) {
 			return ReviewedLintCatalog.empty(resolved.displayPath);
 		}
-		return ReviewedLintCatalog.fromJsonString(fs.readFileSync(resolved.diskPath, 'utf8'), resolved.displayPath);
+		const catalog = ReviewedLintCatalog.fromJsonString(
+			fs.readFileSync(resolved.diskPath, 'utf8'),
+			resolved.displayPath,
+		);
+		// The repository's own catalogue must record what each entry was reviewed against.
+		catalog.requireHashes = reviewedPath === DEFAULT_REVIEWED_LINT_PATH;
+		catalog.diskPath = resolved.diskPath;
+		return catalog;
 	}
 
 	matches(candidate) {
@@ -276,12 +324,20 @@ export class ReviewedLintCatalog {
 		let suppressed = false;
 		for (let i = 0; i < this.entries.length; i++) {
 			const entry = this.entries[i];
-			if (entry.matches(candidate)) {
-				const nextCount = (this._matchCounts.get(i) ?? 0) + 1;
-				this._matchCounts.set(i, nextCount);
-				if (nextCount <= entry.expectedCount) {
-					suppressed = true;
-				}
+			if (!entry.matchesKeys(candidate)) continue;
+			const seen = this._seenHashes.get(i) ?? new Set();
+			seen.add(candidate.contextHash ?? '');
+			this._seenHashes.set(i, seen);
+			if (!entry.matchesHash(candidate)) {
+				const changed = this._changedHashes.get(i) ?? new Set();
+				changed.add(candidate.contextHash ?? '');
+				this._changedHashes.set(i, changed);
+				continue;
+			}
+			const nextCount = (this._matchCounts.get(i) ?? 0) + 1;
+			this._matchCounts.set(i, nextCount);
+			if (nextCount <= entry.expectedCount) {
+				suppressed = true;
 			}
 		}
 		if (suppressed) {
@@ -307,10 +363,45 @@ export class ReviewedLintCatalog {
 		const entry = this.entries[index];
 		const matched = this._matchCounts.get(index) ?? 0;
 		const expected = entry.expectedCount;
+		const changed = this._changedHashes.get(index);
+		if (changed) {
+			return `Stale reviewed entry (code changed since review: now ${[...changed].join(',')}; check the finding again, then run --update-reviewed-hashes): ${entry.describe()}`;
+		}
+		if (this.requireHashes && entry.hashes === undefined) {
+			return `Stale reviewed entry (no hash; check the finding, then run --update-reviewed-hashes): ${entry.describe()}`;
+		}
 		if (matched === 0) {
 			return `Stale reviewed entry: ${entry.describe()}`;
 		}
 		return `Stale reviewed entry (expected count=${expected}, matched=${matched}): ${entry.describe()}`;
+	}
+
+	isStale(index) {
+		const entry = this.entries[index];
+		const matched = this._matchCounts.get(index) ?? 0;
+		return matched !== entry.expectedCount || (this.requireHashes && entry.hashes === undefined);
+	}
+
+	/**
+	 * Records, for every entry that named at least one finding, the hashes of that finding's code,
+	 * and returns the catalogue text to write back, with how many entries changed.
+	 * @returns {{text: string; updated: number}}
+	 */
+	withUpdatedHashes() {
+		let updated = 0;
+		const entries = this.entries.map((entry, i) => {
+			const raw = {...(entry.raw ?? {})};
+			const seen = this._seenHashes.get(i);
+			if (!seen || seen.size === 0) return raw;
+			const hashes = [...seen].sort();
+			const next = hashes.length === 1 ? hashes[0] : hashes;
+			if (JSON.stringify(raw.hash) !== JSON.stringify(next)) {
+				raw.hash = next;
+				updated += 1;
+			}
+			return raw;
+		});
+		return {text: `${JSON.stringify({version: 1, entries}, null, '\t')}\n`, updated};
 	}
 
 	unmatchedEntries(linter, rules = null) {
@@ -319,8 +410,7 @@ export class ReviewedLintCatalog {
 			const entry = this.entries[i];
 			if (entry.linter !== linter) continue;
 			if (entry.rule && rules && !rules.has(entry.rule)) continue;
-			const matched = this._matchCounts.get(i) ?? 0;
-			if (matched !== entry.expectedCount) {
+			if (this.isStale(i)) {
 				stale.push(entry);
 			}
 		}
@@ -333,8 +423,7 @@ export class ReviewedLintCatalog {
 			const entry = this.entries[i];
 			if (entry.linter !== linter) continue;
 			if (entry.rule && rules && !rules.has(entry.rule)) continue;
-			const matched = this._matchCounts.get(i) ?? 0;
-			if (matched !== entry.expectedCount) {
+			if (this.isStale(i)) {
 				descriptions.push(this.formatStaleEntry(i));
 			}
 		}
@@ -363,13 +452,14 @@ function resolveCatalogPath(reviewedPath) {
 }
 
 /**
- * Strips `--include-reviewed`, `--check-reviewed`, and `--reviewed <path>` from CLI argv.
+ * Strips `--include-reviewed`, `--check-reviewed`, `--update-reviewed-hashes` and `--reviewed <path>` from CLI argv.
  * @param {ReadonlyArray<string>} args
  */
 export function extractReviewedCliArgs(args) {
 	let reviewedPath = DEFAULT_REVIEWED_LINT_PATH;
 	let includeReviewed = false;
 	let checkReviewed = false;
+	let updateReviewedHashes = false;
 	const restArgs = [];
 
 	for (let i = 0; i < args.length; i++) {
@@ -378,6 +468,8 @@ export function extractReviewedCliArgs(args) {
 			includeReviewed = true;
 		} else if (arg === '--check-reviewed') {
 			checkReviewed = true;
+		} else if (arg === '--update-reviewed-hashes') {
+			updateReviewedHashes = true;
 		} else if (arg === '--reviewed') {
 			if (i + 1 >= args.length) {
 				console.error('--reviewed requires a path argument.');
@@ -389,7 +481,7 @@ export function extractReviewedCliArgs(args) {
 		}
 	}
 
-	return {reviewedPath, includeReviewed, checkReviewed, restArgs};
+	return {reviewedPath, includeReviewed, checkReviewed, updateReviewedHashes, restArgs};
 }
 
 /**
