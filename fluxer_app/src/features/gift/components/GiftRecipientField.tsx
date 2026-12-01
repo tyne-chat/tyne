@@ -15,7 +15,11 @@ import type {UserPartial} from '@fluxer/schema/src/domains/user/UserResponseSche
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
+
+// Fork imports.
+
+import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
 
 const CHOOSE_PERSON_DESCRIPTOR = msg({
 	message: 'Choose a person',
@@ -103,7 +107,7 @@ export const GiftRecipientField = observer(function GiftRecipientField({
 		}, MEMBER_FETCH_DEBOUNCE_MS);
 		return () => clearTimeout(timer);
 	}, [guildId, query]);
-	const options = useMemo<Array<RecipientOption>>(() => {
+	const options = useMobxMemo<Array<RecipientOption>>(() => {
 		const people: Array<RecipientOption> =
 			guildId !== null
 				? selectOverrideMembers({
