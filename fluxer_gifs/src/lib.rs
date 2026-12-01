@@ -69,3 +69,6 @@ pub async fn run(config: Config, shutdown: CancellationToken) -> anyhow::Result<
         }
     }
 }
+
+// Fork: Tyne's user agent for GIF search (tyne-chat/tyne#1038).
+mod fork_user_agent;
