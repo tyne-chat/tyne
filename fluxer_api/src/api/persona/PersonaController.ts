@@ -824,20 +824,22 @@ export function PersonaController(app: HonoApp) {
 		},
 	);
 
+	// Bots may read the card too, as a member does by clicking the persona's avatar, with the same
+	// rules (tyne-chat/tyne#1050); every other persona route stays user-only.
 	app.get(
 		'/users/:user_id/personas/:persona_id',
 		RateLimitMiddleware(RateLimitConfigs.USER_PERSONA_READ),
 		LoginRequired,
-		DefaultUserOnly,
 		Validator('param', UserIdPersonaIdParam),
 		OpenAPI({
 			operationId: 'get_user_persona_by_id',
 			summary: 'Get persona profile card by ID',
 			responseSchema: PublicPersonaResponseSchema,
 			statusCode: 200,
-			security: ['sessionToken'],
+			security: ['botToken', 'sessionToken'],
 			tags: ['Personas'],
-			description: 'Retrieves public or unlisted profile details for a persona if mutual context permits.',
+			description:
+				'Retrieves public or unlisted profile details for a persona if mutual context permits. Bots may call it with the same rules.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
