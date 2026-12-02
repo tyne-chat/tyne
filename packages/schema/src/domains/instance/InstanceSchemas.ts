@@ -267,6 +267,12 @@ export const TagStyleSchema = createNamedStringLiteralUnion(
 
 export const InstanceFeaturesSchema = z
 	.object({
+		nsfw_classifier_enabled: z
+			.boolean()
+			.optional()
+			.describe(
+				'Whether the instance checks uploaded media for explicit content, without which a community content filter does nothing. Missing means true',
+			),
 		voice_enabled: z.boolean().describe('Whether voice/video calling is enabled'),
 		stripe_enabled: z.boolean().describe('Whether premium purchases through Stripe are available'),
 		premium_enabled: z
