@@ -45812,6 +45812,10 @@
 			"InstanceFeaturesSchema": {
 				"type": "object",
 				"properties": {
+					"nsfw_classifier_enabled": {
+						"description": "Whether the instance checks uploaded media for explicit content, without which a community content filter does nothing. Missing means true",
+						"type": "boolean"
+					},
 					"voice_enabled": {"type": "boolean", "description": "Whether voice/video calling is enabled"},
 					"stripe_enabled": {
 						"type": "boolean",
