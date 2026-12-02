@@ -240,10 +240,10 @@ Tyne for iPhone and iPad is available through Apple's TestFlight. It needs iOS 1
 
 New versions arrive through TestFlight, not through Tyne.
 
-<!-- checked: tyne-mobile: ios/Runner/Info.plist (NSMicrophoneUsageDescription), ios/Runner/InfoPlist.xcstrings, tool/fork_ios_identity.py (does not rewrite it); read only, not seen on a built app. Remove this paragraph once the prompt says Tyne. -->
+<!-- checked: tyne-mobile: ios/Runner/Info.plist (the usage descriptions), ios/Runner/InfoPlist.xcstrings, tool/fork_ios_identity.py (rebrand_usage_descriptions, tyne-chat/tyne#1066). Remove this paragraph once every TestFlight build in use says Tyne. -->
 
-When the app asks for the microphone, iOS's prompt names "Fluxer", the app Tyne is based on. It is
-Tyne asking.
+In TestFlight builds from before December 2026, iOS's prompts for the microphone, camera, photos and
+Face ID name "Fluxer", the app Tyne is based on. It is Tyne asking. Newer builds say Tyne.
 
 ## Common problems
 
