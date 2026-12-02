@@ -7,7 +7,7 @@ Android and iPhone. They all use the same account, so you can sign in on all of 
 |---|---|---|
 | Web | https://temple.hypersystem.xyz | Reload the tab when Tyne says there is an update |
 | Windows | [Download page](https://temple.hypersystem.xyz/download) or the [releases page](https://github.com/tyne-chat/tyne/releases) | Updates itself after asking you |
-| macOS | Download page or releases page | Tells you about updates; you download and install them yourself |
+| macOS | Download page or releases page | Updates itself after asking you (versions after 2.1.41; older ones once by hand) |
 | Linux AppImage | Download page or releases page | Updates itself after asking you |
 | Linux .deb or .rpm | Download page or releases page | Tells you about updates; you install them yourself |
 | Android | [Download page](https://temple.hypersystem.xyz/download) | Built-in updater, after asking you |
@@ -90,9 +90,14 @@ and the tray menu has **Restart Tyne to update**.
 The update window doesn't take the keyboard focus from what you are doing. Press <kbd>F6</kbd> to
 reach it with the keyboard.
 
-**macOS.** Tyne can't install updates by itself on macOS yet. The window says "Tyne *version* is
-available. Download the new version to update Tyne." **Download** opens the latest release on
-GitHub. Download it and install it as the first time, replacing the old Tyne in **Applications**.
+<!-- checked: fluxer_desktop/src/main/ForkShellUpdate.ts, fluxer_desktop/src/main/ShellSelfUpdate.ts (getElectronUpdateFeedUrl), fluxer_desktop/src/main/ShellDownloadFormats.ts (forkElectronFeedUrl), fluxer_desktop/scripts/fork-release-assets.mjs, fluxer_desktop/src/main/DesktopUpdatePrompt.ts (reportDesktopUpdateFailure); tyne-chat/tyne#1068 -->
+
+**macOS.** From the release after 2.1.41 on, the Mac app updates itself like the others: it asks,
+downloads the update and installs it when it restarts. Versions up to 2.1.41 can't, and only open
+the latest release on GitHub: download that one by hand once, replacing the old Tyne in
+**Applications**, and later updates come by themselves. Keep Tyne in **Applications**: an app run
+straight from the disk image can't replace itself. If an update fails, Tyne offers **Try again**
+and **Download**.
 
 **Linux .deb and .rpm.** These never update themselves. When a new version is out, an update icon
 appears at the top of the conversation. Click it: "Tyne *version* is available. Update it with your
@@ -271,8 +276,8 @@ A failed check in the background shows nothing; Tyne tries again later.
   or reload the page. If it still looks old, do a hard refresh: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>
   (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on a Mac).
 - **Desktop:** a reload doesn't update the desktop app. Use **Check for updates** in the tray menu,
-  install the update, and let Tyne restart (or choose **Restart Tyne** in the tray menu). On macOS
-  and with .deb or .rpm, install the new version yourself (see above).
+  install the update, and let Tyne restart (or choose **Restart Tyne** in the tray menu). With
+  .deb or .rpm, or on a Mac running 2.1.41 or older, install the new version yourself (see above).
 - **Android:** open settings and tap **Check for updates**, or close and reopen the app so it
   checks.
 - **iPhone:** update Tyne in the TestFlight app.
