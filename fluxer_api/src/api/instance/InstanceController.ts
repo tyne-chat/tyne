@@ -69,6 +69,10 @@ import {
 import type {Hono} from 'hono';
 import {getDomain} from 'tldts';
 
+// Fork imports.
+
+import {forkNsfwClassifierOff} from '@app/api/channel/services/message/ForkNsfwClassifier';
+
 let discoveryValidators: DiscoveryValidators | null = null;
 
 function toAgePolicyDiscovery(agePolicy: AgePolicyConfig): InstanceAgePolicy {
@@ -129,6 +133,7 @@ function buildDiscoveryStaticInput(
 			provider: runtime.captcha.provider,
 		},
 		features: {
+			nsfw_classifier_enabled: !forkNsfwClassifierOff(),
 			voice_enabled: Config.voice.enabled,
 			stripe_enabled: isBillingActive(),
 			premium_enabled: isPremiumTieringActive(),
