@@ -1003,6 +1003,11 @@ class RuntimeConfig {
 	get serverListButtons(): ServerListButtons {
 		return this.community.server_list_buttons ?? DEFAULT_SERVER_LIST_BUTTONS;
 	}
+
+	/** Whether uploads are checked for explicit content; without it, no media is ever flagged (tyne-chat/tyne#1049). */
+	get nsfwClassifierEnabled(): boolean {
+		return this.features.nsfw_classifier_enabled ?? true;
+	}
 }
 
 export default new RuntimeConfig();
