@@ -415,8 +415,7 @@ To bring them back into Tyne, import the `.zip` (above). To move them to PluralK
 changed link back to PluralKit; the others link to this Tyne instance and work as long as your
 account keeps them.
 
-The export's `README.txt` says to choose "Import from PluralKit"; in the app that button is
-labelled **Import**.
+The export's `README.txt` explains how to bring the personas back with **Import**.
 
 ## Delete and restore a persona
 
