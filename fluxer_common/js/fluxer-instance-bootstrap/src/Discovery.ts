@@ -73,6 +73,7 @@ export const InstanceGeneration = Object.freeze({
 export type InstanceGeneration = (typeof InstanceGeneration)[keyof typeof InstanceGeneration];
 
 const FEATURE_FLAG_KEYS = Object.freeze([
+	'nsfw_classifier_enabled',
 	'voice_enabled',
 	'stripe_enabled',
 	'self_hosted',
