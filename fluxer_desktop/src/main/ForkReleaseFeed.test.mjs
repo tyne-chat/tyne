@@ -62,6 +62,7 @@ describe('fork release feed', () => {
 			const {formats, downloads} = load({repository});
 			assert.equal(formats.forkReleaseRepository(), null);
 			assert.equal(formats.forkLatestInfoUrl(), null);
+			assert.equal(formats.forkElectronFeedUrl(), null);
 			assert.equal(formats.forkVelopackSourceUrl(), null);
 			assert.equal(formats.forkVersionDownloadUrl('Fluxer', '1.4.0', 'appimage'), null);
 			assert.equal(formats.getUpdateBaseUrl(), 'https://pkgs.fluxer.com/desktop/stable/linux/x64');
@@ -97,6 +98,11 @@ describe('fork release feed', () => {
 			assert.notEqual(name, `latest-${platform}-${arch}.json`);
 			assert.equal(name, `tyne-latest-${platform}-${arch}.json`);
 		}
+	});
+
+	test('the macOS updater reads the Squirrel feed of the newest release (tyne-chat/tyne#1068)', () => {
+		const {formats} = load({platform: 'darwin', arch: 'arm64'});
+		assert.equal(formats.forkElectronFeedUrl(), `${RELEASES}/latest/download/tyne-squirrel-darwin-arm64.json`);
 	});
 
 	test('the Windows updater is given the bare repository, which is what Velopack reads GitHub through', () => {
