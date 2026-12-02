@@ -20,8 +20,7 @@ import {armDesktopUpdate, checkDesktopUpdateNow, type DesktopUpdateCheck} from '
 import {askQuietly, openQuietWindow} from '@electron/main/ForkUpdatePrompt';
 import {getNativeLocale, t} from '@electron/main/MainI18n';
 import {compareModuleVersions, parseModuleVersion} from '@electron/main/ModuleVersion';
-import {openExternalDeduped} from '@electron/main/OpenExternal';
-import {forkLatestInfoUrl, forkReleasesPageUrl} from '@electron/main/ShellDownloadFormats';
+import {forkLatestInfoUrl} from '@electron/main/ShellDownloadFormats';
 import {
 	resolveShellUpdatePlan,
 	ShellUpdateCapability,
@@ -47,7 +46,6 @@ interface ForkShellUpdateDependencies {
 	// Resolves only if the update did not go through. On success the app quits to install it.
 	readonly runSelfUpdate: (plan: ForkSelfUpdatePlan) => Promise<ForkShellUpdateFailure>;
 	readonly reportFailure: (failure: ForkShellUpdateFailure) => Promise<void>;
-	readonly openReleasesPage: () => Promise<void>;
 }
 
 interface ForkShellUpdateController {
@@ -70,11 +68,8 @@ export function createForkShellUpdateController(dependencies: ForkShellUpdateDep
 			modulesReady: false,
 		}),
 		start: async () => {
-			// The macOS builds have no update feed yet (tyne-chat/tyne#202): the user installs by hand.
-			if (dependencies.plan.updater === 'electron') {
-				await dependencies.openReleasesPage();
-				return;
-			}
+			// Every self-update plan installs itself, the macOS app too: Electron's updater takes the
+			// signed .zip from the feed in the latest release (forkElectronFeedUrl, tyne-chat/tyne#1068).
 			const failure = await dependencies.runSelfUpdate(dependencies.plan);
 			if (failure.reason === 'no-update') {
 				logger.info('The release feed had nothing newer to install after all');
@@ -253,15 +248,13 @@ function openWindowProgressSurface(version: string | null): ForkUpdateProgressSu
 	};
 }
 
-async function announceForkUpdate(version: string, plan: ForkSelfUpdatePlan): Promise<void> {
-	// An unsigned macOS build cannot replace itself; there the update is a download by hand.
-	const installsItself = plan.updater !== 'electron';
+async function announceForkUpdate(version: string): Promise<void> {
 	const options: MessageBoxOptions = {
 		type: 'info',
 		title: app.getName(),
 		message: t('desktop.update.manualMessage', {version}),
-		detail: t(installsItself ? 'desktop.update.availableDetail' : 'desktop.update.manualDetail'),
-		buttons: [t(installsItself ? 'desktop.update.install' : 'desktop.update.download'), t('desktop.update.later')],
+		detail: t('desktop.update.availableDetail'),
+		buttons: [t('desktop.update.install'), t('desktop.update.later')],
 		defaultId: 0,
 		cancelId: 1,
 	};
@@ -313,8 +306,7 @@ function moduleSystemBuild(): boolean {
 // builds that cannot (portable, deb, rpm) already go through upstream's manual download check.
 export function armForkShellUpdate(): void {
 	const latestInfoUrl = forkLatestInfoUrl();
-	const releasesPageUrl = forkReleasesPageUrl();
-	if (latestInfoUrl == null || releasesPageUrl == null || moduleSystemBuild()) return;
+	if (latestInfoUrl == null || moduleSystemBuild()) return;
 	const plan = resolveShellUpdatePlan();
 	if (plan.capability !== ShellUpdateCapability.SELF_UPDATE) return;
 	let latestVersion: string | null = null;
@@ -345,7 +337,6 @@ export function armForkShellUpdate(): void {
 				const {reportDesktopUpdateFailure} = await import('@electron/main/DesktopUpdatePrompt');
 				await reportDesktopUpdateFailure(failure);
 			},
-			openReleasesPage: () => openExternalDeduped(releasesPageUrl),
 		}),
 	);
 	const announcements = new ForkUpdateAnnouncements();
@@ -354,7 +345,7 @@ export function armForkShellUpdate(): void {
 			.then(async (state) => {
 				if (latestVersion == null || !announcements.shouldAnnounce(latestVersion, state)) return;
 				logger.info('A background check found a newer release, telling the user', {version: latestVersion});
-				await announceForkUpdate(latestVersion, plan);
+				await announceForkUpdate(latestVersion);
 			})
 			.catch((error: unknown) => {
 				logger.warn('The background update check failed', error);
