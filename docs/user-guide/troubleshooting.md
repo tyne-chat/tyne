@@ -57,8 +57,8 @@ moment and send again.
   over the old one.
 - **"The update is still downloading. Try again in a few minutes."** Wait, then **Try again**.
 - **"Tyne couldn't check for updates."** Check your internet connection, then **Try again**.
-- **On macOS, and with the Linux .deb or .rpm,** Tyne doesn't install updates itself: download and
-  install the new version yourself.
+- **With the Linux .deb or .rpm, and on a Mac running 2.1.41 or older,** Tyne doesn't install
+  updates itself: download and install the new version yourself.
 
 More in [How the desktop app updates](apps.md#how-the-desktop-app-updates).
 
