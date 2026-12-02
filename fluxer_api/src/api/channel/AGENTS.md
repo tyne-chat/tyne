@@ -142,7 +142,12 @@ Fork-owned: `controllers/ChannelPersonaMentionController.ts` (one line in `contr
   only for that answer. The API reads the media proxy's own setting, `FLUXER_NSFW_SERVICE_ENDPOINT`:
   given and empty means no classifier; not given, the API probes as upstream does. Deployments pass
   the variable to the api and worker as well as to the media proxy. Tests:
-  `tests/ForkNsfwClassifierOff.test.ts`.
+  `tests/ForkNsfwClassifierOff.test.ts`. Discovery reports the same as
+  `features.nsfw_classifier_enabled`, and the apps hide a community's content filter when it is
+  false (tyne-chat/tyne#1049; `instance/tests/ForkDiscoveryNsfwClassifier.test.ts`).
+- `MessageContentService.isNSFWContentAllowed` reads a community's stored `explicit_content_filter`
+  also when it is listed in Explore; upstream forces "Filter everyone" on every listed community
+  (tyne-chat/tyne#1049; `MessageContentServiceExploreFilter.test.ts`).
 - Smaller hand-overs: `MessageEditService.ts`, `MessagePersistenceService.ts`, `MessageRepository`,
   `MessageAuthorRepository.anonymizeMessage` (account deletion), typing, the thread files (imports
   under `// Fork: threads started as a persona.`, elsewhere `// Fork imports.`), and an `orderBy` in
