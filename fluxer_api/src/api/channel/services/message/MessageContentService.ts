@@ -13,7 +13,7 @@ import type {Channel} from '@app/api/models/Channel';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import * as EmojiUtils from '@app/api/utils/EmojiUtils';
 import {ChannelTypes, GUILD_TEXT_BASED_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
-import {GuildExplicitContentFilterTypes, GuildFeatures, GuildNSFWLevel} from '@fluxer/constants/src/GuildConstants';
+import {GuildExplicitContentFilterTypes, GuildNSFWLevel} from '@fluxer/constants/src/GuildConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {RelationshipTypes, SensitiveMediaFilterLevel} from '@fluxer/constants/src/UserConstants';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -103,10 +103,7 @@ export class MessageContentService {
 			}
 			return false;
 		}
-		const features = new Set(guild.features ?? []);
-		if (features.has(GuildFeatures.DISCOVERABLE)) {
-			return false;
-		}
+		// Fork: a community listed in Explore keeps the content filter its admins chose (tyne-chat/tyne#1049).
 		const explicitContentFilter = guild.explicit_content_filter;
 		if (explicitContentFilter === GuildExplicitContentFilterTypes.DISABLED) {
 			return true;
