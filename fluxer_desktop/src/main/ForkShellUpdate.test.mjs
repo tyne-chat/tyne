@@ -39,9 +39,6 @@ function controller(overrides = {}) {
 		reportFailure: async (failure) => {
 			calls.push(['reportFailure', failure.reason]);
 		},
-		openReleasesPage: async () => {
-			calls.push(['openReleasesPage']);
-		},
 		...overrides,
 	};
 	return {calls, controller: createForkShellUpdateController(dependencies)};
@@ -101,10 +98,13 @@ describe('installing a shell update', () => {
 		assert.deepEqual(calls, []);
 	});
 
-	test('the unsigned macOS build opens the releases page instead of trying to replace itself', async () => {
+	test("the macOS app installs itself through Electron's updater, like the others (tyne-chat/tyne#1068)", async () => {
 		const {calls, controller: update} = controller({plan: MACOS});
 		await update.start();
-		assert.deepEqual(calls, [['openReleasesPage']]);
+		assert.deepEqual(calls, [
+			['runSelfUpdate', 'electron'],
+			['reportFailure', 'download-failed'],
+		]);
 	});
 });
 
