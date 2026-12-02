@@ -152,12 +152,31 @@ function main() {
 		fs.copyFileSync(source, path.join(output, path.basename(source)));
 		published.push(path.basename(source));
 	}
+	const pubDate = new Date().toISOString();
 	const latestName = path.basename(new URL(feed.forkLatestInfoUrl(options.platform, options.arch)).pathname);
 	fs.writeFileSync(
 		path.join(output, latestName),
-		`${JSON.stringify({version: options.version, pub_date: new Date().toISOString(), files}, null, '\t')}\n`,
+		`${JSON.stringify({version: options.version, pub_date: pubDate, files}, null, '\t')}\n`,
 	);
 	published.push(latestName);
+	// The macOS updater's feed (tyne-chat/tyne#1068): Electron's autoUpdater with serverType 'json'
+	// reads this release's version and the URL of its .zip, which the signing job replaces with the
+	// signed one under the same name. Squirrel.Mac installs it only if the same team signed it.
+	if (options.platform === 'darwin') {
+		const feedName = path.basename(new URL(feed.forkElectronFeedUrl(options.platform, options.arch)).pathname);
+		const updateTo = {
+			version: options.version,
+			pub_date: pubDate,
+			notes: '',
+			name: options.version,
+			url: files.zip.url,
+		};
+		fs.writeFileSync(
+			path.join(output, feedName),
+			`${JSON.stringify({currentRelease: options.version, releases: [{version: options.version, updateTo}]}, null, '\t')}\n`,
+		);
+		published.push(feedName);
+	}
 	console.log(`Release assets for ${options.platform}/${options.arch} ${options.version} in ${output}:`);
 	for (const name of published.sort()) {
 		console.log(`  ${name}`);
