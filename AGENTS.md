@@ -155,6 +155,14 @@ or run `lingui:extract`, `i18n:auto` or `i18n:refresh`.
   `node scripts/fork-lint.mjs --linter string --upstream upstream/main` must pass (literal exceptions
   need `// i18n-ignore: <reason>`; also inspect cross-file string variables manually).
 
+## User guide
+
+`docs/user-guide/` explains Tyne to the people who use it, and the support bots answer how-to
+questions from it (`tyne-chat/tyne#1064`). A change to something a page describes (a label, a menu
+path, a limit, a behaviour), in this repository or in tyne-mobile, updates that page in the same
+commit, or in a commit here alongside a mobile change. Each section's `<!-- checked: … -->` comment
+names the files it was checked against.
+
 ## Sizes in the web app
 
 Use `rem` (16px = 1rem, `remFromPx(n)`, `var(--radius-full)`), not `px`, which ignores desktop zoom
