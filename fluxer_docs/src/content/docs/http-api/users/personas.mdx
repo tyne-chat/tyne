@@ -1077,9 +1077,9 @@ Returns another account's `public` personas, the most used first, with the accou
 
 ## Get persona profile card by ID
 
-<RouteHeader method="GET" path="/v1/users/{user_id}/personas/{persona_id}" />
+<RouteHeader method="GET" path="/v1/users/{user_id}/personas/{persona_id}" bot />
 
-Returns the profile card of another account's persona. The caller must be allowed to see that account's profile, and a `private` persona is refused with 403 `PRIVATE_PERSONA` to anyone but its owner.
+Returns the profile card of another account's persona. The caller must be allowed to see that account's profile, and a `private` persona is refused with 403 `PRIVATE_PERSONA` to anyone but its owner. Bots may call it under the same rules, so they see what clicking the persona's avatar shows; the other persona routes are for user accounts only.
 
 ### Path parameters
 
