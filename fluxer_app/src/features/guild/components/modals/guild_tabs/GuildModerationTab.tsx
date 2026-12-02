@@ -372,7 +372,12 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 							data-flx="guild.guild-tabs.guild-moderation-tab.controller"
 						/>
 					</div>
-					<div className={styles.section} data-flx="guild.guild-tabs.guild-moderation-tab.section--2">
+					{/* Fork: hidden where no classifier checks uploads, so nothing is ever filtered (tyne-chat/tyne#1049). */}
+					<div
+						hidden={!RuntimeConfig.nsfwClassifierEnabled}
+						className={styles.section}
+						data-flx="guild.guild-tabs.guild-moderation-tab.section--2"
+					>
 						<h3 className={styles.sectionTitle} data-flx="guild.guild-tabs.guild-moderation-tab.section-title--2">
 							<Trans>Content filtering</Trans>
 						</h3>
@@ -384,26 +389,15 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 								Automatically check images and videos for explicit content in channels not marked for mature content.
 							</Trans>
 						</p>
-						{isDiscoverable && (
-							<p
-								className={styles.sectionDescription}
-								style={{fontStyle: 'italic'}}
-								data-flx="guild.guild-tabs.guild-moderation-tab.section-description--2"
-							>
-								<Trans>
-									Communities listed in Explore must check images and videos from all members. You can't change this
-									setting while your community is listed in Explore.
-								</Trans>
-							</p>
-						)}
+						{/* Fork: a community listed in Explore chooses its own content filter (tyne-chat/tyne#1049). */}
 						<Controller
 							name="explicit_content_filter"
 							control={form.control}
 							render={({field}) => (
 								<RadioGroup
-									value={isDiscoverable ? GuildExplicitContentFilterTypes.ALL_MEMBERS : field.value}
+									value={field.value}
 									onChange={field.onChange}
-									disabled={!canManageGuild || isDiscoverable}
+									disabled={!canManageGuild}
 									options={[
 										{
 											value: GuildExplicitContentFilterTypes.DISABLED,
