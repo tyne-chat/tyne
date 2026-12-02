@@ -26,7 +26,12 @@ import type {UpdateInfo, VelopackAsset} from 'velopack';
 
 import {DESKTOP_ARTIFACT_PRODUCT_NAME} from '@electron/common/DesktopIdentity';
 import {forkAppImageUpdateRefusal, forkVelopackUpdateRefusal} from '@electron/main/ForkReleaseSignature';
-import {forkLatestInfoUrl, forkVelopackSourceUrl, forkVersionDownloadUrl} from '@electron/main/ShellDownloadFormats';
+import {
+	forkElectronFeedUrl,
+	forkLatestInfoUrl,
+	forkVelopackSourceUrl,
+	forkVersionDownloadUrl,
+} from '@electron/main/ShellDownloadFormats';
 
 const requireModule = createRequire(import.meta.url);
 const logger = createChildLogger('ShellSelfUpdate');
@@ -38,6 +43,9 @@ const SHELL_SELF_UPDATE_CHECK_TIMEOUT_MS = 30_000;
 const SHELL_SELF_UPDATE_TOTAL_TIMEOUT_MS = forkVelopackSourceUrl() == null ? 600_000 : 6 * 60 * 60_000;
 
 function getElectronUpdateFeedUrl(): string {
+	// Fork: the macOS feed is a file in this fork's latest GitHub release (ShellDownloadFormats.ts).
+	const forkFeed = forkElectronFeedUrl();
+	if (forkFeed !== null) return forkFeed;
 	return `${getUpdateBaseUrl()}/RELEASES.json`;
 }
 
