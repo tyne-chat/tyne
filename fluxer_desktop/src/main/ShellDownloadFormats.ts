@@ -86,6 +86,7 @@ const FORK_RELEASE_TAG_PREFIX = 'desktop-v';
 // releases and ask for latest-<platform>-<arch>.json. They must not find it in a Tyne release, or
 // they would try to install a Tyne package over themselves. Not finding it, they stay as they are.
 const FORK_LATEST_INFO_PREFIX = 'tyne-latest';
+const FORK_ELECTRON_FEED_PREFIX = 'tyne-squirrel';
 
 export function forkReleaseRepository(): string | null {
 	const repository = typeof process.env === 'object' ? process.env.FLUXER_FORK_RELEASES?.trim() : undefined;
@@ -127,6 +128,16 @@ export function forkLatestInfoUrl(
 ): string | null {
 	const base = forkLatestAssetBaseUrl();
 	return base === null ? null : `${base}/${FORK_LATEST_INFO_PREFIX}-${platform}-${arch}.json`;
+}
+
+// The macOS updater's feed (Electron's autoUpdater, Squirrel.Mac, serverType 'json'): a file in the
+// latest release that names that release and its signed .zip (scripts/fork-release-assets.mjs).
+export function forkElectronFeedUrl(
+	platform: NodeJS.Platform = process.platform,
+	arch: DesktopDownloadArch = getDesktopDownloadArch(process.arch),
+): string | null {
+	const base = forkLatestAssetBaseUrl();
+	return base === null ? null : `${base}/${FORK_ELECTRON_FEED_PREFIX}-${platform}-${arch}.json`;
 }
 
 export function forkReleaseAssetName(
