@@ -757,7 +757,7 @@ function buildPersonaBundleReadme(input: PersonaBundleInput, shortened: Readonly
 	lines.push('');
 
 	lines.push('Bringing these personas back into Tyne', '');
-	lines.push('In Tyne, open User Settings, then Personas, choose "Import from PluralKit" and pick');
+	lines.push('In Tyne, open User Settings, then Personas, choose "Import" and pick');
 	lines.push('this .zip file itself, not the unzipped folder. The images are read from the zip.');
 	lines.push('Personas that are already in your account are updated instead of added twice.');
 	lines.push('');
