@@ -29739,8 +29739,8 @@
 						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
 					}
 				},
-				"description": "Retrieves public or unlisted profile details for a persona if mutual context permits.",
-				"security": [{"sessionToken": []}],
+				"description": "Retrieves public or unlisted profile details for a persona if mutual context permits. Bots may call it with the same rules.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
 						"name": "user_id",
