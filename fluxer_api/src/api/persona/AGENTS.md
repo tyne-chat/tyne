@@ -73,6 +73,11 @@ and follow the placement rules in the root `AGENTS.md`.
   profile card) is withheld: `GET /users/:id/personas/:pid` answers 403 `PRIVATE_PERSONA`, not 404,
   because the asker has already seen the persona on a message. Other people's lookups also pass
   upstream's `validateProfileAccess` first.
+- **Bots read the card and nothing else** (tyne-chat/tyne#1050). `GET /users/:id/personas/:pid` is
+  the one persona route open to bot tokens, under the same rules as for members (the profile check,
+  private refused), so a bot sees what clicking the persona's avatar shows. Every other persona route
+  is `DefaultUserOnly`; bearer tokens are refused by `LoginRequired` as usual
+  (`tests/PersonaCardBots.test.ts`).
 - **Suggestions follow the mention setting, not visibility** (tyne-chat/tyne#652). `mentionable_by`
   (`everyone`, `self`, `nobody`) decides who gets a persona in the mention route
   (`getChannelPersonaMentions`), which also feeds both clients' `from:`/`mentions:` suggestions:
