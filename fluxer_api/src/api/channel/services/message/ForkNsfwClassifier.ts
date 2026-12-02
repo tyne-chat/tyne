@@ -14,6 +14,11 @@
  * Off only when the API is given the variable and it is empty. Not given at all, the API keeps
  * probing as upstream does, so a deployment that sets a classifier only on the media proxy loses
  * nothing. Deployments pass the same variable to the media proxy, the API and the worker.
+ *
+ * The discovery document's `features.nsfw_classifier_enabled` is the opposite of this, so the apps
+ * hide a community's content filter, which acts only on what the classifier flags (tyne-chat/tyne#1049).
+ * Users' sensitive media settings stay: they also act on all media in channels with a content
+ * warning and in group DMs marked 18+.
  */
 export function forkNsfwClassifierOff(): boolean {
 	const endpoint = process.env.FLUXER_NSFW_SERVICE_ENDPOINT;
