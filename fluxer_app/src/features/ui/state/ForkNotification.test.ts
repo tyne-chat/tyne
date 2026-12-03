@@ -37,6 +37,7 @@ vi.mock('@app/app/Routes', () => ({
 		dmChannelMessage: (channelId: string, messageId: string) => `/channels/@me/${channelId}/${messageId}`,
 	},
 }));
+vi.mock('@app/features/accessibility/state/ScreenReaderAnnouncements', () => ({default: {announce: () => {}}}));
 vi.mock('@app/features/app/state/RuntimeConfig', () => ({
 	default: {directMessagesDisabled: false, friendsDisabled: false},
 }));
