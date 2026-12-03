@@ -11,6 +11,10 @@ import {UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import {ms, seconds} from 'itty-time';
 
+// Fork imports.
+
+import {isImportedPlaceholder} from '@app/api/user/ForkImportedAccounts';
+
 const INACTIVITY_WARNING_KEY_EXTRA_DAYS = 5;
 const INACTIVITY_WARNING_PREFIX = 'inactivity_warning_sent';
 
@@ -50,6 +54,9 @@ export class UserDeletionEligibilityService {
 	}
 
 	async isProtectedFromSystemDeletion(user: User): Promise<boolean> {
+		// Fork: the Discord import's placeholders have no way back in by design; the cleanup must not take them
+		// for abandoned accounts and delete the history they hold (tyne-chat/tyne#695).
+		if (isImportedPlaceholder(user)) return true;
 		return isTemporarilyBanned(user) || (await this.isProtectedByOperatorPass(user));
 	}
 
