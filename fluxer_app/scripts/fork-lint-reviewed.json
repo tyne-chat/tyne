@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "bbf571a78f893ee9"
+			"hash": "a537f33b4192094a"
 		},
 		{
 			"linter": "web-safety",
@@ -560,7 +560,7 @@
 			"symbol": "subscribe()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "d2c2856b8e09e806"
+			"hash": "d8c573bb62024e7f"
 		},
 		{
 			"linter": "web-safety",
@@ -702,7 +702,7 @@
 			"symbol": "http.put()",
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): already throttled by its own ConcurrencyGate(MAX_CONCURRENT_PARTS), which the rule does not recognise; the PUTs go to presigned storage URLs (auth: 'none'), not the API.",
-			"hash": "a4cf1c92c08af778"
+			"hash": "0ff6ccd648bf75e3"
 		},
 		{
 			"linter": "web-safety",
@@ -752,27 +752,7 @@
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
 			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
-			"hash": "73006702ce69e666"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "synced-field-proto-parity",
-			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
-			"enclosing": "Nagbar.initPersistence",
-			"symbol": "NagbarDismissals.androidApp",
-			"target": "NagbarDismissalsSchema",
-			"reason": "Checked in source after the 2026-12-01 rebase: upstream #4328 replaced the web's android_app and ios_app dismissals with one mobile_app; no client sets or reads the old fields any more (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops them loses nothing.",
-			"hash": "73006702ce69e666"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "synced-field-proto-parity",
-			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
-			"enclosing": "Nagbar.initPersistence",
-			"symbol": "NagbarDismissals.iosApp",
-			"target": "NagbarDismissalsSchema",
-			"reason": "Checked in source after the 2026-12-01 rebase: upstream #4328 replaced the web's android_app and ios_app dismissals with one mobile_app; no client sets or reads the old fields any more (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops them loses nothing.",
-			"hash": "73006702ce69e666"
+			"hash": "b411a20e3a2a86ee"
 		},
 		{
 			"linter": "web-safety",
@@ -822,7 +802,7 @@
 			"symbol": "setCameraPermissionGranted()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
-			"hash": "d2de938c5d7dd4a0"
+			"hash": "0b3325a79f89d8f8"
 		},
 		{
 			"linter": "web-safety",
@@ -832,7 +812,7 @@
 			"symbol": "setStatus()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
-			"hash": "d2de938c5d7dd4a0"
+			"hash": "0b3325a79f89d8f8"
 		},
 		{
 			"linter": "web-safety",
@@ -842,7 +822,7 @@
 			"symbol": "setError()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): inside the permission .then, which already checks isMountedRef; a re-run makes the same permission request with the same result.",
-			"hash": "d2de938c5d7dd4a0"
+			"hash": "0b3325a79f89d8f8"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1853,6 +1833,46 @@
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): admin schema description text, which says the setting does nothing on self-hosted instances.",
 			"hash": "6d3f7ff770ba3150"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/stage/StageRelayClient.ts",
+			"enclosing": "StageRelayClient.isHealthy",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "Checked in source after the 2026-12-03 rebase: one request per stage relay URL the operator configures (FLUXER_VOICE_STAGE_RELAY_URL, deduplicated by parseStageRelayUrls), a handful of internal relays, not one per user item, and not requests to the API's global rate limit.",
+			"hash": "ae5691e13c66f932"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/stage/StageRelayClient.ts",
+			"enclosing": "StageRelayClient.closeStage",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "Checked in source after the 2026-12-03 rebase: one request per stage relay URL the operator configures (FLUXER_VOICE_STAGE_RELAY_URL, deduplicated by parseStageRelayUrls), a handful of internal relays, not one per user item, and not requests to the API's global rate limit.",
+			"hash": "9a379a347402ff49"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/stage/StageRelayClient.ts",
+			"enclosing": "StageRelayClient.resolve",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "Checked in source after the 2026-12-03 rebase: one request per stage relay URL the operator configures (FLUXER_VOICE_STAGE_RELAY_URL, deduplicated by parseStageRelayUrls), a handful of internal relays, not one per user item, and not requests to the API's global rate limit.",
+			"hash": "de87a19b6240ba42"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/Passkeys.ts",
+			"enclosing": "registerPasskeyHandlers",
+			"target": "'passkey-supports-phone'",
+			"count": 1,
+			"reason": "Checked in source after the 2026-12-03 rebase (upstream 49cb1b2c42): a read-only capability query, like 'passkey-is-supported' next to it; it takes no arguments, changes nothing and returns whether the passkey provider supports phone passkeys.",
+			"hash": "43a89849b5885969"
 		}
 	]
 }
