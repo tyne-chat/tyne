@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 
 // The fork's lines in upstream's READY handler (GatewayReady.ts). A rebase can drop one of them
 // without a conflict, so each is pinned here: the persona reset on a new session, the signal bar
@@ -72,7 +73,10 @@ vi.mock('@app/features/navigation/state/NavigationSideEffects', () => ({
 vi.mock('@app/features/notification/state/MentionFeed', () => ({default: recorder.store('MentionFeed')}));
 vi.mock('@app/features/permissions/state/Permission', () => ({default: recorder.store('Permission')}));
 vi.mock('@app/features/platform/utils/AppLogger', () => ({
-	Logger: class {
+	Logger: class MockLogger {
+		static create(): MockLogger {
+			return new MockLogger();
+		}
 		info(): void {}
 		warn(): void {}
 		error(): void {}
