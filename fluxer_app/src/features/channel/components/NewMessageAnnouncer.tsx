@@ -36,6 +36,8 @@ export const NewMessageAnnouncer = observer(({channel, following}: NewMessageAnn
 	const {i18n} = useLingui();
 	const enabled = Accessibility.screenReaderAnnounceNewMessages && following;
 	const messages = MessagesState.getMessages(channel.id);
+	// Fork: Messages is not deep-observable; reading its version re-renders this on a new message (tyne-chat/tyne#1041).
+	void MessagesState.version;
 	const newest = messages.ready ? messages.last() : undefined;
 	const newestId = newest?.id ?? null;
 	const lastSeenIdRef = useRef<string | null>(null);
