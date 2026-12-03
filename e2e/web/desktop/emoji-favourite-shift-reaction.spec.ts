@@ -67,7 +67,7 @@ test.describe('Reacting with a favourite custom emoji', () => {
 			await row.hover();
 			await page.locator('[data-action="message-add-reaction-button"]').last().click();
 
-			const cell = `[role="option"][aria-label="${EMOJI_NAME}"]`;
+			const cell = `[role="gridcell"][aria-label="${EMOJI_NAME}"]`;
 			const search = page.locator('[data-flx="channel.emoji-picker.emoji-picker-search-bar.container"] input').first();
 			await search.fill(EMOJI_NAME);
 			await page
