@@ -45,3 +45,5 @@ pub use server::run;
 
 // Fork: Tyne's outgoing user agent (tyne-chat/tyne#1038).
 mod fork_user_agent;
+// Fork: finished renditions of image assets, kept on disk (tyne-chat/tyne#1096).
+mod fork_rendition_store;
