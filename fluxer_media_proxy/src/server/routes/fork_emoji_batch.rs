@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Fork: many emoji stills in one answer (tyne-chat/tyne#1093).
+//! Fork: many emoji stills in one answer (tyne-chat/tyne#1093), and many animated emoji
+//! (tyne-chat/tyne#1097).
 //!
 //! An emoji picker with an empty cache asks for a screen of stills, one request each: about 170 for
 //! a page with what it fetches ahead. A still takes this service a few milliseconds, so the time is
@@ -11,6 +12,12 @@
 //! calls that handler, so the transform, its cache and its limits are the same. A still that is not
 //! there, or that this service had no room to transform (it would have sent the stored original,
 //! marked `no-store`), is left out with a status, and the client asks for it on its own later.
+//!
+//! With `animated=true` the entries are the animated renditions, again what the single route
+//! answers. One of those takes this service tens of milliseconds to a second to make the first
+//! time, so the route is worth using for them only because finished renditions are kept
+//! (`fork_rendition_store.rs`, tyne-chat/tyne#1096): after the first time an entry is a read from
+//! disk. They are tens of times larger than stills, so a client names fewer per request.
 //!
 //! The answer is `application/vnd.tyne.emoji-batch`:
 //!
@@ -27,7 +34,10 @@
 use crate::{
     config::DeploymentMode,
     constants::AssetKind,
-    server::{asset_path::parse_simple_asset_path, response::error::text, state::AppState, stored},
+    server::{
+        asset_path::parse_simple_asset_path, params::bool_param, response::error::text,
+        state::AppState, stored,
+    },
 };
 use axum::{
     Router,
@@ -52,6 +62,8 @@ const CONCURRENCY: usize = 6;
 /// A still larger than this is left for a request of its own: a stored original passed through as
 /// it is, not a rendition.
 const MAX_STILL_BYTES: usize = 256 * 1024;
+/// The same for an animated rendition.
+const MAX_ANIMATED_BYTES: usize = 1024 * 1024;
 /// The stills of one answer together; what would go over is left out as "not now".
 const MAX_ANSWER_BYTES: usize = 8 * 1024 * 1024;
 
@@ -80,16 +92,21 @@ async fn batch_handler(
     let Some(ids) = params.remove("ids").as_deref().and_then(parse_ids) else {
         return text(StatusCode::BAD_REQUEST, "Bad Request");
     };
-    // Stills only: an animated rendition is tens of times larger and slower to make.
-    if params.contains_key("animated") || params.contains_key("original") {
+    // Renditions only: a stored original is not what a batch is for.
+    if params.contains_key("original") {
         return text(StatusCode::BAD_REQUEST, "Bad Request");
     }
+    let max_bytes = if bool_param(&params, "animated", false) {
+        MAX_ANIMATED_BYTES
+    } else {
+        MAX_STILL_BYTES
+    };
     let params = Arc::new(params);
     let mut entries: Vec<Entry> = stream::iter(ids)
         .map(|id| {
             let app = Arc::clone(&app);
             let params = Arc::clone(&params);
-            async move { still(&app, id, &params).await }
+            async move { still(&app, id, &params, max_bytes).await }
         })
         .buffered(CONCURRENCY)
         .collect()
@@ -139,8 +156,14 @@ fn parse_ids(raw: &str) -> Option<Vec<u64>> {
     (!ids.is_empty()).then_some(ids)
 }
 
-/// The still `GET /emojis/<id>.webp` answers with these parameters, or why it is left out.
-async fn still(app: &Arc<AppState>, id: u64, params: &HashMap<String, String>) -> Entry {
+/// What `GET /emojis/<id>.webp` answers with these parameters (a still, or with `animated=true`
+/// the animated rendition), or why it is left out.
+async fn still(
+    app: &Arc<AppState>,
+    id: u64,
+    params: &HashMap<String, String>,
+    max_bytes: usize,
+) -> Entry {
     let left_out = |status| Entry {
         id,
         status,
@@ -168,7 +191,7 @@ async fn still(app: &Arc<AppState>, id: u64, params: &HashMap<String, String>) -
     match response.into_body().collect().await {
         Ok(collected) => {
             let still = collected.to_bytes();
-            if still.is_empty() || still.len() > MAX_STILL_BYTES {
+            if still.is_empty() || still.len() > max_bytes {
                 left_out(STATUS_NOT_NOW)
             } else {
                 Entry {
@@ -337,11 +360,67 @@ mod tests {
         }
     }
 
+    const THREE_FRAMES: &[u8] = include_bytes!("fork_emoji_batch_fixtures/three_frames.gif");
+
+    async fn single(app: &Arc<AppState>, id: u64, query: &[(&str, &str)]) -> Response {
+        let params: HashMap<String, String> = query
+            .iter()
+            .filter(|(key, _)| *key != "ids")
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        let asset = parse_simple_asset_path(&format!("/emojis/{id}.webp"), AssetKind::Emoji)
+            .expect("emoji path");
+        stored::serve_asset_image(app, Method::GET, asset, &params, &HeaderMap::new()).await
+    }
+
+    // tyne-chat/tyne#1097.
     #[tokio::test]
-    async fn a_batch_refuses_animated_renditions_and_bad_ids() {
+    async fn with_animated_a_batch_holds_the_animated_renditions_of_the_single_route() {
+        let (_tmp, app) = app_with_emoji(&[11]).await;
+        app.store
+            .write_object(
+                &app.cfg.storage.bucket_cdn,
+                "emojis/33",
+                THREE_FRAMES,
+                "image/gif",
+            )
+            .await
+            .expect("stored animated emoji");
+        let stills = [("ids", "33,11"), ("size", "48"), ("quality", "lossless")];
+        let animated = [
+            ("ids", "33,11"),
+            ("size", "48"),
+            ("quality", "lossless"),
+            ("animated", "true"),
+        ];
+
+        let moving = entries(&body_of(batch(&app, &animated).await).await);
+        let still = entries(&body_of(batch(&app, &stills).await).await);
+        assert_eq!(
+            vec![(33, STATUS_OK), (11, STATUS_OK)],
+            moving
+                .iter()
+                .map(|(id, status, _)| (*id, *status))
+                .collect::<Vec<_>>()
+        );
+        for (id, _, bytes) in &moving {
+            let alone = single(&app, *id, &animated).await;
+            assert_eq!(StatusCode::OK, alone.status());
+            assert_eq!(&body_of(alone).await, bytes, "emoji {id}");
+        }
+        // The animated emoji's entry holds its frames, not its still; an emoji that does not
+        // move is the same either way.
+        assert_ne!(still[0].2, moving[0].2);
+        let info = crate::mime::sniff(&moving[0].2);
+        assert!(info.animated, "{info:?}");
+        assert!(!crate::mime::sniff(&still[0].2).animated);
+        assert!(!crate::mime::sniff(&moving[1].2).animated);
+    }
+
+    #[tokio::test]
+    async fn a_batch_refuses_stored_originals_and_bad_ids() {
         let (_tmp, app) = app_with_emoji(&[11]).await;
         for query in [
-            vec![("ids", "11"), ("animated", "true")],
             vec![("ids", "11"), ("original", "true")],
             vec![("ids", "eleven")],
             vec![("size", "48")],
