@@ -9,3 +9,5 @@ pub(in crate::server) mod relay;
 pub(in crate::server) mod fork_animated_avif;
 // Fork: the audio player's cover and waveform (tyne-chat/tyne#873).
 pub(in crate::server) mod fork_audio_extras;
+// Fork: many emoji stills in one answer (tyne-chat/tyne#1093).
+pub(in crate::server) mod fork_emoji_batch;
