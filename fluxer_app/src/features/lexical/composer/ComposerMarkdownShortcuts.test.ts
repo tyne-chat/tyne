@@ -60,6 +60,7 @@ afterEach(() => {
 	while (disposers.length > 0) {
 		disposers.pop()!();
 	}
+	vi.restoreAllMocks();
 });
 
 function createHarness(): LexicalEditor {
@@ -233,6 +234,7 @@ describe('ComposerMarkdownShortcuts', () => {
 	});
 
 	it('works with metaKey (Cmd+B / Cmd+I on macOS)', () => {
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
 		const editor = createHarness();
 
 		setComposer(editor, 'test', 4, 4);
