@@ -165,19 +165,19 @@ describe('KeybindManager editable shortcut matching', () => {
 			}),
 		).toBe(false);
 	});
-	it('falls back to physical code for Ctrl+Alt printable shortcuts when the layout key is transformed', () => {
+	it('falls back to physical code for Cmd+Option printable shortcuts on macOS when the layout key is transformed', () => {
 		expect(
 			keyboardEventMatchesCombo(
 				{key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true},
-				keyEvent({key: '@', code: 'KeyV', ctrlKey: true, altKey: true}),
-				{isMacOS: false},
+				keyEvent({key: '@', code: 'KeyV', metaKey: true, altKey: true}),
+				{isMacOS: true},
 			),
 		).toBe(true);
 		expect(
 			keyboardEventMatchesCombo(
 				{key: 'v', code: 'KeyB', ctrlOrMeta: true, alt: true},
-				keyEvent({key: '@', code: 'KeyV', ctrlKey: true, altKey: true}),
-				{isMacOS: false},
+				keyEvent({key: '@', code: 'KeyV', metaKey: true, altKey: true}),
+				{isMacOS: true},
 			),
 		).toBe(false);
 	});
