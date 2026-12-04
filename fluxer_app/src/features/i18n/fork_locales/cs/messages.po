@@ -877,6 +877,10 @@ msgstr "Nezobrazuje se v návrzích @ ani ve filtrech hledání, ani u vás. Dá
 msgid "Left out, since you can no longer post there: {chats}"
 msgstr "Vynecháno, protože tam už nemůžeš psát: {chats}"
 
+#. Helper text under the "Allow 18+ content on iPhone and iPad" switch. "Show" is the sensitive media option name and must match its translation.
+msgid "Lets you open communities and channels marked 18+ in the Tyne app for iPhone and iPad, and choose \"Show\" for sensitive media there. You can only change this on the web or on desktop."
+msgstr "Umožňuje otevírat komunity a kanály označené 18+ v aplikaci Tyne pro iPhone a iPad a vybrat tam u citlivých médií možnost „Zobrazit“. Toto nastavení můžete změnit jen na webu nebo v desktopové aplikaci."
+
 #. Where a problem is in a community command script. Preserve {line}, {column} and {problem}.
 msgid "Line {line}, column {column}: {problem}"
 msgstr "Řádek {line}, sloupec {column}: {problem}"
