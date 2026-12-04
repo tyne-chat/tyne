@@ -2,12 +2,13 @@
 
 `fluxer_media_proxy` is the Rust service (Axum, with native code on libvips and FFmpeg) that serves
 stored and signed external media under `/media/*`, transforms images, and answers the API's internal
-requests. It is upstream's. The fork adds six things: a size cap an internal caller can ask for on
+requests. It is upstream's. The fork adds seven things: a size cap an internal caller can ask for on
 external fetches (persona avatar imports), a repair of MP3 uploads that Chromium cannot decode
 (tyne-chat/tyne#245), `?original=true`, which serves a stored image itself (tyne-chat/tyne#471),
 stickers scaled to fit instead of cropped to a square (tyne-chat/tyne#659), the conversion of
-animated AVIF uploads to animated WebP (tyne-chat/tyne#854), and the audio player's cover and
-waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne#873).
+animated AVIF uploads to animated WebP (tyne-chat/tyne#854), the audio player's cover and
+waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne#873), and a route
+that answers with the stills of many emoji at once (tyne-chat/tyne#1093).
 
 ## Where things are
 
@@ -24,6 +25,7 @@ waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne
 | Stickers scaled to fit, not cropped (fork) | `src/server/stored/fork_sticker_fit.rs`, one statement after upstream picks `resize_mode` in `serve_asset_image` |
 | Animated AVIF to animated WebP (fork) | `src/media_process/fork_animated_avif.rs` (fixtures in `fork_animated_avif_fixtures/`), route `src/server/routes/fork_animated_avif.rs` (`/_fork/animated_avif_to_webp`, one statement in `build_router`), `fluxer_fork_ffmpeg_decode_avif_track` at the end of `src/native_shim/animation_decode.c` |
 | Audio covers and waveforms, strip without the cover (fork) | `src/media_process/fork_audio_extras.rs` (`audio_extras`, `fork_strip_av_metadata`, one call in `src/server/media_operations/strip.rs`), `src/native_shim/fork_audio_extras.c`; route `src/server/routes/fork_audio_extras.rs` (`/_fork/audio_extras`, and `cover=1` and `waveform=1` through one statement in `serve_public_read`, `src/server/routes/dispatch.rs`) |
+| Many emoji stills in one answer (fork) | `src/server/routes/fork_emoji_batch.rs` (`GET /emojis/fork_batch?ids=...`, one statement in `build_router`); it calls `serve_asset_image` for each id and describes its answer's format at the top. The phone app's side: tyne-mobile `lib/core/media/fork_emoji_still_batcher.dart` |
 | The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts` |
 | Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, the value of `OUTBOUND_USER_AGENT` in `src/constants.rs` (tyne-chat/tyne#1038) |
 
