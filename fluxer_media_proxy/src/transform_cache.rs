@@ -87,6 +87,10 @@ impl TransformCache {
         self.metrics.transform_cache_misses.inc();
         let cached = Arc::clone(&self.cached);
         let metrics = Arc::clone(&self.metrics);
+        // Fork: an asset's rendition made before is read from the proxy's disk, and a new one is
+        // kept there (tyne-chat/tyne#1096).
+        let fork_key = key.clone();
+        let work = move || crate::fork_rendition_store::through(fork_key, work);
         self.in_flight
             .run_once_until(key.clone(), deadline, work, {
                 let cache_key = key;
