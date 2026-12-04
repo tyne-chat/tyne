@@ -155,6 +155,8 @@ fn build_router(state: Arc<AppState>, drain: HttpRequestDrain) -> Router {
     let router = routes::fork_animated_avif::with_routes(router);
     // Fork: the audio player's cover and waveform (tyne-chat/tyne#873).
     let router = routes::fork_audio_extras::with_routes(router);
+    // Fork: many emoji stills in one answer (tyne-chat/tyne#1093).
+    let router = routes::fork_emoji_batch::with_routes(router);
     let router = if state.cfg.mode == DeploymentMode::Static {
         router.layer(
             CompressionLayer::new()
