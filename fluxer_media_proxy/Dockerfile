@@ -87,6 +87,10 @@ COPY --from=builder /usr/local/bin/fluxer-media-proxy /usr/local/bin/fluxer-medi
 
 RUN install -d -o fluxer -g fluxer /var/lib/fluxer/media_proxy_storage
 
+# Fork: the folder of the rendition store, owned by the service's user, so that a volume mounted
+# there is writable (tyne-chat/tyne#1096).
+RUN install -d -o fluxer -g fluxer /var/cache/fork_renditions
+
 RUN ldd /usr/local/bin/fluxer-media-proxy \
     && ! ldd /usr/local/bin/fluxer-media-proxy | grep -q 'not found' \
     && [ "$(ldconfig -p | grep -c 'libheif\.so\.1 ')" -eq 1 ] \
