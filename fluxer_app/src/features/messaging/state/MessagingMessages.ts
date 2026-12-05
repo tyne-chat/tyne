@@ -28,6 +28,7 @@ import {makeAutoObservable, reaction, runInAction} from 'mobx';
 
 // Fork imports.
 
+import {rememberMentionedPersonas} from '@app/features/persona/utils/MentionedPersonas';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 const STALE_WINDOW_REFETCH_INTERVAL_MS = 10_000;
@@ -1281,6 +1282,8 @@ class Messages {
 	}
 
 	handleMessageUpdate(action: {message: WireMessage}): boolean {
+		// Fork: personas mentioned through an edit, as a new message's are (tyne-chat/tyne#319).
+		rememberMentionedPersonas(action.message.content, action.message.mention_personas);
 		const messageId = action.message.id;
 		const channelId = action.message.channel_id;
 		const updatePayload: WireMessage =
