@@ -4,7 +4,7 @@
 // The fork's persona index in upstream's Messages store: loaded messages are indexed by the persona
 // they were sent as, so a persona update reaches them and PersonaRefresh knows whose personas the
 // client holds; a channel that goes away takes its entries with it. Also the fork's reading of a
-// MESSAGE_UPDATE without a persona.
+// MESSAGE_UPDATE without a persona, and the personas an edit mentions.
 
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
@@ -35,6 +35,7 @@ vi.mock('@app/features/channel/state/Channels', () => ({
 
 const {default: Messages} = await import('@app/features/messaging/state/MessagingMessages');
 const {ChannelMessages} = await import('@app/features/messaging/state/ChannelMessages');
+const {PersonaStore} = await import('@app/features/persona/state/PersonaStore');
 
 const ALICE = '1546500000000000004';
 const BOB = '1546500000000000005';
@@ -186,6 +187,23 @@ describe('Messages: a MESSAGE_UPDATE and the persona', () => {
 
 		expect(nameIn('channel-a', message.id)).toBe('Kit');
 		expect(personasOf(ALICE)).toEqual(['p-kit']);
+	});
+
+	it('remembers a persona mentioned through an edit, with its owner (tyne-chat/tyne#319)', () => {
+		const message = wire('channel-a', ALICE, null);
+		load('channel-a', [message]);
+		expect(PersonaStore.getKnownPersona('1546500000000009001')).toBeNull();
+
+		Messages.handleMessageUpdate({
+			message: {
+				...message,
+				content: `hello <@${BOB}:1546500000000009001>`,
+				mention_personas: [persona('1546500000000009001', 'Ana')],
+			} as WireMessage,
+		});
+
+		expect(PersonaStore.getKnownPersona('1546500000000009001')?.name).toBe('Ana');
+		expect(PersonaStore.getKnownPersonaIdsOf(BOB)).toContain('1546500000000009001');
 	});
 
 	it('changes nothing for a message that is not loaded', () => {
