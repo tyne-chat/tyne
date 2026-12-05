@@ -57,6 +57,8 @@ export const MessagePersonaAccount = observer(
 		const mergedRef = useMergeRefs([usernameRef, tagHoverRef]);
 		const displayName = NicknameUtils.getNickname(user, guild?.id, message.channelId);
 		const tooltipText = user.username ? i18n._(ACCOUNT_TOOLTIP_DESCRIPTOR, {username: user.username}) : undefined;
+		// The tag the badge shows, then the account it opens, as the mobile app says them (tyne-chat/tyne#1117).
+		const ariaLabel = [tagText?.trim(), tooltipText].filter(Boolean).join(', ') || displayName;
 		const onPopoutToggle = useMaybeMessageViewContext()?.onPopoutToggle;
 		const handlePopoutOpen = useCallback(() => onPopoutToggle?.(true), [onPopoutToggle]);
 		const handlePopoutClose = useCallback(() => onPopoutToggle?.(false), [onPopoutToggle]);
@@ -110,7 +112,7 @@ export const MessagePersonaAccount = observer(
 						ref={mergedRef}
 						onKeyDown={handleKeyDown}
 						data-flx="channel.message-username.context-menu-underline.key-down"
-						aria-label={tooltipText || displayName}
+						aria-label={ariaLabel}
 						style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle'}}
 					>
 						{tagText ? (
