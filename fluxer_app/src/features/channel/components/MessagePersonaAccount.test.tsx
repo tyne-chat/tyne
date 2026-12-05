@@ -210,4 +210,41 @@ describe('MessagePersonaAccount Component', () => {
 		);
 		expect(avatarEl).not.toBeNull();
 	});
+
+	it('names the badge by its tag first, then the account it opens (tyne-chat/tyne#1117)', async () => {
+		const message = {
+			id: '100000000000000099',
+			channelId: '100000000000000020',
+			authorId: mockUser.id,
+			subprofile: {id: 'p1', name: 'Persona One'},
+		} as any;
+		const label = () =>
+			container
+				.querySelector('[data-flx="channel.message-username.context-menu-underline.key-down"]')
+				?.getAttribute('aria-label');
+
+		await act(async () => {
+			root.render(
+				<MessagePersonaAccount
+					user={mockUser}
+					message={message}
+					tagText=" SYS "
+					data-flx="channel.message-persona-account-test.message-persona-account"
+				/>,
+			);
+		});
+		// The test's i18n mock returns the message without filling in {username}.
+		expect(label()).toBe('SYS, Account: @{username}');
+
+		await act(async () => {
+			root.render(
+				<MessagePersonaAccount
+					user={mockUser}
+					message={message}
+					data-flx="channel.message-persona-account-test.message-persona-account--2"
+				/>,
+			);
+		});
+		expect(label()).toBe('Account: @{username}');
+	});
 });
