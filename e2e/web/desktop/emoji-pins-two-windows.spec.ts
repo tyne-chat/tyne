@@ -19,6 +19,9 @@ function readSeed(): Record<string, string> {
 const EMOJI_BUTTON = '[data-flx="channel.textarea.textarea-buttons.textarea-button.expression-picker-toggle--4"]';
 const EMOJI_CELL = '[data-flx="channel.emoji-picker.virtual-row.virtual-row-renderer.emoji-renderer"]';
 const PINNED_BADGE = '[data-flx="channel.emoji-picker.emoji-renderer.pinned-badge"]';
+// The picker labels its cells with the emoji's CLDR name (fluxerapp/fluxer#4414): :wink: and :blush:.
+const WINK = 'winking face';
+const BLUSH = 'smiling face with smiling eyes';
 
 async function openPicker(page: Page): Promise<void> {
 	await page.bringToFront();
@@ -62,21 +65,21 @@ test.describe('Pinned emojis in two windows', () => {
 			await second.goto(channelPath);
 			await both([]);
 
-			await choose(first, 'wink', 'Pin emoji');
-			await both(['wink']);
+			await choose(first, WINK, 'Pin emoji');
+			await both([WINK]);
 			// The unpin brings the pins back to what they were before the pin.
-			await choose(second, 'wink', 'Unpin emoji');
+			await choose(second, WINK, 'Unpin emoji');
 			await both([]);
-			await choose(second, 'blush', 'Pin emoji');
-			await both(['blush']);
-			await choose(first, 'blush', 'Unpin emoji');
+			await choose(second, BLUSH, 'Pin emoji');
+			await both([BLUSH]);
+			await choose(first, BLUSH, 'Unpin emoji');
 			await both([]);
-			await choose(first, 'wink', 'Pin emoji');
-			await choose(first, 'blush', 'Pin emoji');
-			await both(['blush', 'wink']);
-			await choose(second, 'wink', 'Unpin emoji');
-			await both(['blush']);
-			await choose(first, 'blush', 'Unpin emoji');
+			await choose(first, WINK, 'Pin emoji');
+			await choose(first, BLUSH, 'Pin emoji');
+			await both([BLUSH, WINK]);
+			await choose(second, WINK, 'Unpin emoji');
+			await both([BLUSH]);
+			await choose(first, BLUSH, 'Unpin emoji');
 			await both([]);
 		} finally {
 			await context.close();
