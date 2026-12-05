@@ -206,9 +206,12 @@ export const useTextareaDraftAndTyping = ({
 		if (isRestoringDraftRef.current) {
 			return;
 		}
+		// Tags are matched against the wire text, as on send: an emoji or mention in a tag shows
+		// differently in the composer (tyne-chat/tyne#320).
+		const wireText = value ? (segmentManagerRef?.current?.displayToActual(value) ?? value) : value;
 		const {persona: effectivePersona, isTagUnfinished} = PersonaStore.getEffectivePersonaForText(
 			channelId,
-			value,
+			wireText,
 			false,
 		);
 		const subprofile: MessageSubprofileResponse | null = effectivePersona
