@@ -14,11 +14,13 @@ interface CacheEntry {
 	fetchedAt: number;
 	guildId?: string | null;
 	/**
-	 * The channel's whole list is here (a fetch without a query came back under the limit), so a
-	 * query with no local match has nothing more to find and sends no request (tyne-chat/tyne#652: a
-	 * channel whose personas are all for nobody used to ask again at every keystroke).
+	 * The queries an answer came back under the limit for, lowercased, each with when it came. Such
+	 * an answer holds every persona the query finds, and the server finds by substring, so it also
+	 * answers any query that contains it: `al` answers `ali`, but not `a` (tyne-chat/tyne#321). `''`
+	 * is the channel's whole list, which answers every query, a query with no match included
+	 * (tyne-chat/tyne#652: a channel whose personas are all for nobody used to ask at every keystroke).
 	 */
-	complete?: boolean;
+	answered: Map<string, number>;
 }
 
 /** The most personas one fetch asks for. */
@@ -187,29 +189,59 @@ export function filterPersonaMentions(
 	return filtered;
 }
 
+/** Whether a fresh answer in the cache holds every persona [query] finds. */
+function cacheAnswers(entry: CacheEntry, query: string, now: number): boolean {
+	const q = query.toLowerCase();
+	for (const [answered, at] of entry.answered) {
+		if (now - at <= CACHE_TTL_MS && q.includes(answered)) return true;
+	}
+	return false;
+}
+
 function mergeIntoCache(
 	channelId: string,
 	newItems: Array<ChannelPersonaMentionItem>,
-	guildId?: string | null,
-	complete = false,
+	guildId: string | null | undefined,
+	query: string,
+	underLimit: boolean,
 ): void {
+	const now = Date.now();
 	const cached = channelPersonaCache.get(channelId);
-	// An expired entry gives nothing to the new one, its whole-list mark least of all.
-	const existing = cached && Date.now() - cached.fetchedAt <= CACHE_TTL_MS ? cached : undefined;
+	// An expired entry gives nothing to the new one.
+	const existing = cached && now - cached.fetchedAt <= CACHE_TTL_MS ? cached : undefined;
 	const itemMap = new Map<string, ChannelPersonaMentionItem>();
-	if (existing) {
-		for (const item of existing.items) {
-			itemMap.set(item.id, item);
+	for (const item of existing?.items ?? []) {
+		// An answer under the limit holds every persona its query finds: a cached one it leaves out
+		// was renamed, deleted or hidden since, and goes (the whole list for '').
+		if (
+			underLimit &&
+			calculatePersonaMatchScore(
+				item.name,
+				query,
+				item.display_tag_text,
+				item.owner_username,
+				item.owner_nickname,
+				item.owner_global_name,
+				item.aliases,
+			) >= 0
+		) {
+			continue;
 		}
+		itemMap.set(item.id, item);
 	}
 	for (const item of newItems) {
 		itemMap.set(item.id, item);
 	}
+	const answered = new Map<string, number>();
+	for (const [q, at] of existing?.answered ?? []) {
+		if (now - at <= CACHE_TTL_MS) answered.set(q, at);
+	}
+	if (underLimit) answered.set(query.toLowerCase(), now);
 	channelPersonaCache.set(channelId, {
 		items: Array.from(itemMap.values()),
-		fetchedAt: Date.now(),
+		fetchedAt: now,
 		guildId: guildId !== undefined ? guildId : (existing?.guildId ?? cached?.guildId),
-		complete: complete || existing?.complete,
+		answered,
 	});
 }
 
@@ -265,20 +297,20 @@ export function useAutocompletePersonaSearch({
 		activeQueryRef.current = query;
 
 		const cached = channelPersonaCache.get(channelId);
-		const now = Date.now();
-		const hasValidCache = cached && now - cached.fetchedAt <= CACHE_TTL_MS;
 
 		// Immediately update results from cache if we have local matches
 		if (cached) {
 			const localMatches = filterPersonaMentions(cached.items, query);
-			// A fresh whole list answers for itself, even with no match.
-			if (localMatches.length > 0 || (hasValidCache && cached.complete)) {
+			// A fresh answer that holds this query's whole list answers for itself, even with no match.
+			// Other local matches are shown while the server is asked: a narrower query's answer
+			// leaves out what this one finds (tyne-chat/tyne#321).
+			const answered = cacheAnswers(cached, query, Date.now());
+			if (localMatches.length > 0 || answered) {
 				setResults(localMatches);
 			} else if (!query) {
 				setResults(cached.items);
 			}
-			// If cache is fresh and local matches exist, or it holds the whole list, no network fetch needed
-			if (hasValidCache && (localMatches.length > 0 || cached.complete)) {
+			if (answered) {
 				if (debounceTimerRef.current != null) {
 					clearTimeout(debounceTimerRef.current);
 					debounceTimerRef.current = null;
@@ -301,7 +333,7 @@ export function useAutocompletePersonaSearch({
 			const items = await fetchChannelPersonas(channelId, query, PERSONA_FETCH_LIMIT);
 			// Guard against stale async responses: only update if query hasn't changed
 			if (!cancelled && activeQueryRef.current === query && items) {
-				mergeIntoCache(channelId, items, guildId, query === '' && items.length < PERSONA_FETCH_LIMIT);
+				mergeIntoCache(channelId, items, guildId, query, items.length < PERSONA_FETCH_LIMIT);
 				setResults(filterPersonaMentions(items, query));
 			}
 		}, debounceMs);
