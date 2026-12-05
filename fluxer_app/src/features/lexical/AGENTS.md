@@ -135,19 +135,23 @@ is rebuilt only when the text up to the caret changes: a pick after text was add
   `useExhaustiveDependencies` is off: add every input.
 - Pills re-render often and remount on `hydrate`, a mode switch and a `literal`/`spoiler` change: no
   requests or store writes from `decorate()` or a pill.
+- A pill's text for screen readers goes through `nodes/ComposerScreenReaderText.tsx` (generated
+  content), never a hidden text node: Lexical measures an inline decorator by the range over its
+  contents, hidden text included, so a click right of the line put the caret after the pill
+  (tyne-chat/tyne#1058).
 
 ## Where the fork's code sits
 
 Fork-owned: the timestamp and anchor files, `useAutocompletePersonaSearch.ts`,
-`AutocompleteMediaDraftGate.ts`, eight tests. Inside upstream's files, each under
-`// Fork imports.`:
+`AutocompleteMediaDraftGate.ts`, `nodes/ComposerScreenReaderText.tsx`, nine tests. Inside upstream's
+files, each under `// Fork imports.`:
 
 | File | Fork change |
 |---|---|
 | `LexicalComposerInput.tsx` (upstream's most changed) | theme key, two nodes, two `register*` calls, `insertTimestamp`, timestamp branches in the pointer handlers |
 | `LexicalRichInput.tsx` | `insertTimestamp` and `getEditor` on its handle |
 | `useLexicalAutocomplete.ts` | `buildRecentPersonaOptions`, persona merge in the `mention` case, `optionToSlotPayload`, `optionToPayload`, the media gate (one line each in the menu and `handleSelect`) |
-| `nodes/ComposerMentionPill.tsx`, `nodes/ComposerMentionNode.tsx` | persona branch (in the persona's colour), plain-mode name; `getPersonaId`, two props |
+| `nodes/ComposerMentionPill.tsx`, `nodes/ComposerMentionNode.tsx` | persona branch (in the persona's colour), plain-mode name, the full tag through `ComposerScreenReaderText`; `getPersonaId`, two props |
 | `ComposerSerialization.ts`, `composerOffsets.ts`, `ComposerInsertion.ts`, `ComposerHandle.ts` | persona form; timestamp and anchor cases; `timestamp` payload (built only by a test) |
 | `ComposerMarkdownHighlight.ts`, `ComposerBlockquote.ts`, `ComposerEmojiShortcode.ts`, `ComposerPlainText.ts` | anchor checks inside upstream's conditions |
 | `ComposerMarkdownShortcuts.ts` | empty-selection shortcuts |
@@ -181,12 +185,14 @@ Before adding one, answer the root `AGENTS.md`'s "Network calls".
   errors, ranking; mocks `http` with fake timers, the shape for counting requests),
   `ComposerTimestamp.test.ts`, `ComposerEmojiCaret.test.ts` (anchors),
   `ComposerMarkdownShortcuts.test.ts`, `AutocompleteMediaDraftGate.test.ts` and
-  `useLexicalAutocompleteMediaDraft.test.tsx` (the media gate). Upstream:
+  `useLexicalAutocompleteMediaDraft.test.tsx` (the media gate),
+  `nodes/ComposerMentionPillScreenReader.test.tsx` (no text node but the label). Upstream:
   `useAutocompleteMemberSearch.test.tsx`. Two fork names could collide with upstream's
   (`useLexicalAutocomplete`, `ComposerMarkdownShortcuts`); name new ones `<File>Persona.test.ts` or
   similar.
 - End to end: `e2e/web/desktop/persona-mentions.spec.ts`, `persona-mention-pipeline.spec.ts`,
-  `channel-timestamp-pills.spec.ts`.
+  `channel-timestamp-pills.spec.ts`, `composer-mention-click-caret.spec.ts` (clicks right of a line
+  with a mention).
 - Not covered: request counts (pill, persona search), fetched personas reaching the menu, the pill
   itself, anchors under undo and IME.
 - Run `pnpm --filter fluxer_app test src/features/lexical`, then the list in `CHECKS.md` (all of it for a
