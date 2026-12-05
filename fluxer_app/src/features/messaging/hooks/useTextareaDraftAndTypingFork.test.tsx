@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
+import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import {act, useCallback, useRef, useState} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -81,7 +82,8 @@ vi.mock('@app/features/persona/state/PersonaStore', () => {
 			displayTagIcon: null,
 			latchedPersonaFor: (_channelId: string | null) => (channelSelection.personaId === alpha.id ? alpha : beta),
 			getEffectivePersonaForText: (_channelId: string | null, content: string) => {
-				if (content.startsWith('a:')) {
+				// Bob-Alpha's tag, also as a tag that starts with a custom emoji (tyne-chat/tyne#320).
+				if (content.startsWith('a:') || content.startsWith('<:star:9>:')) {
 					return {persona: alpha, isFromTag: true, isTagUnfinished: false};
 				}
 				return {
@@ -103,7 +105,7 @@ const OWNER = 'bob-account';
 interface HarnessProps {
 	draft: string | null;
 	onSetValueSpy: (next: string) => void;
-	onRegisterType: (fn: (next: string) => void) => void;
+	onRegisterType: (fn: (next: string, segments?: Array<MentionSegment>) => void) => void;
 }
 
 function Harness({draft, onSetValueSpy, onRegisterType}: HarnessProps) {
@@ -111,7 +113,8 @@ function Harness({draft, onSetValueSpy, onRegisterType}: HarnessProps) {
 	const previousValueRef = useRef('');
 	const segmentManagerRef = useRef(new TextareaSegmentManager());
 
-	onRegisterType((next: string) => {
+	onRegisterType((next: string, segments?: Array<MentionSegment>) => {
+		if (segments) segmentManagerRef.current.setSegments(segments);
 		previousValueRef.current = next;
 		setValueState(next);
 	});
@@ -368,6 +371,46 @@ describe("useTextareaDraftAndTyping and the channel's own persona (tyne-chat/tyn
 		);
 		expect(handleComposerChangeMock).toHaveBeenLastCalledWith(
 			expect.objectContaining({channelId: CHANNEL_ID, subprofile: expect.objectContaining({id: 'persona-alpha'})}),
+		);
+	});
+});
+
+describe('useTextareaDraftAndTyping and persona tags in wire text (tyne-chat/tyne#320)', () => {
+	it('names the persona whose tag starts with a custom emoji, shown as :star: in the composer', async () => {
+		let typeValue: (next: string, segments?: Array<MentionSegment>) => void = () => {};
+		await act(async () => {
+			root?.render(
+				<Harness
+					draft={null}
+					onSetValueSpy={vi.fn()}
+					onRegisterType={(fn) => {
+						typeValue = fn;
+					}}
+					data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+				/>,
+			);
+		});
+
+		// The composer shows ':star:: hi'; the message goes out as '<:star:9>: hi', Bob-Alpha's tag.
+		const emoji: MentionSegment = {
+			type: 'emoji',
+			id: '9',
+			displayText: ':star:',
+			actualText: '<:star:9>',
+			start: 0,
+			end: 6,
+		};
+		await act(async () => {
+			typeValue(':star:: hi', [emoji]);
+		});
+
+		expect(setComposerPersonaMock).toHaveBeenLastCalledWith(
+			CHANNEL_ID,
+			expect.objectContaining({id: 'persona-alpha'}),
+			expect.objectContaining({value: ':star:: hi'}),
+		);
+		expect(handleComposerChangeMock).toHaveBeenLastCalledWith(
+			expect.objectContaining({value: ':star:: hi', subprofile: expect.objectContaining({id: 'persona-alpha'})}),
 		);
 	});
 });
