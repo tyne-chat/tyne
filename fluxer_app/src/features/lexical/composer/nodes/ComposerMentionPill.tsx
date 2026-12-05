@@ -19,6 +19,7 @@ import {useContext} from 'react';
 
 // Fork imports.
 
+import {ComposerScreenReaderText} from '@app/features/lexical/composer/nodes/ComposerScreenReaderText';
 import {useMentionedPersona} from '@app/features/persona/hooks/useMentionedPersona';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {personaMentionStyle} from '@app/features/persona/utils/PersonaMentionStyle';
@@ -126,9 +127,10 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 						{label}
 					</span>
 					{fullTag != null && (
-						<span className={styles.srOnly} data-flx="lexical.composer.nodes.composer-mention-pill.sr-only--persona">
-							{i18n._(FULL_USER_TAG_DESCRIPTOR, {tag: fullTag})}
-						</span>
+						<ComposerScreenReaderText
+							text={i18n._(FULL_USER_TAG_DESCRIPTOR, {tag: fullTag})}
+							data-flx="lexical.composer.nodes.composer-mention-pill.sr-only--persona"
+						/>
 					)}
 				</span>
 			);
@@ -161,9 +163,10 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display, .
 					{label}
 				</span>
 				{fullTag != null && fullTag !== label && (
-					<span className={styles.srOnly} data-flx="lexical.composer.nodes.composer-mention-pill.sr-only">
-						{i18n._(FULL_USER_TAG_DESCRIPTOR, {tag: fullTag})}
-					</span>
+					<ComposerScreenReaderText
+						text={i18n._(FULL_USER_TAG_DESCRIPTOR, {tag: fullTag})}
+						data-flx="lexical.composer.nodes.composer-mention-pill.sr-only"
+					/>
 				)}
 			</span>
 		);
