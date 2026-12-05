@@ -362,27 +362,32 @@ describe('the requests useAutocompletePersonaSearch sends', () => {
 		expect(requests.map((request) => request.q)).toEqual(['']);
 	});
 
-	it('sends nothing while a fresh cache of the channel matches, and asks again once it is 15 minutes old', async () => {
+	it('sends nothing for a query a fresh answer holds, and asks again once it is 15 minutes old', async () => {
 		type('ali');
 		await wait(60);
-		await settle(() => requests[0]?.answer([ALICE, BOB]));
+		await settle(() => requests[0]?.answer([ALICE]));
 		expect(latest.map((item) => item.id)).toEqual([ALICE.id]);
 
+		// The answer for 'ali' holds everything 'alic' finds; it says nothing about 'b'.
 		type('alic');
 		await wait(1000);
-		type('b');
-		await wait(1000);
 		expect(requests).toHaveLength(1);
+		type('b');
+		await wait(60);
+		await settle(() => requests[1]?.answer([BOB]));
 		expect(latest.map((item) => item.id)).toEqual([BOB.id]);
+		type('bo');
+		await wait(1000);
+		expect(requests).toHaveLength(2);
 
 		await wait(15 * 60 * 1000);
-		type('bo');
+		type('bob');
 		expect(latest.map((item) => item.id)).toEqual([BOB.id]);
 		await wait(60);
-		expect(requests.map((request) => request.q)).toEqual(['ali', 'bo']);
+		expect(requests.map((request) => request.q)).toEqual(['ali', 'b', 'bob']);
 	});
 
-	it('asks again for a word no cached persona matches, once per pause', async () => {
+	it('asks for a word no answer holds, once per pause, and not for one an empty answer settled', async () => {
 		type('ali');
 		await wait(60);
 		await settle(() => requests[0]?.answer([ALICE]));
@@ -392,8 +397,52 @@ describe('the requests useAutocompletePersonaSearch sends', () => {
 		await settle(() => requests[1]?.answer([]));
 		type('zeds');
 		await wait(60);
+		expect(latest).toEqual([]);
+		type('ze');
+		await wait(60);
 
-		expect(requests.map((request) => request.q)).toEqual(['ali', 'zed', 'zeds']);
+		expect(requests.map((request) => request.q)).toEqual(['ali', 'zed', 'ze']);
+	});
+
+	// tyne-chat/tyne#321: an answer to a narrower query used to stand in for a wider one for 15 minutes.
+	it('shows what a narrower answer matched at once, and asks for the wider query', async () => {
+		const ANNA = persona('p-anna', 'Anna');
+		type('al');
+		await wait(60);
+		await settle(() => requests[0]?.answer([ALICE]));
+
+		type('a');
+		expect(latest.map((item) => item.id)).toEqual([ALICE.id]);
+		await wait(60);
+		await settle(() => requests[1]?.answer([ALICE, ANNA]));
+		expect(latest.map((item) => item.id).sort()).toEqual([ALICE.id, ANNA.id]);
+		expect(requests.map((request) => request.q)).toEqual(['al', 'a']);
+	});
+
+	it('drops a cached persona an answer for its query leaves out, as one renamed or deleted since', async () => {
+		type('al');
+		await wait(60);
+		await settle(() => requests[0]?.answer([ALICE]));
+		type('a');
+		await wait(60);
+		await settle(() => requests[1]?.answer([{...ALICE, name: 'Bea'}]));
+
+		type('ali');
+		await wait(60);
+		expect(latest).toEqual([]);
+		expect(requests).toHaveLength(2);
+		expect(getCachedPersonaMentionItems().map((item) => item.name)).toEqual(['Bea']);
+	});
+
+	it('takes nothing as settled from an answer that reached the limit', async () => {
+		const many = Array.from({length: 500}, (_, index) => persona(`p-al-${index}`, `Al ${index}`));
+		type('al');
+		await wait(60);
+		await settle(() => requests[0]?.answer(many));
+
+		type('ali');
+		await wait(60);
+		expect(requests.map((request) => request.q)).toEqual(['al', 'ali']);
 	});
 
 	it('does not cache a failed request or ask again for the same query, and asks once for the next one', async () => {
@@ -425,7 +474,7 @@ describe('the requests useAutocompletePersonaSearch sends', () => {
 		expect(getCachedPersonaMentionItems()).toEqual([]);
 	});
 
-	it('shows nothing for an empty answer, and the next query still asks', async () => {
+	it('shows nothing for an empty answer, sends nothing for a longer query, and asks for a shorter one', async () => {
 		type('ali');
 		await wait(60);
 		await settle(() => requests[0]?.answer([]));
@@ -433,7 +482,12 @@ describe('the requests useAutocompletePersonaSearch sends', () => {
 
 		type('alic');
 		await wait(60);
-		expect(requests).toHaveLength(2);
+		expect(requests).toHaveLength(1);
+		expect(latest).toEqual([]);
+
+		type('al');
+		await wait(60);
+		expect(requests.map((request) => request.q)).toEqual(['ali', 'al']);
 	});
 
 	// tyne-chat/tyne#652: when everyone's personas are set to nobody, the channel's list is empty.
