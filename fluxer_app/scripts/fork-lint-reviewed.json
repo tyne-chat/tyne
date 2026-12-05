@@ -726,16 +726,6 @@
 		},
 		{
 			"linter": "web-safety",
-			"rule": "web-unbounded-parallel-io",
-			"file": "fluxer_app/src/features/read_state/state/ReadStates.ts",
-			"enclosing": "ReadStates.postLegacyAckEntries",
-			"symbol": "http.post()",
-			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): a fallback for servers without the bulk ack endpoint, which Tyne's has; the parallel part covers only manual (mark unread) entries, one per click.",
-			"hash": "8d0591abf4902638"
-		},
-		{
-			"linter": "web-safety",
 			"rule": "effect-async-stale-write",
 			"file": "fluxer_app/src/features/theme_settings/components/DesktopWindowSection.tsx",
 			"enclosing": "DesktopWindowSection",
@@ -1863,6 +1853,16 @@
 			"target": "Promise.all",
 			"reason": "Checked in source after the 2026-12-03 rebase: one request per stage relay URL the operator configures (FLUXER_VOICE_STAGE_RELAY_URL, deduplicated by parseStageRelayUrls), a handful of internal relays, not one per user item, and not requests to the API's global rate limit.",
 			"hash": "de87a19b6240ba42"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/stage/StageRelayClient.ts",
+			"enclosing": "StageRelayClient.probe",
+			"symbol": "fetch()",
+			"target": "Promise.all",
+			"reason": "Checked in source (tyne-chat/tyne#1041): upstream's background health check, one GET /health per stage relay URL the operator configures (deduplicated by parseStageRelayUrls) every 10 s from one client per process (a singleton stopped on shutdown), each with a 1.5 s timeout, so checks cannot pile up; not per user item, and not requests to the API's global rate limit.",
+			"hash": "23a4b2c4b796e751"
 		},
 		{
 			"linter": "backend-desktop",
