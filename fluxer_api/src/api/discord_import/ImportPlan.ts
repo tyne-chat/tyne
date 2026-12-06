@@ -36,6 +36,7 @@ import type {
 	UserID,
 } from '@app/api/BrandedTypes';
 import {Config, initializeConfig} from '@app/api/Config';
+import {recountReactions} from '@app/api/channel/repositories/MessageReactionCountStore';
 import type {MessageRepository} from '@app/api/channel/repositories/MessageRepository';
 import {
 	EMBED_MEDIA_OWNED_ATTACHMENT_FLAG,
@@ -1343,6 +1344,12 @@ async function main(): Promise<void> {
 				)
 			).map(reactionKey),
 		);
+	// The rows written and deleted here bypass upstream's counted writes (MessageReactionCountStore.ts): a
+	// message upstream already counts is counted again from its rows (tyne-chat/tyne#1134). A new message
+	// has no count yet.
+	const recount = async (bucket: number, messageId: MessageID) => {
+		if (!dryRun) await recountReactions({channel_id: channelId, bucket, message_id: messageId});
+	};
 	const writeReactions = async (bucket: number, messageId: MessageID, rows: Iterable<ReactionWrite>, at: Date) => {
 		for (const r of rows) {
 			if (!dryRun)
@@ -1542,6 +1549,7 @@ async function main(): Promise<void> {
 			if (!dryRun && row?.author_id && row.author_id !== messageFields(m, channelId).author_id)
 				await deleteOneOrMany(MessagesByAuthorV2.deleteByPk({author_id: row.author_id, message_id: messageId}));
 			await writeReactions(bucket, messageId, planReactions(m).values(), new Date(m.timestamp));
+			if (row && planReactions(m).size > 0) await recount(bucket, messageId);
 			await recordCommand(m, messageId);
 			if (row) updated('message', m.message_id);
 			else ledger.messages.push(m.message_id);
@@ -1622,7 +1630,10 @@ async function main(): Promise<void> {
 				next.has_reaction = true;
 				changed = true;
 			}
-			if (add.length || remove.length) updated('message', m.message_id);
+			if (add.length || remove.length) {
+				await recount(bucket, messageId);
+				updated('message', m.message_id);
+			}
 		}
 		// The chip, unless it changed on Tyne since (an edit to the text drops it).
 		if ((prev.command?.name ?? null) !== (m.command?.name ?? null)) {
