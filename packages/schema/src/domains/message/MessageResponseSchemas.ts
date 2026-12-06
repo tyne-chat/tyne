@@ -86,7 +86,10 @@ export type MessageReactionPersonaEntry = z.infer<typeof MessageReactionPersonaE
 export const MessageReactionResponse = z.object({
 	// Fork: persona reactions.
 	me_root: z.boolean().nullish().describe('Whether the current user reacted as root account'),
-	persona_reactions: z.array(MessageReactionPersonaEntry).nullish().describe('Breakdown of persona reactions'),
+	persona_reactions: z
+		.array(MessageReactionPersonaEntry)
+		.nullish()
+		.describe("The current user's personas that reacted with this emoji (other people's are not listed)"),
 	emoji: ReactionEmojiResponse.describe('The emoji used for the reaction'),
 	count: Int32Type.describe('The total number of times this reaction has been used'),
 	me: z.boolean().describe('Whether the current user has reacted with this emoji'),
