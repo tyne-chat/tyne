@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 
 // Fork: a forum post is created with one request that carries its first message, so the persona
 // chosen in the post composer has to travel in that request.
@@ -7,7 +8,9 @@ import {Channel, type ChannelWire} from '@app/features/channel/models/Channel';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-vi.mock('@app/features/app/state/RuntimeConfig', () => ({default: {localInstanceDomain: 'fluxer.test'}}));
+vi.mock('@app/features/app/state/RuntimeConfig', () => ({
+	default: {localInstanceDomain: 'fluxer.test', getSnapshotOrNull: () => null},
+}));
 vi.mock('@app/features/user/state/Users', () => ({default: {getUser: () => undefined, cacheUsers: () => {}}}));
 vi.mock('@app/features/channel/state/Channels', () => ({
 	default: {getChannel: () => undefined, handleChannelCreate: () => {}},
