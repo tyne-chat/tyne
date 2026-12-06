@@ -27,11 +27,14 @@ gateway.
 
 ## Components
 
-An edge Caddy server routes by path (`fluxer_rexctl/internal/stack/files/Caddyfile`): `/api/*` to
-the API, `/gateway` to the gateway, `/media/*` to the media proxy, `/livekit/*`, `/admin`, static
-paths, `/.well-known/fluxer` to the API, and everything else to the app proxy, which serves the web
-app. Upstream's self-hosting stack, compose file included, is embedded in `rexctl`
-(`fluxer_rexctl/internal/stack/files/`); it replaced `deploy/self-hosting/` in 2026-10.
+An edge Caddy server routes by path (upstream's: `fluxer_native/internal/edge/Caddyfile.native`):
+`/api/*` to the API, `/gateway` to the gateway, `/media/*` to the media proxy, `/livekit/*`, `/admin`,
+static paths, `/.well-known/fluxer` to the API, and everything else to the app proxy, which serves
+the web app. Since 2026-11-25 upstream's self-hosting runs every part in one image under a supervisor,
+`fluxerd` (`fluxer_native/`, `packaging/monolith/Dockerfile`), with `rexctl` (`fluxer_rexctl/`) as an
+optional installer; it replaced the per-service compose stack. Each part's own Dockerfile
+(`fluxer_*/Dockerfile`) is still in the tree, and Tyne's production runs those images, built from
+`tyne`, so that deploys can replace parts one at a time (`tyne-chat/tyne#222`).
 
 | Component | Folder | Role | Talks to |
 |---|---|---|---|
@@ -357,8 +360,8 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   to `main`, not on pushes to `tyne`: the checks in `AGENTS.md` and the nightly rebase's gate are
   what hold the fork. `nightly-rebase.yaml` (on the `automation` branch) does the rebase;
   `fork-desktop-release.yaml` publishes the desktop app.
-- The self-hosting compose file pulls upstream's images unless `FLUXER_REGISTRY_OWNER` (or
-  `FLUXER_REGISTRY`) points elsewhere.
+- Upstream publishes the single image as `ghcr.io/fluxerapp/fluxer` (`release-image-set.yaml`) and
+  each part's image as `ghcr.io/fluxerapp/fluxer-<part>` (`build-<part>.yaml`), all started by hand.
 - `fluxer_api/scripts/migrate_*.ts` are one-off data migrations for existing instances, run by hand
   and not part of start-up; read one before running it.
 
