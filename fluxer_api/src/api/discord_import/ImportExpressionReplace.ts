@@ -18,6 +18,7 @@ import {
 	type MessageID,
 	type PersonaID,
 } from '@app/api/BrandedTypes';
+import {recountReactions} from '@app/api/channel/repositories/MessageReactionCountStore';
 import type {MessageRepository} from '@app/api/channel/repositories/MessageRepository';
 import type {ThreadRepository} from '@app/api/channel/repositories/ThreadRepository';
 import {BatchBuilder, fetchMany, fetchOne} from '@app/api/database/CassandraQueryExecution';
@@ -131,6 +132,7 @@ interface ReplaceStoreOps {
 		messageId: MessageID,
 	) => Promise<Array<MessageReactionRow>>;
 	userSettingsRepository?: Pick<UserSettingsRepository, 'findSettings' | 'upsertSettings'>;
+	recountReactions?: (message: {channel_id: ChannelID; bucket: number; message_id: MessageID}) => Promise<void>;
 }
 
 export interface ReplaceDeps {
@@ -805,6 +807,9 @@ export async function migrateExpressionReferences(
 				FETCH_MESSAGE_REACTIONS.bind({channel_id: channelId, bucket, message_id: messageId}),
 			));
 	const userSettingsRepo = deps.ops?.userSettingsRepository ?? new UserSettingsRepository();
+	// The reaction rows rewritten below bypass upstream's counted writes: each message is counted again
+	// from its rows (tyne-chat/tyne#1134).
+	const recount = deps.ops?.recountReactions ?? recountReactions;
 	const propagator = new UserAccountUpdatePropagator({gatewayService: deps.gatewayService});
 
 	// 1. messages
@@ -901,7 +906,10 @@ export async function migrateExpressionReferences(
 				queries.push(MessageReactions.upsertAll(nextRow));
 			}
 			counts.reactions += matched.length;
-			if (!dryRun) await executeBatch(queries);
+			if (!dryRun) {
+				await executeBatch(queries);
+				await recount({channel_id: cid, bucket: Number(r.bucket), message_id: mid});
+			}
 		}
 	}
 
