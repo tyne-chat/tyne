@@ -118,6 +118,45 @@ test.describe('Channel header in a narrow window', () => {
 		}
 	});
 
+	// tyne-chat/tyne#1134: upstream's own overflow (#4417) stands down while this one is active, so there
+	// is one menu button, and no two header buttons are drawn in the same place (upstream's compact
+	// search button lay on this magnifier at 380px).
+	test('shows one menu button and no two buttons in the same place, at every width', async ({page}) => {
+		await openLongChannel(page);
+		for (const width of [1280, 1100, 960, 840, 720, 600, 520, 440, 380]) {
+			await page.setViewportSize({width, height: 900});
+			await expect
+				.poll(
+					() =>
+						page.evaluate(() => {
+							const row = document.querySelector('[data-flx="channel.channel-header.header-right-section"]');
+							if (!row) return 'no action row';
+							const shown = [...row.querySelectorAll('button')].filter(
+								(button) =>
+									!button.closest('[inert]') &&
+									button.checkVisibility({opacityProperty: true, visibilityProperty: true}),
+							);
+							const flx = (button: Element) => button.closest('[data-flx]')?.getAttribute('data-flx') ?? '?';
+							if (shown.some((button) => flx(button) === 'channel.channel-header.channel-header-icon.overflow-more'))
+								return "upstream's More button is shown";
+							if (shown.filter((button) => flx(button) === 'channel.header-overflow.more').length > 1)
+								return 'more than one More button';
+							const rects = shown.map((button) => button.getBoundingClientRect());
+							for (let i = 0; i < rects.length; i++) {
+								for (let j = i + 1; j < rects.length; j++) {
+									const overlapX = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+									const overlapY = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+									if (overlapX > 1 && overlapY > 1) return `${flx(shown[i])} on ${flx(shown[j])}`;
+								}
+							}
+							return 'ok';
+						}),
+					{message: `header at ${width}px`},
+				)
+				.toBe('ok');
+		}
+	});
+
 	test('opens the collapsed search box over the icons, never over the sidebar toggle', async ({page}) => {
 		await openLongChannel(page);
 		await page.setViewportSize({width: 760, height: 900});
