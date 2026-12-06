@@ -57,25 +57,25 @@ describe('EmojiPicker: custom signature emojis', () => {
 
 	it('lists a used custom signature emoji once', () => {
 		const persona = addPersonaWithSignature();
-		EmojiPicker.trackEmojiUsage(usageKey(), persona.id);
-		EmojiPicker.trackEmojiUsage(usageKey());
+		EmojiPicker.recordReactionEmojiUse(usageKey(), persona.id);
+		EmojiPicker.recordReactionEmojiUse(usageKey());
 
-		expect(countWithId(EmojiPicker.getFrecentEmojiKeys(0, undefined, persona.id))).toBe(1);
+		expect(countWithId(EmojiPicker.getFrecentEmojiKeys(EmojiPicker.getRanking(), persona.id))).toBe(1);
 	});
 
 	it('lists a pinned custom signature emoji once, at its pin', () => {
 		const persona = addPersonaWithSignature();
 		EmojiPins.pinEmoji(usageKey());
 
-		const keys = EmojiPicker.getFrecentEmojiKeys(0, undefined, persona.id);
+		const keys = EmojiPicker.getFrecentEmojiKeys(EmojiPicker.getRanking(), persona.id);
 		expect(countWithId(keys)).toBe(1);
 		expect(keys[0]).toBe(usageKey());
 	});
 
 	it('shows a used custom signature emoji once in the quick reaction bar', () => {
 		const persona = addPersonaWithSignature();
-		EmojiPicker.trackEmojiUsage(usageKey(), persona.id);
-		EmojiPicker.trackEmojiUsage(usageKey());
+		EmojiPicker.recordReactionEmojiUse(usageKey(), persona.id);
+		EmojiPicker.recordReactionEmojiUse(usageKey());
 
 		const quick = Emoji.getQuickReactionEmojis(channel, 4, persona.id);
 		expect(quick.filter((emoji) => emoji.id === emojiId)).toHaveLength(1);

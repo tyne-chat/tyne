@@ -28,6 +28,7 @@ setSyncedFieldUserSettings({
 	isHydrated: () => true,
 	getAccountEpoch: () => remoteEpoch.get(),
 	getSubPreference: (field) => (field === 'emojiPins' ? remoteSnapshot.get() : undefined) as never,
+	setSubPreferenceMergers: () => {},
 	setSubPreference: async (field, value) => {
 		if (field !== 'emojiPins') return;
 		const pushed = value as EmojiPinsState;
