@@ -157,7 +157,7 @@ describe('EmojiPicker Pinning', () => {
 			expect(effectivePins).toEqual([dogKey, foxKey, starKey, catKey]);
 
 			// Now get frecent keys for this persona
-			const frecents = EmojiPicker.getFrecentEmojiKeys(personaId);
+			const frecents = EmojiPicker.getFrecentEmojiKeys(EmojiPicker.getRanking(), personaId);
 			// Pinned emojis should appear at the very beginning in global -> persona order
 			expect(frecents.slice(0, 4)).toEqual([dogKey, foxKey, starKey, catKey]);
 
@@ -185,7 +185,7 @@ describe('EmojiPicker Pinning', () => {
 			const effectivePins = EmojiPins.getAllEffectivePinnedEmojiKeys(null);
 			expect(effectivePins).toEqual([dogKey, starKey]);
 
-			const frecents = EmojiPicker.getFrecentEmojiKeys(null);
+			const frecents = EmojiPicker.getFrecentEmojiKeys(EmojiPicker.getRanking(), null);
 			expect(frecents.slice(0, 2)).toEqual([dogKey, starKey]);
 		});
 	});
@@ -217,7 +217,7 @@ describe('EmojiPicker Pinning', () => {
 			expect(quick.map((e) => e.uniqueName)).toEqual(['cat', 'dog', 'fox']);
 
 			// But all 4 are available in the frecent picker list
-			const frecents = EmojiPicker.getFrecentEmojiKeys(personaId);
+			const frecents = EmojiPicker.getFrecentEmojiKeys(EmojiPicker.getRanking(), personaId);
 			expect(frecents.slice(0, 4)).toEqual(['unicode:cat', 'unicode:dog', 'unicode:fox', 'unicode:heart']);
 		});
 	});
