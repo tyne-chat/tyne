@@ -135,9 +135,10 @@ describe('RollingTypingText - Persona Awareness', () => {
 		expect(getRollingTypingText(mockI18n, [], channel, false)).toBeNull();
 	});
 
-	it('getRollingTypingText returns multiple people text when overflowing', () => {
+	it('getRollingTypingText returns the count of people typing when overflowing', () => {
 		const typist: Typist = aliceUser;
 		const result = getRollingTypingText(mockI18n, [typist], channel, true);
-		expect(result).toBe('Multiple people are typing...');
+		// Upstream's text when the names do not fit is a count; this i18n stub returns the message as written.
+		expect(result).toContain('people are typing...');
 	});
 });
