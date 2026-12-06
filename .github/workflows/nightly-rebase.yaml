@@ -13,6 +13,8 @@ name: Nightly Rebase & AI Conflict Resolver
 on:
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   nightly-rebase:
     runs-on: ubuntu-latest
