@@ -954,3 +954,8 @@ impl PostgresCountStore {
             .await
     }
 }
+
+// Fork: the viewer's own reaction rows with their persona, for persona reactions on counted messages
+// (tyne-chat/tyne#1134).
+#[path = "fork_reaction_identities.rs"]
+pub mod fork_reaction_identities;
