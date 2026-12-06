@@ -42,6 +42,7 @@ vi.mock('@app/features/emoji/state/Emoji', () => ({
 vi.mock('@app/features/emoji/state/EmojiPicker', () => ({
 	default: {
 		getRanking: vi.fn(() => ({version: 1, rankedKeys: [], scoreByKey: new Map()})),
+		getReactionRanking: vi.fn(() => ({version: 1, rankedKeys: [], scoreByKey: new Map()})),
 		getFrecentEmojis: vi.fn((_emojis, limit) => {
 			return Array.from({length: limit}, (_, i) => ({
 				name: `frecent_emoji_${i}`,
@@ -79,7 +80,7 @@ describe('AutocompleteOptionBuilders - Emoji Search Limit', () => {
 			},
 		});
 
-		expect(Emoji.search).toHaveBeenCalledWith(null, 'smile', AUTOCOMPLETE_EMOJI_RESULT_LIMIT);
+		expect(Emoji.search).toHaveBeenCalledWith(null, 'smile', AUTOCOMPLETE_EMOJI_RESULT_LIMIT, expect.anything());
 		expect(options.length).toBe(AUTOCOMPLETE_EMOJI_RESULT_LIMIT);
 	});
 
@@ -90,7 +91,7 @@ describe('AutocompleteOptionBuilders - Emoji Search Limit', () => {
 			i18n: mockI18n,
 		});
 
-		expect(Emoji.search).toHaveBeenCalledWith(null, 'heart', AUTOCOMPLETE_EMOJI_RESULT_LIMIT);
+		expect(Emoji.search).toHaveBeenCalledWith(null, 'heart', AUTOCOMPLETE_EMOJI_RESULT_LIMIT, expect.anything());
 		expect(options.length).toBe(AUTOCOMPLETE_EMOJI_RESULT_LIMIT);
 	});
 });
