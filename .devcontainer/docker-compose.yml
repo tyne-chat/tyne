@@ -248,7 +248,8 @@ services:
       - "host.docker.internal:host-gateway"
 
   postgres:
-    image: postgres:16-alpine
+    # Fork: PostgreSQL 17, as production and E2E run it (tyne-chat/tyne#1129); take upstream's line once it moves to 17.
+    image: postgres:17-alpine
     environment:
       POSTGRES_DB: fluxer
       POSTGRES_USER: fluxer
