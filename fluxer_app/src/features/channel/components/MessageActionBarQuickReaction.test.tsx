@@ -67,7 +67,6 @@ vi.mock('@app/features/ui/tooltip/Tooltip', () => ({
 	),
 }));
 
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
@@ -116,7 +115,7 @@ describe('QuickReactionButton', () => {
 		vi.clearAllMocks();
 	});
 
-	it('triggers onReact and tracks emoji usage on click', async () => {
+	it('triggers onReact on click', async () => {
 		await act(async () => {
 			root.render(
 				<QuickReactionButton
@@ -131,14 +130,14 @@ describe('QuickReactionButton', () => {
 
 		const button = container.querySelector('button')!;
 		expect(button).toBeTruthy();
-		const scoreBefore = EmojiPicker.getFrecencyScoreForEmoji(testEmoji);
 
 		await act(async () => {
 			button.click();
 		});
 
+		// Usage is recorded when the reaction is sent (ReactionCommands.addReaction, upstream's #4423), not on
+		// the click, and onReact is a mock here.
 		expect(mockOnReact).toHaveBeenCalledWith(testEmoji);
-		expect(EmojiPicker.getFrecencyScoreForEmoji(testEmoji)).toBeGreaterThan(scoreBefore);
 	});
 
 	it('opens context menu with channelId and messageId on right-click (contextmenu event)', async () => {
