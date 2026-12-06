@@ -94,6 +94,7 @@ function makeFakeEnv(init: FakeEnvOptions = {}) {
 		[];
 	const tpcPatches: Array<{guildId: GuildID; channelId: ChannelID; patch: unknown}> = [];
 	const sqlCalls: Array<{text: string; values: Array<unknown>}> = [];
+	const recounts: Array<string> = [];
 
 	const stripFn = init.stripBytes ?? ((buf: Uint8Array) => buf);
 
@@ -283,6 +284,9 @@ function makeFakeEnv(init: FakeEnvOptions = {}) {
 					}
 				}
 			},
+			recountReactions: async ({channel_id, bucket, message_id}) => {
+				recounts.push(`${channel_id}:${bucket}:${message_id}`);
+			},
 			fetchMessage: async (cid, bucket, mid) => messageRows.get(`${cid}:${bucket}:${mid}`) ?? null,
 			fetchMessageReactions: async (cid, bucket, mid) =>
 				reactionRows.filter((r) => r.channel_id === cid && r.bucket === bucket && r.message_id === mid),
@@ -301,6 +305,7 @@ function makeFakeEnv(init: FakeEnvOptions = {}) {
 	};
 
 	return {
+		recounts,
 		deps,
 		s3,
 		uploads,
@@ -834,6 +839,9 @@ describe('ImportExpressionReplace', () => {
 		expect(rxDeletes[0].params.persona_id).toBeNull();
 		expect(rxDeletes[1].params.persona_id).toBe(800n);
 		expect(env.reactionRows.map((r) => `${r.emoji_id}:${r.persona_id}`)).toEqual(['200:0', '200:800']);
+		// The rewritten rows bypass upstream's counters, so the message is counted again (tyne-chat/tyne#1134).
+		const rx = env.reactionRows[0];
+		expect(env.recounts).toEqual([`${rx.channel_id}:${rx.bucket}:${rx.message_id}`]);
 
 		// User settings & gateway dispatch
 		const updatedUs = env.userSettingsMap.get(uid1)!;
