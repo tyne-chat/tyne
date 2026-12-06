@@ -91,8 +91,13 @@ which cannot change its persona. The author's edit writes through
   (change both together), and puts `persona_id` and `subprofile` on `MESSAGE_REACTION_ADD`. The
   check runs only when the service was given a persona repository; there is no fallback.
 - Each persona's reaction is its own row, so it counts in `count` and toward the per-reaction user
-  cap. The per-persona breakdown on a message (`persona_reactions`, `me_root`) comes from
-  `fluxer_messages`.
+  cap. Which of the viewer's identities reacted (`me_root`, and `persona_reactions`, the viewer's own
+  personas only) comes from `fluxer_messages`, from the rows or alongside upstream's counters
+  (`fluxer_messages/AGENTS.md`, "Reactions").
+- **Upstream's counters** (`MessageReactionCountStore.ts`): every write or delete of a reaction row
+  goes through `writeReactionCounted` / `deleteReactionCounted`, with the row's `persona_id` (and its
+  `created_at` on delete). A bulk change made outside them calls `recountReactions` for each message
+  it touched, as upstream's own bulk deletes do; otherwise the totals drift until a recount.
 - **Remove:** `?persona_id=` (`0` is the account). See "Known gaps" for a request without it.
 - **Users list:** items are `ReactionUserItemResponse`: the user plus `persona_id` and `subprofile`.
 
