@@ -1070,6 +1070,35 @@ fn decode_value(value: Value) -> anyhow::Result<Value> {
     }
 }
 
+// Fork: the rows under several key prefixes in one query (tyne-chat/tyne#1134), each prefix matched as
+// `get_partition_rows` matches one: its own row and every row whose key continues it. The messages
+// service reads a viewer's reactions with one emoji this way, whatever their `persona_id`, the seventh
+// part of the fork's `message_reactions` key.
+impl KvClient {
+    pub async fn fork_get_rows_under_prefixes(
+        &self,
+        table_name: &str,
+        prefixes: &[String],
+    ) -> anyhow::Result<Vec<(String, Value)>> {
+        if prefixes.is_empty() {
+            return Ok(Vec::new());
+        }
+        let sql = format!(
+            r#"SELECT kv.row_key, kv.row_data FROM unnest($2::text[]) AS p(prefix) JOIN {table} AS kv ON kv.table_name = $1 AND (kv.row_key = p.prefix OR (kv.row_key COLLATE "C" >= p.prefix || chr(31) AND kv.row_key COLLATE "C" < p.prefix || ' ')) WHERE kv.expires_at IS NULL OR kv.expires_at > now()"#,
+            table = self.table
+        );
+        let client = self.pool.get().await?;
+        let rows = self
+            .query_rows(
+                &client,
+                &sql,
+                &[(&table_name, Type::TEXT), (&prefixes, Type::TEXT_ARRAY)],
+            )
+            .await?;
+        Ok(rows.into_iter().map(row_key_and_data).collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

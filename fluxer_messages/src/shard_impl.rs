@@ -3284,7 +3284,8 @@ fn map_reactions(
         let is_viewer = reaction.user_id == viewer_user_id;
         let is_root = reaction.persona_id.map(|id| id == 0).unwrap_or(true);
         let is_viewer_root = is_viewer && is_root;
-        let persona_id = reaction.persona_id.filter(|&id| id != 0);
+        // Fork: only the viewer's own personas, as on a counted message (tyne-chat/tyne#1134).
+        let persona_id = reaction.persona_id.filter(|&id| id != 0 && is_viewer);
 
         groups
             .entry(key)

@@ -15,6 +15,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Semaphore;
 
+// Fork imports.
+
+use crate::reaction_count_store::fork_reaction_identities::apply_viewer_identities;
+
 const CUTOFF_LEAD: chrono::Duration = chrono::Duration::seconds(5);
 const IN_FLIGHT_WRITE_BOUND: chrono::Duration = chrono::Duration::seconds(60);
 const MAX_QUEUED_RECOUNTS: usize = 4_096;
@@ -384,10 +388,13 @@ impl ReactionCounts {
                 )
             })
             .collect::<Vec<_>>();
-        let viewer = self
+        // Fork: the viewer's rows with their persona, as upstream's lookup misses the fork's longer key
+        // (fork_reaction_identities.rs, tyne-chat/tyne#1134).
+        let viewer_identities = self
             .store
-            .viewer_reactions(channel_id, bucket, lookups)
+            .viewer_identities(channel_id, bucket, lookups)
             .await?;
+        let viewer = viewer_identities.keys().cloned().collect::<HashSet<_>>();
         let no_emojis = HashMap::new();
         Ok(totals
             .into_iter()
@@ -401,6 +408,9 @@ impl ReactionCounts {
                     })
                     .collect();
                 let reactions = group_counts(counts, message_emojis);
+                // Fork: the viewer's own identities on each reaction (tyne-chat/tyne#1134).
+                let mut reactions = reactions;
+                apply_viewer_identities(&mut reactions, message_id, &viewer_identities);
                 (!reactions.is_empty()).then_some((message_id, reactions))
             })
             .collect())
