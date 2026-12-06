@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {
 	findHeaderItemRule,
 	fittingLevel,
@@ -185,5 +188,38 @@ describe('HeaderOverflowLayout', () => {
 		expect(nextLevel(input(312 + 236 + band), folded, band)).toBe(LEVEL_NAME_FLOOR);
 		// The first measurement takes the fitting level as it is.
 		expect(nextLevel(input(524 + 338), null, band)).toBe(0);
+	});
+});
+
+// tyne-chat/tyne#1134: upstream's #4417 wraps some header actions in overflow slots, and the action
+// row's children are then the wrappers. A slot with no rule would fold at UNKNOWN_ITEM_FOLD_ORDER, out
+// of the fork's order (Threads, then Inbox, Pins and Search last, tyne-chat/tyne#699).
+describe('upstream overflow slots', () => {
+	const channelHeader = fs.readFileSync(
+		path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ChannelHeader.tsx'),
+		'utf8',
+	);
+	const slots = [...channelHeader.matchAll(/overflowSlots\.push\('([a-z-]+)'\)/g)].map((match) => match[1]);
+
+	it('finds the slots upstream creates', () => {
+		expect(slots.length).toBeGreaterThanOrEqual(5);
+	});
+
+	it('gives every slot the rule of the button it wraps', () => {
+		const expected: Record<string, string> = {
+			threads: 'threads',
+			pins: 'pins',
+			notifications: 'notifications',
+			members: 'members',
+			favorites: 'favorite',
+		};
+		for (const slot of slots) {
+			const rule = findHeaderItemRule(`channel.channel-header.overflow-slot.${slot}`);
+			expect(rule?.id, `overflow slot ${slot}`).toBe(expected[slot] ?? `a rule for ${slot}`);
+		}
+	});
+
+	it('matches a wrapper only by its whole name', () => {
+		expect(findHeaderItemRule('channel.channel-header.overflow-slot.pinsx')).toBeNull();
 	});
 });
