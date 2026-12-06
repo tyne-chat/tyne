@@ -33,6 +33,7 @@ import {makeAutoObservable} from 'mobx';
 
 import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import {compareEmojisByName} from '@app/features/emoji/utils/EmojiSortingUtils';
+import {findCustomEmojiByOwnName} from '@app/features/emoji/utils/ForkExactCaseEmojiNames';
 
 type GuildEmojiContext = Readonly<{
 	emojis: ReadonlyArray<GuildEmoji>;
@@ -423,6 +424,12 @@ class Emoji {
 		emojiName: string,
 		guildIdFallback: string | null = null,
 	): FlatEmoji | undefined {
+		// Fork: a custom emoji's own name first (ForkExactCaseEmojiNames.ts, tyne-chat/tyne#170).
+		const ownName = findCustomEmojiByOwnName(
+			emojiGuildRegistry.getAllEmojis(channel?.guildId ?? guildIdFallback),
+			emojiName,
+		);
+		if (ownName) return ownName;
 		return emojiGuildRegistry.getCustomEmojiByDisplayName(channel?.guildId ?? guildIdFallback, emojiName);
 	}
 
