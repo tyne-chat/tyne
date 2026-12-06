@@ -158,7 +158,7 @@ fn reaction(
 }
 
 #[test]
-fn reactions_include_persona_breakdowns() {
+fn reactions_list_only_the_viewers_own_personas() {
     let r1 = reaction(10, 0, "heart", 100, Some(101));
     let r2 = reaction(11, 0, "heart", 200, Some(102));
     let r3 = reaction(10, 0, "heart", 300, Some(103));
@@ -170,18 +170,23 @@ fn reactions_include_persona_breakdowns() {
     assert!(mapped[0].me);
     assert_eq!(mapped[0].me_root, None);
     let personas = mapped[0].persona_reactions.as_ref().unwrap();
-    assert_eq!(personas.len(), 3);
-    let p101 = personas.iter().find(|p| p.persona_id == "101").unwrap();
-    assert_eq!(p101.count, 1);
-    assert_eq!(p101.me, Some(true));
-    let p102 = personas.iter().find(|p| p.persona_id == "102").unwrap();
-    assert_eq!(p102.count, 1);
-    assert_eq!(p102.me, None);
-    let p103 = personas.iter().find(|p| p.persona_id == "103").unwrap();
-    assert_eq!(p103.count, 1);
-    assert_eq!(p103.me, Some(true));
+    let ids: Vec<&str> = personas.iter().map(|p| p.persona_id.as_str()).collect();
+    assert_eq!(
+        personas.len(),
+        2,
+        "another user's persona is not listed: {ids:?}"
+    );
+    for persona in personas {
+        assert_eq!(persona.count, 1);
+        assert_eq!(persona.me, Some(true));
+    }
+    assert!(ids.contains(&"101") && ids.contains(&"103"));
 
     let r5 = reaction(10, 0, "heart", 500, None);
     let mapped = map_reactions(vec![r1, r2, r3, r4, r5], 10);
     assert_eq!(mapped[0].me_root, Some(true));
+
+    let mapped = map_reactions(vec![reaction(11, 0, "heart", 200, Some(102))], 10);
+    assert!(!mapped[0].me);
+    assert!(mapped[0].persona_reactions.is_none());
 }
