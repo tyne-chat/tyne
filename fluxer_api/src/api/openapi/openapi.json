@@ -53228,7 +53228,7 @@
 				"properties": {
 					"me_root": {"description": "Whether the current user reacted as root account", "type": ["boolean", "null"]},
 					"persona_reactions": {
-						"description": "Breakdown of persona reactions",
+						"description": "The current user's personas that reacted with this emoji (other people's are not listed)",
 						"anyOf": [
 							{"type": "array", "items": {"$ref": "#/components/schemas/MessageReactionPersonaEntry"}},
 							{"type": "null"}

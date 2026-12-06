@@ -3,8 +3,8 @@
 `fluxer_messages` is the Rust service behind `svc.messages`. The API sends it stored message rows,
 or asks it to read them, and gets back the message objects of REST responses and gateway events. It
 also finds the mentions in a text. It is upstream's. The fork makes it pass on the persona ids it
-finds: a message's `persona_id`, the `<@user:persona>` pairs in its text, and a per-persona breakdown
-of each reaction. It checks no ownership and builds no persona objects: the API does both.
+finds: a message's `persona_id`, the `<@user:persona>` pairs in its text, and which of the viewer's
+identities (the account, its personas) reacted with each emoji. It checks no ownership and builds no persona objects: the API does both.
 
 ## Where things are
 
@@ -14,6 +14,7 @@ of each reaction. It checks no ownership and builds no persona objects: the API 
 | Wire types: requests, responses, the `Message` row | `src/types.rs` |
 | Route and coalesce keys | `src/router_impl.rs` (`MessagesRouter`) |
 | Reading rows, paging, visibility, building objects, reactions | `src/shard_impl.rs` (`MessagesShard`, `map_message_response`, `map_reactions`) |
+| Upstream's reaction counters; the viewer's identities on them | `src/reaction_counts.rs`, `src/reaction_count_store.rs` (upstream's); `src/fork_reaction_identities.rs` |
 | Mentions in a text | `src/mention_extractor.rs`, on `packages/markdown_parser` (its `AGENTS.md`) |
 | The only caller; persona hydration | `fluxer_api/src/api/channel/services/message/MessageResponseDataService.ts` |
 | The caller's stand-in in API tests | `fluxer_api/src/api/test/mocks/RepositoryBackedMessageResponseDataService.ts`, `ForkMessagePersonaMentions.ts` |
@@ -78,12 +79,16 @@ separate processes, so for a while either may run an older build than the other.
 - **Which pairs count:** `insert_persona` records a pair only when both ids are non-zero numbers. The
   account always goes into `users` as well, so pings and `mentions` stay upstream's. The parser
   accepts non-numeric persona ids; here they name no persona.
-- **Reactions** (`map_reactions`): each row has a `persona_id`, absent or `0` for the account.
-  `count` counts rows, so each persona's reaction counts. `me` means the viewer reacted as anyone,
-  `me_root` as the account. `persona_reactions` lists `{persona_id, count, me}` per persona (`me`:
-  one of the viewer's own), by count (highest first), then by id compared as text. Both are left
-  out when false or empty. The list is keyed by persona id alone, which relies on persona ids being
-  unique across accounts (the API issues snowflakes).
+- **Reactions:** each row has a `persona_id`, absent or `0` for the account, and `count` counts
+  rows, so each persona's reaction counts. `me` means the viewer reacted as anyone, `me_root` as the
+  account, and `persona_reactions` lists the viewer's own personas, `{persona_id, count: 1, me:
+  true}`; other people's personas are never listed (no client shows them). Both are left out when
+  false or empty. A message's reactions come from one of two paths, which give the same shape:
+  - upstream's counters (`reaction_counts.rs`, `FLUXER_MESSAGES_REACTION_COUNTS`, `serve` by default
+    on Postgres) once a message has been recounted: totals from the counters, the viewer's
+    identities from `fork_reaction_identities.rs`, which reads the viewer's rows under the six-part
+    key prefix and so finds every persona's row (tyne-chat/tyne#1134);
+  - the rows themselves (`map_reactions`) for a message not counted yet, or with counting `off`.
 
 ## Rules and traps
 
@@ -106,6 +111,12 @@ separate processes, so for a while either may run an older build than the other.
 - **Absence:** `me_root` and `persona_reactions` are left out when false or empty. The web's
   hydration (`ReactionStateMachine.ts`) keeps its previous value when a field is absent, so it cannot
   tell "none" from "not sent" (tyne-chat/tyne#327).
+- **Upstream's viewer lookup finds no fork row on Postgres.** `PostgresCountStore::viewer_reactions`
+  builds a row's whole key from six parts, and the fork's rows have seven (`persona_id`), so the
+  counted path calls `CountStore::viewer_identities` instead (the fork's hook in
+  `counted_reactions`). Keep that hook if upstream rewrites the lookup, unless upstream's new one
+  reads by prefix. On Scylla the fork's statement is not prepared ahead (no field in upstream's
+  struct); Tyne runs Postgres.
 - **Nothing builds the Scylla queries against the schema.** Tyne runs Postgres (the compose files
   and `config/env/development.env` set it), but the image is built with `--features scylla`, and
   Clippy with `--all-features` compiles those queries without the schema. A column they select must
