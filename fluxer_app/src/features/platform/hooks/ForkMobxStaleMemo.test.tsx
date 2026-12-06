@@ -56,7 +56,7 @@ vi.mock('@app/features/user/state/Users', () => ({
 }));
 
 vi.mock('@app/features/emoji/state/MemesPicker', () => ({
-	default: {getFrecencyScoreForMeme: (meme: {id: string}) => stores.memeScores.get(meme.id) ?? 0},
+	default: {getUsageRankForMeme: (meme: {id: string}) => stores.memeScores.get(meme.id) ?? 0},
 }));
 
 vi.mock('@app/features/permissions/state/Permission', () => ({
