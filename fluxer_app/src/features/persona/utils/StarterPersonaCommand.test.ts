@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 
 import type {MessageStickerItem} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
