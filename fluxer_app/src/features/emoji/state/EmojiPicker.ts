@@ -5,7 +5,6 @@ import {
 	isValidUsageKey,
 	makeUsageSyncHooks,
 	type PendingUse,
-	rankUsageMap,
 	readUsageMap,
 	recordUses,
 	sanitizePendingUses,
@@ -31,6 +30,7 @@ import {makeAutoObservable, observableRef} from 'mobx';
 
 import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import {getPersonaEmojiUsage, recordPersonaEmojiUses} from '@app/features/emoji/state/ForkPersonaEmojiUsage';
+import {rankUsageMap} from '@app/features/emoji/state/UsageFrecency';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 
 const logger = new Logger('EmojiPicker');
