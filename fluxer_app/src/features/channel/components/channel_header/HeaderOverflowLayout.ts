@@ -43,6 +43,9 @@ export interface HeaderItemRule {
 // so a button upstream adds later still fits.
 // The order is Seraphim's (tyne-chat/tyne#699, design section 10.5): Threads folds last, then Inbox, Pins and Search,
 // since thread news must stay in view; calls before them, and what nobody uses often first.
+// Upstream's #4417 wraps five of the header's actions in overflow slots (`overflow-slot.<name>`), which
+// are then the action row's children; each rule matches the wrapper as well as the button
+// (tyne-chat/tyne#1134). HeaderOverflowLayout.test.ts checks every slot upstream's header creates.
 export const HEADER_ITEM_RULES: ReadonlyArray<HeaderItemRule> = [
 	{
 		id: 'supplement',
@@ -54,13 +57,18 @@ export const HEADER_ITEM_RULES: ReadonlyArray<HeaderItemRule> = [
 	{id: 'follow', pattern: /channel-follow-button/, kind: 'action', foldOrder: 1},
 	{id: 'developer-tools', pattern: /staff-tools-button/, kind: 'action', foldOrder: 2},
 	{id: 'stats', pattern: /stats-(desktop|mobile)/, kind: 'action', foldOrder: 2.5},
-	{id: 'favorite', pattern: /toggle-favorite/, kind: 'action', foldOrder: 3},
-	{id: 'notifications', pattern: /notification-settings-button/, kind: 'action', foldOrder: 4},
+	{id: 'favorite', pattern: /toggle-favorite|overflow-slot\.favorites$/, kind: 'action', foldOrder: 3},
+	{
+		id: 'notifications',
+		pattern: /notification-settings-button|overflow-slot\.notifications$/,
+		kind: 'action',
+		foldOrder: 4,
+	},
 	{id: 'group', pattern: /open-create-group-dm|open-add-friends-to-group/, kind: 'action', foldOrder: 5},
-	{id: 'threads', pattern: /threads-button/, kind: 'action', foldOrder: 12},
-	{id: 'pins', pattern: /channel-pins-button/, kind: 'action', foldOrder: 10},
+	{id: 'threads', pattern: /threads-button|overflow-slot\.threads$/, kind: 'action', foldOrder: 12},
+	{id: 'pins', pattern: /channel-pins-button|overflow-slot\.pins$/, kind: 'action', foldOrder: 10},
 	{id: 'inbox', pattern: /inbox-button/, kind: 'action', foldOrder: 11},
-	{id: 'members', pattern: /toggle-members/, kind: 'action', foldOrder: 7},
+	{id: 'members', pattern: /toggle-members|overflow-slot\.members$/, kind: 'action', foldOrder: 7},
 	{id: 'voice-call', pattern: /voice-call-button/, kind: 'action', foldOrder: 6.5},
 	{id: 'video-call', pattern: /video-call-button/, kind: 'action', foldOrder: 6},
 	{id: 'search', pattern: /message-search-focus-wrapper/, kind: 'search', foldOrder: 9},
