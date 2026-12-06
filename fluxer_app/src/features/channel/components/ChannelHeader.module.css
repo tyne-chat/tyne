@@ -1154,6 +1154,30 @@
 	z-index: 2;
 }
 
+/* Upstream's own overflow (#4417: its width steps, its "More options" button and its compact search
+   button) stands down while this one is active, so that one set of rules decides what folds and the
+   header has one menu button (tyne-chat/tyne#1134). Upstream's steps are fixed widths and give up the
+   channel's name first; these measure, and keep it. Upstream's slots stay in the row until folded here. */
+.headerContainer[data-header-overflow] .headerRightSection > .overflowSlot:not([data-header-folded]) {
+	position: static;
+	visibility: visible;
+	pointer-events: auto;
+}
+
+.headerContainer[data-header-overflow] .overflowMore,
+.headerContainer[data-header-overflow] .searchCompactButton {
+	display: none;
+}
+
+/* Upstream's search box is compact until its own width steps widen it; here the full and narrow steps
+   are this header's, and only the magnifier step keeps it compact. */
+.headerContainer[data-header-search='full'] .messageSearchFocusWrapper > :first-child,
+.headerContainer[data-header-search='narrow'] .messageSearchFocusWrapper > :first-child {
+	position: static;
+	translate: none;
+	opacity: 1;
+}
+
 /* In a thread's header, the parent channel's name gives way before the thread's own, down to the
    parent's icon. */
 .channelInfoContainer > [data-flx^='threads.thread-parent-crumb.crumb'] {
