@@ -102,7 +102,8 @@ x-e2e-svc-healthcheck: &e2e-svc-healthcheck
 services:
   postgres:
     <<: *e2e-service
-    image: postgres:16-alpine
+    # PostgreSQL 17, as production runs it since tyne-chat/tyne#1129.
+    image: postgres:17-alpine
     environment:
       POSTGRES_DB: fluxer
       POSTGRES_USER: fluxer
