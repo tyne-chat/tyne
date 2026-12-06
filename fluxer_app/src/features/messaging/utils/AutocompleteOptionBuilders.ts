@@ -380,7 +380,12 @@ export function buildEmojiAutocompleteOptions(ctx: EmojiAutocompleteContext): Ar
 	const query = ctx.matchedText === null ? '' : ctx.matchedText.trim();
 	const hasQuery = query.length > 0;
 	const {showStickers, showMemes} = ctx.prefs;
-	const requestedCount = showStickers || showMemes ? MIXED_AUTOCOMPLETE_LIMIT : EMOJI_ONLY_AUTOCOMPLETE_LIMIT;
+	// Fork: up to AUTOCOMPLETE_EMOJI_RESULT_LIMIT suggestions with stickers and memes listed too, as without them
+	// (upstream lists 10 then; tyne-chat/tyne#1134).
+	const requestedCount = Math.max(
+		AUTOCOMPLETE_EMOJI_RESULT_LIMIT,
+		showStickers || showMemes ? MIXED_AUTOCOMPLETE_LIMIT : EMOJI_ONLY_AUTOCOMPLETE_LIMIT,
+	);
 	const emojiOptions = buildEmojiAutocompleteEmojiOptions(
 		ctx,
 		query,
