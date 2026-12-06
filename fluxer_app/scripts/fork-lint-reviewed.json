@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "a537f33b4192094a"
+			"hash": "485b0de1a73d2bbf"
 		},
 		{
 			"linter": "web-safety",
@@ -630,7 +630,7 @@
 			"symbol": "setStatus()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id.",
-			"hash": "34f9bd12c99d6cf5"
+			"hash": "75aaa8a6451ec9d6"
 		},
 		{
 			"linter": "web-safety",
@@ -640,7 +640,7 @@
 			"symbol": "setPreviewError()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): has an AbortController and cleanup; the success and error paths check signal.aborted, and the size-limit branch states a fact about the attachment, whose preview is keyed by attachment id.",
-			"hash": "34f9bd12c99d6cf5"
+			"hash": "75aaa8a6451ec9d6"
 		},
 		{
 			"linter": "web-safety",
@@ -1830,7 +1830,7 @@
 			"file": "packages/errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "f0f4e81b7b2862ca"
+			"hash": "25f7901fa1dc35a2"
 		},
 		{
 			"linter": "backend-desktop",
