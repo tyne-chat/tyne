@@ -232,10 +232,6 @@
 	overflow: hidden;
 }
 
-.contentGridWithPeekStrip {
-	padding-inline-end: 0.5rem;
-}
-
 .chatAreaSlot {
 	height: 100%;
 	min-width: 0;
