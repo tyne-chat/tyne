@@ -169,6 +169,15 @@ Use `rem` (16px = 1rem, `remFromPx(n)`, `var(--radius-full)`), not `px`, which i
 (`tyne-chat/tyne#636`). Enforced by `fork-lint.mjs` (`--linter px`); upstream `px` exceptions are
 in `CHECKS.md`.
 
+## Phone or desktop: the device decides
+
+Phones and tablets use the mobile layout and computers never do, at any window width
+(`tyne-chat/tyne#1143`). Upstream's width media queries that switch to phone or desktop design are
+moved under `:root.mobile-layout` at build time (`fluxer_app/scripts/build/postcss/fork-device-media.mjs`,
+listed in `fork-device-media.json`); those that keep a narrow window usable stay. Fork code decides
+with `MobileLayout.enabled` or `.mobile-layout`, and fits a narrow window with a container query in
+rem. `fork-lint.mjs --linter device-media` keeps every size query and breakpoint classified.
+
 ## Network calls: count the requests
 
 Upstream's API allows 50 req/s per user across devices (`getGlobalRateLimit` in
