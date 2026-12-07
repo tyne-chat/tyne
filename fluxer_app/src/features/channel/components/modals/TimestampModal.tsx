@@ -120,11 +120,13 @@ function useIsCompactLayout(): boolean {
 		const {height, width} = compactThresholds();
 		const matchesHeight =
 			typeof window.matchMedia === 'function'
-				? window.matchMedia(`(max-height: ${height}px)`).matches
+				? // device-media-ignore[device-media-code]: fits the dialog to a short window; MobileLayout decides the device (tyne-chat/tyne#1143).
+					window.matchMedia(`(max-height: ${height}px)`).matches
 				: window.innerHeight < height;
 		const matchesWidth =
 			typeof window.matchMedia === 'function'
-				? window.matchMedia(`(max-width: ${width}px)`).matches
+				? // device-media-ignore[device-media-code]: fits the dialog to a narrow window; MobileLayout decides the device (tyne-chat/tyne#1143).
+					window.matchMedia(`(max-width: ${width}px)`).matches
 				: window.innerWidth < width;
 		return matchesHeight || matchesWidth || MobileLayout.isMobileLayout();
 	}, []);
@@ -144,7 +146,9 @@ function useIsCompactLayout(): boolean {
 		let widthQuery: MediaQueryList | null = null;
 		if (typeof window.matchMedia === 'function') {
 			const {height, width} = compactThresholds();
+			// device-media-ignore[device-media-code]: fits the dialog to a short window; MobileLayout decides the device (tyne-chat/tyne#1143).
 			heightQuery = window.matchMedia(`(max-height: ${height}px)`);
+			// device-media-ignore[device-media-code]: fits the dialog to a narrow window; MobileLayout decides the device (tyne-chat/tyne#1143).
 			widthQuery = window.matchMedia(`(max-width: ${width}px)`);
 			heightQuery.addEventListener('change', handleResize);
 			widthQuery.addEventListener('change', handleResize);
