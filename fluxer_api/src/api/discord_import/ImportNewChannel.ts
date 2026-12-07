@@ -13,7 +13,7 @@ import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {withThreadParentFields} from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {ChannelHelpers} from '@app/api/guild/services/channel/ChannelHelpers';
+import {getNextGlobalChannelPosition} from '@app/api/guild/services/channel/ChannelHelpers';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -82,7 +82,7 @@ export async function createNewChannel(
 					name: wanted.name,
 					topic: null,
 					parent: null,
-					position: ChannelHelpers.getNextGlobalChannelPosition(ChannelTypes.GUILD_CATEGORY, null, channels),
+					position: getNextGlobalChannelPosition(ChannelTypes.GUILD_CATEGORY, null, channels),
 				});
 				channels.push(category);
 			}
@@ -97,7 +97,7 @@ export async function createNewChannel(
 		name,
 		topic: plan.topic,
 		parent: category,
-		position: ChannelHelpers.getNextGlobalChannelPosition(type, category?.id ?? null, channels),
+		position: getNextGlobalChannelPosition(type, category?.id ?? null, channels),
 		voice: voice
 			? {
 					bitrate: resolveVoiceChannelBitrate(null, guild.features),
