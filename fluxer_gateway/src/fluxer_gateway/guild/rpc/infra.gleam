@@ -28,6 +28,9 @@ import gleam/result
 import gleam/string
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/dispatch_trace
+
 fn reload_all_slack_ms() -> Int {
   durations.guild().infra_reload_all_slack_ms
 }
@@ -73,6 +76,7 @@ pub fn handle(guild: GuildId) -> Result(Handle, RpcError) {
     Ok(found) -> Ok(found)
     Error(Nil) ->
       manager.start_or_lookup(node.self(), guild, start_lookup_timeout_ms())
+      |> dispatch_trace.looked_up(guild, fn(found: Handle) { found.pid })
       |> result.replace_error(RpcFailed("guild_not_found"))
   }
 }
