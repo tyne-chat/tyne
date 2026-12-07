@@ -126,13 +126,18 @@ closes these gaps (tyne-chat/tyne#905):
   requests in its first second, before it knew its cluster or while it was joining, and answered
   some with `timeout` (504). It now subscribes only once it has joined (`fork/rpc_join_gate.gleam`;
   a bouncer worker once its bouncer links have) and turns ready up to 2 s later.
+- A draining node stayed in the API's NATS queue group until it stopped (upstream leaves it as the
+  drain starts only in bouncer mode), so a request that reached it in its last second went
+  unanswered and the API returned 504 after 5 s (tyne-chat/tyne#1138). It now leaves as its drain
+  starts, when another reachable node runs communities, and listens again after an undrain
+  (`fork/rpc_drain.gleam`; `ForkListenAgain` in `rpc/server.gleam`).
 - In bouncer mode, which production does not run, none of these changes anything (upstream's
   leases decide there who may serve what), except the join gate, which also holds a bouncer worker
   until its bouncer links have joined.
 
-Known gap (inferred, not measured): a stopping node leaves the API's NATS queue group only when it
-stops, so requests in flight then time out after 5 s. Rehearse a change to drain, handoff or
-ownership with the maintainers' rehearsal before deploying it.
+Rehearse a change to drain, handoff or ownership with the maintainers' rehearsal before deploying
+it. A handoff between two builds also needs every record it carries to keep its shape: a deploy
+rehearses that handoff first (tyne-chat/tyne#1147, #1152).
 
 ## Network calls
 
@@ -185,6 +190,7 @@ limit.
 | `fork/permissions_elsewhere.gleam` | a community the permissions batch left out is asked again where it runs (upstream's `owned_bits`) (tyne-chat/tyne#905) | fork-owned |
 | `guild/rpc/permissions.gleam` | `one` pipes each community's bits through `permissions_elsewhere.bits` | one pipe |
 | `rpc/server.gleam` | `subscribe` starts with `use <- rpc_join_gate.once_joined(...)` | one line |
+| `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/presence_elsewhere.gleam` | a presence lookup that misses on the owner, the previous owner and this node, and a session about to start a presence, ask every other node that runs presences, at once (tyne-chat/tyne#905) | fork-owned |
 | `presence/manager.gleam` | the empty arm of `lookup_everywhere` calls `presence_elsewhere.find`; `start_or_lookup_timed` tries `presence_elsewhere.first` before it starts one | one arm; one `lazy_or` |
@@ -232,6 +238,7 @@ old node would stop before its presences move. How the API sends the fork's even
   session started on the new node joins the old presence, both answer for the community, its
   channels, members, mentions, voice and the permissions batch, and the drain moves every presence
   before the stop), `fork/rpc_join_gate_test.gleam` (bouncer workers too),
+  `fork/rpc_drain_test.gleam` (who leaves the queue group at the drain),
   `fork/presence_route_test.gleam` (a lone or bouncer node keeps its presences),
   `fork/wire_records_test.gleam` (the cross-node push records, above). Rust:
   `rust/crates/md_plaintext/tests/fork_persona_preview.rs`,
