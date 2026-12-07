@@ -5,10 +5,15 @@
 			var LS = localStorage,
 				root = document.getElementById('root');
 			if (!root) return;
+			// Fork: the device decides, never the window width; an iPad that reads as a Mac is a tablet, as in
+			// Platform.ts (tyne-chat/tyne#1143).
 			var P = location.pathname,
 				now = Date.now(),
 				UAM = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent || ''),
-				MO = UAM || window.innerWidth < 640;
+				MO = UAM || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+			// Fork: BootShell.css has rules under the device class (scripts/build/postcss/fork-device-media.mjs),
+			// and this shell paints before the app sets it.
+			document.documentElement.classList.toggle('mobile-layout', MO);
 			var HO = /^#(?:.*&)?handoff=/.test(location.hash) && /^\/(?:app|channels\/@(?:me|start))?$/.test(P);
 			if (HO) P = '/channels/@me';
 			var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
@@ -144,7 +149,7 @@
 					(s.sv !== 'dm' && s.sv !== 'guild' && s.sv !== 'none') ||
 					(s.ck !== 'chat' && s.ck !== 'other') ||
 					typeof s.p !== 'string' ||
-					(s.mo === 1) !== (s.ua === 1 || window.innerWidth < 640)
+					(s.mo === 1) !== (s.ua === 1)
 				)
 					s = null;
 				var p = P;
