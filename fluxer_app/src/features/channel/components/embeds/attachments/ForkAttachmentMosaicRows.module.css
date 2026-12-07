@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Fork: justified rows for a multi-picture message (tyne-chat/tyne#1145). */
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.row {
+	display: flex;
+	gap: 0.25rem;
+	width: 100%;
+	min-width: 0;
+}
+
+/* Grows in proportion to its picture's shape (flex-grow set inline), from a zero basis, so the tiles
+   of a row share its width in that proportion and so end up the same height. */
+.tile {
+	display: flex;
+	flex-basis: 0;
+	flex-shrink: 1;
+	min-width: 0;
+}
