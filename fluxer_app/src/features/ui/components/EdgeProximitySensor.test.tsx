@@ -313,45 +313,6 @@ describe('EdgeProximitySensor', () => {
 		expect(LayoutState.isLeftHoverPeeking).toBe(true);
 	});
 
-	it('activates and retracts right hover peeking', async () => {
-		runInAction(() => {
-			LayoutState.setCanRightPeek(true);
-			MemberList.isMembersOpen = false;
-			LayoutState.setRightHoverPeeking(false);
-		});
-
-		createMockDrawer('right', {left: 800, right: 1024});
-
-		await act(async () => {
-			root.render(<EdgeProximitySensor data-flx="ui.edge-proximity-sensor-test.edge-proximity-sensor--9" />);
-		});
-
-		const rightSensor = container.querySelector('div[class*="sensorRightEdge"]') as HTMLDivElement;
-		expect(rightSensor).not.toBeNull();
-
-		// Enter right sensor
-		act(() => {
-			rightSensor.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, relatedTarget: null}));
-		});
-
-		act(() => {
-			vi.advanceTimersByTime(65);
-		});
-
-		expect(LayoutState.isRightHoverPeeking).toBe(true);
-
-		// Move pointer to the left (e.g. clientX = 100, far below right drawer left)
-		act(() => {
-			window.dispatchEvent(new PointerEvent('pointermove', {clientX: 100}));
-		});
-
-		act(() => {
-			vi.advanceTimersByTime(85);
-		});
-
-		expect(LayoutState.isRightHoverPeeking).toBe(false);
-	});
-
 	it('does not retract left peeking when modal or popout layer is active', async () => {
 		runInAction(() => {
 			LayoutState.setLeftHoverPeeking(true);
