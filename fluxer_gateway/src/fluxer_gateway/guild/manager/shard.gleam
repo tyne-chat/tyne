@@ -47,6 +47,9 @@ import gleam/otp/factory_supervisor
 import gleam/result
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/dispatch_trace
+
 fn init_timeout_ms() -> Int {
   durations.guild().shard_init_timeout_ms
 }
@@ -860,6 +863,7 @@ fn incumbent(guild: GuildId) -> Result(Handle, Nil) {
   |> list.unique
   |> list.filter(fn(peer) { peer != self })
   |> running_on(guild, _, incumbent_lookup_timeout_ms())
+  |> dispatch_trace.incumbent(guild, fn(found: Handle) { found.pid })
 }
 
 pub fn running_on(
