@@ -25,3 +25,15 @@
 		max-height: min(var(--attachment-media-max-height, 25rem), 18.75rem);
 	}
 }
+
+/* Fork: a single picture or video is never cropped (tyne-chat/tyne#1144). The sizing code fits it whole
+   into --attachment-media-max-height (350px); upstream's narrow-window rule above lowers the height cap to
+   18.75rem without narrowing the width, so the container cut off the bottom. Keep the cap the sizing code
+   used, at every width; the rule's max-width still fits a narrow window. */
+.relativeWrapper {
+	max-height: none;
+}
+
+.singleMediaContainer {
+	max-height: var(--attachment-media-max-height, 25rem);
+}
