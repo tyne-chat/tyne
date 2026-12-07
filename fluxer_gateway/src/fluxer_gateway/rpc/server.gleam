@@ -64,6 +64,8 @@ pub opaque type Message {
   HandlerDown(process.Down)
   RetrySubscribe
   StopListening(reply: Subject(Nil))
+  // Fork values.
+  ForkListenAgain
 }
 
 type State {
@@ -217,6 +219,8 @@ fn handle(state: State, message: Message) -> actor.Next(State, Message) {
         False -> handler_down(state, pid, reason)
       }
     HandlerDown(process.PortDown(..)) -> actor.continue(state)
+    // Fork: after an undrain (fork/rpc_drain.gleam, tyne-chat/tyne#1138).
+    ForkListenAgain -> actor.continue(fork_listen_again_state(state))
   }
 }
 
@@ -665,5 +669,23 @@ fn positive_or(value: Int, default: Int) -> Int {
   case value > 0 {
     True -> value
     False -> default
+  }
+}
+
+// Fork: listen to the API's requests again after an undrain, the subjects
+// `start` subscribes to (fork/rpc_drain.gleam, tyne-chat/tyne#1138).
+pub fn fork_listen_again() -> Nil {
+  case process.named(name()) {
+    Ok(_) -> process.send(process.named_subject(name()), ForkListenAgain)
+    Error(Nil) -> Nil
+  }
+}
+
+fn fork_listen_again_state(state: State) -> State {
+  let current = settings.get()
+  case current.nats_rpc_enabled, state.subjects {
+    True, [] ->
+      subscribe(State(..state, subjects: reply.subjects_for_role(current.role)))
+    _, _ -> state
   }
 }
