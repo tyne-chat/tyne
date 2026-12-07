@@ -134,6 +134,10 @@ closes these gaps (tyne-chat/tyne#905):
 - In bouncer mode, which production does not run, none of these changes anything (upstream's
   leases decide there who may serve what), except the join gate, which also holds a bouncer worker
   until its bouncer links have joined.
+- Still open: a message the API took just after a new node joined, about 2 s before any community
+  moved, reached no session in 1 rehearsal of 6 (tyne-chat/tyne#1163). While two nodes run, each
+  logs `Fork dispatch trace:` lines saying where a community's requests went
+  (`fork/dispatch_trace.gleam`); read them first when a handoff loses an event.
 
 Rehearse a change to drain, handoff or ownership with the maintainers' rehearsal before deploying
 it. A handoff between two builds also needs every record it carries to keep its shape: a deploy
@@ -192,6 +196,8 @@ limit.
 | `rpc/server.gleam` | `subscribe` starts with `use <- rpc_join_gate.once_joined(...)` | one line |
 | `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
+| `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
+| `rpc/server.gleam`, `guild/rpc/infra.gleam`, `guild/manager/shard.gleam` | `execute_guild`'s forward, `handle`'s `start_or_lookup` and `incumbent` each pipe their result through `dispatch_trace` | one pipe each |
 | `fork/presence_elsewhere.gleam` | a presence lookup that misses on the owner, the previous owner and this node, and a session about to start a presence, ask every other node that runs presences, at once (tyne-chat/tyne#905) | fork-owned |
 | `presence/manager.gleam` | the empty arm of `lookup_everywhere` calls `presence_elsewhere.find`; `start_or_lookup_timed` tries `presence_elsewhere.first` before it starts one | one arm; one `lazy_or` |
 | `fork/presence_route.gleam`, `fork/presence_drain.gleam` | a leaving node owns no presences in the route table, unless no other node runs them; its presences start moving when the drain starts, and the stop asks those still on the node to move and waits up to 5 s until none is left (tyne-chat/tyne#905) | fork-owned |
