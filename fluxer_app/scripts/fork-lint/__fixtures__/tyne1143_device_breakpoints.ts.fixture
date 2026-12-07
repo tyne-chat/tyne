@@ -1,0 +1,30 @@
+// Reduced from MobileLayout.ts and ShellHint.ts before tyne-chat/tyne#1143: phone or desktop decided
+// by the window's width. Every marked line is a `device-media-code` finding.
+import Window from '@app/features/window/state/Window';
+
+const MOBILE_ENABLE_BREAKPOINT = 640;
+const MOBILE_DISABLE_BREAKPOINT = 768;
+
+const getInitialMobileEnabled = (): boolean => {
+	if (Platform.isTabletDevice) {
+		return typeof window !== 'undefined' && window.innerWidth < MOBILE_ENABLE_BREAKPOINT; // finding
+	}
+	return false;
+};
+
+class MobileLayout {
+	enabled = getInitialMobileEnabled();
+
+	handleWindowSizeChange(): void {
+		const windowSize = Window.windowSize;
+		const threshold = this.enabled ? MOBILE_DISABLE_BREAKPOINT : MOBILE_ENABLE_BREAKPOINT;
+		const widthBased = windowSize.width < threshold; // finding
+		this.enabled = widthBased;
+	}
+}
+
+export function writeShellHint(): void {
+	const viewportWidth = Window.windowSize.width;
+	const mobile = Platform.isMobileBrowser || viewportWidth < 640; // finding
+	return mobile;
+}
