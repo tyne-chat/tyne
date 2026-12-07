@@ -177,11 +177,17 @@ tablet through `maxTouchPoints`.
 | Device | Tyne | Upstream |
 |---|---|---|
 | Phone | always mobile | always mobile (user agent matches `iPad`, `iPhone`, `iPod` or `Android`) |
-| Tablet | by width: mobile below 640 px, back to desktop at 768 px | always mobile by the same match, except iPadOS, which reads as a Mac and goes by width |
+| Tablet | always mobile, iPadOS included | always mobile by the same match, except iPadOS, which reads as a Mac and goes by width |
 | Anything else, the desktop app included | never mobile, at any width | by width, as for tablets here |
 
 So a small window is not a phone here: to test mobile layout, use a phone user agent, as E2E's
-`mobile-chromium` project does. Mobile layout is a different code path, not a narrower page: a
+`mobile-chromium` project does. The device class `mobile-layout` is on `<html>` before anything paints
+(`MobileLayout`'s constructor, and `inline_scripts/boot-shell.js` for the loading skeleton). Upstream's
+CSS switches to phone styles by window width in places; the fork's PostCSS plugin
+(`scripts/build/postcss/fork-device-media.mjs`) moves each such rule under that class at build time,
+from a catalogue that classifies every rule in a size media query as phone or desktop design
+(`device`) or fitting a narrow window (`window`), and the `device-media` lint keeps it complete
+(tyne-chat/tyne#1143). Mobile layout is a different code path, not a narrower page: a
 message is edited in the channel composer, not an inline box.
 
 **Narrow windows** keep the desktop UI, and the desktop app has no minimum window width (upstream's
