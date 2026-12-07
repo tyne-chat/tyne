@@ -4,8 +4,13 @@ import autoprefixer from 'autoprefixer';
 import postcssDiscardComments from 'postcss-discard-comments';
 import postcssPresetEnv from 'postcss-preset-env';
 
+// Fork imports.
+import forkDeviceMedia from './scripts/build/postcss/fork-device-media.mjs';
+
 export default {
 	plugins: [
+		// Fork: phone or desktop design follows the device, not the window width (tyne-chat/tyne#1143).
+		forkDeviceMedia(),
 		postcssDiscardComments({
 			removeAll: true,
 		}),
