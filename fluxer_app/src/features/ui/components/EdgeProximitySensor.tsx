@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import MemberList from '@app/features/member/state/MemberList';
 import styles from '@app/features/ui/components/EdgeProximitySensor.module.css';
 import ContextMenuState from '@app/features/ui/state/ContextMenu';
 import LayerManager, {LayerType} from '@app/features/ui/state/LayerManager';
@@ -57,11 +56,9 @@ function isPointerWithinDrawer(side: 'left' | 'right', x: number, y: number, tar
 
 export const EdgeProximitySensor: React.FC = observer(() => {
 	const isMobile = MobileLayout.enabled;
-	const {edgeHoverPeekEnabled, leftSidebarVisible, isLeftHoverPeeking, isRightHoverPeeking} = LayoutState;
-	const isMembersOpen = MemberList.isMembersOpen;
+	const {edgeHoverPeekEnabled, leftSidebarVisible, isLeftHoverPeeking} = LayoutState;
 
 	const leftTimerRef = useRef<number | null>(null);
-	const rightTimerRef = useRef<number | null>(null);
 	const leftRetractTimerRef = useRef<number | null>(null);
 	const rightRetractTimerRef = useRef<number | null>(null);
 	const lastPointerCoordsRef = useRef<{x: number; y: number} | null>(null);
@@ -78,10 +75,6 @@ export const EdgeProximitySensor: React.FC = observer(() => {
 	}, []);
 
 	const clearRightTimers = useCallback(() => {
-		if (rightTimerRef.current !== null) {
-			window.clearTimeout(rightTimerRef.current);
-			rightTimerRef.current = null;
-		}
 		if (rightRetractTimerRef.current !== null) {
 			window.clearTimeout(rightRetractTimerRef.current);
 			rightRetractTimerRef.current = null;
@@ -206,55 +199,24 @@ export const EdgeProximitySensor: React.FC = observer(() => {
 		}
 	}, []);
 
-	const handleRightSensorEnter = useCallback(() => {
-		if (!LayoutState.canRightPeek) return;
-		if (rightRetractTimerRef.current !== null) {
-			window.clearTimeout(rightRetractTimerRef.current);
-			rightRetractTimerRef.current = null;
-		}
-		if (!canUseWindowFocusedHoverControls()) return;
-		if (rightTimerRef.current !== null) return;
-		rightTimerRef.current = window.setTimeout(() => {
-			rightTimerRef.current = null;
-			if (!canUseWindowFocusedHoverControls()) return;
-			LayoutState.setRightHoverPeeking(true);
-		}, INTENT_DELAY_MS);
-	}, []);
-
-	const handleRightSensorLeave = useCallback(() => {
-		if (rightTimerRef.current !== null) {
-			window.clearTimeout(rightTimerRef.current);
-			rightTimerRef.current = null;
-		}
-	}, []);
-
 	if (!edgeHoverPeekEnabled || isMobile) {
 		return null;
 	}
 
+	// The right drawer's hover target is RightPeekStrip, beside the channel's message list (tyne-chat/tyne#1149).
 	const showLeftEdgeSensor = !leftSidebarVisible && !isLeftHoverPeeking;
-	const showRightEdgeSensor = LayoutState.canRightPeek && !isMembersOpen && !isRightHoverPeeking;
+
+	if (!showLeftEdgeSensor) {
+		return null;
+	}
 
 	return (
-		<>
-			{showLeftEdgeSensor && (
-				<div
-					className={styles.sensorLeftEdge}
-					onMouseEnter={handleLeftSensorEnter}
-					onMouseLeave={handleLeftSensorLeave}
-					aria-hidden="true"
-					data-flx="ui.edge-proximity-sensor.sensor-left-edge"
-				/>
-			)}
-			{showRightEdgeSensor && (
-				<div
-					className={styles.sensorRightEdge}
-					onMouseEnter={handleRightSensorEnter}
-					onMouseLeave={handleRightSensorLeave}
-					aria-hidden="true"
-					data-flx="ui.edge-proximity-sensor.sensor-right-edge"
-				/>
-			)}
-		</>
+		<div
+			className={styles.sensorLeftEdge}
+			onMouseEnter={handleLeftSensorEnter}
+			onMouseLeave={handleLeftSensorLeave}
+			aria-hidden="true"
+			data-flx="ui.edge-proximity-sensor.sensor-left-edge"
+		/>
 	);
 });

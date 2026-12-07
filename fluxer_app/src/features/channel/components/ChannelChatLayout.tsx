@@ -6,6 +6,10 @@ import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
+// Fork imports.
+
+import {RightPeekStrip} from '@app/features/ui/components/RightPeekStrip';
+
 const MESSAGES_DESCRIPTOR = msg({
 	message: 'Messages',
 	comment: 'Short label in the channel chat layout. Keep it concise.',
@@ -32,6 +36,8 @@ export const ChannelChatLayout = observer(({messages, textarea, jumpSections = t
 				data-flx="channel.channel-chat-layout.messages-area"
 			>
 				{messages}
+				{/* Fork: the strip that peeks the member list, beside the list's scrollbar (tyne-chat/tyne#1149). */}
+				<RightPeekStrip data-flx="channel.channel-chat-layout.right-peek-strip" />
 			</section>
 			<section
 				className={styles.textareaArea}
