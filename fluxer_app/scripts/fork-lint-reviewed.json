@@ -835,14 +835,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/app/Routes.ts",
-			"symbol": "feedback.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Routes.feedback() returns null on a self-hosted instance, so the link never shows on Tyne.",
-			"hash": "606f32d5a4485c5c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx",
 			"symbol": "fluxer.com",
 			"count": 4,
@@ -856,14 +848,6 @@
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): shown only to the operator in a self-hosted instance's first-run setup: the privacy notice of Fluxer's push relay, which is what the operator agrees to use.",
 			"hash": "85e08edc4104a6ad"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/config/HostedMedia.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Plutonium showcase and ban-modal art, both shown only when the instance is not self-hosted.",
-			"hash": "ebec46a0dcddfa0b"
 		},
 		{
 			"linter": "web-safety",
@@ -917,46 +901,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/domain_migration/DomainMigrationCore.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Fluxer's own domain move: every caller acts only when the page's origin is one of Fluxer's, never on Tyne.",
-			"hash": "c9da60bfd4670c7c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/domain_migration/DomainMigrationCore.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Fluxer's own domain move: every caller acts only when the page's origin is one of Fluxer's, never on Tyne.",
-			"hash": "c9da60bfd4670c7c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/domain_migration/DomainMigrationCore.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Fluxer's own domain move: every caller acts only when the page's origin is one of Fluxer's, never on Tyne.",
-			"hash": "c9da60bfd4670c7c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/domain_migration/DomainMigrationCore.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Fluxer's own domain move: every caller acts only when the page's origin is one of Fluxer's, never on Tyne.",
-			"hash": "c9da60bfd4670c7c"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/app/domain_migration/DomainMovedNotice.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): Fluxer's own domain move: every caller acts only when the page's origin is one of Fluxer's, never on Tyne.",
-			"hash": "707eafb2cf3a19f9"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/app/domain_migration/DomainMovedStepsModal.tsx",
 			"symbol": "fluxer.com",
 			"count": 4,
@@ -1006,164 +950,10 @@
 		{
 			"linter": "web-safety",
 			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/auth/hooks/useLoginFlow.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): used only in the desktop app on Fluxer's official instance (isOfficialInstanceHost).",
-			"hash": "31253c35a0a61bcf"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/auth/PasskeyAvailability.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): desktop in-app passkeys are offered only for Fluxer's relying parties, matching the app's macOS entitlements; Tyne desktop users get the browser handoff and nothing contacts Fluxer.",
-			"hash": "5d27d8ca3ce90128"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/auth/PasskeyAvailability.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): desktop in-app passkeys are offered only for Fluxer's relying parties, matching the app's macOS entitlements; Tyne desktop users get the browser handoff and nothing contacts Fluxer.",
-			"hash": "5d27d8ca3ce90128"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.tsx",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): a translator comment in msg()/<Trans>, never shown; any host the text shows comes from the instance at run time.",
 			"hash": "87a37cba76a1db18"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/gift/utils/GiftCodeUtils.ts",
-			"symbol": "fluxer.gift",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official gift bases are used only when not self-hosted; Tyne uses RuntimeConfig.giftUrlBase.",
-			"hash": "b1d82c8fde139cfa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/invite/utils/InviteUtils.ts",
-			"symbol": "fluxer.gg",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): the official invite bases are used only when not self-hosted, so Fluxer invite links stay foreign links on Tyne.",
-			"hash": "cac39d02be5b97fa"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/navigation/utils/DeepLinkUtils.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isInternalChannelHost is false when the instance is self-hosted.",
-			"hash": "e5360bf29738a100"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/navigation/utils/DeepLinkUtils.ts",
-			"symbol": "canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isInternalChannelHost is false when the instance is self-hosted.",
-			"hash": "e5360bf29738a100"
 		},
 		{
 			"linter": "web-safety",
@@ -1308,72 +1098,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/app/MiddlewarePipeline.ts",
-			"symbol": "web.fluxer.app",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): keyed by the request's Host header: refuses non-GET requests on Fluxer's own hosts and has no effect on Tyne's.",
-			"hash": "e66142563ca4a85d"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/app/MiddlewarePipeline.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): keyed by the request's Host header: refuses non-GET requests on Fluxer's own hosts and has no effect on Tyne's.",
-			"hash": "e66142563ca4a85d"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/app/MiddlewarePipeline.ts",
-			"symbol": "web.canary.fluxer.app",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): keyed by the request's Host header: refuses non-GET requests on Fluxer's own hosts and has no effect on Tyne's.",
-			"hash": "e66142563ca4a85d"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/app/MiddlewarePipeline.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): keyed by the request's Host header: refuses non-GET requests on Fluxer's own hosts and has no effect on Tyne's.",
-			"hash": "e66142563ca4a85d"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/auth/services/PasskeyRelyingParty.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isPasskeyTargetOrigin and requestedPasskeyRpId return false/null when self-hosted, so the relying party is always the configured one.",
-			"hash": "f64d3991cd3040c6"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/auth/services/PasskeyRelyingParty.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isPasskeyTargetOrigin and requestedPasskeyRpId return false/null when self-hosted, so the relying party is always the configured one.",
-			"hash": "f64d3991cd3040c6"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/auth/services/PasskeyRelyingParty.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isPasskeyTargetOrigin and requestedPasskeyRpId return false/null when self-hosted, so the relying party is always the configured one.",
-			"hash": "f64d3991cd3040c6"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/auth/services/PasskeyRelyingParty.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): isPasskeyTargetOrigin and requestedPasskeyRpId return false/null when self-hosted, so the relying party is always the configured one.",
-			"hash": "f64d3991cd3040c6"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "fluxer_api/src/api/capture/cdc/MessageSignals.ts",
 			"symbol": "fluxer.gg",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): invite-link content signals in the Cassandra CDC capture, which Tyne's Postgres production does not run.",
@@ -1422,31 +1146,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/instance/ContactEmails.ts",
-			"symbol": "fluxer.com",
-			"count": 4,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): resolveContactEmails() and resolveLegalAddress() return the self-hosted values when self-hosted.",
-			"hash": "c71e1582495fbae6"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/middleware/BlockAppOriginMiddleware.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): a deny-list of Fluxer's web app origins on webhook routes; Tyne's own origin is blocked through webAppOrigins.",
-			"hash": "3575bae59b3936ac"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/middleware/BlockAppOriginMiddleware.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): a deny-list of Fluxer's web app origins on webhook routes; Tyne's own origin is blocked through webAppOrigins.",
-			"hash": "3575bae59b3936ac"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "fluxer_api/src/api/operator_pass/OperatorPassLabsRole.ts",
 			"symbol": "fluxer.gg",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): only in Operator Pass emails, which need a Stripe purchase; Stripe is off by default (production's .env not checked).",
@@ -1459,47 +1158,6 @@
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): the copyright link is dropped when self-hosted (ReportFlowCompiler isLinkAvailable).",
 			"hash": "71225dc565be5b28"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/user/services/WebPushOriginReplacement.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): classifyWebPushOrigin returns null when self-hosted.",
-			"hash": "6674fdaed35f1ba0"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/user/services/WebPushOriginReplacement.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): classifyWebPushOrigin returns null when self-hosted.",
-			"hash": "6674fdaed35f1ba0"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/user/services/WebPushOriginReplacement.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): classifyWebPushOrigin returns null when self-hosted.",
-			"hash": "6674fdaed35f1ba0"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/user/services/WebPushOriginReplacement.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): classifyWebPushOrigin returns null when self-hosted.",
-			"hash": "6674fdaed35f1ba0"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/webhook/WebhookService.ts",
-			"symbol": "fluxer.app",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): hosted webhook avatars return null when self-hosted.",
-			"hash": "285da0c6ce19cb48"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1639,62 +1297,6 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "packages/config/src/ConfigLoader.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): default passkey origins: production always sets FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS, and arrays are replaced on merge.",
-			"hash": "cbcc3e5f8bfae6c5"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/config/src/ConfigLoader.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): default passkey origins: production always sets FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS, and arrays are replaced on merge.",
-			"hash": "cbcc3e5f8bfae6c5"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/config/src/ConfigLoader.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): default passkey origins: production always sets FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS, and arrays are replaced on merge.",
-			"hash": "cbcc3e5f8bfae6c5"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/config/src/ConfigLoader.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): default passkey origins: production always sets FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS, and arrays are replaced on merge.",
-			"hash": "cbcc3e5f8bfae6c5"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/config/src/ConfigLoader.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): default passkey origins: production always sets FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS, and arrays are replaced on merge.",
-			"hash": "cbcc3e5f8bfae6c5"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/constants/src/ExternalUrls.ts",
-			"symbol": "fluxerstatus.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): only in the devtools scheduled-maintenance mock.",
-			"hash": "547c7b85a588f5e1"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/constants/src/PasskeyConstants.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): PASSKEY_MIGRATION_RP_ID: every API path using it is gated on not self-hosted.",
-			"hash": "6ed7680db4a9483d"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
 			"symbol": "fluxer.com",
 			"count": 4,
@@ -1799,14 +1401,6 @@
 			"symbol": "api.fluxer.app",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): the default server URL, replaced by the instance's endpoint when the spec is served.",
 			"hash": "8aca501da77cdd33"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "packages/openapi/src/OpenAPIGenerator.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1037): the generated spec keeps upstream's contact; the served spec replaces it with the instance's (forkOpenAPIInfo).",
-			"hash": "f3692d2445dc9095"
 		},
 		{
 			"linter": "backend-desktop",
