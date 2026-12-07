@@ -57,6 +57,10 @@ import {observer} from 'mobx-react-lite';
 import type {CSSProperties, FC, KeyboardEvent, MouseEvent, ReactElement} from 'react';
 import {useCallback, useMemo, useState} from 'react';
 
+// Fork imports.
+
+import {useForkTileBox} from '@app/features/channel/components/embeds/attachments/ForkMosaicTileBox';
+
 const OPEN_AUDIO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open audio in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
@@ -132,7 +136,10 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 			);
 		const mosaicDimensions = getMosaicMediaDimensions();
 		const tileIndex = mediaAttachments.findIndex((candidate) => candidate.id === attachment.id);
-		const tileBox = getMosaicTileBox(mediaAttachments.length, Math.max(0, tileIndex), mosaicDimensions.maxWidth);
+		// Fork: a tile of the fork's gallery rows has its own size (tyne-chat/tyne#1145).
+		const forkTileBox = useForkTileBox();
+		const tileBox =
+			forkTileBox ?? getMosaicTileBox(mediaAttachments.length, Math.max(0, tileIndex), mosaicDimensions.maxWidth);
 		const hasIntrinsicSize =
 			typeof attachment.width === 'number' &&
 			attachment.width > 0 &&
