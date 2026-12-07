@@ -90,7 +90,6 @@ const MAX_VOICE_PANEL_HEIGHT_PX = 512;
 const MAX_MESSAGE_METRIC_PX = 256;
 const MAX_VIEWPORT_HEIGHT_PX = 20_000;
 const MEMBER_LIST_FIT_MIN_WIDTH_PX = 1024;
-const MOBILE_ENABLE_BREAKPOINT_PX = 640;
 const NO_SELECTED_ROW_INDEX = -1;
 const UNSET_ACTION_COUNT = -1;
 const BANNER_ASPECT_RATIO_SCALE = 1000;
@@ -249,7 +248,8 @@ export function writeShellHint(): void {
 		}
 		const mobileBrowser = Platform.isMobileBrowser;
 		const viewportWidth = Window.windowSize.width;
-		const mobile = mobileBrowser || viewportWidth < MOBILE_ENABLE_BREAKPOINT_PX;
+		// Fork: the device decides, never the window width (tyne-chat/tyne#1143).
+		const mobile = mobileBrowser;
 		const rail = resolveSkeletonRailProjection(getRememberedSkeletonGuildRailLayout());
 		const dmSidebar = shell.sidebar === SkeletonSidebarVariant.DM ? resolveDMSidebarLayout(mobile) : null;
 		const guildId =
