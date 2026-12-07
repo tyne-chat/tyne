@@ -140,7 +140,7 @@
 			"target": "JSX text",
 			"symbol": "GIF",
 			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
-			"hash": "0258116fde7ed7c9"
+			"hash": "a2ec86b088d3a3ab"
 		},
 		{
 			"linter": "string",
