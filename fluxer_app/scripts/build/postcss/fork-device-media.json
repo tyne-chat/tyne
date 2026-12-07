@@ -1,0 +1,2578 @@
+{
+	"version": 1,
+	"comment": "Fork (tyne-chat/tyne#1143): every rule in a size media query under src/, classified. \"device\": phone or desktop design, moved under the device class by fork-device-media.mjs. \"window\": keeps a narrow window usable, stays. \"undecided\": waiting for a maintainer, stays. The device-media lint checks each hash.",
+	"files": {
+		"src/app/BootShell.css": [
+			{
+				"media": "(max-width: 1100px)",
+				"selector": ".fluxer-boot-fr-side",
+				"kind": "window",
+				"why": "Loading-screen copy of the Friends page Active Now sidebar (ActiveNowSidebar 1100px rule): hides a fixed-width side column when the window has no room.",
+				"hash": "c3d5e76eb9c9b1db"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fluxer-boot-chat",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop header row height (3.5rem) vs the phone header (4rem); mirrors ChannelIndexPage/ChannelHeader.",
+				"hash": "c4bbcefdecfd1c3b"
+			},
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".fluxer-boot-chat-header",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone header height (4rem); mirrors ChannelHeader .headerContainer.",
+				"hash": "eb37469222c430c5"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fluxer-boot-identity-back-desktop",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton copy of ChannelHeader's .backButtonDesktop: hidden on desktop at any width.",
+				"hash": "5b6a3941ccd50b2c"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fluxer-boot-messages",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop chat padding (1rem) vs phone padding (0.75rem); mirrors ChannelMessages .scrollerInner.",
+				"hash": "92868f30e634b1d6"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fluxer-boot-fill",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop message filler margins plus room for the hover action bar (3rem); mirrors ScrollFillerSkeleton.",
+				"hash": "f32c7b8f8d6a65e7"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fluxer-boot-fill-compact",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Compact-mode filler padding with room for the desktop hover action bar; mirrors ScrollFillerSkeleton.",
+				"hash": "7fa0b8f7a1c2c7ea"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".fluxer-boot-auth-card[data-split='1']",
+				"kind": "window",
+				"why": "Two-column split auth card (brand 18rem + form, max 50rem) only where the window is wide enough; boot-shell.js also gates it on matchMedia(min-width:55rem).",
+				"hash": "6942e036ed32dbbe"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-brand",
+				"kind": "window",
+				"why": "Brand column of the split auth card; needs the 55rem of room.",
+				"hash": "26be1d1c264c7be7"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-form",
+				"kind": "window",
+				"why": "Form column of the split auth card; needs the 55rem of room.",
+				"hash": "c5ab90eaccfdce05"
+			},
+			{
+				"media": "(min-width: 55rem) and (max-height: 40rem)",
+				"selector": ".fluxer-boot-auth-card[data-split='1']",
+				"kind": "window",
+				"why": "Drops the split card min-height on short windows.",
+				"hash": "bd4cd88be59a3ae4"
+			}
+		],
+		"src/app/globals.css": [
+			{
+				"media": "(max-width: 840px) and (hover: none) and (pointer: coarse)",
+				"selector": ":root",
+				"kind": "device",
+				"on": "mobile",
+				"andMedia": "(hover: none) and (pointer: coarse)",
+				"why": "Turns off text selection on small touch screens (phone behaviour).",
+				"hash": "fb6960f864014d91"
+			},
+			{
+				"media": "(max-width: 840px) and (hover: none) and (pointer: coarse)",
+				"selector": "*,\n\t.select-text",
+				"kind": "device",
+				"on": "mobile",
+				"andMedia": "(hover: none) and (pointer: coarse)",
+				"why": "Turns off text selection on small touch screens (phone behaviour).",
+				"hash": "f86e328bf84240df"
+			},
+			{
+				"media": "(max-width: 840px) and (hover: none) and (pointer: coarse)",
+				"selector": "input,\n\ttextarea",
+				"kind": "device",
+				"on": "mobile",
+				"andMedia": "(hover: none) and (pointer: coarse)",
+				"why": "Keeps inputs selectable inside the phone no-selection rule.",
+				"hash": "4ba58686f9a0f244"
+			}
+		],
+		"src/features/app_download/components/AuthGetAppPanel.module.css": [
+			{
+				"media": "not all and (min-width: 55rem)",
+				"selector": ".panel",
+				"kind": "window",
+				"why": "Fork: hides \"Get the Tyne app\" below the logo unless the auth card has its two columns (55rem split).",
+				"hash": "985e62a40adace8f"
+			}
+		],
+		"src/features/app/components/dialogs/Modal.module.css": [
+			{
+				"media": "screen and (min-width: 768px)",
+				"selector": ".layer.layerFullscreen",
+				"kind": "window",
+				"why": "Fullscreen-modal padding that grows with window width (extra room); phones use .layerFullscreenMobile (padding 0 !important).",
+				"hash": "a8fa99878b9ac10b"
+			},
+			{
+				"media": "screen and (min-width: 1024px)",
+				"selector": ".layer.layerFullscreen",
+				"kind": "window",
+				"why": "Fullscreen-modal padding step for wider windows (extra room).",
+				"hash": "7f3db02ff28c515f"
+			},
+			{
+				"media": "screen and (min-width: 1440px)",
+				"selector": ".layer.layerFullscreen",
+				"kind": "window",
+				"why": "Fullscreen-modal padding step for wider windows (extra room).",
+				"hash": "7945c1fe02e56fbb"
+			},
+			{
+				"media": "screen and (min-width: 1920px)",
+				"selector": ".layer.layerFullscreen",
+				"kind": "window",
+				"why": "Fullscreen-modal padding step for very wide windows (extra room).",
+				"hash": "98c139077c6e7098"
+			},
+			{
+				"media": "screen and (min-width: 2560px)",
+				"selector": ".layer.layerFullscreen",
+				"kind": "window",
+				"why": "Fullscreen-modal padding step for very wide windows (extra room).",
+				"hash": "a58304ea34b4b5c5"
+			}
+		],
+		"src/features/app/components/dialogs/shared/SettingsModalLayout.module.css": [
+			{
+				"media": "screen and (min-width: 768px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Settings edge gutter scaled to the available width.",
+				"hash": "1ccdbaa2d4da8512"
+			},
+			{
+				"media": "screen and (min-width: 1024px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Settings edge gutter step for wider windows.",
+				"hash": "a271e9d867d25353"
+			},
+			{
+				"media": "screen and (min-width: 1440px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Settings edge gutter step for wider windows.",
+				"hash": "23d22d710d6f924e"
+			},
+			{
+				"media": "screen and (min-width: 1920px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Settings edge gutter step for very wide windows.",
+				"hash": "cc1eb7b45c8c236b"
+			},
+			{
+				"media": "screen and (min-width: 2560px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Settings edge gutter step for very wide windows.",
+				"hash": "867f1ffe5d319380"
+			},
+			{
+				"media": "screen and (min-width: 1024px)",
+				"selector": ".desktopScrollInner",
+				"kind": "window",
+				"why": "Max width of the desktop settings content column on wider windows (extra room).",
+				"hash": "2b91ef30fc9745d3"
+			},
+			{
+				"media": "screen and (min-width: 1440px)",
+				"selector": ".desktopScrollInner",
+				"kind": "window",
+				"why": "Max width of the desktop settings content column on wider windows (extra room).",
+				"hash": "dda815b3ec5f6805"
+			},
+			{
+				"media": "screen and (min-width: 1920px)",
+				"selector": ".desktopScrollInner",
+				"kind": "window",
+				"why": "Max width of the desktop settings content column on very wide windows.",
+				"hash": "f02a4c672a58240b"
+			},
+			{
+				"media": "screen and (min-width: 2560px)",
+				"selector": ".desktopScrollInner",
+				"kind": "window",
+				"why": "Max width of the desktop settings content column on very wide windows.",
+				"hash": "73de1f4d180c2ef6"
+			}
+		],
+		"src/features/app/components/ErrorFallback.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".errorFallbackActions",
+				"kind": "window",
+				"why": "Crash-screen actions (up to 3 buttons with long labels, no wrap) go in a row only when there is room; a 400px desktop window would overflow.",
+				"hash": "9636e79b1d0e427a"
+			}
+		],
+		"src/features/app/components/layout/AuthLayout.module.css": [
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".cardSplit",
+				"kind": "window",
+				"why": "Split auth card (row, max 50rem) only where the window has room for both columns.",
+				"hash": "7e142dbd08350e8c"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".cardSplit.cardCompact",
+				"kind": "window",
+				"why": "Compact split card width; part of the 55rem split.",
+				"hash": "a473ba7cbdff2954"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".cardSplit .formSide",
+				"kind": "window",
+				"why": "Form side of the split card; part of the 55rem split.",
+				"hash": "9e756f8212d01a3b"
+			},
+			{
+				"media": "(min-width: 55rem) and (max-height: 40rem)",
+				"selector": ".cardSplit",
+				"kind": "window",
+				"why": "Short windows: drop the split card min-height.",
+				"hash": "4c75087e609d833f"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".cardMotionWrap",
+				"kind": "window",
+				"why": "Less padding round the desktop auth card in narrow windows; the card never renders in the mobile experience (AuthLayout.tsx uses .mobileContainer), so converting would only delete it.",
+				"hash": "a3d51231107f5e45"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".cardContainer",
+				"kind": "window",
+				"why": "Less padding round the desktop auth card in narrow windows (desktop-only card, see above).",
+				"hash": "a7ddd2f626243196"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".card",
+				"kind": "window",
+				"why": "Smaller card padding in narrow windows to give the form room (desktop-only card).",
+				"hash": "1562f6cc81fef28f"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ".leftSplit.alignLeft",
+				"kind": "window",
+				"why": "Very wide windows: move the auth card to the left beside the invite splash (extra room).",
+				"hash": "6df0e8fbd6378560"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ".alignLeft .leftSplitWrapper,\n\t.alignLeft .leftSplitAnimated,\n\t.alignLeft .cardContainer",
+				"kind": "window",
+				"why": "Very wide windows: card alignment (extra room).",
+				"hash": "74010925023e6916"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ".leftSplit.alignRight",
+				"kind": "window",
+				"why": "Very wide windows: move the auth card to the right (extra room).",
+				"hash": "d9a9daa203a2bece"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ".alignRight .leftSplitWrapper,\n\t.alignRight .leftSplitAnimated,\n\t.alignRight .cardContainer",
+				"kind": "window",
+				"why": "Very wide windows: card alignment (extra room).",
+				"hash": "d7ccb92d8978b556"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ":global(html[dir='rtl']) .leftSplit.alignLeft",
+				"kind": "window",
+				"why": "RTL mirror of the very-wide alignment.",
+				"hash": "01941fa2b7c861bf"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ":global(html[dir='rtl']) .alignLeft .leftSplitWrapper,\n\t:global(html[dir='rtl']) .alignLeft .leftSplitAnimated,\n\t:global(html[dir='rtl']) .alignLeft .cardContainer",
+				"kind": "window",
+				"why": "RTL mirror of the very-wide alignment.",
+				"hash": "eedb9065c5318219"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ":global(html[dir='rtl']) .leftSplit.alignRight",
+				"kind": "window",
+				"why": "RTL mirror of the very-wide alignment.",
+				"hash": "3a10b10c419d5187"
+			},
+			{
+				"media": "(min-width: 1600px)",
+				"selector": ":global(html[dir='rtl']) .alignRight .leftSplitWrapper,\n\t:global(html[dir='rtl']) .alignRight .leftSplitAnimated,\n\t:global(html[dir='rtl']) .alignRight .cardContainer",
+				"kind": "window",
+				"why": "RTL mirror of the very-wide alignment.",
+				"hash": "4a0be547e6128748"
+			}
+		],
+		"src/features/app/components/layout/UserArea.module.css": [
+			{
+				"media": "(pointer: coarse), (max-width: 767px)",
+				"selector": ".hoverRoll .defaultState,\n\t.hoverRoll .hovered",
+				"kind": "device",
+				"on": "mobile",
+				"orMedia": "(pointer: coarse)",
+				"why": "No hover-roll animation in the user area for touch/phone (no hover); desktop keeps the hover roll at any width.",
+				"hash": "4dbc76b782bb3f89"
+			},
+			{
+				"media": "(pointer: coarse), (max-width: 767px)",
+				"selector": ".hoverRoll .hovered",
+				"kind": "device",
+				"on": "mobile",
+				"orMedia": "(pointer: coarse)",
+				"why": "Hides the hover-only half of the roll on touch/phone.",
+				"hash": "ccd2a0421a9342fc"
+			}
+		],
+		"src/features/app/components/setup/SelfHostedSetupWizardGate.module.css": [
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".welcomeWord,\n\t.welcomeWordMeasure",
+				"kind": "window",
+				"why": "The 4.5rem nowrap welcome word sits in an overflow:hidden frame; the smaller size keeps it from clipping in narrow windows.",
+				"hash": "9b15e2d8938bab01"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".contentFrame",
+				"kind": "window",
+				"why": "Less side padding to give the setup content room in narrow windows.",
+				"hash": "08dd74a0f9651888"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".fieldRow",
+				"kind": "window",
+				"why": "Field row (input + 7rem column) stacks to one column when narrow.",
+				"hash": "71e1331fb18e8526"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".summaryRow",
+				"kind": "window",
+				"why": "Summary rows (label 7rem+ / value) stack to one column when narrow.",
+				"hash": "0a96b2813bce2a49"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".footer",
+				"kind": "window",
+				"why": "Footer (back, step count, primary min 8rem) stacks when there is no room for a row.",
+				"hash": "258da61f0c7be3d2"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".footerStart",
+				"kind": "window",
+				"why": "Part of the stacked narrow footer.",
+				"hash": "ac42ad8d490d3851"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".footerPrimary",
+				"kind": "window",
+				"why": "Part of the stacked narrow footer.",
+				"hash": "9ce4071f1d4e660d"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".footerPrimary > *,\n\t.primaryButton",
+				"kind": "window",
+				"why": "Full-width primary button in the stacked narrow footer.",
+				"hash": "3982564d514c637d"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".backWide",
+				"kind": "window",
+				"why": "Swaps the full Back button for a compact text button to save room.",
+				"hash": "8f49a8c1c865df89"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".backNarrow",
+				"kind": "window",
+				"why": "Shows the compact text Back button to save room.",
+				"hash": "ce656b5a5d2107bf"
+			}
+		],
+		"src/features/app/components/skeleton/ChatSkeleton.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".grid",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop header row height (3.5rem) vs phone 4rem; mirrors ChannelIndexPage .channelGrid.",
+				"hash": "bb318461a97ce2ea"
+			},
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".header",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone header height (4rem); mirrors ChannelHeader .headerContainer.",
+				"hash": "ff2155e78553d65a"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".identityBackDesktop",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton copy of ChannelHeader's .backButtonDesktop: hidden on desktop at any width.",
+				"hash": "20d370e1dd946bf4"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".messages",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop chat padding (1rem) vs phone 0.75rem; mirrors ChannelMessages .scrollerInner.",
+				"hash": "b791dc84c1050d34"
+			}
+		],
+		"src/features/app/components/skeleton/DiscoverySkeleton.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".navbar",
+				"kind": "device",
+				"on": "mobile",
+				"properties": ["height", "min-height"],
+				"why": "Skeleton copy of DiscoveryNavbar .navbar, split the same way.",
+				"hash": "2acc83e30682aab7"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".navbarSearch",
+				"kind": "window",
+				"why": "Skeleton search box narrowed to 10rem to fit (mirror of DiscoveryNavbar; the real bar also has fork container queries).",
+				"hash": "9d0c093d6d71491b"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".content",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Slightly smaller page padding on phones (cosmetic; desktop padding still fits at 400px); mirror of DiscoveryPage .content.",
+				"hash": "faa94c3c63f9ed80"
+			}
+		],
+		"src/features/app/components/skeleton/FriendsSkeleton.module.css": [
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".header",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone header height (4rem).",
+				"hash": "ff2155e78553d65a"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".backButton:not(.backButtonMobile)",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Hides the desktop-variant back button placeholder on desktop; mirrors ChannelHeader .backButtonDesktop.",
+				"hash": "aec3de8224ded2a3"
+			},
+			{
+				"media": "(max-width: 1100px)",
+				"selector": ".sidebar",
+				"kind": "window",
+				"why": "Hides the fixed-width Active Now sidebar when the window has no room (mirror of ActiveNowSidebar).",
+				"hash": "08bf5d8456d9e7af"
+			}
+		],
+		"src/features/app/components/skeleton/ScrollFillerSkeleton.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".wrapper",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop message filler margins plus room for the hover action bar.",
+				"hash": "3d6baf7507b315b9"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".wrapperCompact",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Compact-mode filler with room for the desktop hover action bar.",
+				"hash": "9154f810ab35b8d3"
+			}
+		],
+		"src/features/app/components/skeleton/SimplePageSkeleton.module.css": [
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".header:not(.headerCompact)",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone header height (4rem).",
+				"hash": "332f7f8ac4938851"
+			}
+		],
+		"src/features/auth/components/accounts/account_switcher/AccountSwitcherOverlay.module.css": [
+			{
+				"media": "(max-width: 42rem)",
+				"selector": ".root",
+				"kind": "window",
+				"why": "Tile size as 26vw of the window-filling overlay so tiles fit across it (JS mirror switcherTileSizePx uses the window width too, for avatar resolution).",
+				"hash": "5d68507b7dfebed1"
+			},
+			{
+				"media": "(max-width: 42rem)",
+				"selector": ".heading",
+				"kind": "window",
+				"why": "Pins the overlay heading (a vw-fluid clamp) to its floor in narrow windows; nearly a no-op since the clamp already reaches 1.5rem.",
+				"hash": "08823a3af0cb2d99"
+			},
+			{
+				"media": "(max-width: 42rem)",
+				"selector": ".dialog",
+				"kind": "window",
+				"why": "Narrow overlay: stretch the view to the full height.",
+				"hash": "3b3c01d311ff6383"
+			},
+			{
+				"media": "(max-width: 42rem)",
+				"selector": ".view",
+				"kind": "window",
+				"why": "Narrow overlay: centre the stretched view.",
+				"hash": "a33dfbb6c9e33bfc"
+			},
+			{
+				"media": "(max-width: 42rem)",
+				"selector": ".card",
+				"kind": "window",
+				"why": "Narrow overlay: card uses the full width (base already caps it at 100%).",
+				"hash": "e6446ae6180c189b"
+			}
+		],
+		"src/features/auth/components/AuthBrandPanel.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".card .host",
+				"kind": "window",
+				"why": "Hides the host line in the desktop card brand header in narrow windows to save room; the mobile experience uses the .mobile variant, so converting would only delete it.",
+				"hash": "1cb952a3e90cfdf2"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split",
+				"kind": "window",
+				"why": "Brand column of the split auth card; needs 55rem of room.",
+				"hash": "57fc607f1b9cddf0"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split .identity",
+				"kind": "window",
+				"why": "Split brand column layout.",
+				"hash": "4b9f27aa8708fdda"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split .logo",
+				"kind": "window",
+				"why": "Large logo in the split brand column.",
+				"hash": "6f9fb45b54b28afc"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split:has(.logo[data-pending]) > *",
+				"kind": "window",
+				"why": "Split brand column: hide until logo loads.",
+				"hash": "40a775182005d042"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split .wordmark",
+				"kind": "window",
+				"why": "Split brand column wordmark width.",
+				"hash": "b04e729c46b56835"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split img.wordmark,\n\t.split svg.wordmark",
+				"kind": "window",
+				"why": "Split brand column wordmark size.",
+				"hash": "b18bc29ae7324e48"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split span.wordmark",
+				"kind": "window",
+				"why": "Split brand column wordmark size.",
+				"hash": "a5af69b4b2416cc6"
+			},
+			{
+				"media": "(min-width: 55rem)",
+				"selector": ".split .host",
+				"kind": "window",
+				"why": "Split brand column host spacing.",
+				"hash": "662b07d91d51cec4"
+			}
+		],
+		"src/features/auth/components/modals/BackupCodesModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".codesGrid",
+				"kind": "window",
+				"why": "Backup codes in two columns only when there is room.",
+				"hash": "2370548ce5d6211f"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".buttonRow",
+				"kind": "window",
+				"why": "Buttons in a row (no wrap) only when there is room.",
+				"hash": "2baaafecf2d6ead4"
+			}
+		],
+		"src/features/auth/components/modals/MfaTotpEnableModal.module.css": [
+			{
+				"media": "(max-width: 639px)",
+				"selector": ".qrContainer",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone: stack the QR area; duplicates the existing html.mobile-layout rule just above.",
+				"hash": "9af9a9961a92100c"
+			},
+			{
+				"media": "(max-width: 639px)",
+				"selector": ".qrCode",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone: hide the QR code (you cannot scan your own screen); duplicates the existing html.mobile-layout rule. Desktop windows under 640px lose the QR today.",
+				"hash": "03dd11275e04f222"
+			}
+		],
+		"src/features/auth/components/modals/RecoveryKitModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".buttonRow",
+				"kind": "window",
+				"why": "Download/Print/Copy buttons in a wrapping row when there is room, stacked otherwise (fit; desktop zoom makes it tighter).",
+				"hash": "f88b1e5fb3fd5d27"
+			}
+		],
+		"src/features/auth/components/pages/RecoverAccountPage.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".form .keyInput",
+				"kind": "window",
+				"why": "Smaller, untracked font so the long recovery key fits the input in narrow windows.",
+				"hash": "d3f165fb2d7b0e0e"
+			}
+		],
+		"src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".browserInstanceRow",
+				"kind": "window",
+				"why": "Instance row stacks when there is no room.",
+				"hash": "d78de9412196b40c"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".browserFooter",
+				"kind": "window",
+				"why": "Footer buttons stack when there is no room.",
+				"hash": "a617e4d5818ca6be"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".browserFooter > *",
+				"kind": "window",
+				"why": "Full-width stacked footer buttons.",
+				"hash": "67e921466fdf53bc"
+			}
+		],
+		"src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".footer",
+				"kind": "window",
+				"why": "Footer buttons stack when there is no room.",
+				"hash": "226e5644264d588f"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".footer > *",
+				"kind": "window",
+				"why": "Full-width stacked footer buttons.",
+				"hash": "9ad6d84b34e36581"
+			}
+		],
+		"src/features/auth/flow/auth_login_core/AuthLoginMethodPicker.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".methodSecondaryGrid,\n\t.methodFooter",
+				"kind": "window",
+				"why": "Secondary method grid and footer go to one column when there is no room.",
+				"hash": "aa612507f13573e2"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".methodFooter > *",
+				"kind": "window",
+				"why": "Full-width stacked footer buttons.",
+				"hash": "613c031599af263a"
+			}
+		],
+		"src/features/auth/flow/client_intro/AuthClientPreferencesStep.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".clientIntroFooter",
+				"kind": "window",
+				"why": "Footer buttons stack when there is no room.",
+				"hash": "d25bbb0f1d8e77b8"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".clientIntroFooter > *",
+				"kind": "window",
+				"why": "Full-width stacked footer buttons.",
+				"hash": "945201076edcf350"
+			}
+		],
+		"src/features/auth/flow/DateOfBirthField.module.css": [
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".fieldsRow",
+				"kind": "window",
+				"why": "Date fields wrap when there is no room for three in a row.",
+				"hash": "fb0b26ada068302f"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".monthField,\n\t.dayField,\n\t.yearField",
+				"kind": "window",
+				"why": "Two date fields per row (min 10rem) when narrow.",
+				"hash": "dc07d7b293432138"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".yearField",
+				"kind": "window",
+				"why": "Year on its own row when narrow.",
+				"hash": "327e9154b96299e6"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".monthField,\n\t.dayField,\n\t.yearField",
+				"kind": "window",
+				"why": "One date field per row when very narrow.",
+				"hash": "8d7e83be039a4ec5"
+			}
+		],
+		"src/features/auth/flow/InstanceSelector.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".statusRow",
+				"kind": "window",
+				"why": "Top-align the status row when its text wraps.",
+				"hash": "a36d44bade5beda3"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".statusText",
+				"kind": "window",
+				"why": "Let the nowrap status text wrap in narrow windows.",
+				"hash": "e206c05a86b73022"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".footer",
+				"kind": "window",
+				"why": "Footer buttons (min 7rem, nowrap) stack when there is no room.",
+				"hash": "e6b5e230aa337573"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".footer > *",
+				"kind": "window",
+				"why": "Full-width stacked footer buttons.",
+				"hash": "9ad6d84b34e36581"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".instanceOption",
+				"kind": "window",
+				"why": "Instance option grid; identical to the base value, so a no-op either way.",
+				"hash": "fbe49db2f0c0dbcb"
+			}
+		],
+		"src/features/channel/components/active_now/ActiveNowSidebar.module.css": [
+			{
+				"media": "(max-width: 1100px)",
+				"selector": ".sidebar",
+				"kind": "window",
+				"why": "Hides the fixed-width Active Now sidebar when the window has no room for it beside the friends list.",
+				"hash": "08bf5d8456d9e7af"
+			}
+		],
+		"src/features/channel/components/barriers/BarrierComponents.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".barrierLayout",
+				"kind": "window",
+				"why": "Composer barrier: action moves under the message when the three-column row has no room.",
+				"hash": "0f96335d1c7fc5fd"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".actionArea",
+				"kind": "window",
+				"why": "Composer barrier: action placed in the second column under the message when narrow.",
+				"hash": "be85dc73b443a3d9"
+			}
+		],
+		"src/features/channel/components/BlockedMessageGroups.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".container",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Blocked-message bar bleeds to the desktop chat padding; must follow ChannelMessages .scrollerInner.",
+				"hash": "043200e690f8e739"
+			}
+		],
+		"src/features/channel/components/ChannelHeader.module.css": [
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".headerContainer",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Phone header height (4rem vs 3.5rem); pairs with ChannelIndexPage .channelGrid row height.",
+				"hash": "fa043fb2d625edb0"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".backButtonDesktop",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop design, Chiara 2026-12-07: desktop never shows the call view's \"Back to voice channel\" button, at any width, as in upstream's desktop app (800px minimum width). Esc or the exit-fullscreen button leaves the expanded call.",
+				"hash": "c8fef538f3716ce5"
+			}
+		],
+		"src/features/channel/components/ChannelIndexPage.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".channelGrid",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop header row 3.5rem vs phone 4rem; pairs with ChannelHeader .headerContainer.",
+				"hash": "cb0d74e6ef34afdb"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".channelGridVoiceCallActive",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Restates the base value so it wins over the >=768 .channelGrid row; must be converted exactly like line 30 or the higher-specificity converted .channelGrid rule beats it.",
+				"hash": "547ad36b36ef147d"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".channelGridVoiceCallExpanded",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Restates the base value so it wins over the >=768 .channelGrid row; convert with line 30.",
+				"hash": "cd85c979e4e95f4c"
+			},
+			{
+				"media": "(min-width: 600px) and (orientation: portrait)",
+				"selector": ".channelGrid[data-voice-text-split-view='true'] .compactCallWrapper",
+				"kind": "window",
+				"why": "Taller call area in the PWA voice/text split view on tall portrait screens (tablets); split view renders only in mobile layout + PWA + portrait.",
+				"hash": "98f0327f25d5a564"
+			},
+			{
+				"media": "(min-width: 600px) and (orientation: portrait)",
+				"selector": "@supports (height: 1svh)",
+				"kind": "window",
+				"why": "svh variant of the portrait call-area height (inside @supports); mobile-only split view.",
+				"hash": "ffed764fc14be5dd"
+			},
+			{
+				"media": "(max-height: 600px) and (orientation: portrait)",
+				"selector": ".channelGrid[data-voice-text-split-view='true'] .compactCallWrapper",
+				"kind": "window",
+				"why": "Smaller call area in the split view on short portrait screens (height-based); mobile-only split view.",
+				"hash": "c9e2b8dde790e067"
+			},
+			{
+				"media": "(max-height: 600px) and (orientation: portrait)",
+				"selector": "@supports (height: 1svh)",
+				"kind": "window",
+				"why": "svh variant of the short-screen call-area height (inside @supports); mobile-only split view.",
+				"hash": "96bf497e583b5fcf"
+			}
+		],
+		"src/features/channel/components/ChannelMessages.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".scrollerInner",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop chat padding (--chat-horizontal-padding) vs phone 0.75rem.",
+				"hash": "45d2b4c01b51bf4d"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".newMessagesBar",
+				"kind": "window",
+				"why": "New-messages pill: smaller side margin so it stays inside a narrow chat.",
+				"hash": "eeb81d777b464f4b"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".newMessagesBarText",
+				"kind": "window",
+				"why": "New-messages pill text capped (and slightly smaller) so the pill fits a narrow chat.",
+				"hash": "01a80c904f63107a"
+			}
+		],
+		"src/features/channel/components/direct_message/AddFriendView.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".friendRequestContainer",
+				"kind": "window",
+				"why": "Less padding in narrow windows; the view renders only outside mobile layout (DMLayout shows DMList at @me in mobile layout, phones use AddFriendSheet), so converting would only delete it.",
+				"hash": "d15c716ac751d2e0"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".card",
+				"kind": "window",
+				"why": "Less card padding in narrow windows (desktop-only view).",
+				"hash": "b6bbeaf5ff3c83b2"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".heroIcon",
+				"kind": "window",
+				"why": "Smaller hero icon in narrow windows (desktop-only view).",
+				"hash": "485b70ae0ed4af07"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".title",
+				"kind": "window",
+				"why": "Smaller title in narrow windows (desktop-only view).",
+				"hash": "c6636c254bc1e477"
+			}
+		],
+		"src/features/channel/components/embeds/attachments/TextualAttachmentPreview.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".textualPreview",
+				"kind": "window",
+				"why": "Text attachment preview uses the full width instead of 50vw when narrow.",
+				"hash": "1753328ee427641d"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".modalRoot",
+				"kind": "window",
+				"why": "Preview dialog no wider/taller than the window minus 1rem.",
+				"hash": "52793efdd10fbf96"
+			}
+		],
+		"src/features/channel/components/GifPicker.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".loadingSkeletonBlob",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller corner radius on loading tiles on phones (cosmetic).",
+				"hash": "7aa0a4322f53c696"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".grid",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Tighter grid gap in MobileMemesPicker (only user of .grid).",
+				"hash": "9d92a42552797a64"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".column",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Two columns sized to half the phone screen (50svw) in MobileMemesPicker (only user of .column).",
+				"hash": "10f0ece0a178b67e"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".gridItem",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller tile radius on phones (cosmetic). Dead today: the base .gridItem rule comes later in the file with equal specificity; a :root.mobile-layout prefix would revive it.",
+				"hash": "1c002b6bb2869994"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".skeletonItem",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller skeleton tile radius on phones (cosmetic).",
+				"hash": "66ee9f396a2639d5"
+			}
+		],
+		"src/features/channel/components/InviteEmbed.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".icon",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Invite embed icon 3rem on desktop vs 2.75rem on phones (cosmetic).",
+				"hash": "36fa486918dfd0d9"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconFallback",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Invite embed fallback icon 3rem on desktop vs 2.75rem on phones (cosmetic).",
+				"hash": "3e79336f18a9ad56"
+			}
+		],
+		"src/features/channel/components/MemberListContainer.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".memberListContainer",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Member list as a fixed-width desktop sidebar instead of the full-screen-width (100svw) phone panel; desktop windows under 768px get a 100svw member list today.",
+				"hash": "560a2876ca5e3243"
+			}
+		],
+		"src/features/channel/components/MemesPicker.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".scrollerFull",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Hides the scrollbar on phones (touch); .scrollerFull is used only by MobileMemesPicker.",
+				"hash": "c20b70a5fc1c8fbf"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".scrollerFull::-webkit-scrollbar",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Hides the WebKit scrollbar on phones; MobileMemesPicker only.",
+				"hash": "6642b109fb2054c7"
+			}
+		],
+		"src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".settingsControlRow",
+				"kind": "window",
+				"why": "Setting rows stack when the slider (min 14rem) has no room beside the text.",
+				"hash": "17842d19b2d4b631"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".settingsControlDescription",
+				"kind": "window",
+				"why": "No end padding on stacked descriptions.",
+				"hash": "1031171b5649c912"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".settingsSliderControl",
+				"kind": "window",
+				"why": "Full-width slider in stacked rows (drops its 14rem min-width).",
+				"hash": "6952292a5279bbc9"
+			}
+		],
+		"src/features/channel/components/modals/channel_tabs/ChannelPermissionsTab.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".syncBanner",
+				"kind": "window",
+				"why": "Sync banner text and button in a row only when there is room.",
+				"hash": "c9a43cefc2f78991"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".rightScroller",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Slightly more top padding on desktop (cosmetic, 0.25rem).",
+				"hash": "556099ba90a06e96"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow",
+				"kind": "window",
+				"why": "Section header and its button in a row only when there is room.",
+				"hash": "0eb0a9cc3e373444"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow > button,\n\t.sectionRow > :last-child:not(.sectionHeader)",
+				"kind": "window",
+				"why": "Keeps the row button from shrinking in the wide row layout.",
+				"hash": "1532ac0bbe32d9f3"
+			}
+		],
+		"src/features/channel/components/modals/EditGroupModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconButtonGroup",
+				"kind": "window",
+				"why": "Change/Remove icon buttons beside the icon go in a row (no wrap) only when there is room.",
+				"hash": "0306f934a26fb305"
+			}
+		],
+		"src/features/channel/components/modals/GroupInvitesModal.module.css": [
+			{
+				"media": "screen and (max-width: 639px)",
+				"selector": ".modalRoot",
+				"kind": "window",
+				"why": "The 45rem dialog shrinks to the window width.",
+				"hash": "212f58b2b73623ce"
+			}
+		],
+		"src/features/channel/components/modals/TimestampModal.module.css": [
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".nlpInput,\n\t.nativeInput",
+				"kind": "device",
+				"on": "mobile",
+				"why": "16px inputs so iOS does not zoom on focus (phone behaviour, per its own comment).",
+				"hash": "7883cae9fab631f2"
+			}
+		],
+		"src/features/channel/components/ThemeEmbed.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconCircle",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Theme embed icon 3rem on desktop vs 2.75rem on phones (cosmetic).",
+				"hash": "68c62c70aa0e0ee9"
+			}
+		],
+		"src/features/discovery/discovery/DiscoveryNavbar.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".navbar",
+				"kind": "device",
+				"on": "mobile",
+				"properties": ["height", "min-height"],
+				"why": "Split, Chiara 2026-12-07: the phone header height follows the device; the search column's 10rem cap keeps a narrow window usable and stays in the query.",
+				"hash": "2acc83e30682aab7"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".searchForm",
+				"kind": "window",
+				"why": "Search form fills its 10rem column; fork container queries already narrow it by the bar width.",
+				"hash": "1ab0885c44811a4b"
+			}
+		],
+		"src/features/discovery/discovery/DiscoveryPage.module.css": [
+			{
+				"media": "(max-width: 960px)",
+				"selector": ".searchLayout",
+				"kind": "window",
+				"why": "Results and the 17rem filter column stack when there is no room.",
+				"hash": "6f9ed752570c8784"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".content",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Slightly smaller page padding on phones (cosmetic; desktop padding still fits at 400px).",
+				"hash": "faa94c3c63f9ed80"
+			}
+		],
+		"src/features/discovery/discovery/DiscoverySearchFilters.module.css": [
+			{
+				"media": "(max-width: 960px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Filter sidebar (17rem, sticky) moves above the results when there is no room beside them.",
+				"hash": "0c8925a8b216812c"
+			}
+		],
+		"src/features/emoji/components/emojis/EmojiListItem.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".header",
+				"kind": "window",
+				"why": "Column headers shown only when the ~30rem three-column emoji table fits.",
+				"hash": "6d3e3d3df2e1b077"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".listCard",
+				"kind": "window",
+				"why": "Emoji table rows (columns 4.5 + 12.5 + 11.25rem min) stack when there is no room.",
+				"hash": "d0955ad4543358d2"
+			}
+		],
+		"src/features/expressions/components/modals/AssetSourceModal.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".cards",
+				"kind": "window",
+				"why": "Source cards in one column when there is no room for two.",
+				"hash": "f8a5be8bd25b80b7"
+			}
+		],
+		"src/features/expressions/components/modals/GifPickerSelectModal.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".root.root.root",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop: fixed-size GIF dialog (31.125rem, capped at 100vw - 2rem so it still fits at 400px) instead of the phone sheet.",
+				"hash": "0c0aa62706184a0b"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".pickerBody",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop: fixed GIF picker height (capped by 100dvh - 10rem) instead of filling the phone sheet.",
+				"hash": "294afde09ef2643f"
+			}
+		],
+		"src/features/guild/components/modals/AddGuildModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconButtons",
+				"kind": "window",
+				"why": "Icon buttons stack in a column below 640px and sit in a row only when there is room.",
+				"hash": "ffc701ea2d567ccf"
+			}
+		],
+		"src/features/guild/components/modals/guild_tabs/guild_overview_tab/GuildOverviewTab.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconUploadButtons",
+				"kind": "window",
+				"why": "Upload buttons go in a wrapping row only when there is room; stacked below 640px.",
+				"hash": "97346ba80f5e9b5f"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".imagePreviewContainer",
+				"kind": "window",
+				"why": "Image preview beside the upload actions only when there is room; stacked below 640px.",
+				"hash": "57c0fdfd51435165"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".imageUploadButtons",
+				"kind": "window",
+				"why": "Image upload buttons in a wrapping row only when there is room.",
+				"hash": "4cf6377aa3e7a2bb"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".imagePreviewColumn",
+				"kind": "window",
+				"why": "Fixed 22.5rem preview column for the side-by-side layout; below 640px it is 100% wide so it never overflows.",
+				"hash": "45971bdbdb10b194"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".imagePreviewColumn > *",
+				"kind": "window",
+				"why": "Fixed-width preview children for the side-by-side layout; base uses min(22.5rem, 100%) to fit narrow widths.",
+				"hash": "5bfaa3b8bb46b607"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".iconUploadContainer",
+				"kind": "window",
+				"why": "Top-aligns the icon row on narrow widths where the action column wraps to several lines; layout fit.",
+				"hash": "cf7904cfd6ddd49e"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".iconPreview",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Slightly smaller guild icon preview (4.5rem vs 5rem) on small screens: cosmetic, the 5rem preview fits a narrow desktop window too.",
+				"hash": "201a81d9ad27cc42"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".invitePageButton",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Shows the \"Invite page\" full-page preview button only on desktop; the buttons row wraps, so it is not about room (a desktop-only feature hidden on phones).",
+				"hash": "0e70010dc0606d83"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".splashSettingsRow",
+				"kind": "window",
+				"why": "Splash settings and preview side by side only when there is room; stacked below 640px.",
+				"hash": "46a261d67d67af67"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".splashSettingsColumn",
+				"kind": "window",
+				"why": "Lets the settings column shrink in the side-by-side layout; part of the row/stack switch.",
+				"hash": "525fcfd8d4871e6d"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".splashSettingsColumnRight",
+				"kind": "window",
+				"why": "Fixed 22.5rem preview column for the side-by-side layout; full width when stacked.",
+				"hash": "c560a37392a29fe9"
+			}
+		],
+		"src/features/guild/components/modals/guild_tabs/GuildRolesTab.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".rightScroller",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Slightly larger top padding (1.25rem vs 1rem) on wide screens: cosmetic desktop spacing, fits at any width.",
+				"hash": "556099ba90a06e96"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow",
+				"kind": "window",
+				"why": "Section title and its button sit in a row only when there is room; stacked below 640px.",
+				"hash": "0eb0a9cc3e373444"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow > button,\n\t.sectionRow > :last-child:not(.sectionHeader)",
+				"kind": "window",
+				"why": "Stops the button shrinking in the row layout; belongs to the row/stack switch above.",
+				"hash": "1532ac0bbe32d9f3"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".displayRow",
+				"kind": "window",
+				"why": "Display fields go side by side only when there is room; stacked below 640px.",
+				"hash": "b56a2761b8d80725"
+			}
+		],
+		"src/features/guild/components/modals/guild_tabs/MemberListStyles.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".memberItem",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Tighter desktop padding for member rows (0.75rem 1rem); the mirror of the phone touch-size rule.",
+				"hash": "7eb6b36721b7cfa0"
+			},
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".memberItem",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Bigger padding for member rows on phones: touch target size, not fit.",
+				"hash": "a36530f853fd1036"
+			},
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".displayName",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Bigger display name text (1rem) on phones: phone typography.",
+				"hash": "72995b29f6681ab8"
+			},
+			{
+				"media": "(max-width: 767px)",
+				"selector": ".tag",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Bigger tag text (0.875rem) on phones: phone typography.",
+				"hash": "68199aa7ea64f1a0"
+			}
+		],
+		"src/features/guild/components/modals/GuildNotificationSettingsModal.module.css": [
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".overridesHeader",
+				"kind": "window",
+				"why": "Shows the 5-column table header only when the window is wide enough for the 2fr 1fr 1fr 1fr 1fr grid; a 400px desktop window could not fit it.",
+				"hash": "37bc183ef4490cbd"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".overrideItem",
+				"kind": "window",
+				"why": "Turns each override into a 5-column grid row; needs ~1024px of room, otherwise the stacked card layout keeps it usable.",
+				"hash": "9338b8ef4b945a7d"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".overrideHeader",
+				"kind": "window",
+				"why": "display: contents lets the header cells join the 5-column grid; coupled to the grid layout above.",
+				"hash": "1b1c9e660f7bf196"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".mobileOverrideOptions",
+				"kind": "window",
+				"why": "Hides the stacked (card) option controls when the grid table is shown; part of the table/card swap that depends on room, not device.",
+				"hash": "a583c3ecb584eb2c"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".desktopNotificationOptions",
+				"kind": "window",
+				"why": "Shows the grid-cell checkboxes only with the wide grid layout; part of the same table/card swap.",
+				"hash": "3e81be1efccdd60d"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".removeButton",
+				"kind": "window",
+				"why": "Absolutely positions the remove button on the grid row edge with hover reveal; the hover part is desktop-ish but the positioning only works with the wide grid layout, so it must stay with that query.",
+				"hash": "4a1c50f1ed7b22e7"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".overrideItem:hover .removeButton",
+				"kind": "window",
+				"why": "Hover reveal of the remove button; coupled to the absolute positioning of the wide grid layout (same block).",
+				"hash": "03fdf0a9f3ee52cf"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".removeButton:hover",
+				"kind": "window",
+				"why": "Hover state of the grid-layout remove button; coupled to the wide grid layout.",
+				"hash": "8a1050e6a7f8c043"
+			}
+		],
+		"src/features/guild/components/UploadDropZone.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".dropZone",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Hides the drag-and-drop box on phones (no file drag); desktop windows under 480px lose it today.",
+				"hash": "b452da129e87517c"
+			}
+		],
+		"src/features/guild/components/UploadSlotInfo.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".uploadButtonDesktop",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Hides the header upload button and shows a full-width one below instead: phone pattern; the header row (title + small button) still fits on a narrow desktop window.",
+				"hash": "cac6746fd7d1ba90"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".uploadButtonMobile",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Shows the phone variant of the upload button (own row below the stats); pairs with the rule hiding the desktop variant.",
+				"hash": "7755f802ca2f0d30"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".uploadButtonMobile button",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Full-width upload button on phones; part of the same desktop/mobile button swap.",
+				"hash": "da12a0175708bbd4"
+			}
+		],
+		"src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.module.css": [
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".sections",
+				"kind": "window",
+				"why": "One column of shortcut sections on narrow widths; the safe-area top padding is 0 on desktop, so keeping it width-based is harmless (modal opens from a keybind, mostly desktop).",
+				"hash": "8f8fb1087746095f"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".shortcutRow",
+				"kind": "window",
+				"why": "Stacks label above key chips when the row has no room for both.",
+				"hash": "c406c8432370d4d9"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".chipGroups",
+				"kind": "window",
+				"why": "Left-aligns the chips in the stacked row layout; goes with the stacking above.",
+				"hash": "f1f8f5e7a73fa4bf"
+			}
+		],
+		"src/features/invite/components/InviteListItem.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".header",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Shows the column header table; the item rows already pick their grid (desktop) or card (mobile) layout from MobileLayout.enabled in JS, so the header should follow the device too (today a narrow desktop window shows grid rows without a header).",
+				"hash": "6d3e3d3df2e1b077"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".headerWithoutChannel",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Same as .header, for lists without a channel column; must match the JS device choice of the row layout.",
+				"hash": "d306828536a54818"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".label",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Hides the inline \"Inviter:\"-style labels when the header table is shown; follows the same device choice as the header and the rows.",
+				"hash": "cf42e22c7d64ee73"
+			}
+		],
+		"src/features/invite/components/modals/InviteAcceptModal.module.css": [
+			{
+				"media": "screen and (max-width: 480px)",
+				"selector": ".root",
+				"kind": "window",
+				"why": "Dialog no wider/taller than the window (100vw/100svh minus margins).",
+				"hash": "f981a07cd1b1191a"
+			},
+			{
+				"media": "screen and (max-width: 480px)",
+				"selector": ".cardHost",
+				"kind": "window",
+				"why": "Less padding around the card so it fits a very narrow window.",
+				"hash": "e444065ea2419342"
+			},
+			{
+				"media": "screen and (max-width: 480px)",
+				"selector": ".card",
+				"kind": "window",
+				"why": "Card width and height relative to the room left; keeps it inside the dialog.",
+				"hash": "b9951363994f4e24"
+			}
+		],
+		"src/features/invite/components/modals/InvitePagePreviewModal.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".foreground",
+				"kind": "window",
+				"why": "Top padding clears the absolutely positioned preview pill when the card no longer has room to sit beside it; needed on narrow desktop windows too.",
+				"hash": "c87ab02b9166d72f"
+			}
+		],
+		"src/features/messaging/components/embeds/embed_card/EmbedCard.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".grid",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Slightly larger gap/padding in invite/gift/theme embed cards on desktop; cosmetic, the card is max 22.5rem and fits either way.",
+				"hash": "ba0ce62a5106ba8c"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconSlot",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Wider icon slot (3.5rem) in embed cards on desktop; cosmetic sizing.",
+				"hash": "98b2455b003169b7"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".divider",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Slightly larger divider padding in embed cards on desktop; cosmetic.",
+				"hash": "6026386d84f7a650"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconCircleDisabled",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger disabled-icon circle on desktop; cosmetic sizing.",
+				"hash": "b92cfe4a8ca3d2da"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".iconError",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger error icon on desktop; cosmetic sizing.",
+				"hash": "6916dfe55928b2a0"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".skeletonCircle",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton circle matches the desktop icon size; must follow the same device choice as .iconSlot/.iconCircleDisabled.",
+				"hash": "67b31374497d45cd"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".skeletonTitle",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton title size matches desktop card text; follows the same device choice.",
+				"hash": "8fa20481df032cf2"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".skeletonSubtitle",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton subtitle size matches desktop card text; follows the same device choice.",
+				"hash": "0f866676ce4fc8d4"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".skeletonStat",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Skeleton stat size matches desktop card text; follows the same device choice.",
+				"hash": "d185f2751d4eed23"
+			}
+		],
+		"src/features/messaging/components/modals/ExternalLinkWarningModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".button",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Auto-width footer buttons on desktop, full-width stacked buttons on phones; the footer wraps, so auto width does not overflow a narrow desktop window.",
+				"hash": "3cd3e75cc6e5faf2"
+			}
+		],
+		"src/features/messaging/components/modals/ImageCropModal.module.css": [
+			{
+				"media": "screen and (max-height: 800px)",
+				"selector": ".cropperContainer",
+				"kind": "window",
+				"why": "Height query: shorter cropper when the window is short.",
+				"hash": "0286976a0ece5f82"
+			},
+			{
+				"media": "screen and (max-width: 640px)",
+				"selector": ".controlsContainer",
+				"kind": "window",
+				"why": "Stacks the slider group and rotate button when there is no room for one row.",
+				"hash": "6d631dc1980e9d7c"
+			},
+			{
+				"media": "screen and (max-width: 640px)",
+				"selector": ".rotateButton",
+				"kind": "window",
+				"why": "Centers the rotate button in the stacked layout; goes with the stacking.",
+				"hash": "559a4f1e5d69af9a"
+			}
+		],
+		"src/features/messaging/components/modals/MediaModal.module.css": [
+			{
+				"media": "(pointer: coarse), (max-width: 767px)",
+				"selector": ".controlButton:active",
+				"kind": "device",
+				"on": "mobile",
+				"orMedia": "(pointer: coarse)",
+				"why": "No press-down nudge for HUD buttons on touch: touch behaviour, not fit.",
+				"hash": "90baebb8b6690782"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".modalBackdrop",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Darker, blurrier backdrop behind the media viewer on phones: look, not fit.",
+				"hash": "10a5cb1e9f4ce239"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".modalContentInner",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Edge-to-edge media (no gap/padding) on phones; probably a no-op today since the other children of .modalContentInner are absolutely positioned, so safe either way.",
+				"hash": "5ffefd31c5fe5abb"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".nonZoomContent",
+				"kind": "window",
+				"why": "No-op: the base rule already sets padding: 0, so it changes nothing either way.",
+				"hash": "e1341bd704c44e67"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".bottomInfoBar",
+				"kind": "window",
+				"why": ".bottomInfoBar renders only when !isMobile (desktop); on a narrow desktop window this moves it above the bottom-left action bar and lets it wrap so the two do not overlap.",
+				"hash": "43d5a0a95a850600"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".bottomInfoItem:first-child",
+				"kind": "window",
+				"why": "Desktop-only info bar: wider file-name cap (58vw) once the bar spans the width on narrow windows; goes with the overlap fix above.",
+				"hash": "3df9c664cc1d9537"
+			}
+		],
+		"src/features/messaging/components/modals/MediaViewerModal.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".videoPlayer",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Square corners for the video player on phones; cosmetic. On phones MediaModal usually swaps in MobileVideoViewer, so today it mostly hits narrow desktop windows; harmless either way.",
+				"hash": "de6faff532f4cc8a"
+			}
+		],
+		"src/features/messaging/components/modals/MessageReactionsModal.module.css": [
+			{
+				"media": "screen and (max-width: 720px)",
+				"selector": ".modalRoot",
+				"kind": "window",
+				"why": "Dialog no wider/taller than the window (min(100%, 100vw - 2rem), 100svh - 3rem).",
+				"hash": "8abeba4847a17439"
+			}
+		],
+		"src/features/moderation/components/pages/ReportPage.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".actionRow",
+				"kind": "window",
+				"why": "Action buttons in a row only when there is room; stacked below 640px.",
+				"hash": "ebcd404007c20d23"
+			}
+		],
+		"src/features/theme_settings/components/TokenRow.module.css": [
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".text",
+				"kind": "window",
+				"why": "Text wraps onto its own line when the row has no room for text and controls.",
+				"hash": "27d8bff823a75f27"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".controls",
+				"kind": "window",
+				"why": "Controls take the remaining width in the wrapped layout.",
+				"hash": "3c66f3952ba0a1b1"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".textField",
+				"kind": "window",
+				"why": "Text field stretches instead of a fixed 15rem in the wrapped layout; fixed 15rem could overflow.",
+				"hash": "2c7bb5baf1dd55b1"
+			}
+		],
+		"src/features/theme/components/modals/BackgroundImageGalleryModal.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".premiumGrid",
+				"kind": "window",
+				"why": "Grid goes to 2 columns only when there is room.",
+				"hash": "d26b2346ebc3df27"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".premiumGrid",
+				"kind": "window",
+				"why": "Grid goes to 3 columns only when there is room.",
+				"hash": "6953e1b922d67395"
+			}
+		],
+		"src/features/theme/styles/AttachmentLayoutGrid.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".twoImageGrid > *,\n\t.threeImageGrid > *,\n\t.fourImageGrid > *,\n\t.fiveImageGrid > *,\n\t.sixImageGrid > *,\n\t.sevenGrid > *,\n\t.eightTopRow > *,\n\t.eightBottomGrid > *,\n\t.nineImageGrid > *,\n\t.tenGrid > *",
+				"kind": "undecided",
+				"why": "Forces square tiles in multi-image grids instead of the 3:2/16:9 slots. Reads as phone design (desktop tiles are sized from the column width and still fit a narrow window), but it may equally be meant for small grids on any narrow screen, and as a device rule phones in landscape would get tall grids (up to ~550px for 4 images).",
+				"hash": "c0c27deb248341c9"
+			}
+		],
+		"src/features/theme/styles/AttachmentMosaic.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".mosaicContainer",
+				"kind": "window",
+				"why": "max-width: 100% (fit). Dead today: the base .mosaicContainer rule comes later in the file with the same specificity and wins; converting with a specificity-raising prefix would revive it.",
+				"hash": "2bc4d3988c8867f2"
+			}
+		],
+		"src/features/theme/styles/AttachmentSingleMedia.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".relativeWrapper,\n\t.singleMediaContainer",
+				"kind": "undecided",
+				"why": "Mixes both: max-width: 100% is fit (drops the 34.375rem cap; effectively a no-op below 640px), while max-height capped at 18.75rem is phone design (shorter media on phones). Converting the whole rule would lift the width cap on phones in landscape; converting only the max-height would split the declaration.",
+				"hash": "ff37b5ab031b53c8"
+			}
+		],
+		"src/features/theme/styles/Markup.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup h1",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller h1 on phones: phone typography (tyne#1051 family).",
+				"hash": "7477410d7bbfb570"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup h2",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller h2 on phones: phone typography (the tyne#1051 example).",
+				"hash": "ab7590415e63acde"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup h3",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller h3 on phones: phone typography.",
+				"hash": "51b104b68e79bd4e"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup h4",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Smaller h4 on phones: phone typography.",
+				"hash": "52a8b08647f97c8f"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup .tableContainer",
+				"kind": "window",
+				"why": "Table container capped at 100% width (same values as the base rule; fit).",
+				"hash": "ae53b85c6e619701"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup .table",
+				"kind": "window",
+				"why": "Table sizing (same values as the base rule); fit.",
+				"hash": "e043b5b042fe55ab"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup .alert",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Tighter alert padding on phones; cosmetic, the base padding fits a narrow desktop window.",
+				"hash": "366aa80ca929131b"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".markup .codeContainer",
+				"kind": "window",
+				"why": "Code blocks use 100% instead of 50vw so they are not squeezed on narrow windows; fit.",
+				"hash": "b902b6e14be533aa"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".markup .tableContainer",
+				"kind": "window",
+				"why": "Table scrolls horizontally within 100% (overrides the compact-mode max-inline-size); fit.",
+				"hash": "53b0a53d921ed3a9"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".markup .table",
+				"kind": "window",
+				"why": "Table auto layout at max-content inside the scroller; fit.",
+				"hash": "3762e8a96ec7f179"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".markup .tableCell,\n\t.markup .tableHeader",
+				"kind": "window",
+				"why": "Cells keep a 5rem minimum and wrap; fit.",
+				"hash": "8db0f29a65a731fe"
+			}
+		],
+		"src/features/theme/styles/Message.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".message",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Desktop message row: hover background bleeds into the chat padding and the end padding reserves 3rem for the hover action bar, which desktop shows at any width; phones use long-press and the 0.75rem mobile margin.",
+				"hash": "e8cdf973ddfb3afb"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".messagePreview",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Undoes the desktop bleed/action-bar reserve for message previews; must follow the same device choice as .message.",
+				"hash": "9ec84ed4408f556d"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".messageCompact",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Compact mode: reserves room for the hover action bar on desktop; phones have no hover bar.",
+				"hash": "d84d2342e3eedae8"
+			}
+		],
+		"src/features/ui/components/Pagination.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".pageButton",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger page-number text (0.875rem) on desktop; the 2rem buttons are the same size, so this is typography, not fit.",
+				"hash": "853e3701ffd0407a"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".pageInput",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger page-input text on desktop; typography.",
+				"hash": "e7ca624f8a86c469"
+			}
+		],
+		"src/features/ui/components/Slider.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".resetAccessory",
+				"kind": "window",
+				"why": "Reset accessory wraps onto its own line on narrow widths.",
+				"hash": "545f23681020c2d1"
+			}
+		],
+		"src/features/user/components/modals/tabs/account_security_tab/AccountSecurityCard.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".header",
+				"kind": "window",
+				"why": "Card header in a row only when there is room; stacked below 640px.",
+				"hash": "35e5145a92e5e25e"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".row",
+				"kind": "window",
+				"why": "Card rows in a row only when there is room; stacked below 640px.",
+				"hash": "2add24e91d584768"
+			}
+		],
+		"src/features/user/components/modals/tabs/AdvancedSettingsTab.module.css": [
+			{
+				"media": "screen and (max-width: 767px)",
+				"selector": ".settingRow",
+				"kind": "window",
+				"why": "Setting rows become one column when there is no room for the control beside the text.",
+				"hash": "385da59e081c714d"
+			},
+			{
+				"media": "screen and (max-width: 767px)",
+				"selector": ".settingAction",
+				"kind": "window",
+				"why": "Left-aligns the control in the one-column layout; goes with the stacking.",
+				"hash": "bef51feaa85f66e8"
+			}
+		],
+		"src/features/user/components/modals/tabs/applications_tab/ApplicationsTab.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".itemChevron",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger chevron (1.5rem) on desktop; cosmetic sizing.",
+				"hash": "85815dd24503de05"
+			}
+		],
+		"src/features/user/components/modals/tabs/AuthorizedAppsTab.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".appCard",
+				"kind": "window",
+				"why": "App card in a row only when there is room; stacked below 640px.",
+				"hash": "0b665934fbb1ade1"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".appActions",
+				"kind": "window",
+				"why": "Right-aligns actions in the row layout; goes with the row/stack switch.",
+				"hash": "84d7dea6e9587cb5"
+			}
+		],
+		"src/features/user/components/modals/tabs/BlockedUsersTab.module.css": [
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".userCard",
+				"kind": "window",
+				"why": "User card stacks when there is no room for name and actions side by side.",
+				"hash": "c91481da1c1d92f0"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".actions",
+				"kind": "window",
+				"why": "Actions take the full width in the stacked card; goes with the stacking.",
+				"hash": "cd5e940f55fe38fa"
+			}
+		],
+		"src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".grid",
+				"kind": "window",
+				"why": "Two-column grid only when there is room.",
+				"hash": "547142f60eab1a74"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".colorPickersGrid",
+				"kind": "window",
+				"why": "Two-column colour picker grid only when there is room.",
+				"hash": "2b3a89458ba85cbf"
+			}
+		],
+		"src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".gridDouble",
+				"kind": "window",
+				"why": "Two-column grid only when there is room.",
+				"hash": "413d1f4f12d692cb"
+			}
+		],
+		"src/features/user/components/modals/tabs/components/CompactComboboxRow.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".row",
+				"kind": "window",
+				"why": "Label and combobox stack when there is no room for one row.",
+				"hash": "e224de787e8c934d"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".description",
+				"kind": "window",
+				"why": "Drops the end padding of the description in the stacked layout; goes with it.",
+				"hash": "365acacdf0ea49d6"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".comboboxWrap,\n\t.comboboxWrapSmall,\n\t.comboboxWrapMedium,\n\t.comboboxWrapLarge,\n\t.comboboxWrapWide",
+				"kind": "window",
+				"why": "Full-width combobox in the stacked layout; fixed widths could overflow.",
+				"hash": "f2b8782a7d552fb4"
+			}
+		],
+		"src/features/user/components/modals/tabs/components/EntranceSoundSection.module.css": [
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".scopeSection,\n\t.soundCard",
+				"kind": "window",
+				"why": "No-op: same 0.625rem padding as the base rules.",
+				"hash": "ff6efe0eb5279b47"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".scopeSectionHeader",
+				"kind": "window",
+				"why": "Scope header stacks when there is no room for text and control side by side.",
+				"hash": "25397d290029639f"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".communityScopeList",
+				"kind": "window",
+				"why": "Slightly taller scope list (12rem vs 11.5rem) alongside the stacked layout; cosmetic, safe either way.",
+				"hash": "3039bae720c217bf"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".soundCardContent",
+				"kind": "window",
+				"why": "Sound card content stacks when there is no room.",
+				"hash": "bf1e36640608b0ea"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".soundCardMain",
+				"kind": "window",
+				"why": "Card main part takes the full width in the stacked layout.",
+				"hash": "e3dd578442cdfddb"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".soundStatus",
+				"kind": "window",
+				"why": "Status takes the full width (instead of max 45%) in the stacked layout; fit.",
+				"hash": "fb669cc75ccff41d"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".libraryList .soundCardContent",
+				"kind": "window",
+				"why": "Keeps library cards in a row (exception to the stacking); goes with the stacking rules.",
+				"hash": "c5843022e5b1373b"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".actions",
+				"kind": "window",
+				"why": "Actions stack when there is no room.",
+				"hash": "3936f76a0904eb7d"
+			}
+		],
+		"src/features/user/components/modals/tabs/components/MicTestSection.module.css": [
+			{
+				"media": "(max-width: 44rem)",
+				"selector": ".bar",
+				"kind": "window",
+				"why": "Mic test bar spans all parent grid columns on narrow widths (44rem = 704px); fit.",
+				"hash": "1e9e11050af6a2ab"
+			}
+		],
+		"src/features/user/components/modals/tabs/DevicesTab.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".authSession",
+				"kind": "window",
+				"why": "Session row in a row only when there is room; stacked below 640px.",
+				"hash": "0d0972e90cb3c2fb"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".authSessionActions",
+				"kind": "window",
+				"why": "Right-aligns actions in the row layout; goes with the row/stack switch.",
+				"hash": "3778d8a7af9ddd06"
+			}
+		],
+		"src/features/user/components/modals/tabs/EmbedDebuggerTab.module.css": [
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".formControls",
+				"kind": "window",
+				"why": "Form controls stack when there is no room for input and button in one row.",
+				"hash": "a26eb804c55f57ee"
+			},
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".submitButton",
+				"kind": "window",
+				"why": "Full-width submit button in the stacked form; goes with the stacking.",
+				"hash": "ea4f05cfe4d4c2bc"
+			}
+		],
+		"src/features/user/components/modals/tabs/KeybindsTab.module.css": [
+			{
+				"media": "(max-width: 720px)",
+				"selector": ".customRowMain",
+				"kind": "window",
+				"why": "Custom keybind row goes to one column; the 3-column grid needs ~22rem+ of minimums.",
+				"hash": "42e28ff644b47cd3"
+			}
+		],
+		"src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".buttonGroup",
+				"kind": "window",
+				"why": "Buttons in a row only when there is room; stacked below 640px.",
+				"hash": "463448b7460a9e5f"
+			}
+		],
+		"src/features/user/components/modals/tabs/my_profile_tab/BannerUploader.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".buttonGroup",
+				"kind": "window",
+				"why": "Buttons in a row only when there is room; stacked below 640px.",
+				"hash": "463448b7460a9e5f"
+			}
+		],
+		"src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".actions",
+				"kind": "window",
+				"why": "Username actions in a row only when there is room; stacked below 640px.",
+				"hash": "1e6e3a54bdeaa92f"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".premiumButton",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Shows the tooltip-only premium \"customise your tag\" icon button on desktop; hidden on phones where the tooltip cannot be read. On a narrow desktop window it would sit under the stacked button, which is cosmetic only.",
+				"hash": "812580b8affe3c5f"
+			}
+		],
+		"src/features/user/components/modals/tabs/MyProfileTab.module.css": [
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".contentLayout",
+				"kind": "window",
+				"why": "Profile preview beside the form only when there is room (>=1024px); stacked otherwise.",
+				"hash": "e09cab5c37e7e6da"
+			},
+			{
+				"media": "(min-width: 1024px)",
+				"selector": ".previewColumn",
+				"kind": "window",
+				"why": "Aligns the preview to the end in the side-by-side layout; goes with it.",
+				"hash": "0b2642f9bd0bf3f3"
+			}
+		],
+		"src/features/user/components/modals/tabs/notifications_tab/PushSettings.module.css": [
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Text and control stack when there is no room.",
+				"hash": "2cf605a5a61c1446"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".description",
+				"kind": "window",
+				"why": "Drops the end padding of the description in the stacked layout; goes with it.",
+				"hash": "365acacdf0ea49d6"
+			}
+		],
+		"src/features/user/components/modals/tabs/UserVideoTab.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".deviceNotice",
+				"kind": "window",
+				"why": "Device notice text and button in a row only when there is room.",
+				"hash": "fdd851449ffeb04b"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".cameraControlGroup,\n\t.actionRow",
+				"kind": "window",
+				"why": "Camera controls and action row stack when there is no room.",
+				"hash": "f556eac2a0041507"
+			},
+			{
+				"media": "(max-width: 640px)",
+				"selector": ".actionButton",
+				"kind": "window",
+				"why": "Full-width action buttons in the stacked layout; goes with the stacking.",
+				"hash": "f0d879d6649b3e68"
+			}
+		],
+		"src/features/user/components/modals/tabs/UserVoiceTab.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".deviceNotice",
+				"kind": "window",
+				"why": "Device notice text and button in a row only when there is room.",
+				"hash": "fdd851449ffeb04b"
+			}
+		],
+		"src/features/user/components/profile/VoiceActivitySection.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".allCallsGrid",
+				"kind": "window",
+				"why": "Two-column grid of calls only when there is room.",
+				"hash": "ac15f4b7b76ce8af"
+			}
+		],
+		"src/features/voice/components/media_player/VideoPlayer.module.css": [
+			{
+				"media": "(max-width: 320px)",
+				"selector": ".controlsRow",
+				"kind": "window",
+				"why": "Tighter control gap in tiny (<=320px) viewports; fit.",
+				"hash": "e54887022348c418"
+			},
+			{
+				"media": "(max-width: 240px)",
+				"selector": ".controlsRight > *:not(:last-child)",
+				"kind": "window",
+				"why": "Hides all but the last right-side control in tiny (<=240px) viewports; fit.",
+				"hash": "fc3231c4049181ea"
+			}
+		],
+		"src/features/voice/components/modals/ScreenSharePickerModal.module.css": [
+			{
+				"media": "(max-width: 900px)",
+				"selector": ".root[class]",
+				"kind": "window",
+				"why": "Dialog height bounded by the window height (100dvh); fit.",
+				"hash": "2d161c027c1887bb"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".root[class]",
+				"kind": "window",
+				"why": "Smaller viewport gap/padding variables so the picker fits a narrow window.",
+				"hash": "b61892ac1acaa7ea"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".footer",
+				"kind": "window",
+				"why": "Smaller footer gap on narrow widths; fit.",
+				"hash": "1a01cc0db7cb3e54"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".footer .footerStart",
+				"kind": "window",
+				"why": "Footer start keeps a minimum width when the footer wraps; fit.",
+				"hash": "ff22a94be823a50e"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".previewNotice",
+				"kind": "window",
+				"why": "Preview notice wraps on narrow widths; fit.",
+				"hash": "1e6f0ee6b3e06d48"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".tabs > button",
+				"kind": "window",
+				"why": "Smaller tab padding/text so the tabs fit a narrow window (the screen share picker is a desktop feature).",
+				"hash": "56c6197395124fa3"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".tabLabel",
+				"kind": "window",
+				"why": "Smaller gap inside tab labels; fit.",
+				"hash": "e0d5889b7560f255"
+			},
+			{
+				"media": "(max-width: 520px)",
+				"selector": ".downloadActions",
+				"kind": "window",
+				"why": "Download actions start-aligned when they wrap; fit.",
+				"hash": "faee1493df39935d"
+			}
+		],
+		"src/features/voice/components/VoiceCallView.module.css": [
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".mainContent",
+				"kind": "window",
+				"why": "Replaces clamp(1rem, 8vw, 14rem) side padding with 1rem and stretches content to use the little room; also needed by narrow desktop windows and voice popouts.",
+				"hash": "ee1c77d5660eec99"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".focusLayoutMain",
+				"kind": "window",
+				"why": "Drops vertical padding of the focused tile to use the room.",
+				"hash": "dce24d83f1cf8a86"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".focusLayoutMain .lkParticipantTile",
+				"kind": "window",
+				"why": "Focused tile no wider than its container; fit.",
+				"hash": "86dfa8c9b415e2ee"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".focusMiniGrid",
+				"kind": "window",
+				"why": "Smaller gap between mini tiles to use the room.",
+				"hash": "84a02b2658b8b303"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".focusMiniGridTile",
+				"kind": "window",
+				"why": "Mini tile max-width simplified to the fixed cap; sizing for narrow areas.",
+				"hash": "971a5cfc012873f2"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".gridLayoutWrapper",
+				"kind": "window",
+				"why": "Drops vertical padding of the grid layout to use the room.",
+				"hash": "41511d61d3848a6a"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".focusLayoutContent",
+				"kind": "window",
+				"why": "Smaller content padding (1.5rem vs 2rem) in the focus layout to use the room.",
+				"hash": "122ea49ccc35ba26"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".carouselToggleWrap",
+				"kind": "window",
+				"why": "Small margin on the absolutely positioned carousel toggle; cosmetic, harmless either way.",
+				"hash": "9ef95da3ccbfe364"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".voiceRoot",
+				"kind": "device",
+				"on": "mobile",
+				"why": "Keeps the call HUD (controls, names, tile pills) always visible on phones, where there is no hover/pointer movement to reveal it; desktop keeps auto-hide at any width (incl. narrow popouts).",
+				"hash": "45ca7a2e839a30df"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".controlBarContainer",
+				"kind": "window",
+				"why": "Smaller control bar side padding (1rem vs 1.5rem) to fit the bar in narrow widths.",
+				"hash": "cc693477f4d7068d"
+			},
+			{
+				"media": "(max-width: 768px)",
+				"selector": ".fullscreenButtonWrap",
+				"kind": "window",
+				"why": "Effectively a no-op: below 768px clamp(1rem, 2vw, 2rem) is already 1rem and bottom equals the base.",
+				"hash": "8f7a73de52eba51e"
+			}
+		],
+		"src/features/voice/components/VoiceControlBar.module.css": [
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Smaller call control buttons so the bar fits 480px; phones get smaller, not bigger, targets, so this is fit (also needed by narrow popouts).",
+				"hash": "e1bbd57b635bd341"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".settingsButton",
+				"kind": "window",
+				"why": "Smaller settings badge to match the smaller buttons; goes with the fit sizing.",
+				"hash": "102030d0cc9be85f"
+			},
+			{
+				"media": "(max-width: 480px)",
+				"selector": ".stopWatchingButton",
+				"kind": "window",
+				"why": "Stop-watching button follows the smaller button size; goes with the fit sizing.",
+				"hash": "8194defd0cec8d50"
+			},
+			{
+				"media": "(max-width: 360px)",
+				"selector": ".container",
+				"kind": "window",
+				"why": "Even smaller call control buttons below 360px; fit.",
+				"hash": "bba37d05fa0f75c2"
+			},
+			{
+				"media": "(max-width: 360px)",
+				"selector": ".settingsButton",
+				"kind": "window",
+				"why": "Settings badge size/offset for the smallest buttons; goes with the fit sizing.",
+				"hash": "086a6956e1897bb4"
+			}
+		],
+		"src/features/webhook/components/WebhookListItem.module.css": [
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".channelTag",
+				"kind": "window",
+				"why": "Shows the channel tag next to the name only when there is room; on narrow widths it moves to the meta line so the name is not truncated (the \"Mobile\" class name notwithstanding).",
+				"hash": "b6eb1026bd081ceb"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".channelTagMobile",
+				"kind": "window",
+				"why": "Hides the meta-line copy of the channel tag when the title-row one is shown; pair of the relocation above.",
+				"hash": "a4782ab66e1d89fd"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".chevron",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Larger chevron (1.5rem) on desktop; cosmetic sizing.",
+				"hash": "c14c19420968271d"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".detailsRow",
+				"kind": "window",
+				"why": "Avatar and fields side by side only when there is room; stacked below 768px.",
+				"hash": "ff80fb8fb123677f"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".avatarColumn",
+				"kind": "window",
+				"why": "Fixed 8rem avatar column for the side-by-side layout.",
+				"hash": "d05c7a329c810000"
+			},
+			{
+				"media": "(min-width: 768px)",
+				"selector": ".fieldsRow",
+				"kind": "window",
+				"why": "Fields side by side only when there is room; stacked below 768px.",
+				"hash": "3634846826a93c53"
+			}
+		]
+	}
+}
