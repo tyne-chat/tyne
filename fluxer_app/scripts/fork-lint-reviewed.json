@@ -1881,6 +1881,54 @@
 			"count": 1,
 			"reason": "Checked in source after the 2026-12-03 rebase (upstream 49cb1b2c42): a read-only capability query, like 'passkey-is-supported' next to it; it takes no arguments, changes nothing and returns whether the passkey provider supports phone passkeys.",
 			"hash": "43a89849b5885969"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/app/components/layout/AuthLayout.tsx",
+			"target": "matchMedia (min-width: 55rem)",
+			"reason": "Checked in source (tyne-chat/tyne#1143): the auth card splits into two columns when the window has room; desktop only (isMobileExperienceEnabled decides the device), fitting a narrow window.",
+			"hash": "acf61505c3b32cf6"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/app/components/skeleton/AuthShellHint.ts",
+			"target": "matchMedia (min-width: 55rem)",
+			"reason": "Checked in source (tyne-chat/tyne#1143): records whether the desktop auth card had room for the split layout, mirroring AuthLayout; the device is passed separately.",
+			"hash": "8068585227f74712"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/app/components/skeleton/ShellHint.ts",
+			"target": "viewportWidth >= MEMBER_LIST_FIT_MIN_WIDTH_PX",
+			"reason": "Checked in source (tyne-chat/tyne#1143): the loading skeleton hides the member list in a window under 1024px: a narrow window hiding a desktop panel (fitting). The device is decided by Platform.isMobileBrowser two lines above.",
+			"hash": "e43f667b08288b14"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/app/state/RuntimeDocumentBranding.ts",
+			"target": "matchMedia <computed>",
+			"reason": "Checked in source (tyne-chat/tyne#1143): evaluates the media attribute of the instance's branding links (colour scheme), not a breakpoint.",
+			"hash": "58edebe10535833d"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/invite/components/modals/InvitePagePreviewModal.tsx",
+			"target": "Window.windowSize.width >= ALIGNMENT_MIN_WIDTH",
+			"reason": "Checked in source (tyne-chat/tyne#1143): the splash alignment control only has an effect at 1600px or wider (AuthLayout.module.css), so it is disabled below; fitting, not phone or desktop.",
+			"hash": "0bab58ad33a0ae79"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/member/state/MemberList.ts",
+			"target": "getInitialWidth() >= 1024",
+			"reason": "Checked in source (tyne-chat/tyne#1143): first-run default of the member list before a synced value exists: open when the window has room for it. A narrow window hiding a desktop panel (fitting); phones never show it.",
+			"hash": "176c7313b62281cf"
 		}
 	]
 }
