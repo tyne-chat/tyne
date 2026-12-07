@@ -46,7 +46,7 @@ If you don't use favourites, you can switch them off: **User settings** > **Adva
 
 ### Hiding the side panels
 
-<!-- checked: fluxer_app/src/features/channel/components/channel_header/shared.ts, fluxer_app/src/features/channel/components/ChannelHeader.tsx, fluxer_app/src/features/ui/state/LayoutState.ts, fluxer_app/src/features/ui/components/EdgeProximitySensor.tsx, fluxer_app/src/features/user/components/settings_utils/search_index/ForkAppearanceIndex.ts, fluxer_app/src/features/user/components/modals/tabs/AdvancedSettingDirectControls.tsx -->
+<!-- checked: fluxer_app/src/features/channel/components/channel_header/shared.ts, fluxer_app/src/features/channel/components/ChannelHeader.tsx, fluxer_app/src/features/ui/state/LayoutState.ts, fluxer_app/src/features/ui/components/EdgeProximitySensor.tsx, fluxer_app/src/features/ui/components/RightPeekStrip.tsx, fluxer_app/src/features/channel/components/channel_view/ChannelViewScaffold.tsx, fluxer_app/src/features/user/components/settings_utils/search_index/ForkAppearanceIndex.ts, fluxer_app/src/features/user/components/modals/tabs/AdvancedSettingDirectControls.tsx -->
 
 You can hide the panels on either side to give the conversation more room.
 
@@ -59,9 +59,11 @@ You can hide the panels on either side to give the conversation more room.
   members** brings it back. In a very narrow window the button says **Member list unavailable at
   this screen width**.
 
-A hidden panel peeks back when you move the pointer to that edge of the window, and hides again
-when you move away. To turn the peeking off: **User settings** > **Advanced** > **Auto-peek
-hidden sidebars**. It is on unless you turn it off.
+A hidden panel peeks back when you move the pointer to its edge of the window, and hides again
+when you move away. The channel lists peek from anywhere along the left edge; the member list only
+from the right edge beside the messages, not from beside the bar at the top or the message box.
+To turn the peeking off: **User settings** > **Advanced** > **Auto-peek hidden sidebars**. It is on
+unless you turn it off.
 
 Tyne remembers whether the lists are hidden. In the desktop app, each window hides its own.
 
