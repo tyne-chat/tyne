@@ -27,7 +27,7 @@ pnpm --filter fluxer_api typecheck
 pnpm --filter fluxer_desktop typecheck && pnpm --filter fluxer_desktop test
 pnpm --filter fluxer_app test
 # Fork catalogues (`fork-i18n.mjs`) and unified AST/CFG safety lints (`fork-lint.mjs`:
-# string, px, render-fetch, web-safety, backend-desktop over ESLint 10 `Linter`/`CodePath` CFG +
+# string, px, render-fetch, web-safety, backend-desktop, device-media over ESLint 10 `Linter`/`CodePath` CFG +
 # shared TsModuleIR/CssStylesheetIR/MaskedBracedIR; `--upstream` uses merge-base diff subtraction;
 # legacy `fork-*-lint.mjs` wrappers delegate to the same pipeline).
 # `web-safety`'s `mobx-stale-memo` rule requires `useMobxMemo` or a reactive property/version
@@ -41,6 +41,10 @@ pnpm --filter fluxer_app test
 # @media, matchMedia and innerWidth never see the zoom: a layout that must follow it uses an @container
 # query in rem or scales its threshold with getAppRemScale(). A size computed in script is in screen px:
 # never cap a box in one unit around content capped in the other. Check UI changes at 150% zoom.
+# Phone or desktop follows the device (`device-media`, tyne-chat/tyne#1143): every rule in a size @media
+# under src/ is classified, with a hash, in `scripts/build/postcss/fork-device-media.json` (`device` rules
+# move under `:root.mobile-layout` at build time, `window` rules stay); `matchMedia` with a size query or
+# the window's size compared with a constant is fixed (MobileLayout.enabled) or reviewed.
 # Multi-rule inline ignores require rule scope (`*-ignore[<rule>]: <reason>`); unused/unscoped ignores fail.
 # Reviewed upstream `--all` exceptions live in `fluxer_app/scripts/fork-lint-reviewed.json`
 # (`--check-reviewed`, `--include-reviewed`, optional `count`, never suppresses fork lines), never inline
