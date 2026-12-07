@@ -26,7 +26,6 @@ import {startWorkerRuntime} from '@app/api/worker/WorkerMain';
 import type {WorkerService} from '@app/api/worker/WorkerService';
 import {workerTasks} from '@app/api/worker/WorkerTaskRegistry';
 import {DEFAULT_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import type {JetStreamConnectionManager} from '@pkgs/nats/src/JetStreamConnectionManager';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 // The sweep keeps lit signals alive (their entries expire after 10 minutes), so it runs every minute.
@@ -85,7 +84,6 @@ describe('the fork worker jobs', () => {
 
 		await expect(
 			startWorkerRuntime({
-				jsConnectionManager: {} as JetStreamConnectionManager,
 				queue,
 				workerService: getWorkerService() as unknown as WorkerService,
 				jobLedger: {} as JobLedgerRepository,
