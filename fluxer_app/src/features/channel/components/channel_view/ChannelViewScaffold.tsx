@@ -7,6 +7,7 @@ import type React from 'react';
 // Fork imports.
 
 import MemberList from '@app/features/member/state/MemberList';
+import {withRightPeekStrip} from '@app/features/ui/components/RightPeekStrip';
 import LayoutState from '@app/features/ui/state/LayoutState';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {observer} from 'mobx-react-lite';
@@ -54,10 +55,7 @@ const ChannelViewScaffoldBase: React.FC<ChannelViewScaffoldProps> = ({
 			data-flx="channel.channel-view.channel-view-scaffold.channel-grid"
 		>
 			<div data-flx="channel.channel-view.channel-view-scaffold.div">{header}</div>
-			<div
-				className={clsx(styles.contentGrid, shouldShowPeekStrip && styles.contentGridWithPeekStrip)}
-				data-flx="channel.channel-view.channel-view-scaffold.content-grid"
-			>
+			<div className={styles.contentGrid} data-flx="channel.channel-view.channel-view-scaffold.content-grid">
 				{showMemberListDivider && (
 					<div
 						className={styles.memberListDivider}
@@ -70,7 +68,7 @@ const ChannelViewScaffoldBase: React.FC<ChannelViewScaffoldProps> = ({
 					inert={chatAreaInert ? true : undefined}
 					data-flx="channel.channel-view.channel-view-scaffold.chat-area-slot"
 				>
-					{chatArea}
+					{withRightPeekStrip(chatArea, shouldShowPeekStrip)}
 				</div>
 				{sidePanel != null && (
 					<div
@@ -86,5 +84,6 @@ const ChannelViewScaffoldBase: React.FC<ChannelViewScaffoldProps> = ({
 	);
 };
 
-// Fork: an observer, so the peek strip follows the layout and member list stores.
+// Fork: an observer, so the peek strip (RightPeekStrip, in the chat area's message list) follows the layout and member
+// list stores.
 export const ChannelViewScaffold = observer(ChannelViewScaffoldBase);
