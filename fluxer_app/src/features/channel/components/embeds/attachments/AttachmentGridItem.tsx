@@ -95,6 +95,8 @@ export type LayoutType =
 	| 'ten';
 
 export interface AttachmentGridItemProps {
+	/** Fork: the tile's size in the fork's gallery rows, for the image request (tyne-chat/tyne#1145). */
+	forkTileBox?: {width: number; height: number};
 	attachment: MessageAttachment;
 	style?: CSSProperties;
 	message?: Message;
@@ -105,7 +107,7 @@ export interface AttachmentGridItemProps {
 }
 
 export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
-	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio}) => {
+	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio, ...fork}) => {
 		const {i18n} = useLingui();
 		const messageViewContext = useMaybeMessageViewContext();
 		const attachmentMediaType = determineMediaType(attachment);
@@ -133,7 +135,9 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 			);
 		const mosaicDimensions = getMosaicMediaDimensions();
 		const tileIndex = mediaAttachments.findIndex((candidate) => candidate.id === attachment.id);
-		const tileBox = getMosaicTileBox(mediaAttachments.length, Math.max(0, tileIndex), mosaicDimensions.maxWidth);
+		// Fork: a tile of the fork's gallery rows has its own size (tyne-chat/tyne#1145).
+		const tileBox =
+			fork.forkTileBox ?? getMosaicTileBox(mediaAttachments.length, Math.max(0, tileIndex), mosaicDimensions.maxWidth);
 		const hasIntrinsicSize =
 			typeof attachment.width === 'number' &&
 			attachment.width > 0 &&

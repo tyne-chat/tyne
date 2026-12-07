@@ -12,6 +12,10 @@ import type {MessageAttachment} from '@fluxer/schema/src/domains/message/Message
 import {observer} from 'mobx-react-lite';
 import type {FC} from 'react';
 
+// Fork imports.
+
+import {renderForkMosaic} from '@app/features/channel/components/embeds/attachments/ForkAttachmentMosaicRows';
+
 export interface AttachmentLayoutGridProps {
 	attachments: ReadonlyArray<MessageAttachment>;
 	message?: Message;
@@ -46,6 +50,9 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 		const config = getLayoutConfig(count);
 		const mosaicWidth = getMosaicMediaDimensions().maxWidth;
 		const tileAspectRatio = (index: number) => getMosaicTileBox(count, index, mosaicWidth).aspectRatio;
+		// Fork: tiles take the pictures' shapes, at any width (tyne-chat/tyne#1145).
+		const forkMosaic = renderForkMosaic({attachments, message, isPreview, snapshotIndex, mosaicWidth});
+		if (forkMosaic) return forkMosaic;
 		if (count === 7) {
 			return (
 				<div

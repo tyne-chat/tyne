@@ -1840,8 +1840,8 @@
 			{
 				"media": "(max-width: 640px)",
 				"selector": ".twoImageGrid > *,\n\t.threeImageGrid > *,\n\t.fourImageGrid > *,\n\t.fiveImageGrid > *,\n\t.sixImageGrid > *,\n\t.sevenGrid > *,\n\t.eightTopRow > *,\n\t.eightBottomGrid > *,\n\t.nineImageGrid > *,\n\t.tenGrid > *",
-				"kind": "undecided",
-				"why": "Forces square tiles in multi-image grids instead of the 3:2/16:9 slots. Reads as phone design (desktop tiles are sized from the column width and still fit a narrow window), but it may equally be meant for small grids on any narrow screen, and as a device rule phones in landscape would get tall grids (up to ~550px for 4 images).",
+				"kind": "window",
+				"why": "Upstream's grid only: the fork's justified rows draw galleries at any width, tiles shaped like their pictures (tyne-chat/tyne#1145). The grid, and this rule, still draw a gallery whose pictures have no size.",
 				"hash": "c0c27deb248341c9"
 			}
 		],
