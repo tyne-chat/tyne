@@ -11,15 +11,3 @@
 	pointer-events: auto;
 	background: transparent;
 }
-
-.sensorRightEdge {
-	position: fixed;
-	top: 0;
-	bottom: 0;
-	inset-inline-end: 0;
-	width: 0.5rem;
-	/* Fork: see tyne-chat/tyne#401 (peek stacking). */
-	z-index: 40;
-	pointer-events: auto;
-	background: transparent;
-}
