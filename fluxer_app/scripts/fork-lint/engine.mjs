@@ -34,6 +34,7 @@ import {
 	runBackendProtoPass,
 	runBackendRustPass,
 } from './passes/backend-desktop.mjs';
+import {createDeviceMediaAstPass, runDeviceMediaCssPass} from './passes/device-media.mjs';
 import {isForkTestSleepCandidate, mayHoldTestSleep} from './passes/fork-test-sleep.mjs';
 import {createPxAstPass, runPxCssPass} from './passes/px.mjs';
 import {createRenderFetchAstPass} from './passes/render-fetch.mjs';
@@ -430,6 +431,11 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 			ranRulesByLinter.set('px', pxRules);
 			runPxCssPass({sourceUnit, rules: pxRules, emit: emitDiagnostic});
 		}
+		if (activeLinters.has('device-media')) {
+			const dmRules = rulesFor('device-media');
+			ranRulesByLinter.set('device-media', dmRules);
+			runDeviceMediaCssPass({sourceUnit, rules: dmRules, emit: emitDiagnostic});
+		}
 		if (activeLinters.has('web-safety')) {
 			const wsRules = rulesFor('web-safety');
 			const ranWs = new Set();
@@ -495,6 +501,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 	const wantPx = isAppScript && activeLinters.has('px');
 	const wantRenderFetch = isAppScript && activeLinters.has('render-fetch');
 	const wantWebSafety = isAppScript && activeLinters.has('web-safety');
+	const wantDeviceMedia = isAppScript && activeLinters.has('device-media');
 	const wantBackendDesktop =
 		activeLinters.has('backend-desktop') &&
 		backendDesktopNeedsAst(repoFile) &&
@@ -502,7 +509,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 			!isForkTestSleepCandidate(repoFile) ||
 			mayHoldTestSleep(sourceUnit.source));
 
-	if (!wantString && !wantPx && !wantRenderFetch && !wantWebSafety && !wantBackendDesktop) {
+	if (!wantString && !wantPx && !wantRenderFetch && !wantWebSafety && !wantBackendDesktop && !wantDeviceMedia) {
 		return {diagnosticsByLinter, parseCount: 0};
 	}
 
@@ -510,6 +517,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 	if (wantPx) ranRulesByLinter.set('px', rulesFor('px'));
 	if (wantRenderFetch) ranRulesByLinter.set('render-fetch', rulesFor('render-fetch'));
 	if (wantWebSafety) ranRulesByLinter.set('web-safety', rulesFor('web-safety'));
+	if (wantDeviceMedia) ranRulesByLinter.set('device-media', rulesFor('device-media'));
 	if (wantBackendDesktop) {
 		ranRulesByLinter.set('backend-desktop', backendDesktopRulesFor(repoFile, rulesFor('backend-desktop')));
 	}
@@ -530,6 +538,9 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 			}
 			if (wantRenderFetch) {
 				passes.push(createRenderFetchAstPass({tsIR, rules: rulesFor('render-fetch'), emit: emitDiagnostic}));
+			}
+			if (wantDeviceMedia) {
+				passes.push(createDeviceMediaAstPass({tsIR, rules: rulesFor('device-media'), emit: emitDiagnostic}));
 			}
 			if (wantWebSafety) {
 				passes.push(
@@ -568,6 +579,7 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 		else if (wantRenderFetch) firstLinter = 'render-fetch';
 		else if (wantString) firstLinter = 'string';
 		else if (wantPx) firstLinter = 'px';
+		else if (wantDeviceMedia) firstLinter = 'device-media';
 		const errPath = firstLinter === 'backend-desktop' ? repoFile : file;
 		diagnosticsByLinter.get(firstLinter)?.push({
 			linter: firstLinter,
