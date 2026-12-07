@@ -2,7 +2,15 @@
 
 // Fork: single source of truth for monorepo custom linter & rule metadata (tyne-chat/tyne#955).
 
-export const ALL_MONOREPO_LINTERS = Object.freeze(['string', 'px', 'render-fetch', 'web-safety', 'backend-desktop']);
+export const ALL_MONOREPO_LINTERS = Object.freeze([
+	'string',
+	'px',
+	'render-fetch',
+	'web-safety',
+	'backend-desktop',
+	// Fork: phone or desktop design follows the device, not the window width (tyne-chat/tyne#1143).
+	'device-media',
+]);
 
 /**
  * Canonical rule registry mapping each rule name to its owning linter and sweep metadata.
@@ -158,10 +166,14 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	// Fork: upstream's size media queries and breakpoints are checked too: a new one has to be
+	// classified (tyne-chat/tyne#1143).
+	'device-media-css': Object.freeze({linter: 'device-media', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	'device-media-code': Object.freeze({linter: 'device-media', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
 });
 
 export const VALID_REVIEWED_LINTERS = new Set(ALL_MONOREPO_LINTERS);
-export const MULTI_RULE_LINTERS = new Set(['web-safety', 'backend-desktop', 'render-fetch']);
+export const MULTI_RULE_LINTERS = new Set(['web-safety', 'backend-desktop', 'render-fetch', 'device-media']);
 
 export const RULES_BY_LINTER = Object.freeze(
 	Object.fromEntries(
@@ -191,3 +203,4 @@ export const ALL_PX_RULES = RULES_BY_LINTER.px;
 export const ALL_RENDER_FETCH_RULES = RULES_BY_LINTER['render-fetch'];
 export const ALL_WEB_SAFETY_RULES = RULES_BY_LINTER['web-safety'];
 export const ALL_BACKEND_DESKTOP_RULES = RULES_BY_LINTER['backend-desktop'];
+export const ALL_DEVICE_MEDIA_RULES = RULES_BY_LINTER['device-media'];
