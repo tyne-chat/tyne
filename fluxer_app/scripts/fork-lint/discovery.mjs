@@ -31,7 +31,7 @@ const tseslint = rootRequire('typescript-eslint');
 
 export {ALL_MONOREPO_LINTERS};
 
-const APP_LINTERS = new Set(['string', 'px', 'render-fetch', 'web-safety']);
+const APP_LINTERS = new Set(['string', 'px', 'render-fetch', 'web-safety', 'device-media']);
 
 export const APP_SCRIPT_SOURCE_RE = /^src\/.*\.(ts|tsx|js|jsx|mjs)$/;
 const APP_SOURCE_WITH_CSS_RE = /^src\/.*\.(ts|tsx|js|jsx|mjs|css)$/;
