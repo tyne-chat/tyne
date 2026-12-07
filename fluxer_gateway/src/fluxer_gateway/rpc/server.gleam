@@ -39,6 +39,7 @@ import gleam/string
 import logging
 
 // Fork imports.
+import fluxer_gateway/fork/dispatch_trace
 import fluxer_gateway/fork/rpc_join_gate
 
 fn init_timeout_ms() -> Int {
@@ -528,6 +529,7 @@ fn execute_guild(
   case cluster_router.owner(cluster_router.GuildKey(guild), node.Guilds) {
     cluster_router.Remote(owner) ->
       infra.forward_payload(owner, method, payload)
+      |> dispatch_trace.forwarded(method, guild, owner)
       |> result.map(fn(body) { raw_json.wrap_string(body) |> raw_json.to_json })
       |> respond(method)
     cluster_router.OwnerUnavailable(retry_after_ms) ->
