@@ -147,26 +147,50 @@ jobs:
           echo "Resting 10s to ensure clean quota before rebase..."
           sleep 10
 
+      # The toolchain versions upstream's own files set (tyne-chat/tyne#1166), read from the branch
+      # instead of copies here: Rust from rust-toolchain.toml (which rustup follows anyway), and
+      # Erlang/OTP, Gleam and cargo-deny as upstream's CI (tests.yaml) pins them, so the gate runs what
+      # upstream's tests pass with. Each must be one version; otherwise the step fails and names it.
+      # From the branch before the rebase, so a bump upstream reaches the gate the night after it lands.
+      - name: Toolchain versions
+        id: versions
+        run: |
+          tests=.github/workflows/tests.yaml
+          one() {
+            local values
+            values="$(sed -n "s/^ *$1: *['\"]\{0,1\}\([^'\" ]*\)['\"]\{0,1\} *\$/\1/p" "$tests" | sort -u)"
+            printf '%s\n' "$values"
+          }
+          rust="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          otp="$(one otp-version)"
+          gleam="$(one gleam-version)"
+          cargo_deny="$(sed -n 's/.*cargo install cargo-deny --version \([^ ]*\).*/\1/p' "$tests" | sort -u)"
+          for pair in "rust=$rust" "otp=$otp" "gleam=$gleam" "cargo_deny=$cargo_deny"; do
+            value="${pair#*=}"
+            if ! [[ $value =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "::error::Not one version for ${pair%%=*} in upstream's files: '$value'"
+              exit 1
+            fi
+            echo "$pair" >> "$GITHUB_OUTPUT"
+          done
+          echo "Rust $rust, Erlang/OTP $otp, Gleam $gleam, cargo-deny $cargo_deny"
+
       # The toolchain, components and targets of upstream's rust job (tests.yaml): the gate runs
       # its rustfmt and Clippy checks, desktop-native workspaces included, with the same versions.
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master on 2026-09-12, as in upstream's tests.yaml
         with:
-          toolchain: "1.98.1"
+          toolchain: ${{ steps.versions.outputs.rust }}
           components: clippy, rustfmt
           targets: wasm32-unknown-unknown, x86_64-pc-windows-msvc
 
-      # The gateway's Rust: the Erlang gateway's two NIF workspaces under native/, the Gleam gateway's
-      # one workspace in rust/ (tyne-chat/tyne#905). A tree has one or the other; rust-cache skips a
-      # workspace that is not there.
+      # The gateway's Rust: the Gleam gateway's NIF workspace in rust/ (tyne-chat/tyne#905).
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: |
             . -> target
             fluxer_gateway/rust -> target
-            fluxer_gateway/native/guild_member_list_oset_nif -> target
-            fluxer_gateway/native/push_markdown_plaintext_nif -> target
           save-if: true
 
       # The native libraries upstream's rust job installs (media proxy, desktop native), copied
@@ -262,39 +286,21 @@ jobs:
       # The cargo-deny version upstream's rust job installs. The cargo cache keeps the binary, so
       # this is quick after the first run.
       - name: Install cargo-deny
-        run: cargo install cargo-deny --version 0.20.2 --locked
+        env:
+          CARGO_DENY_VERSION: ${{ steps.versions.outputs.cargo_deny }}
+        run: cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked
 
-      # Erlang/OTP with both gateways' tools (tyne-chat/tyne#905): Gleam as upstream's gateway job pins
-      # it (tests.yaml; keep it with GLEAM_VERSION in fluxer_gateway/Dockerfile), for the Gleam
-      # gateway's steps in the gate, and rebar3 for the Erlang gateway's erlfmt, compile, Dialyzer and
-      # eunit. A night can need both: the baseline runs on the branch before the rebase and the gate on
-      # the one after, and the gate's gateway step picks the steps by the tree (rebase/profiles.py).
+      # Erlang/OTP and Gleam for the Gleam gateway's steps in the gate (tyne-chat/tyne#905), as
+      # upstream's gateway job pins them ("Toolchain versions" above). The Erlang gateway's rebar3 went
+      # with its checks (tyne-chat/tyne#1167).
       - name: Set up Erlang and Gleam
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          otp-version: '28'
-          rebar3-version: '3.27.0'
-          gleam-version: '1.19.2'
+          otp-version: ${{ steps.versions.outputs.otp }}
+          gleam-version: ${{ steps.versions.outputs.gleam }}
 
-      # Only for an Erlang tree: its _build is git-ignored in both trees, but a Gleam tree has no use for it.
-      - name: Cache rebar3 dependencies and the Dialyzer PLT
-        if: ${{ hashFiles('fluxer_gateway/rebar.config') != '' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/rebar3
-            fluxer_gateway/_build
-            !fluxer_gateway/_build/default/lib/fluxer_gateway/**
-            !fluxer_gateway/_build/test/lib/fluxer_gateway/**
-          key: >-
-            rebar3-${{ runner.os }}-otp28-rebar3.27.0-${{ hashFiles('fluxer_gateway/rebar.lock',
-            'fluxer_gateway/rebar.config') }}
-          restore-keys: |
-            rebar3-${{ runner.os }}-otp28-rebar3.27.0-
-
-      # The Gleam gateway's packages, as upstream's gateway job caches them. Restored only into a Gleam
-      # tree: in the Erlang one fluxer_gateway/build/ is not git-ignored, and files there would stand in
-      # the rebase's way. Saved after the pipeline (below), from the tree the night ends with.
+      # The Gleam gateway's packages, as upstream's gateway job caches them. Saved after the pipeline
+      # (below), from the tree the night ends with.
       - name: Restore Gleam packages
         id: gleam-cache
         if: ${{ hashFiles('fluxer_gateway/gleam.toml') != '' }}
@@ -306,10 +312,10 @@ jobs:
             fluxer_gateway/bouncer/build/packages
             fluxer_gateway/bouncer_proto/build/packages
           key: >-
-            gleam-${{ runner.os }}-1.19.2-${{ hashFiles('fluxer_gateway/manifest.toml',
+            gleam-${{ runner.os }}-${{ steps.versions.outputs.gleam }}-${{ hashFiles('fluxer_gateway/manifest.toml',
             'fluxer_gateway/bouncer/manifest.toml', 'fluxer_gateway/bouncer_proto/manifest.toml') }}
           restore-keys: |
-            gleam-${{ runner.os }}-1.19.2-
+            gleam-${{ runner.os }}-${{ steps.versions.outputs.gleam }}-
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -490,7 +496,7 @@ jobs:
             fluxer_gateway/bouncer/build/packages
             fluxer_gateway/bouncer_proto/build/packages
           key: >-
-            gleam-${{ runner.os }}-1.19.2-${{ hashFiles('fluxer_gateway/manifest.toml',
+            gleam-${{ runner.os }}-${{ steps.versions.outputs.gleam }}-${{ hashFiles('fluxer_gateway/manifest.toml',
             'fluxer_gateway/bouncer/manifest.toml', 'fluxer_gateway/bouncer_proto/manifest.toml') }}
 
       - name: Upload E2E Test Report & Artifacts
