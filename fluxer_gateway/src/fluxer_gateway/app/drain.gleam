@@ -23,6 +23,7 @@ import logging
 
 // Fork imports.
 import fluxer_gateway/fork/presence_drain
+import fluxer_gateway/fork/rpc_drain
 
 fn frame_flush_ms() -> Int {
   durations.app().drain_frame_flush_ms
@@ -345,6 +346,7 @@ fn announce() -> Nil {
   draining.set_draining()
   handoff.drain_dispatch()
   presence_drain.begin()
+  rpc_drain.leave()
 }
 
 fn settle(phase: String) -> Bool {
@@ -365,6 +367,7 @@ pub fn undrain() -> Result(Nil, UndrainError) {
     Ok(True) -> {
       set_sockets_notified(False)
       drain_report.reset()
+      rpc_drain.rejoin()
       Ok(Nil)
     }
     Ok(False) -> Error(HandoffInFlight)
