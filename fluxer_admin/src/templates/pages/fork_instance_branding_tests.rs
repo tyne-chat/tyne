@@ -8,13 +8,15 @@ use fluxer_common::config::EnvMap;
 
 /// The admin's configuration as the form needs it: served under `/admin`, the rest at upstream's
 /// defaults. Built through `AdminConfig::from_env`, as upstream's own config tests build it, so a
-/// field upstream adds to the config does not break this test (tyne-chat/tyne#959).
+/// field upstream adds to the config does not break this test (tyne-chat/tyne#959). The domain is
+/// the one upstream's config tests use: the endpoints are derived from it.
 fn admin_config() -> AdminConfig {
     AdminConfig::from_env(&EnvMap::from_pairs([
         ("FLUXER_ADMIN_SECRET_KEY_BASE", "secret"),
+        ("FLUXER_DOMAIN", "chat.example.test"),
         ("FLUXER_ADMIN_BASE_PATH", "/admin"),
     ]))
-    .expect("upstream's defaults and these two settings make a valid admin configuration")
+    .expect("upstream's defaults and these settings make a valid admin configuration")
 }
 
 fn branding_form(desktop_app_prompt_enabled: bool) -> String {
