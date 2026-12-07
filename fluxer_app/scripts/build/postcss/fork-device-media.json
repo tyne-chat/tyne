@@ -1858,8 +1858,8 @@
 			{
 				"media": "(max-width: 640px)",
 				"selector": ".relativeWrapper,\n\t.singleMediaContainer",
-				"kind": "undecided",
-				"why": "Mixes both: max-width: 100% is fit (drops the 34.375rem cap; effectively a no-op below 640px), while max-height capped at 18.75rem is phone design (shorter media on phones). Converting the whole rule would lift the width cap on phones in landscape; converting only the max-height would split the declaration.",
+				"kind": "window",
+				"why": "max-width: 100% fits a narrow window. The height cap in it cropped single media (tyne-chat/tyne#1144); a fork block at the end of the file keeps the sizing code's cap at every width.",
 				"hash": "ff37b5ab031b53c8"
 			}
 		],
