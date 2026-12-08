@@ -6,9 +6,12 @@ import type {ChannelMessages} from '@app/features/messaging/state/ChannelMessage
 import {
 	ChannelStreamType,
 	createChannelStream,
+	getCollapsedGroupVersion,
 	isNewMessageGroup,
 } from '@app/features/messaging/utils/MessageGroupingUtils';
-import {describe, expect, it, vi} from 'vitest';
+import {PersonaBlocks} from '@app/features/persona/state/PersonaBlocks';
+import {reaction} from 'mobx';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 vi.mock('@app/features/auth/state/Authentication', () => ({default: {currentUserId: 'me'}}));
 vi.mock('@app/features/moderation/state/LocalUserSpamOverride', () => ({
@@ -177,5 +180,43 @@ describe('isNewMessageGroup with subprofiles', () => {
 		(m1 as any).subprofile = {id: 'alice', name: 'Alice'};
 		const m2 = message(ID.second, 1);
 		expect(isNewMessageGroup(channel, m1, m2)).toBe(true);
+	});
+});
+
+// A persona block (tyne-chat/tyne#921) collapses messages like an account block. The loaded lists
+// regroup because they observe upstream's getCollapsedGroupVersion(), which includes the list.
+describe('getCollapsedGroupVersion with persona blocks', () => {
+	afterEach(() => {
+		PersonaBlocks.reset();
+	});
+
+	it('changes when a persona is blocked and changes back when it is unblocked', () => {
+		const before = getCollapsedGroupVersion();
+		PersonaBlocks.setBlocks([{user_id: AUTHOR.id, persona_id: '10'}]);
+		const blocked = getCollapsedGroupVersion();
+		expect(blocked).not.toBe(before);
+		PersonaBlocks.setBlocks([
+			{user_id: AUTHOR.id, persona_id: '10'},
+			{user_id: AUTHOR.id, persona_id: '11'},
+		]);
+		expect(getCollapsedGroupVersion()).not.toBe(blocked);
+		PersonaBlocks.setBlocks([]);
+		expect(getCollapsedGroupVersion()).toBe(before);
+	});
+
+	it('notifies what observes it, so a loaded list regroups at once', () => {
+		const seen: Array<string> = [];
+		const dispose = reaction(
+			() => getCollapsedGroupVersion(),
+			(version) => seen.push(version),
+		);
+		try {
+			PersonaBlocks.setBlocks([{user_id: AUTHOR.id, persona_id: '10'}]);
+			PersonaBlocks.setBlocks([]);
+		} finally {
+			dispose();
+		}
+		expect(seen).toHaveLength(2);
+		expect(seen[0]).not.toBe(seen[1]);
 	});
 });
