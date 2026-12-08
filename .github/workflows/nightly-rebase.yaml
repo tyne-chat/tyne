@@ -6,10 +6,10 @@ name: Nightly Rebase & AI Conflict Resolver
 # platform level. Since this repo is a public fork of fluxerapp/fluxer, cron
 # schedules defined here will NEVER fire regardless of workflow state.
 #
-# Nightly runs are instead dispatched by the host crontab on Nyx at 01:00 Pacific: this
-# repository's link and, beside it, the SDK's, which starts the app's. The monorepo's link
-# then starts the SDK and the app again as refresh-only runs (tyne-tools
-# runbooks/nightly-rebase.md, "Running it").
+# Nightly runs are instead dispatched at 01:00 Pacific by nightly-rebase-dispatch.timer in the
+# agents' sandbox (tyne-tools sandbox/move/): the monorepo's link and, beside it, the SDK's,
+# which starts the app's. The monorepo's link then starts the SDK and the app again as
+# refresh-only runs (tyne-tools runbooks/nightly-rebase.md, "Running it").
 
 on:
   workflow_dispatch:
