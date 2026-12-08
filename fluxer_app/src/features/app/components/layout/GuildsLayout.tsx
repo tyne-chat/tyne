@@ -2396,7 +2396,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 					data-peek-drawer="left"
 					data-flx="app.guilds-layout.guild-list-overlay"
 				>
-					<GuildList key="guild-list-peek" data-flx="app.guilds-layout.guild-list" />
+					<GuildList key="guild-list-peek" inert={false} data-flx="app.guilds-layout.guild-list" />
 				</div>
 			)}
 			<div
