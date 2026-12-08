@@ -236,6 +236,23 @@ class EmojiPicker {
 		recordPersonaEmojiUses(personaId, emojiKeys, usedAt, normalizeEmojiUsageKey);
 	}
 
+	// Fork: a persona's signature emojis as usage keys, in the persona's order. The quick reaction bar puts
+	// them ahead of upstream's favorites (tyne-chat/tyne#1171).
+	getPersonaSignatureEmojiKeys(personaId: string | null | undefined): ReadonlyArray<string> {
+		if (!personaId) return [];
+		const persona = PersonaStore.personas.find((p) => p.id === personaId);
+		const keys: Array<string> = [];
+		for (const sig of persona?.signature_emojis ?? []) {
+			if (sig.id) {
+				keys.push(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
+			} else if (sig.name) {
+				const surrogate = UnicodeEmojis.normalizeEmojiNameToSurrogate(sig.name);
+				keys.push(`${UNICODE_EMOJI_USAGE_KEY_PREFIX}${UnicodeEmojis.getSurrogateName(surrogate) || sig.name}`);
+			}
+		}
+		return keys;
+	}
+
 	// Fork: pinned emojis (the account's, then the persona's) lead, then the persona's signature emojis and
 	// its own usage, then upstream's ranking.
 	private getForkFirstEmojiKeys(personaId: string | null | undefined, ranking: UsageRanking): ReadonlyArray<string> {
@@ -251,14 +268,8 @@ class EmojiPicker {
 			add(key);
 		}
 		if (personaId) {
-			const persona = PersonaStore.personas.find((p) => p.id === personaId);
-			for (const sig of persona?.signature_emojis ?? []) {
-				if (sig.id) {
-					add(`${CUSTOM_EMOJI_USAGE_KEY_PREFIX}:${sig.id}`);
-				} else if (sig.name) {
-					const surrogate = UnicodeEmojis.normalizeEmojiNameToSurrogate(sig.name);
-					add(`${UNICODE_EMOJI_USAGE_KEY_PREFIX}${UnicodeEmojis.getSurrogateName(surrogate) || sig.name}`);
-				}
+			for (const key of this.getPersonaSignatureEmojiKeys(personaId)) {
+				add(key);
 			}
 			const personaUsage = this.getPersonaUsage(personaId);
 			if (personaUsage) {
