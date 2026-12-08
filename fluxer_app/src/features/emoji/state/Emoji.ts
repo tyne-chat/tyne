@@ -464,6 +464,7 @@ class Emoji {
 		const ranking = EmojiPicker.getReactionRanking();
 		for (const emojiKey of [
 			...EmojiPins.getAllEffectivePinnedEmojiKeys(personaId),
+			...EmojiPicker.getPersonaSignatureEmojiKeys(personaId),
 			...EmojiPicker.favoriteEmojis,
 			...EmojiPicker.getFrecentEmojiKeys(ranking, personaId),
 			...EmojiPicker.getDefaultEmojiKeys(),
