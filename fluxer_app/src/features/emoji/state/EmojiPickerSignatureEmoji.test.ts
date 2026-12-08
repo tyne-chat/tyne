@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import {runInAction} from 'mobx';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 await vi.hoisted(async () => {
 	const {installVoiceMenuTestBootstrap} = await import(
@@ -79,5 +79,58 @@ describe('EmojiPicker: custom signature emojis', () => {
 
 		const quick = Emoji.getQuickReactionEmojis(channel, 4, persona.id);
 		expect(quick.filter((emoji) => emoji.id === emojiId)).toHaveLength(1);
+	});
+});
+
+// Upstream's #4447 put the account's favorite emojis on the quick reaction bar, ahead of the frecent list
+// that carries a persona's signature emojis: with three favorites, the message action bar's three slots
+// held no signature emoji at all.
+describe('Quick reaction bar: signature emojis and favorites', () => {
+	const guildId = '1530000000000000001';
+	const emojiId = '1539483995778367498';
+	const channel = {id: '1530000000000000002', guildId} as unknown as Channel;
+	const favoriteKeys = ['unicode:cat', 'unicode:dog', 'unicode:rabbit'];
+
+	const setFavorites = (keys: ReadonlyArray<string>) =>
+		runInAction(() => {
+			for (const key of [...EmojiPicker.favoriteEmojis]) EmojiPicker.toggleFavorite(key);
+			for (const key of keys) EmojiPicker.toggleFavorite(key);
+		});
+
+	beforeEach(() => {
+		EmojiPins.reset();
+		Emoji.hydrateFromSnapshot([{guildId, emojis: [{id: emojiId, name: 'BlushHide', animated: false} as never]}]);
+		runInAction(() => PersonaStore.setPersonas([]));
+		setFavorites(favoriteKeys);
+	});
+
+	afterEach(() => setFavorites([]));
+
+	const addPersona = (signatureEmojis: Array<{id?: string | null; name: string; animated?: boolean}>) =>
+		runInAction(() => addTestPersona(PersonaStore, {name: 'Fox', signature_emojis: signatureEmojis}));
+
+	const names = (emojis: ReadonlyArray<{id?: string | null; uniqueName: string}>) =>
+		emojis.map((emoji) => emoji.id ?? emoji.uniqueName);
+
+	it("puts the reacting persona's signature emojis ahead of the account's favorites", () => {
+		const persona = addPersona([
+			{id: emojiId, name: 'BlushHide', animated: false},
+			{id: null, name: '🦊'},
+		]);
+
+		expect(names(Emoji.getQuickReactionEmojis(channel, 3, persona.id))).toEqual([emojiId, 'fox', 'cat']);
+	});
+
+	it('keeps pinned emojis ahead of signature emojis', () => {
+		const persona = addPersona([{id: emojiId, name: 'BlushHide', animated: false}]);
+		EmojiPins.pinEmoji('unicode:star');
+
+		expect(names(Emoji.getQuickReactionEmojis(channel, 3, persona.id))).toEqual(['star', emojiId, 'cat']);
+	});
+
+	it('leads with the favorites when nobody is reacting as a persona', () => {
+		addPersona([{id: emojiId, name: 'BlushHide', animated: false}]);
+
+		expect(names(Emoji.getQuickReactionEmojis(channel, 3, null))).toEqual(['cat', 'dog', 'rabbit']);
 	});
 });
