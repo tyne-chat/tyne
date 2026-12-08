@@ -8,6 +8,7 @@ vi.mock('@app/features/auth/state/Authentication', () => ({default: {currentUser
 vi.mock('@app/features/moderation/state/LocalUserSpamOverride', () => ({
 	default: {isUserMarkedAsSpammer: () => false},
 }));
+vi.mock('@app/features/relationship/state/Relationships', () => ({default: {blockedUserIds: []}}));
 vi.mock('@app/features/user/utils/DateFormatting', () => ({
 	getFormattedFullDate: (date: Date) => date.toISOString().slice(0, 10),
 }));
