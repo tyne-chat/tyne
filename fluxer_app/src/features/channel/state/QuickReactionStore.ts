@@ -67,7 +67,7 @@ function getCacheKey(
 	personaId?: string | null,
 ): string {
 	const channelScope = channel ? `${channel.guildId ?? 'dm'}:${channel.id}` : 'global';
-	return `${rankingVersion}:${cacheEpoch}:${channelScope}:${count}:${personaId ?? ''}`;
+	return `${rankingVersion}:${cacheEpoch}:${channelScope}:${count}:${forkPersonaCacheKey(personaId)}`;
 }
 
 function computeQuickReactions(
@@ -126,7 +126,7 @@ export function useQuickReactionEmojis(
 	}, [ready]);
 	const normalizedCount = Math.max(0, Math.floor(count));
 	const active = enabled && ready && normalizedCount > 0;
-	const pinKey = `${active}:${channel?.id ?? ''}:${normalizedCount}:${personaId ?? ''}:${cacheEpoch}:${epoch}`;
+	const pinKey = `${active}:${channel?.id ?? ''}:${normalizedCount}:${forkPersonaCacheKey(personaId)}:${cacheEpoch}:${epoch}`;
 	const pinned = useRef<{key: string; value: QuickReactionSnapshot} | null>(null);
 	if (pinned.current?.key !== pinKey) {
 		pinned.current = {
@@ -135,4 +135,13 @@ export function useQuickReactionEmojis(
 		};
 	}
 	return pinned.current.value;
+}
+
+// Fork: the reacting persona in the cache keys above, with its signature emojis, which the bar lists: an
+// edit to them gives a new key instead of leaving the old bar cached (tyne-chat/tyne#1172). Read during
+// render, so an observer calling the hook re-renders when the persona changes.
+function forkPersonaCacheKey(personaId: string | null | undefined): string {
+	if (!personaId) return '';
+	const signatureKeys = dependencies?.EmojiPicker.getPersonaSignatureEmojiKeys(personaId) ?? [];
+	return `${personaId}:${signatureKeys.join('|')}`;
 }
