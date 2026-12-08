@@ -17,9 +17,6 @@ import gleam/set.{type Set}
 import support/api_breaker
 import support/wait
 
-// Fork imports.
-import support/fork_push_settle
-
 pub opaque type Snapshot {
   Snapshot(
     settings: Settings,
@@ -204,9 +201,6 @@ fn restore(snapshot: Snapshot) -> Nil {
   let _ = wait.until(15_000, fn() { push_server.is_idle(push_server.name()) })
   stop_strays(snapshot)
   restart_children(snapshot)
-  // Fork: wait for push work the last test left running, before the breaker
-  // reset (support/fork_push_settle.gleam, tyne-chat/tyne#916).
-  fork_push_settle.settle()
   let _ = api_breaker.reset()
   throttle.reset()
 }
