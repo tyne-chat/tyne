@@ -570,7 +570,7 @@
 			"symbol": "setHasHandledNotificationNav()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): always writes true, only gating the ?fromNotification=1 clean-up in the always-mounted root; cancelling on dependency changes would drop real notification navigations during an account switch.",
-			"hash": "a5db1283dbcf8fcb"
+			"hash": "15a5ab3f3da11f4e"
 		},
 		{
 			"linter": "web-safety",
@@ -580,7 +580,7 @@
 			"symbol": "AccessibilitySettings.firstClickPassThroughWhenUnfocused",
 			"target": "AccessibilitySettingsSchema",
 			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads first_click_pass_through_when_unfocused (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
-			"hash": "30146b1b010987f1"
+			"hash": "60be19ccaa5f3aad"
 		},
 		{
 			"linter": "web-safety",
@@ -966,106 +966,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "web.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/theme/utils/ThemeUtils.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1029): Fluxer's theme link bases count only when the instance is not self-hosted (forkOfficialThemeUrlBases).",
-			"hash": "01ed6bc52852cd83"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxer.app",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxer.com",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxer.dev",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxerstatus.com",
-			"count": 2,
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxer.gg",
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/trusted_domain/state/TrustedDomain.ts",
-			"symbol": "fluxer.gift",
-			"reason": "Reviewed in source (tyne-chat/tyne#1028): Fluxer's domains are trusted only when the instance is not self-hosted (forkBuiltInTrustPatterns).",
-			"hash": "beb113365fc33c6e"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/updater/commands/UpdaterModalCommands.tsx",
 			"symbol": "app.fluxer.fluxercanary",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): the default appstream ID of the 'managed-package' unsupported-update path, which the desktop app never reports (it sends only 'unpackaged'); Flatpak passes FLATPAK_ID.",
@@ -1125,7 +1025,7 @@
 			"file": "fluxer_api/src/api/download/DownloadRedirects.ts",
 			"symbol": "pkgs.fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1037): never reached on Tyne: ForkDownloadController, registered before upstream's controllers, answers /dl/* with 404.",
-			"hash": "fc24c53eb2e2bff2"
+			"hash": "6e068817cd642960"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1365,6 +1265,112 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "canary.fluxer.app",
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["64ea86966c3bcf43", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "canary.fluxer.com",
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "feedback.fluxer.com",
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": "12fb52ff9c055abd"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.app",
+			"count": 7,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["3c13b9b71c1f1d38", "4d7c5b2347162955", "64ea86966c3bcf43", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.com",
+			"count": 7,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["4d7c5b2347162955", "9129d109628f88b6", "9e8ae20afc3e10e6", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.dev",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": "4d7c5b2347162955"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.gg",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["4d7c5b2347162955", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.gift",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["4d7c5b2347162955", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxerstatus.com",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": "4d7c5b2347162955"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "web.canary.fluxer.app",
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "web.fluxer.app",
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
+			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
+			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
+			"symbol": "fluxer.app",
+			"reason": "Never loaded on a Tyne server: hostedImageUrl() (fluxer_app HostedMedia.ts) builds https://fluxer.app/static/img/<name>, and both of its users show that artwork only when the instance is not self-hosted (the ban dialog, BanMemberModal; the Plutonium page's flagship perk shots, perkArtSource), which no Tyne server is: fluxer_api src/Config.ts refuses hosted mode (ForkSelfHostedMode.ts, tyne-chat/tyne#1186, tyne-chat/tyne#1182).",
+			"hash": "553aaeaedc4fad3a"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialWebAppHosts.ts",
 			"symbol": "web.fluxer.app",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): matched against the current page host; the app-page and deep-link uses are gated on not self-hosted.",
@@ -1424,7 +1430,7 @@
 			"file": "packages/errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "25f7901fa1dc35a2"
+			"hash": "476e79c7bae2dd39"
 		},
 		{
 			"linter": "backend-desktop",
