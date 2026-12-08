@@ -699,6 +699,9 @@ class Accessibility {
 	syncedSyncReducedMotionWithSystem?: boolean = undefined;
 	syncedReducedMotionOverride?: boolean = undefined;
 	syncedZoomLevel?: number = undefined;
+	// Fork: the phone's "Escape exits keyboard mode", carried through web saves: upstream 40621e9a25 dropped the
+	// web's own setting, which the phone still has.
+	syncedEscapeExitsKeyboardMode?: boolean = undefined;
 	saturationFactor = 1;
 	alwaysUnderlineLinks = false;
 	dimStrikethroughText = true;
@@ -827,6 +830,7 @@ class Accessibility {
 				'syncedSyncReducedMotionWithSystem',
 				'syncedReducedMotionOverride',
 				'syncedZoomLevel',
+				'syncedEscapeExitsKeyboardMode',
 				'saturationFactor',
 				'alwaysUnderlineLinks',
 				'dimStrikethroughText',
@@ -900,6 +904,7 @@ class Accessibility {
 				syncReducedMotionWithSystem: s.syncedSyncReducedMotionWithSystem,
 				reducedMotionOverride: s.syncedReducedMotionOverride,
 				zoomLevel: s.syncedZoomLevel,
+				escapeExitsKeyboardMode: s.syncedEscapeExitsKeyboardMode,
 				saturationFactor: s.saturationFactor,
 				alwaysUnderlineLinks: s.alwaysUnderlineLinks,
 				dimStrikethroughText: s.dimStrikethroughText,
@@ -985,6 +990,7 @@ class Accessibility {
 				s.syncedSyncReducedMotionWithSystem = m.syncReducedMotionWithSystem;
 				s.syncedReducedMotionOverride = m.reducedMotionOverride;
 				s.syncedZoomLevel = m.zoomLevel;
+				s.syncedEscapeExitsKeyboardMode = m.escapeExitsKeyboardMode;
 				if (m.saturationFactor !== undefined) s.saturationFactor = m.saturationFactor;
 				s.alwaysUnderlineLinks = m.alwaysUnderlineLinks;
 				if (m.dimStrikethroughText !== undefined) s.dimStrikethroughText = m.dimStrikethroughText;

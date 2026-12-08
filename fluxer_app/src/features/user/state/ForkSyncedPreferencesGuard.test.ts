@@ -288,4 +288,41 @@ describe('SyncedPreferences protobuf fork range and web preservation guards', ()
 			spy.mockRestore();
 		}
 	});
+
+	it("keeps the phone's 'Escape exits keyboard mode' across a web save, without using it", async () => {
+		// Upstream 40621e9a25 (#4501) dropped the web's own setting, but the phone still offers it
+		// (escape_exits_keyboard_mode, tag 7), and a web save that left it out reset the phone's choice.
+		vi.resetModules();
+		const syncedFieldMod = await import('@app/features/user/state/SyncedField');
+		let captured: SyncedFieldConfig<Record<string, unknown>, 'accessibility', AccessibilitySettings> | null = null;
+		const spy = vi.spyOn(syncedFieldMod, 'makeSyncedField').mockImplementation(async (_store, config) => {
+			if (config.field === 'accessibility') {
+				captured = config as unknown as SyncedFieldConfig<
+					Record<string, unknown>,
+					'accessibility',
+					AccessibilitySettings
+				>;
+			}
+		});
+		try {
+			const Accessibility = (await import('@app/features/accessibility/state/Accessibility')).default;
+			expect(captured).not.toBeNull();
+			for (const fromPhone of [true, false]) {
+				const store = Object.create(Object.getPrototypeOf(Accessibility)) as Record<string, unknown>;
+				Object.assign(store, Accessibility);
+				captured!.applyMessage(store, create(AccessibilitySettingsSchema, {escapeExitsKeyboardMode: fromPhone}));
+				const saved = create(AccessibilitySettingsSchema, captured!.toMessage(store));
+				expect(saved.escapeExitsKeyboardMode, `from the phone: ${String(fromPhone)}`).toBe(fromPhone);
+			}
+
+			// Never set by the phone: the web sends none either, rather than a default.
+			const unsetStore = Object.create(Object.getPrototypeOf(Accessibility)) as Record<string, unknown>;
+			Object.assign(unsetStore, Accessibility);
+			captured!.applyMessage(unsetStore, create(AccessibilitySettingsSchema, {}));
+			const unsaved = captured!.toMessage(unsetStore) as Record<string, unknown>;
+			expect(unsaved.escapeExitsKeyboardMode).toBeUndefined();
+		} finally {
+			spy.mockRestore();
+		}
+	});
 });
