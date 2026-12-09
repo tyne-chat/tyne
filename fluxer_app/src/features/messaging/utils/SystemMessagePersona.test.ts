@@ -12,7 +12,10 @@ vi.mock('@lingui/core/macro', () => {
 	return {msg: descriptor, t: descriptor, plural: () => '', select: () => '', selectOrdinal: () => ''};
 });
 vi.mock('@app/features/user/state/Users', () => ({default: {getUser: (id: string) => ({id})}}));
-vi.mock('@app/features/user/utils/NicknameUtils', () => ({getDisplayName: () => 'Chiara'}));
+vi.mock('@app/features/user/utils/NicknameUtils', () => ({
+	getDisplayName: () => 'Chiara',
+	getNickname: () => 'Chiara',
+}));
 
 const {SystemMessageUtils} = await import('@app/features/messaging/utils/SystemMessageUtils');
 
@@ -26,6 +29,7 @@ const i18n = {
 
 const NOTICE = {
 	id: '1500000000000000005',
+	channelId: '1500000000000000001',
 	type: MessageTypes.THREAD_CREATED,
 	content: 'fox thread',
 	author: {id: '100'},
