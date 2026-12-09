@@ -4,7 +4,13 @@ import {buildAPIConfigFromMaster} from '@app/api/Config';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {loadConfig} from '@fluxer/config/src/ConfigLoader';
 
+// Fork imports.
+
+import {forkRequireSelfHostedMode} from '@app/api/config/ForkSelfHostedMode';
+
 const master = await loadConfig();
+// Fork: Tyne's servers run only in self-hosted mode (tyne-chat/tyne#1186).
+forkRequireSelfHostedMode(master);
 const apiConfig = buildAPIConfigFromMaster(master);
 
 interface ExtendedAPIConfig extends APIConfig {
