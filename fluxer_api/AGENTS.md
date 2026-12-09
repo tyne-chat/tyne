@@ -100,6 +100,8 @@ database. The fork takes no schema versions or migration markers of upstream's k
   `beforeAll` is gone by the second test.
 - **The baseline is a hosted instance:** `Setup.ts` sets `FLUXER_SELF_HOSTED=false`. A test of
   self-hosted behaviour overrides the loaded config (`stripe/tests/SelfHostedPremiumRoutes.test.ts`).
+  Outside tests the API and worker refuse hosted mode, which is Fluxer's own service
+  (`config/ForkSelfHostedMode.ts`, tyne-chat/tyne#1186).
 - **Test mode:** rate limits apply only with the header `x-fluxer-test-enable-rate-limits: true`;
   outbound HTTP goes through MSW, and an unhandled request fails the test (add handlers with
   `server.use(...)`).
