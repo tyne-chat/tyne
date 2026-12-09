@@ -13,6 +13,7 @@ import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import {getSignalLabel} from '@app/features/signal_bar/utils/SignalUtils';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import type {UserSignalRef, UserSignalsRestoreResponse} from '@fluxer/schema/src/domains/signal_bar/SignalBarSchemas';
 import type {I18n} from '@lingui/core';
@@ -100,29 +101,30 @@ const SignalRefs = observer(({refs}: {refs: ReadonlyArray<UserSignalRef>}) => {
 				if (!signal) return null;
 				const persona = ref.persona_id ? PersonaStore.getKnownPersona(ref.persona_id) : null;
 				return (
-					<span
+					<Tooltip
 						key={ref.signal_id}
-						className={styles.ref}
-						title={getSignalLabel(signal)}
-						data-flx="signal-bar.signals-restore-modal.ref"
+						text={getSignalLabel(signal)}
+						data-flx="signal-bar.signals-restore-modal.ref-tooltip"
 					>
-						<SignalEmoji
-							signal={signal}
-							className={styles.refEmoji}
-							data-flx="signal-bar.signals-restore-modal.ref-emoji"
-						/>
-						{user && (
-							<span className={styles.refBadge} data-flx="signal-bar.signals-restore-modal.ref-badge">
-								<PersonaAvatar
-									user={user}
-									size={BADGE_SIZE}
-									persona={persona}
-									disableStatusTooltip={true}
-									data-flx="signal-bar.signals-restore-modal.ref-avatar"
-								/>
-							</span>
-						)}
-					</span>
+						<span className={styles.ref} data-flx="signal-bar.signals-restore-modal.ref">
+							<SignalEmoji
+								signal={signal}
+								className={styles.refEmoji}
+								data-flx="signal-bar.signals-restore-modal.ref-emoji"
+							/>
+							{user && (
+								<span className={styles.refBadge} data-flx="signal-bar.signals-restore-modal.ref-badge">
+									<PersonaAvatar
+										user={user}
+										size={BADGE_SIZE}
+										persona={persona}
+										disableStatusTooltip={true}
+										data-flx="signal-bar.signals-restore-modal.ref-avatar"
+									/>
+								</span>
+							)}
+						</span>
+					</Tooltip>
 				);
 			})}
 		</span>
