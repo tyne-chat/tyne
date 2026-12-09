@@ -7,6 +7,7 @@
  * measured: in a hidden copy of the element, never in the text React renders.
  */
 
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {useLayoutEffect, useRef, useState} from 'react';
 
 /** The longest start of `name` that, followed by `…`, `fits`; `name` itself when it fits whole. */
@@ -60,7 +61,6 @@ export function ForkAudioName({name, extension, className, extensionClassName, m
 			return;
 		}
 		const probe = element.cloneNode(true) as HTMLSpanElement;
-		probe.removeAttribute('title');
 		probe.setAttribute('aria-hidden', 'true');
 		probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;inset-inline-start:0;top:0;width:${element.clientWidth}px`;
 		parent.appendChild(probe);
@@ -74,16 +74,13 @@ export function ForkAudioName({name, extension, className, extensionClassName, m
 		setShown(result);
 	}, [name, extension, maxLines, width]);
 	return (
-		<span
-			ref={ref}
-			className={className}
-			title={`${name}${extension}`}
-			data-flx="channel.embeds.media.fork-audio.fork-audio-name.span"
-		>
-			<span data-flx="channel.embeds.media.fork-audio.fork-audio-name.span--2">{shown}</span>
-			<span className={extensionClassName} data-flx="channel.embeds.media.fork-audio.fork-audio-name.span--3">
-				{extension}
+		<Tooltip text={`${name}${extension}`} data-flx="channel.embeds.media.fork-audio.fork-audio-name.tooltip">
+			<span ref={ref} className={className} data-flx="channel.embeds.media.fork-audio.fork-audio-name.span">
+				<span data-flx="channel.embeds.media.fork-audio.fork-audio-name.span--2">{shown}</span>
+				<span className={extensionClassName} data-flx="channel.embeds.media.fork-audio.fork-audio-name.span--3">
+					{extension}
+				</span>
 			</span>
-		</span>
+		</Tooltip>
 	);
 }
