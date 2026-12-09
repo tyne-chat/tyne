@@ -25,8 +25,10 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import {Input, Textarea} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {AccentColorPicker} from '@app/features/user/components/modals/tabs/my_profile_tab/AccentColorPicker';
 import {AvatarUploader} from '@app/features/user/components/modals/tabs/my_profile_tab/AvatarUploader';
 import {BannerUploader} from '@app/features/user/components/modals/tabs/my_profile_tab/BannerUploader';
@@ -324,7 +326,6 @@ const SignatureEmojiChip: React.FC<{
 	return (
 		<div
 			className={styles.signatureEmojiChip}
-			title={emoji.name}
 			data-flx="persona.persona-edit-modal.signature-emoji-chip.signature-emoji-chip"
 		>
 			{emojiUrl ? (
@@ -518,6 +519,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 	const isCopy = copyOf != null;
 	// A copy opens on its name (the modal's initial focus), selected once, so typing replaces "Lyra (2)".
 	const nameInputRef = useRef<HTMLInputElement>(null);
+	const copyBannerTextRef = useRef<HTMLDivElement>(null);
 	const nameSelectedRef = useRef(false);
 	const handleNameFocus = useCallback(
 		(event: React.FocusEvent<HTMLInputElement>) => {
@@ -1043,6 +1045,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 	const modalTitle = copyOf ? i18n._(COPY_OF_PERSONA_DESCRIPTOR, {name: copyOf.name}) : editTitle;
 	// A copy keeps its bar up until Create or Cancel: it is unsaved from the start.
 	const showBanner = isCopy || hasUnsavedChanges;
+	const isCopyBannerTextOverflowing = useTextOverflow(copyBannerTextRef, {content: isCopy ? modalTitle : null});
 
 	const visibilityTabs = useMemo(() => getVisibilityTabs(i18n), [i18n]);
 	const visibilityDescriptions = useMemo(() => getVisibilityDescriptions(i18n), [i18n]);
@@ -1084,13 +1087,18 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 								className={clsx(styles.bannerTextContainer, styles.copyBannerTextContainer)}
 								data-flx="persona.persona-edit-modal.copy-banner-text-container"
 							>
-								<div
-									className={clsx(styles.bannerText, styles.copyBannerText, flashBanner && styles.bannerTextFlash)}
-									title={modalTitle}
-									data-flx="persona.persona-edit-modal.copy-banner-text"
+								<Tooltip
+									text={isCopyBannerTextOverflowing ? modalTitle : ''}
+									data-flx="persona.persona-edit-modal.copy-banner-text-tooltip"
 								>
-									{modalTitle}
-								</div>
+									<div
+										ref={copyBannerTextRef}
+										className={clsx(styles.bannerText, styles.copyBannerText, flashBanner && styles.bannerTextFlash)}
+										data-flx="persona.persona-edit-modal.copy-banner-text"
+									>
+										{modalTitle}
+									</div>
+								</Tooltip>
 							</div>
 							<div className={styles.bannerActions} data-flx="persona.persona-edit-modal.copy-banner-actions">
 								<Button
