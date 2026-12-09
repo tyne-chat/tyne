@@ -356,6 +356,13 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   styles and layout are upstream's (`features/expressions/utils/ForkSyncedEmojiClock.ts`,
   `ForkSyncedEmojiFrames.ts`, `ForkSyncedEmojiPlayer.ts`, `ForkSyncedEmojiImages.ts`). Without
   `ImageDecoder` nothing happens (tyne-chat/tyne#612; mobile: #91).
+- Instance mode: a Tyne server runs only in upstream's self-hosted mode, whoever hosts it. Upstream's
+  hosted mode (`FLUXER_SELF_HOSTED=false`) is Fluxer's own service: Operator Pass and app-store billing on
+  the server, and in the clients Fluxer's support address, status page, link hosts and artwork.
+  `fluxer_api/src/Config.ts`, which the API, worker and migrations load, refuses it outside tests
+  (`api/config/ForkSelfHostedMode.ts`, tyne-chat/tyne#1186). Code gated on "not self-hosted" therefore
+  runs only on Fluxer's own instance, which the mobile app can reach, and the fork-lint catalogues
+  review such findings as benign.
 - Branding, the end-to-end suite in `e2e/`, and data migrations in `fluxer_api/scripts/migrate_*.ts`.
 
 ## Building, testing and running
