@@ -101,6 +101,11 @@ Mechanical rules (enforced where possible by the placement/safety lints):
   it: re-check, then `--update-reviewed-hashes`), never inline in untouched upstream files.
 - **Strings, generated files, data:** fork catalogues only ("Translations"); never hand-edit
   generated files ("Generated code"); fork-only data in fork tables next to `Personas` ("Personas").
+- **Dependency pins:** the nightly rebase builds `pnpm-lock.yaml` at the tip from upstream's and
+  the fork's, so a commit that changes only the lockfile is dropped. Pin a transitive dependency
+  with an entry at the top of `overrides` in `pnpm-workspace.yaml`, scoped to the versions it
+  replaces (`foo@<1.2.3: ^1.2.3`), under a `# Fork: <why; when to drop it>` comment
+  (`tyne-chat/tyne#1192`).
 
 When upstream ships its own version: if identical or a clear superset, take upstream's, delete ours
 and say so; if taking upstream's changes user-visible behaviour, stop and ask a maintainer
