@@ -11,6 +11,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {openPopout} from '@app/features/ui/popover/PopoverPopout';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -118,31 +119,35 @@ export const ForwardAsPersonaRow = observer(
 				<span className={styles.label} data-flx="persona.forward-as.label">
 					{i18n._(FORWARD_AS_DESCRIPTOR)}
 				</span>
-				<FocusRing offset={-2} data-flx="persona.forward-as.focus-ring">
-					<button
-						ref={buttonRef}
-						type="button"
-						className={styles.button}
-						aria-haspopup="dialog"
-						aria-expanded={pickerOpen}
-						aria-label={i18n._(FORWARD_AS_NAME_DESCRIPTOR, {name: shownName})}
-						title={said.isFromTag ? i18n._(SENDING_AS_TAG_DESCRIPTOR, {name: shownName}) : undefined}
-						disabled={disabled}
-						onClick={handleClick}
-						data-flx="persona.forward-as.button"
-					>
-						<PersonaAvatar user={currentUser} persona={shownPersona} size={20} data-flx="persona.forward-as.avatar" />
-						<span className={styles.name} data-flx="persona.forward-as.name">
-							{shownName}
-						</span>
-						<CaretDownIcon
-							className={styles.caret}
-							size={remFromPx(12)}
-							weight="bold"
-							data-flx="persona.forward-as.caret"
-						/>
-					</button>
-				</FocusRing>
+				<Tooltip
+					text={said.isFromTag ? i18n._(SENDING_AS_TAG_DESCRIPTOR, {name: shownName}) : ''}
+					data-flx="persona.forward-as.tooltip"
+				>
+					<FocusRing offset={-2} data-flx="persona.forward-as.focus-ring">
+						<button
+							ref={buttonRef}
+							type="button"
+							className={styles.button}
+							aria-haspopup="dialog"
+							aria-expanded={pickerOpen}
+							aria-label={i18n._(FORWARD_AS_NAME_DESCRIPTOR, {name: shownName})}
+							disabled={disabled}
+							onClick={handleClick}
+							data-flx="persona.forward-as.button"
+						>
+							<PersonaAvatar user={currentUser} persona={shownPersona} size={20} data-flx="persona.forward-as.avatar" />
+							<span className={styles.name} data-flx="persona.forward-as.name">
+								{shownName}
+							</span>
+							<CaretDownIcon
+								className={styles.caret}
+								size={remFromPx(12)}
+								weight="bold"
+								data-flx="persona.forward-as.caret"
+							/>
+						</button>
+					</FocusRing>
+				</Tooltip>
 			</div>
 		);
 	},
