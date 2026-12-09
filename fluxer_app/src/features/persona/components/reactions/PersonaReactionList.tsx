@@ -21,6 +21,7 @@ import {
 	recentPersonaIds,
 } from '@app/features/persona/utils/PersonaReactionIdentities';
 import {Avatar} from '@app/features/ui/components/Avatar';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {CheckIcon, MagnifyingGlassIcon, PlusIcon} from '@phosphor-icons/react';
@@ -256,39 +257,42 @@ export const PersonaReactionList = observer(
 								if (!persona) return null;
 								const reactedNow = hasPersonaReacted(reaction, id);
 								return (
-									<button
-										key={id}
-										type="button"
-										className={clsx(styles.recentItem, reactedNow && styles.recentItemOn)}
-										aria-pressed={reactedNow}
-										title={persona.name}
-										onClick={() => toggle(id)}
-										data-flx="persona.reaction-list.recent-item"
-									>
-										<span
-											className={styles.recentAvatar}
-											data-flx="persona.reactions.persona-reaction-list.recent-avatar"
+									<Tooltip key={id} text={persona.name} data-flx="persona.reaction-list.recent-item-tooltip">
+										<button
+											type="button"
+											className={clsx(styles.recentItem, reactedNow && styles.recentItemOn)}
+											aria-pressed={reactedNow}
+											onClick={() => toggle(id)}
+											data-flx="persona.reaction-list.recent-item"
 										>
-											{renderAvatar(id, 32)}
-											{reactedNow && emojiUrl ? (
-												<span
-													className={styles.recentBadge}
-													aria-hidden="true"
-													data-flx="persona.reactions.persona-reaction-list.recent-badge"
-												>
-													<img
-														src={emojiUrl}
-														alt=""
-														draggable={false}
-														data-flx="persona.reactions.persona-reaction-list.img"
-													/>
-												</span>
-											) : null}
-										</span>
-										<span className={styles.recentName} data-flx="persona.reactions.persona-reaction-list.recent-name">
-											{shortName(persona)}
-										</span>
-									</button>
+											<span
+												className={styles.recentAvatar}
+												data-flx="persona.reactions.persona-reaction-list.recent-avatar"
+											>
+												{renderAvatar(id, 32)}
+												{reactedNow && emojiUrl ? (
+													<span
+														className={styles.recentBadge}
+														aria-hidden="true"
+														data-flx="persona.reactions.persona-reaction-list.recent-badge"
+													>
+														<img
+															src={emojiUrl}
+															alt=""
+															draggable={false}
+															data-flx="persona.reactions.persona-reaction-list.img"
+														/>
+													</span>
+												) : null}
+											</span>
+											<span
+												className={styles.recentName}
+												data-flx="persona.reactions.persona-reaction-list.recent-name"
+											>
+												{shortName(persona)}
+											</span>
+										</button>
+									</Tooltip>
 								);
 							})}
 						</div>
