@@ -89,16 +89,19 @@ In `rust/src/`:
   from 1 with at most seven digits, not inside code, links, mentions or emoji, under
   `ALLOW_AUTOLINKS`, within `MAX_AST_NODES`.
 - **Where:** a pass over the finished tree, called from `parse_markdown_json` (the web's WASM and
-  `fluxer_md_parse`) and `fluxer_md_parse_binary`, never from `MarkdownParser::parse`. Push previews
-  (`plaintext.rs`, `preserve_markdown`) would otherwise show `[tyne/101](https://...)`, and
-  `fluxer_messages` has no use for links, so both still see plain text. The web's `Plaintext.ts`
-  renders the link as typed for the same reason (`fluxer_app/.../markdown/ForkIssueShorthandLinks.ts`).
+  `fluxer_md_parse`), `fluxer_md_parse_binary` and `analyze_markdown` (the links the API unfurls and
+  search indexes), never from `MarkdownParser::parse`. Push previews (`plaintext.rs`,
+  `preserve_markdown`) would otherwise show `[tyne/101](https://...)`, so they still see plain text,
+  as does `fluxer_messages`' mention extraction. The web's `Plaintext.ts` renders the link as typed
+  for the same reason (`fluxer_app/.../markdown/ForkIssueShorthandLinks.ts`). Text nodes have no
+  span, so a shorthand link has none: readers of analysis spans (URL sanitising, admin's masked
+  links) skip it.
 - **Formats:** an ordinary `Link`, so no new tag, kind or field; mobile's reader and
   `markdown_bridge.dart` need no change, only the submodule pointer.
-- **Unfurls** come from the API, which does not run this crate: `extractURLs` expands `tyne/N`
-  (never `tyne-tools/N`, whose issues are private) with `fluxer_api/src/api/utils/ForkIssueShorthands.ts`.
-  Both matchers are tested against `tests/fork_issue_shorthand_cases.json`: change the rule in both
-  and add the case there.
+- **Unfurls:** the API's `extractURLs` unfurls the links `analyze_markdown` reports (through
+  `fluxer_messages`), so `tyne/N` unfurls like the issue's URL; `ForkIssueShorthands.ts` drops
+  `tyne-tools/N`, whose issues are private. `tests/fork_issue_shorthand_cases.json` holds the cases;
+  the crate's tests and `ForkIssueShorthands.test.ts` both read it, so add a case there.
 
 ## Changing the output
 
