@@ -93,8 +93,7 @@ import {
 	getTimestampWire,
 	normalizeTimestampFormat,
 	parseTimestampWire,
-	TIMESTAMP_COMBO_REGEX,
-	TIMESTAMP_SINGLE_REGEX,
+	readTimestampTokens,
 } from '@app/features/lexical/composer/nodes/ComposerTimestampUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import {$getRoot, $isElementNode, createEditor} from 'lexical';
@@ -137,14 +136,17 @@ describe('ComposerTimestampUtils', () => {
 		expect(parseTimestampWire('invalid')).toBeNull();
 	});
 
-	it('matches combo regex strictly on matching epochs', () => {
-		const comboMatch = '<t:1700000000:f> (<t:1700000000:R>)'.match(TIMESTAMP_COMBO_REGEX);
-		expect(comboMatch).not.toBeNull();
-		expect(comboMatch?.[1]).toBe('1700000000');
+	it('reads a combo only when both tags share an epoch', () => {
+		expect(readTimestampTokens('<t:1700000000:f> (<t:1700000000:R>)')).toEqual([
+			{start: 0, end: 35, epoch: 1700000000, format: 'combo'},
+		]);
 
-		// Mismatched epochs should not match combo regex
-		const mismatched = '<t:1700000000:f> (<t:1800000000:R>)'.match(TIMESTAMP_COMBO_REGEX);
-		expect(mismatched).toBeNull();
+		// Mismatched epochs are two timestamps, not a combo
+		expect(readTimestampTokens('<t:1700000000:f> (<t:1800000000:R>)')).toEqual([
+			{start: 0, end: 16, epoch: 1700000000, format: 'shortDateTime'},
+			{start: 18, end: 34, epoch: 1800000000, format: 'relative'},
+		]);
+		expect(parseTimestampWire('<t:1700000000:f> (<t:1800000000:R>)')).toBeNull();
 	});
 
 	it('round-trips the s and S styles and a tag without a style (tyne-chat/tyne#386)', () => {
@@ -157,11 +159,20 @@ describe('ComposerTimestampUtils', () => {
 		}
 	});
 
-	it('matches single timestamp regex', () => {
-		const singleMatch = '<t:1700000000:d>'.match(TIMESTAMP_SINGLE_REGEX);
-		expect(singleMatch).not.toBeNull();
-		expect(singleMatch?.[1]).toBe('1700000000');
-		expect(singleMatch?.[2]).toBe('d');
+	it('reads a single timestamp with its epoch and style', () => {
+		expect(readTimestampTokens('<t:1700000000:d>')).toEqual([
+			{start: 0, end: 16, epoch: 1700000000, format: 'shortDate'},
+		]);
+	});
+
+	it('reads timestamps where a message shows them, and only there', () => {
+		expect(readTimestampTokens('at <t:1700000000:t>, `<t:1700000001:t>` \\<t:1700000002:t> <t:1700000003>')).toEqual([
+			{start: 3, end: 19, epoch: 1700000000, format: 'shortTime'},
+			{start: 58, end: 72, epoch: 1700000003, format: 'unstyled'},
+		]);
+		expect(readTimestampTokens('<t:-5:f> <t:0:f> <t:1700000000:f:x>')).toEqual([]);
+		expect(parseTimestampWire('<t:1700000000:f> trailing')).toBeNull();
+		expect(parseTimestampWire(' <t:1700000000:R> ')).toEqual({epoch: 1700000000, format: 'relative'});
 	});
 });
 
