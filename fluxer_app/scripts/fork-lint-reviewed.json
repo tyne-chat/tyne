@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "485b0de1a73d2bbf"
+			"hash": "37de92132a000359"
 		},
 		{
 			"linter": "web-safety",
@@ -29,7 +29,7 @@
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "7a0cd9056e8f31ef"
+			"hash": "59e4c839dff99380"
 		},
 		{
 			"linter": "web-safety",
@@ -39,7 +39,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "7a0cd9056e8f31ef"
+			"hash": "59e4c839dff99380"
 		},
 		{
 			"linter": "web-safety",
@@ -75,14 +75,14 @@
 			"rule": "string-lint",
 			"file": "fluxer_app/src/features/voice/diagnostics/VoiceDebugStatsHtml.tsx",
 			"target": "*",
-			"count": 28,
+			"count": 27,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only WebRTC/voice debug diagnostics HTML export, intentionally untranslated.",
 			"hash": [
+				"79fae276cce815dc",
 				"904108c4515f0122",
 				"a17556c18926b3da",
 				"b324a90aab3e2dda",
 				"ce7e9ad783026fe1",
-				"d50c4163294958a6",
 				"ea89f759dac0616b"
 			]
 		},
@@ -543,16 +543,6 @@
 			"hash": "6d266b20771e8578"
 		},
 		{
-			"linter": "backend-desktop",
-			"rule": "unbounded-parallel-io",
-			"file": "fluxer_api/src/api/worker/tasks/SyncUrlBlocklists.ts",
-			"enclosing": "syncUrlBlocklists",
-			"symbol": "fetch()",
-			"target": "Promise.allSettled",
-			"reason": "Checked in source (tyne-chat/tyne#990): one fetch per blocklist feed category, a fixed handful (BLOCKLIST_FEED_CATEGORIES).",
-			"hash": "7ce4a212a5ea7afb"
-		},
-		{
 			"linter": "web-safety",
 			"rule": "effect-missing-cleanup",
 			"file": "fluxer_app/src/app/App.tsx",
@@ -742,7 +732,17 @@
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
 			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
-			"hash": "b411a20e3a2a86ee"
+			"hash": "21cee6ff20fa64f1"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "synced-field-proto-parity",
+			"file": "fluxer_app/src/features/ui/state/Nagbar.ts",
+			"enclosing": "Nagbar.initPersistence",
+			"symbol": "NagbarDismissals.guildMembershipCta",
+			"target": "NagbarDismissalsSchema",
+			"reason": "Checked in source (tyne-chat/tyne#1196): upstream took the Fluxer HQ invite banner out of the web (fluxerapp/fluxer#4597). tyne-mobile still reads and writes guild_membership_cta, but shows that banner only when the instance is not self-hosted (nagbar_providers.dart, guild_membership_cta_visibility_provider.dart), which no Tyne server is (tyne-chat/tyne#1186), so nobody can dismiss it and a web save that drops it loses nothing.",
+			"hash": "21cee6ff20fa64f1"
 		},
 		{
 			"linter": "web-safety",
@@ -840,6 +840,15 @@
 			"count": 4,
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): a translator comment in msg()/<Trans>, never shown; any host the text shows comes from the instance at run time.",
 			"hash": ["54ecebad698d46ec", "59a8637c0ca92163", "afe9dc3e71bc7a1e", "f3f7567e5bc3876f"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts",
+			"symbol": "fluxer.com",
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1196): translator comments in msg() (\"on fluxer.com\", \"Only shown on fluxer.com\"), never shown; the founder section they describe renders only when the instance is not self-hosted (PlutoniumPage.tsx), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": ["0350763eeb978c83", "4d6fef9e76b8db74", "9275b260ae36c6dc", "ed36242c5d3c3007"]
 		},
 		{
 			"linter": "web-safety",
