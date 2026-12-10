@@ -39,7 +39,8 @@ and 2, tyne-chat/tyne#269 and #270: basic templates and scripts; counters are ph
   editors suggest from the same lists), there are no loops, `templates: {}` so nothing reads files,
   `strictFilters`, and liquidjs's `parseLimit`, `renderLimit` (checked between nodes) and `memoryLimit`.
   A new tag or filter must count what it allocates, as `CountedCaptureTag` and `random` do. Variables are `Drop`s: they print as mentions, compare by mention,
-  give escaped `.name`s, and stay `Drop`s through `default`, which liquidjs would turn into text. `classifyGuildCommandTemplate` (schema package) says `basic` or `script`.
+  give `.name`s escaped by the parser's `escape_markdown` (the messages service's `EscapeMarkdown`, one
+  call for every name of a run or preview, `tyne-chat/tyne#1200`; never a list of our own), and stay `Drop`s through `default`, which liquidjs would turn into text. `classifyGuildCommandTemplate` (schema package) says `basic` or `script`.
 - **Problems:** `describeTemplateProblem` turns liquidjs's English errors into an issue (code, name,
   line, column) by their wording, which the engine's tests pin. A failed save sends it as
   `template_issue`; the preview route returns it with a 200; someone running a broken command gets
