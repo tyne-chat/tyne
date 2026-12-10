@@ -8,6 +8,10 @@ import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegment
 import type {DOMExportOutput, EditorConfig, LexicalNode, NodeKey, SerializedLexicalNode, Spread} from 'lexical';
 import type {CSSProperties, JSX} from 'react';
 
+// Fork imports.
+
+import {personaIdOfMentionWire} from '@app/features/persona/utils/PersonaMentionWire';
+
 export type ComposerMentionType = 'user' | 'role' | 'channel' | 'navigation' | 'special';
 
 export const ComposerMentionPresentation = {
@@ -121,8 +125,7 @@ export class ComposerMentionNode extends ComposerAtomicTokenNode {
 	}
 
 	getPersonaId(): string | null {
-		const match = PERSONA_WIRE_RE.exec(this.__wire);
-		return match ? match[2] : null;
+		return personaIdOfMentionWire(this.__wire);
 	}
 
 	getWireText(): string {
@@ -173,8 +176,6 @@ export class ComposerMentionNode extends ComposerAtomicTokenNode {
 		);
 	}
 }
-
-const PERSONA_WIRE_RE = /^<@!?(\d+):([a-zA-Z0-9_-]+)>$/;
 
 function mentionPresentationStyle(presentation: ComposerMentionPresentationFormat): CSSProperties | undefined {
 	if (presentation === ComposerMentionPresentation.none) {
