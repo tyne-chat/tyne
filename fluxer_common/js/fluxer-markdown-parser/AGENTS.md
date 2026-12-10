@@ -59,6 +59,9 @@ In `rust/src/`:
 - **Tree** (`ast.rs`): `persona_id: Option<String>` on `MentionKind::User`, JSON `personaId`, left
   out when absent. Every `MentionKind::User` pattern in a consumer names the field or uses `..`; the
   compiler finds them.
+- **Analysis** (`refs.rs`, `ts/ContentRefs.ts`): a mention token carries `persona_id` (a `// Fork:`
+  field first in `MentionRef`, left out of the JSON when absent). Server commands read their
+  target's persona from it (`fluxer_api/src/api/guild_command/GuildCommandService.ts`).
 - **Binary** (`binary.rs`): a persona mention is kind `FORK_USER_PERSONA_MENTION_KIND` (255), then
   the user id, then the persona id. A plain mention stays kind 0 with upstream's layout. The
   constant sits in the `// Fork:` block at the end of the file; fork kinds count down from 255 (root
