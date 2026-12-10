@@ -146,6 +146,10 @@ function sameFile(a?: PlanFile | null, b?: PlanFile | null): boolean {
 function remapTokensDeep<T>(value: T, emojiBack: ReadonlyMap<string, string>): T {
 	if (emojiBack.size === 0 || value == null) return value;
 	if (typeof value === 'string') {
+		// Fork: undoes the review tool's own id choice (tyne-tools discord_import, plan.py's EMOJI.sub, undone by
+		// imports.py's _remap_unchanged_plan with this pattern), which swapped every match, code included; reading
+		// the text through the parser would leave the ids it wrote inside code pointing at emoji never made.
+		// eslint-disable-next-line fluxer/no-message-syntax-scan -- reason above
 		return value.replace(/<(a?):([^:<>\s]+):(\d+)>/g, (full, anim, name, eid: string) => {
 			const oldId = emojiBack.get(eid);
 			return oldId ? `<${anim}:${name}:${oldId}>` : full;
@@ -1854,6 +1858,9 @@ async function copyMedia(
 		}
 		// Emoji in the text, the embeds and a forwarded message's snapshot alike (Carbon's review of tyne-chat/tyne#608).
 		const text = [m.content ?? '', JSON.stringify(m.embeds ?? []), JSON.stringify(m.snapshot ?? null)].join('\n');
+		// Fork: every emoji id the plan's text names, code and embed JSON included, so its picture is fetched; an
+		// extra picture costs one fetch, a missing one leaves an emoji without its picture.
+		// eslint-disable-next-line fluxer/no-message-syntax-scan -- reason above
 		for (const e of text.matchAll(/<(a?):\w+:(\d+)>/g))
 			keys.set(`emojis/${e[2]}`, `${origin}/media/emojis/${e[2]}.webp?size=128${e[1] ? '&animated=true' : ''}`);
 		for (const s of m.sticker_items)
