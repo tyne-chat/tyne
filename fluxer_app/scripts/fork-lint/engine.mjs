@@ -5,7 +5,9 @@
 // rule-scoped directive enforcement, count-aware reviewed cataloguing, and merge-base diffing
 // (tyne-chat/tyne#955).
 
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import {
 	evaluateReviewedForLinters,
 	extractReviewedCliArgs,
@@ -1141,9 +1143,16 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	// `--update-reviewed-hashes`: after re-checking the findings, record the hash of the code each
 	// entry now names (tyne-chat/tyne#990). Entries that name nothing keep theirs and stay stale.
 	if (updateReviewedHashes && catalog?.diskPath) {
-		const {text, updated} = catalog.withUpdatedHashes();
-		fs.writeFileSync(catalog.diskPath, text);
+		const {text, updated, ambiguous} = catalog.withUpdatedHashes();
+		fs.writeFileSync(catalog.diskPath, formatCatalogue(text, catalog.diskPath));
 		console.log(`${catalog.sourcePath}: recorded hashes for ${updated} entry/entries.`);
+		if (ambiguous.length > 0) {
+			for (const description of ambiguous) console.error(`Left as it was: ${description}`);
+			console.error(
+				`\n${ambiguous.length} entry/entries left as they were: a finding whose code changed is named by more than one of them, so which one it belongs to is for you to say. Check it, then set the right entry's \`hash\` by hand (tyne-chat/tyne#1198).`,
+			);
+			process.exit(1);
+		}
 		process.exit(0);
 	}
 
@@ -1217,4 +1226,21 @@ export function runForkLintCli(argv = process.argv.slice(2), config = {}) {
 	if (hasStale) {
 		process.exit(1);
 	}
+}
+
+/**
+ * The catalogue as the repository's Biome lays it out (one-line hash lists where they fit), so an
+ * update changes only the hashes; the text as given when Biome is not installed (tyne-chat/tyne#1198).
+ * @param {string} text
+ * @param {string} diskPath
+ */
+function formatCatalogue(text, diskPath) {
+	const biome = path.join(REPO_ROOT, 'node_modules', '.bin', 'biome');
+	if (!fs.existsSync(biome)) return text;
+	const formatted = spawnSync(biome, ['format', `--stdin-file-path=${path.relative(REPO_ROOT, diskPath)}`], {
+		cwd: REPO_ROOT,
+		input: text,
+		encoding: 'utf8',
+	});
+	return formatted.status === 0 && formatted.stdout ? formatted.stdout : text;
 }
