@@ -20,10 +20,10 @@ import {
 	type GalleryPersona,
 	type PersonaGallerySort,
 	type PersonaGalleryView,
-	plainBio,
 	sortGalleryItems,
 } from '@app/features/persona/utils/PersonaGalleryItems';
 import * as M from '@app/features/persona/utils/PersonaGalleryMessages';
+import {plainBio} from '@app/features/persona/utils/PersonaPlainBio';
 import {usePersonaDirectory} from '@app/features/persona/utils/usePersonaDirectory';
 import {usePersonaImageMenus} from '@app/features/persona/utils/usePersonaImageMenus';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -565,7 +565,7 @@ const PersonaCard = observer(({persona, user, isOwn, onOpen, hideFooter}: Person
 	const {i18n} = useLingui();
 	const color = galleryPersonaColor(persona);
 	const bannerUrl = galleryBannerUrl(user, persona);
-	const bio = plainBio(persona.bio);
+	const bio = plainBio(persona.bio, i18n);
 	const {onAvatarContextMenu, onBannerContextMenu} = usePersonaImageMenus({
 		user,
 		avatarHash: persona.avatar,
@@ -659,7 +659,7 @@ const PersonaRow = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) =
 	const {i18n} = useLingui();
 	const color = galleryPersonaColor(persona);
 	const bannerUrl = galleryBannerUrl(user, persona);
-	const bio = plainBio(persona.bio);
+	const bio = plainBio(persona.bio, i18n);
 	const {onAvatarContextMenu, onBannerContextMenu} = usePersonaImageMenus({
 		user,
 		avatarHash: persona.avatar,
