@@ -3,6 +3,7 @@
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {createDmChannel, createFriendship, setupTestGuildWithMembers} from '@app/api/channel/tests/ChannelTestUtils';
 import {
 	acceptInvite,
@@ -14,7 +15,6 @@ import {
 	updateRole,
 } from '@app/api/guild/tests/GuildTestUtils';
 import {GuildCommandRepository} from '@app/api/guild_command/GuildCommandRepository';
-import {escapeGuildCommandName} from '@app/api/guild_command/GuildCommandTemplateEngine';
 import {resetForkGuildCommandUseCache} from '@app/api/guild_command/GuildCommandUses';
 import {backfillUseExternalCommands} from '@app/api/guild_command/UseExternalCommandsBackfill';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
@@ -65,7 +65,8 @@ describe('server commands', () => {
 		const me = await createBuilder<{global_name: string | null; username: string}>(harness, token)
 			.get('/users/@me')
 			.execute();
-		return escapeGuildCommandName(me.global_name ?? me.username);
+		const [name] = await createMessageResponseDataService().escapeMarkdown([me.global_name ?? me.username]);
+		return name!;
 	};
 
 	const runCommand = (token: string, channelId: string, commandId: string, body: Record<string, unknown>) =>
@@ -274,6 +275,33 @@ describe('server commands', () => {
 
 			expect(byOwner.mention_everyone).toBe(true);
 			expect(byMember.mention_everyone).toBe(false);
+		});
+
+		it('prints a name as typed, escaped by the markdown parser, and never as a mention', async () => {
+			// tyne-chat/tyne#1200: names go through the parser's escape_markdown, so what the parser reads
+			// as syntax is what gets escaped (a list number, an emoji shortcode, a link's brackets), and a
+			// URL stays whole.
+			const {owner, guild} = await setupTestGuildWithMembers(harness, 0);
+			const channelId = guild.system_channel_id!;
+			const command = await createCommand(owner.token, guild.id, {
+				name: 'whoami',
+				template: '{{ person.name }}/{{ community.name }}',
+				input_mode: 'none',
+			}).execute();
+			await createBuilder(harness, owner.token).patch(`/guilds/${guild.id}`).body({name: ':fox: (club)'}).execute();
+			const runAs = async (nick: string) => {
+				await createBuilder(harness, owner.token).patch(`/guilds/${guild.id}/members/@me`).body({nick}).execute();
+				return runCommand(owner.token, channelId, command.id, {}).execute();
+			};
+
+			expect((await runAs('1. Ann')).content).toBe('1\\. Ann/\\:fox\\: \\(club\\)');
+			expect((await runAs('a_b*c ||x|| `y`')).content).toBe('a\\_b\\*c \\|\\|x\\|\\| \\`y\\`/\\:fox\\: \\(club\\)');
+			expect((await runAs('# Big')).content).toBe('\\# Big/\\:fox\\: \\(club\\)');
+			expect((await runAs('see https://x.example/a_b')).content).toBe('see https://x.example/a_b/\\:fox\\: \\(club\\)');
+			const everyone = await runAs('@everyone <@1>');
+			expect(everyone.content).toBe('\\@everyone \\<\\@1\\>/\\:fox\\: \\(club\\)');
+			expect(everyone.mention_everyone).toBe(false);
+			expect(everyone.mentions).toEqual([]);
 		});
 	});
 
