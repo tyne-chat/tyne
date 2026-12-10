@@ -200,3 +200,15 @@ fn leak_u8_boxed_slice(bytes: Box<[u8]>) -> Option<u32> {
     std::mem::forget(bytes);
     Some(ptr)
 }
+
+// Fork: `escape_markdown`, for the API's tests, which stand in for the messages service with this
+// module (fluxer_api's RepositoryBackedMessageResponseDataService). Server commands escape the names
+// they print through the service's EscapeMarkdown (tyne-chat/tyne#1200).
+#[allow(clippy::missing_safety_doc)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn escape_markdown(input_ptr: u32, input_len: u32, out_ptr: u32) -> u32 {
+    let Some(input) = (unsafe { read_utf8(input_ptr, input_len) }) else {
+        return unsafe { set_error_result(out_ptr, "invalid markdown input") };
+    };
+    unsafe { set_bytes_result(out_ptr, crate::escape_markdown(input).into_bytes()) }
+}
