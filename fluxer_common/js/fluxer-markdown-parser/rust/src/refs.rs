@@ -41,6 +41,9 @@ pub enum MentionRefKind {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MentionRef {
+    // Fork: the persona a `<@user:persona>` mention names (the API's server commands read it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persona_id: Option<String>,
     pub kind: MentionRefKind,
     pub id: Option<String>,
     pub in_spoiler: bool,
@@ -201,6 +204,11 @@ fn link_text_content(node: &Node) -> String {
 }
 
 fn collect_mention(kind: &MentionKind, span: Span, in_spoiler: bool, refs: &mut ContentRefs) {
+    // Fork: the persona of a `<@user:persona>` mention.
+    let persona_id = match kind {
+        MentionKind::User { persona_id, .. } => persona_id.clone(),
+        _ => None,
+    };
     let (kind, id) = match kind {
         MentionKind::User { id, .. } => {
             push_unique(&mut refs.mentions.users, id);
@@ -225,6 +233,7 @@ fn collect_mention(kind: &MentionKind, span: Span, in_spoiler: bool, refs: &mut 
         MentionKind::Command { .. } | MentionKind::GuildNavigation { .. } => return,
     };
     refs.mention_tokens.push(MentionRef {
+        persona_id,
         kind,
         id,
         in_spoiler,
