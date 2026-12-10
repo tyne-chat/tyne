@@ -3,13 +3,7 @@
 import type {ClientPersona} from '@app/features/persona/state/PersonaStore';
 import {extractTimestamp} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {describe, expect, it} from 'vitest';
-import {
-	filterGalleryItems,
-	galleryItemsFromOwn,
-	galleryItemsFromPublic,
-	plainBio,
-	sortGalleryItems,
-} from './PersonaGalleryItems';
+import {filterGalleryItems, galleryItemsFromOwn, galleryItemsFromPublic, sortGalleryItems} from './PersonaGalleryItems';
 
 const own = (id: string, name: string, extra: Partial<ClientPersona> = {}): ClientPersona =>
 	({
@@ -83,12 +77,5 @@ describe('gallery items', () => {
 		expect(filterGalleryItems(items, 'writer').map((p) => p.name)).toEqual(['Marlowe']);
 		expect(filterGalleryItems(items, 'SHE').map((p) => p.name)).toEqual(['Wren']);
 		expect(filterGalleryItems(items, '  ')).toHaveLength(2);
-	});
-
-	it('turns a bio into one line of plain text', () => {
-		expect(plainBio('# About me\n\n**Bold** and ||spoiler|| with a [link](https://example.com) and <:fox:123>')).toBe(
-			'About me Bold and spoiler with a link and :fox:',
-		);
-		expect(plainBio(null)).toBe('');
 	});
 });
