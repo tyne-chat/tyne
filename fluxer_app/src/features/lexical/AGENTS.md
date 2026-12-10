@@ -56,9 +56,10 @@ under `composer/` unless stated.
 
 - **Form:** `<@userId:personaId>` (grammar in `packages/markdown_parser`). In the editor, a
   `ComposerMentionNode` of type `user` with the owner's id, the persona in its wire, and display
-  `@PersonaName`; `getPersonaId()` reads the wire. `SLOT_USER_WIRE_RE` (`ComposerSerialization.ts`)
-  accepts the form, so drafts and user slots keep it; `PERSONA_WIRE_RE` repeats it in
-  `ComposerMentionNode.tsx` and `ComposerMentionPill.tsx`. Change the three together.
+  `@PersonaName`. `getPersonaId()` and the pill read the persona from the wire through the parser
+  (`personaIdOfMentionWire`, `persona/utils/PersonaMentionWire.ts`); the parser reads the form as a
+  user mention, so drafts (`isForkPersonaUserWire` in `ComposerSerialization.ts`) and user slots
+  keep it. No regex repeats the grammar (upstream's `no-message-syntax-scan`).
 - **Choosing:** on `@` with a channel, `useAutocompletePersonaSearch` asks the server and
   `buildRecentPersonaOptions` adds personas from cached messages; other people's private personas
   are skipped by both. Merged by persona id, ranked by `filterPersonaMentions` (match on name,
