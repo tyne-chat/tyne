@@ -29,7 +29,7 @@ In `rust/src/`:
 | JSON output | `json.rs`, `lib.rs` (`parse_markdown_json`) |
 | Binary output | `binary.rs` (`write_ast_binary`) |
 | Notification text | `plaintext.rs` (`PlaintextOptions`) |
-| WASM ABI | `wasm.rs` (`markdown_alloc`, `markdown_free`, `parse_markdown_ast`), `rust/.cargo/config.toml` |
+| WASM ABI | `wasm.rs` (`markdown_alloc`, `markdown_free`, `parse_markdown_ast`; the fork's `escape_markdown` for the API's test stand-in of the messages service, `tyne-chat/tyne#1200`), `rust/.cargo/config.toml` |
 | C ABI, not on wasm32 | `native.rs` (`fluxer_md_parse`, `fluxer_md_parse_binary`, `fluxer_md_buffer_free`) |
 | Limits | `constants.rs` (`MAX_AST_NODES`, `MAX_LINE_LENGTH`, …) |
 
