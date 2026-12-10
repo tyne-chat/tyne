@@ -6,8 +6,9 @@ import {pathToFileURL} from 'node:url';
 import {beforeAll, describe, expect, it} from 'vitest';
 
 // Fork: upstream's `no-message-syntax-scan` (eslint.config.mjs) read an alternation's "or" bar next to
-// an escaped `|` as the spoiler marker `||`. The fork's wrapper checks a regex report again with the
-// alternation bars masked (tyne-chat/tyne#1197). These run the rule as the root config registers it.
+// an escaped `|` as the spoiler marker `||`, and missed syntax a group's brackets split, as in
+// /<(a?):\w+:(\d+)>/. The fork's wrapper decides regex reports on a reading with the bars masked and the
+// groups opened (tyne-chat/tyne#1197). These run the rule as the root config registers it.
 
 const REPO_ROOT = path.resolve(__dirname, '../../../../..');
 const rootRequire = createRequire(path.join(REPO_ROOT, 'package.json'));
@@ -56,6 +57,28 @@ describe('no-message-syntax-scan with the fork wrapper (tyne-chat/tyne#1197)', (
 		expect(reportedLines(String.raw`const mention = /<@!?(\d+)>/;`)).toEqual([1]);
 		expect(reportedLines(String.raw`const either = /<#\d+>|<@\d+>/;`)).toEqual([1]);
 		expect(reportedLines(`const built = new RegExp('x|<t:' + n);`)).toEqual([1]);
+	});
+
+	it("reports syntax a group's brackets split", () => {
+		expect(reportedLines(String.raw`const emoji = /<(a?):([^:<>\s]+):(\d+)>/g;`)).toEqual([1]);
+		expect(reportedLines(String.raw`const plain = /<(?:a)?:\w+:\d+>/;`)).toEqual([1]);
+		expect(reportedLines(String.raw`const named = /<(?<anim>a)?:\w+>/;`)).toEqual([1]);
+		expect(reportedLines(String.raw`const either = /<(@|#)\d+>/;`)).toEqual([1]);
+		expect(reportedLines(String.raw`const nested = /<((?:@)!?)\d+>/;`)).toEqual([1]);
+		expect(reportedLines(`const built = new RegExp('<(a?):' + name);`)).toEqual([1]);
+	});
+
+	it('reads lookarounds as the text beside the match, and a negative one as no text', () => {
+		expect(reportedLines(String.raw`const after = /(?<=<)@\d+/;`)).toEqual([1]);
+		expect(reportedLines(`const before = /<(?=@)/;`)).toEqual([1]);
+		expect(reportedLines(String.raw`const notMention = /<(?!@)\w+>/;`)).toEqual([]);
+		expect(reportedLines(String.raw`const notAfter = /(?<!<)@\w+/;`)).toEqual([]);
+	});
+
+	it('leaves escaped brackets and brackets in a class as characters', () => {
+		expect(reportedLines(String.raw`const literal = /\(<\)@/;`)).toEqual([]);
+		expect(reportedLines(`const inClass = /<[(]@/;`)).toEqual([]);
+		expect(reportedLines(`const split = /(<)|(@)/;`)).toEqual([]);
 	});
 
 	it('reads a bar inside a character class as a character, as upstream does', () => {
