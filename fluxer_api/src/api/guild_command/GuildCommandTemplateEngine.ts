@@ -61,6 +61,23 @@ export class GuildCommandMentionDrop extends Drop {
 	}
 }
 
+/** Who each person drop is, for counters; out of templates' reach, which read only a drop's own fields. */
+const PERSON_IDS = new WeakMap<GuildCommandMentionDrop, {userId: string; personaId: string | null}>();
+
+/** A person, or one of their personas: prints as `<@user>` or `<@user:persona>`. */
+export function guildCommandPerson(userId: string, personaId: string | null, name: string): GuildCommandMentionDrop {
+	const person = new GuildCommandMentionDrop(personaId === null ? `<@${userId}>` : `<@${userId}:${personaId}>`, name);
+	PERSON_IDS.set(person, {userId, personaId});
+	return person;
+}
+
+/** The ids of a drop made by `guildCommandPerson`, or null for any other drop. */
+export function guildCommandPersonIds(
+	drop: GuildCommandMentionDrop,
+): {userId: string; personaId: string | null} | null {
+	return PERSON_IDS.get(drop) ?? null;
+}
+
 export class GuildCommandChannelDrop extends GuildCommandMentionDrop {
 	readonly community: {name: string} | null;
 
