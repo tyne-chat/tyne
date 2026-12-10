@@ -24,6 +24,8 @@ export interface MentionRefs {
 }
 
 export interface MentionRef {
+	// Fork: the persona a `<@user:persona>` mention names.
+	persona_id?: string;
 	kind: MentionRefKind;
 	id: string | null;
 	in_spoiler: boolean;
