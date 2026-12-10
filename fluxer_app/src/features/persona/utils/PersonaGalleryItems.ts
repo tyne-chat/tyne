@@ -115,24 +115,3 @@ export function sortGalleryItems(
 			return sorted.sort(byName);
 	}
 }
-
-const MARKDOWN_PATTERNS: ReadonlyArray<[RegExp, string]> = [
-	[/```[\s\S]*?```/g, ' '],
-	[/<a?:(\w+):\d+>/g, ':$1:'],
-	[/<[@#][!&]?[\d:]+>/g, ''],
-	[/<t:\d+(?::\w)?>/g, ''],
-	[/!?\[([^\]]*)\]\([^)]*\)/g, '$1'],
-	[/^\s{0,3}(?:#{1,6}|>+|-#)\s+/gm, ''],
-	[/^\s*(?:[-*+]|\d+\.)\s+/gm, ''],
-	[/(\*\*|__|\*|_|~~|\|\||`)/g, ''],
-];
-
-/** A bio as one line of plain text, for a card or a row: no headings, links, spoilers or code. */
-export function plainBio(bio: string | null | undefined): string {
-	if (!bio) return '';
-	let text = bio;
-	for (const [pattern, replacement] of MARKDOWN_PATTERNS) {
-		text = text.replace(pattern, replacement);
-	}
-	return text.replace(/\s+/g, ' ').trim();
-}
