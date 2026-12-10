@@ -436,6 +436,10 @@ function rewriteEmojiTokens(
 ): {text: string; changed: boolean} {
 	if (emojiMap.size === 0) return {text, changed: false};
 	let changed = false;
+	// Fork: an id swap in stored text, not a reading of the message: the rows are found by the id's text
+	// (row_data::text ~ above), and the review tool (tyne-tools discord_import, plan.py's EMOJI.sub) wrote
+	// these tokens the same way, code included, so every place the text names the old id moves with it.
+	// eslint-disable-next-line fluxer/no-message-syntax-scan -- reason above
 	const next = text.replace(/<(a?):([^:<>\s]+):(\d+)>/g, (full, _anim, _name, eid: string) => {
 		const rep = emojiMap.get(eid);
 		if (!rep) return full;
