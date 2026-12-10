@@ -3,11 +3,11 @@
 //! Fork: issue shorthands. `tyne/101` and `tyne-tools/14` become links to
 //! `https://github.com/tyne-chat/<repository>/issues/<number>`, shown as typed.
 //!
-//! Applied only to the trees the apps display (`parse_markdown_json`, `fluxer_md_parse_binary`),
-//! not inside `MarkdownParser::parse`: push previews keep markdown (`preserve_markdown`), which
-//! would turn the link into `[tyne/101](https://...)`. The API finds the same `tyne/` shorthands for
-//! unfurling (`fluxer_api/src/api/utils/ForkIssueShorthands.ts`); both follow the cases in
-//! `tests/fork_issue_shorthand_cases.json`.
+//! Applied to the trees the apps display (`parse_markdown_json`, `fluxer_md_parse_binary`) and to
+//! the links `analyze_markdown` reports, which the API unfurls (`fluxer_api/src/api/utils/
+//! ForkIssueShorthands.ts`) and search indexes; not inside `MarkdownParser::parse`: push previews
+//! keep markdown (`preserve_markdown`), which would turn the link into `[tyne/101](https://...)`.
+//! The cases are in `tests/fork_issue_shorthand_cases.json`.
 
 use crate::ast::{Node, ParserFlags};
 use crate::constants::MAX_AST_NODES;
@@ -113,7 +113,7 @@ fn split_text(content: String, budget: &mut usize, out: &mut Vec<Node>) {
             raw_url: url,
             source: source.to_owned(),
             escaped: false,
-            // Shorthands are linked only in trees parsed without spans.
+            // Text nodes carry no span, so neither does a link made from one.
             span: None,
         });
         *budget -= NODES_PER_LINK;

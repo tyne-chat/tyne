@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: issue shorthands unfurl like the issue's URL, matched as the parser links them
+// Fork: issue shorthands unfurl like the issue's URL: the parser's analysis reports them as links
 // (packages/markdown_parser/rust/src/fork_issue_links.rs).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {expandForkIssueShorthands} from '@app/api/utils/ForkIssueShorthands';
 import {extractURLs} from '@app/api/utils/UnfurlerUtils';
-import {URL_REGEX} from '@fluxer/constants/src/Core';
 import {describe, expect, it} from 'vitest';
 
 const CASES_PATH = path.resolve(
@@ -25,12 +23,16 @@ const {cases} = JSON.parse(fs.readFileSync(CASES_PATH, 'utf8')) as {cases: Array
 
 const issue = (number: number) => `https://github.com/tyne-chat/tyne/issues/${number}`;
 
-describe('expandForkIssueShorthands', () => {
-	it.each(cases)('expands the tyne shorthands the parser links in $input', ({input, links}) => {
+const ISSUE_URL_PREFIX = 'https://github.com/tyne-chat/';
+
+describe('extractURLs on the shared shorthand cases', () => {
+	it.each(cases)('unfurls the tyne shorthands the parser links in $input', async ({input, links}) => {
 		const expected = links
 			.filter((link) => link.startsWith('tyne/'))
-			.map((link) => `https://github.com/tyne-chat/${link.replace('/', '/issues/')}`);
-		expect(expandForkIssueShorthands(input).match(URL_REGEX) ?? []).toEqual(expected);
+			.slice(0, 5)
+			.map((link) => `${ISSUE_URL_PREFIX}${link.replace('/', '/issues/')}`);
+		const unfurled = await extractURLs(input);
+		expect(unfurled.filter((url) => url.startsWith(ISSUE_URL_PREFIX))).toEqual([...new Set(expected)]);
 	});
 });
 
