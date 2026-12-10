@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {setupTestGuildWithMembers} from '@app/api/channel/tests/ChannelTestUtils';
 import {createGuild} from '@app/api/guild/tests/GuildTestUtils';
-import {escapeGuildCommandName} from '@app/api/guild_command/GuildCommandTemplateEngine';
 import {resetForkGuildCommandUseCache} from '@app/api/guild_command/GuildCommandUses';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -62,7 +62,7 @@ describe('server command counters', () => {
 		const me = await createBuilder<{global_name: string | null; username: string}>(harness, friend.token)
 			.get('/users/@me')
 			.execute();
-		const name = escapeGuildCommandName(me.global_name ?? me.username);
+		const [name] = await createMessageResponseDataService().escapeMarkdown([me.global_name ?? me.username]);
 		const hug = async (token: string) =>
 			(await run(token, channel, command.id, {input: `<@${friend.userId}>`}).execute()).content;
 
