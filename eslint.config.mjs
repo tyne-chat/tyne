@@ -351,28 +351,61 @@ export default [
 	},
 ];
 
-// Fork: upstream's `no-message-syntax-scan` reads a pattern as one row of characters, so the "or" bar
-// of an alternation counts as a literal `|`. In /\{%-?\s*random\b|\|\s*one_of\b/ (Liquid's `{% random`
-// or `| one_of`), that bar and the escaped bar after it read as the spoiler marker `||`. A report on a
-// regex is checked again with the pattern's alternation bars masked, and dropped if the marker went
-// with them; every other report stands (tyne-chat/tyne#1197).
-function forkMaskAlternation(pattern) {
-	let masked = '';
+// Fork: upstream's `no-message-syntax-scan` reads a pattern as one row of characters, which misreads
+// two kinds of regex syntax (tyne-chat/tyne#1197):
+// - the "or" bar of an alternation counts as a literal `|`. In /\{%-?\s*random\b|\|\s*one_of\b/
+//   (Liquid's `{% random` or `| one_of`), that bar and the escaped bar after it read as the spoiler
+//   marker `||`, a false report;
+// - a group's brackets sit between the characters they join, so /<(a?):\w+:(\d+)>/ (a custom emoji)
+//   or /<(@|#)\d+>/ never shows `<a?:`, `<:` or `<@` and is missed.
+// The fork decides every regex report on a reading with the bars masked and the groups opened (a
+// negative lookaround, which names text that is not there, is masked whole). Upstream's reports on
+// string methods stand as they are.
+function forkSkipGroup(pattern, open) {
+	let depth = 0;
+	let inClass = false;
+	for (let index = open; index < pattern.length; index += 1) {
+		const character = pattern[index];
+		if (character === '\\') index += 1;
+		else if (inClass) inClass = character !== ']';
+		else if (character === '[') inClass = true;
+		else if (character === '(') depth += 1;
+		else if (character === ')' && --depth === 0) return index + 1;
+	}
+	return pattern.length;
+}
+
+function forkReadPattern(pattern) {
+	let reading = '';
 	let inClass = false;
 	for (let index = 0; index < pattern.length; index += 1) {
 		const character = pattern[index];
 		if (character === '\\') {
-			masked += pattern.slice(index, index + 2);
+			reading += pattern.slice(index, index + 2);
 			index += 1;
 		} else if (inClass) {
-			masked += character;
+			reading += character;
 			inClass = character !== ']';
-		} else {
-			masked += character === '|' ? DYNAMIC_PART : character;
+		} else if (character === '|') {
+			reading += DYNAMIC_PART;
+		} else if (character === '(') {
+			const rest = pattern.slice(index + 1);
+			if (rest.startsWith('?!') || rest.startsWith('?<!')) {
+				reading += DYNAMIC_PART;
+				index = forkSkipGroup(pattern, index) - 1;
+			} else if (rest.startsWith('?:') || rest.startsWith('?=')) {
+				index += 2;
+			} else if (rest.startsWith('?<=')) {
+				index += 3;
+			} else if (rest.startsWith('?<')) {
+				index = pattern.indexOf('>', index);
+			}
+		} else if (character !== ')') {
+			reading += character;
 			inClass = character === '[';
 		}
 	}
-	return masked;
+	return reading;
 }
 
 function forkReportedPattern(node) {
@@ -391,11 +424,39 @@ function forkReportedPattern(node) {
 fluxerPlugin.rules['no-message-syntax-scan'] = {
 	...noMessageSyntaxScan,
 	create(context) {
-		const report = (descriptor) => {
-			const reported = forkReportedPattern(descriptor.node);
-			if (reported && !isMessageSyntaxPattern(forkMaskAlternation(reported.pattern), reported.flags)) return;
-			context.report(descriptor);
+		const isRegex = (node) => node.type === 'Literal' && Boolean(node.regex);
+		const isRegExpCall = (node) => node.callee.type === 'Identifier' && node.callee.name === 'RegExp';
+		const upstream = noMessageSyntaxScan.create(
+			Object.create(context, {
+				report: {
+					value: (descriptor) => {
+						const node = descriptor.node;
+						if (isRegex(node) || (node.callee && isRegExpCall(node))) return;
+						context.report(descriptor);
+					},
+				},
+			}),
+		);
+		const check = (node) => {
+			const reported = forkReportedPattern(node);
+			if (reported && isMessageSyntaxPattern(forkReadPattern(reported.pattern), reported.flags)) {
+				context.report({node, messageId: 'messageSyntaxScan'});
+			}
 		};
-		return noMessageSyntaxScan.create(Object.create(context, {report: {value: report}}));
+		return {
+			...upstream,
+			Literal(node) {
+				upstream.Literal?.(node);
+				check(node);
+			},
+			NewExpression(node) {
+				upstream.NewExpression?.(node);
+				check(node);
+			},
+			CallExpression(node) {
+				upstream.CallExpression?.(node);
+				check(node);
+			},
+		};
 	},
 };
