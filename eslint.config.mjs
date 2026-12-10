@@ -350,3 +350,52 @@ export default [
 		},
 	},
 ];
+
+// Fork: upstream's `no-message-syntax-scan` reads a pattern as one row of characters, so the "or" bar
+// of an alternation counts as a literal `|`. In /\{%-?\s*random\b|\|\s*one_of\b/ (Liquid's `{% random`
+// or `| one_of`), that bar and the escaped bar after it read as the spoiler marker `||`. A report on a
+// regex is checked again with the pattern's alternation bars masked, and dropped if the marker went
+// with them; every other report stands (tyne-chat/tyne#1197).
+function forkMaskAlternation(pattern) {
+	let masked = '';
+	let inClass = false;
+	for (let index = 0; index < pattern.length; index += 1) {
+		const character = pattern[index];
+		if (character === '\\') {
+			masked += pattern.slice(index, index + 2);
+			index += 1;
+		} else if (inClass) {
+			masked += character;
+			inClass = character !== ']';
+		} else {
+			masked += character === '|' ? DYNAMIC_PART : character;
+			inClass = character === '[';
+		}
+	}
+	return masked;
+}
+
+function forkReportedPattern(node) {
+	if (node.type === 'Literal' && node.regex) return {pattern: node.regex.pattern, flags: node.regex.flags};
+	if (
+		(node.type === 'NewExpression' || node.type === 'CallExpression') &&
+		node.callee.type === 'Identifier' &&
+		node.callee.name === 'RegExp'
+	) {
+		const pattern = patternString(node.arguments[0]);
+		return pattern == null ? null : {pattern, flags: staticString(node.arguments[1]) ?? ''};
+	}
+	return null;
+}
+
+fluxerPlugin.rules['no-message-syntax-scan'] = {
+	...noMessageSyntaxScan,
+	create(context) {
+		const report = (descriptor) => {
+			const reported = forkReportedPattern(descriptor.node);
+			if (reported && !isMessageSyntaxPattern(forkMaskAlternation(reported.pattern), reported.flags)) return;
+			context.report(descriptor);
+		};
+		return noMessageSyntaxScan.create(Object.create(context, {report: {value: report}}));
+	},
+};
