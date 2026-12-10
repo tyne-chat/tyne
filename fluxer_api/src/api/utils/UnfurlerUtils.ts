@@ -13,7 +13,7 @@ import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 
 // Fork imports.
 
-import {hasForkIssueShorthand, withForkIssueShorthandLinks} from '@app/api/utils/ForkIssueShorthands';
+import {forkUnfurlableLinks, hasForkIssueShorthand} from '@app/api/utils/ForkIssueShorthands';
 
 const CLIENT_ROUTE_PATH_PREFIXES = ['/channels/', '/theme/', '/invite/', '/gift/', '/oauth2/', '/users/'];
 
@@ -105,7 +105,7 @@ export async function extractURLs(content: string): Promise<Array<string>> {
 	const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
 	const seen = new Set<string>();
 	const result: Array<string> = [];
-	for (const link of withForkIssueShorthandLinks(content, refs?.links ?? [])) {
+	for (const link of forkUnfurlableLinks(refs?.links ?? [])) {
 		if (link.escaped) continue;
 		const url = resolveLinkUrl(link.raw_url, link.text_plain ?? '');
 		if (url === null || !isValidURL(url)) continue;

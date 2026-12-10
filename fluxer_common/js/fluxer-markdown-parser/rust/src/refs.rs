@@ -98,6 +98,8 @@ pub fn analyze_markdown(
     let Ok(nodes) = parsed else {
         return ContentRefs::default();
     };
+    // Fork: issue shorthands are links here as in the trees the apps display (fork_issue_links.rs).
+    let nodes = crate::fork_issue_links::link_issue_shorthands(nodes, &parser);
     collect_refs(&nodes)
 }
 
