@@ -2869,6 +2869,13 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 .await?;
                 Ok(MessageResponse::FoundContentRefs(refs))
             }
+            // Fork: tyne-chat/tyne#1200.
+            MessageRequest::EscapeMarkdown { texts } => Ok(MessageResponse::EscapedTexts(
+                texts
+                    .iter()
+                    .map(|text| fluxer_markdown_parser::escape_markdown(text))
+                    .collect(),
+            )),
         }
     }
 }

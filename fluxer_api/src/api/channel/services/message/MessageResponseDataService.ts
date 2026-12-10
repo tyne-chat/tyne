@@ -681,6 +681,30 @@ export class MessageResponseDataService {
 			throw error;
 		}
 	}
+
+	// Fork: the markdown parser's `escape_markdown`, one call for a batch, so that text shows as typed
+	// inside a message (server commands' names, tyne-chat/tyne#1200). Its own request: upstream's
+	// `request` accepts only upstream's answers.
+	async escapeMarkdown(texts: Array<string>): Promise<Array<string>> {
+		if (texts.length === 0) return [];
+		try {
+			const response = await requestSvcJson(
+				this.connectionManager,
+				MESSAGE_RESPONSE_SERVICE_SUBJECT,
+				{op: 'EscapeMarkdown', texts},
+				{
+					timeoutMs: MESSAGE_RESPONSE_SERVICE_TIMEOUT_MS,
+					guard: (value): value is {EscapedTexts: Array<string>} => isForkEscapedTexts(value, texts.length),
+					service: 'message-response-service',
+					invalidPayloadError: () => new Error('[message-response-service] invalid EscapeMarkdown response'),
+				},
+			);
+			return response.EscapedTexts;
+		} catch (error) {
+			Logger.error({error, op: 'EscapeMarkdown'}, '[message-response-service] request failed');
+			throw error;
+		}
+	}
 }
 
 function messageResponseViewerId(message: Message, currentUserId?: UserID): UserID {
@@ -778,4 +802,10 @@ export async function adminMessageResponseAccess(
 ): Promise<MessageResponseAccessContext> {
 	const channel = await channelRepository.channelData.findUnique(channelId);
 	return {...messageResponseAccessForGuild(channel?.guildId ?? null), includeHidden: true};
+}
+
+// Fork: the answer to `escapeMarkdown`, one text for each text sent (tyne-chat/tyne#1200).
+function isForkEscapedTexts(value: unknown, count: number): value is {EscapedTexts: Array<string>} {
+	if (!isJsonRecord(value) || !Array.isArray(value.EscapedTexts)) return false;
+	return value.EscapedTexts.length === count && value.EscapedTexts.every((text) => typeof text === 'string');
 }

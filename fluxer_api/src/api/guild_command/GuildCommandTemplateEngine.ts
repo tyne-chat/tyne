@@ -34,26 +34,19 @@ const RENDER_LIMIT_MS = 50;
 const MEMORY_LIMIT = 100_000;
 const PARSED_CACHE_SIZE = 1000;
 
-const ZERO_WIDTH_SPACE = '​';
-
 /**
- * Escapes a display name for use inside a message: every markdown character that could change the
- * message, and a zero-width space after `@` so a name can never become `@everyone` or `@here`.
+ * A person or channel: prints as its mention, `.name` gives its name, and `==` compares mentions. The
+ * name comes escaped, by the markdown parser's `escape_markdown` through the messages service
+ * (`MessageResponseDataService.escapeMarkdown`), so that it shows as typed and cannot mention anyone.
  */
-export function escapeGuildCommandName(name: string): string {
-	const escaped = name.replace(/[\\*_~`|[\]<>]/g, (char) => `\\${char}`).replace(/@/g, `@${ZERO_WIDTH_SPACE}`);
-	return /^[#>-]/.test(escaped) ? `\\${escaped}` : escaped;
-}
-
-/** A person or channel: prints as its mention, `.name` gives the escaped name, and `==` compares mentions. */
 export class GuildCommandMentionDrop extends Drop {
 	readonly mention: string;
 	readonly name: string;
 
-	constructor(mention: string, name: string) {
+	constructor(mention: string, escapedName: string) {
 		super();
 		this.mention = mention;
-		this.name = escapeGuildCommandName(name);
+		this.name = escapedName;
 	}
 
 	override valueOf(): string {
@@ -65,8 +58,15 @@ export class GuildCommandMentionDrop extends Drop {
 const PERSON_IDS = new WeakMap<GuildCommandMentionDrop, {userId: string; personaId: string | null}>();
 
 /** A person, or one of their personas: prints as `<@user>` or `<@user:persona>`. */
-export function guildCommandPerson(userId: string, personaId: string | null, name: string): GuildCommandMentionDrop {
-	const person = new GuildCommandMentionDrop(personaId === null ? `<@${userId}>` : `<@${userId}:${personaId}>`, name);
+export function guildCommandPerson(
+	userId: string,
+	personaId: string | null,
+	escapedName: string,
+): GuildCommandMentionDrop {
+	const person = new GuildCommandMentionDrop(
+		personaId === null ? `<@${userId}>` : `<@${userId}:${personaId}>`,
+		escapedName,
+	);
 	PERSON_IDS.set(person, {userId, personaId});
 	return person;
 }
@@ -81,9 +81,10 @@ export function guildCommandPersonIds(
 export class GuildCommandChannelDrop extends GuildCommandMentionDrop {
 	readonly community: {name: string} | null;
 
-	constructor(mention: string, name: string, communityName: string | null) {
-		super(mention, name);
-		this.community = communityName === null ? null : {name: escapeGuildCommandName(communityName)};
+	/** Both names come escaped, as `GuildCommandMentionDrop`'s does. */
+	constructor(mention: string, escapedName: string, escapedCommunityName: string | null) {
+		super(mention, escapedName);
+		this.community = escapedCommunityName === null ? null : {name: escapedCommunityName};
 	}
 }
 

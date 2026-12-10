@@ -198,3 +198,22 @@ fn reactions_list_only_the_viewers_own_personas() {
     assert!(!mapped[0].me);
     assert!(mapped[0].persona_reactions.is_none());
 }
+
+#[tokio::test]
+async fn escape_markdown_escapes_each_text_with_the_parsers_escaper() {
+    // tyne-chat/tyne#1200: server commands print names through this, so a name shows as typed.
+    let request: MessageRequest = serde_json::from_value(json!({
+        "op": "EscapeMarkdown",
+        "texts": ["1. Ann", "a_b", "@everyone", ""],
+    }))
+    .unwrap();
+    let response = shard().handle(request).await.unwrap();
+    let MessageResponse::EscapedTexts(texts) = response else {
+        panic!("expected EscapedTexts, got {response:?}");
+    };
+    assert_eq!(texts, ["1\\. Ann", "a\\_b", "\\@everyone", ""]);
+    assert_eq!(
+        serde_json::to_value(MessageResponse::EscapedTexts(texts)).unwrap(),
+        json!({"EscapedTexts": ["1\\. Ann", "a\\_b", "\\@everyone", ""]}),
+    );
+}
