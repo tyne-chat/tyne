@@ -193,9 +193,9 @@ and keeps them: `ForkDmThreadViewer.ts` marks its viewer in `viewerFromCtx`, and
 
 - `tests/` holds integration tests on `createApiTestHarness` (in-memory database, gateway and
   search; no network). `svc.messages` is replaced by
-  `api/test/mocks/RepositoryBackedMessageResponseDataService.ts`, with persona mentions from
-  `ForkMessagePersonaMentions.ts`. A change to what `fluxer_messages` returns needs the same change
-  there.
+  `api/test/mocks/RepositoryBackedMessageResponseDataService.ts`, which reads mentions with the WASM
+  build of the markdown parser, persona mentions included (`ForkMessagePersonaMentions.ts`). A
+  change to what `fluxer_messages` returns needs the same change there.
 - Fork tests: `tests/MessagePersona.test.ts` (send, edit, ownership, hydration, replies, forum
   posts, threads), `MessagePersonaMentions.test.ts`, `MessageReactionPersona.test.ts`,
   `ChannelPersonaMentions.test.ts`, `MessageAuthorRepository.test.ts`,
