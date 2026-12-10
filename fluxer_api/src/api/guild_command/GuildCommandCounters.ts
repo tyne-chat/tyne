@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {GuildCommandInputError} from '@app/api/guild_command/GuildCommandErrors';
-import type {GuildCommandMentionDrop, GuildCommandScope} from '@app/api/guild_command/GuildCommandTemplateEngine';
+import {
+	type GuildCommandMentionDrop,
+	type GuildCommandScope,
+	guildCommandPersonIds,
+} from '@app/api/guild_command/GuildCommandTemplateEngine';
 import {
 	GUILD_COMMAND_COUNTER_NAME_PATTERN,
 	type GuildCommandCounterIdentity,
@@ -66,9 +70,9 @@ export async function checkCounters(
 }
 
 function who(person: GuildCommandMentionDrop, identity: GuildCommandCounterIdentity): string {
-	const match = /^<@!?(\d+)(?::(\d+))?>$/.exec(person.mention);
-	if (!match) return person.mention;
-	return identity === 'persona' && match[2] ? `${match[1]}:${match[2]}` : match[1]!;
+	const ids = guildCommandPersonIds(person);
+	if (ids === null) return person.mention;
+	return identity === 'persona' && ids.personaId !== null ? `${ids.userId}:${ids.personaId}` : ids.userId;
 }
 
 /** Where a run's count is kept, or null when the run has no recipient for this counter. */
