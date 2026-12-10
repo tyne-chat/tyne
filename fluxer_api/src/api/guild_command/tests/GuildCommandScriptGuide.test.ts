@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {GuildCommandTemplateError} from '@app/api/guild_command/GuildCommandErrors';
 import {
 	GuildCommandChannelDrop,
-	GuildCommandMentionDrop,
 	type GuildCommandScope,
 	GuildCommandTemplateEngine,
+	guildCommandPerson,
 } from '@app/api/guild_command/GuildCommandTemplateEngine';
 import {
 	GUILD_COMMAND_TEMPLATE_FILTERS,
@@ -29,8 +29,8 @@ const REFUSED = [...GUIDE.matchAll(/Anything else, such as ([\s\S]*?), is refuse
 	[...match[1]!.matchAll(/`([a-z]+)`/g)].map((name) => name[1]!),
 );
 
-const ALICE = new GuildCommandMentionDrop('<@111>', 'Alice');
-const BOB = new GuildCommandMentionDrop('<@222>', 'Bob');
+const ALICE = guildCommandPerson('111', null, 'Alice');
+const BOB = guildCommandPerson('222', null, 'Bob');
 
 function scope(overrides: Partial<GuildCommandScope> = {}): GuildCommandScope {
 	return {
@@ -135,7 +135,7 @@ describe('docs/server-command-scripts.md', () => {
 		['[{{ (1..0) | one_of }}]', {}, '[]'],
 		['{{ input | plus: 0 | at_least: 2 | at_most: 1000 }}', {input: 'rock'}, '2'],
 		['{% assign l = "a, b" | split: "," %}[{{ l[1] }}]', {}, '[ b]'],
-		['{% if person == target %}y{% else %}n{% endif %}', {target: new GuildCommandMentionDrop('<@111:9>', 'Al')}, 'n'],
+		['{% if person == target %}y{% else %}n{% endif %}', {target: guildCommandPerson('111', '9', 'Al')}, 'n'],
 		['{% assign input = "x" %}{{ input }}', {input: 'y'}, 'x'],
 		['[{{ user }}{{ author }}{{ args }}{{ count }}{{ now }}]', {}, '[]'],
 		['[{{ "  " | default: "x" }}]', {}, '[  ]'],
