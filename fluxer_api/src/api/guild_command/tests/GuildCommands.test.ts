@@ -208,6 +208,29 @@ describe('server commands', () => {
 			expect(message.content).toBe(`<@${friend.userId}>|${await nameOf(friend.token)}`);
 		});
 
+		it('takes the first mention the message shows, not one in code or escaped', async () => {
+			const {owner, members, guild} = await setupTestGuildWithMembers(harness, 2);
+			const [friend, other] = [members[0]!, members[1]!];
+			const command = await createCommand(owner.token, guild.id, SHOW).execute();
+
+			const message = await runCommand(owner.token, guild.system_channel_id!, command.id, {
+				input: `\`<@${other.userId}>\` \\<@${other.userId}> <@!${friend.userId}> <@${other.userId}>`,
+			}).execute();
+
+			expect(message.content).toBe(`<@${friend.userId}>|${await nameOf(friend.token)}`);
+		});
+
+		it('has no target when the only mention is in code', async () => {
+			const {owner, members, guild} = await setupTestGuildWithMembers(harness, 1);
+			const command = await createCommand(owner.token, guild.id, SHOW).execute();
+
+			const message = await runCommand(owner.token, guild.system_channel_id!, command.id, {
+				input: `look: \`<@${members[0]!.userId}>\``,
+			}).execute();
+
+			expect(message.content).toBe('|');
+		});
+
 		it('sees an empty channel in a DM, and its own community still', async () => {
 			const {owner, guild} = await setupTestGuildWithMembers(harness, 0);
 			const command = await createCommand(owner.token, guild.id, {
