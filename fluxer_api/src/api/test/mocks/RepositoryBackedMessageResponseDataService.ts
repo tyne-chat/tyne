@@ -735,4 +735,34 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			me: entry.me,
 		}));
 	}
+
+	// Fork: the parser's own escaper, as the messages service's EscapeMarkdown runs it (tyne-chat/tyne#1200).
+	override async escapeMarkdown(texts: Array<string>): Promise<Array<string>> {
+		return texts.map(escapeWithParser);
+	}
+}
+
+// Fork: `escape_markdown` from the parser's WASM build (tyne-chat/tyne#1200).
+function escapeWithParser(text: string): string {
+	const parser = loadMarkdownParserWasm() as MarkdownParserWasm & {
+		escape_markdown(inputPtr: number, inputLen: number, outPtr: number): number;
+	};
+	const input = new TextEncoder().encode(text);
+	const inputPtr = passBytes(parser, input);
+	const outPtr = parser.markdown_alloc(WASM_RESULT_HEADER_BYTES);
+	try {
+		parser.escape_markdown(inputPtr, input.length, outPtr);
+		const header = new DataView(parser.memory.buffer, outPtr, WASM_RESULT_HEADER_BYTES);
+		const [dataPtr, dataLen, errPtr, errLen] = [0, 4, 8, 12].map((offset) => header.getUint32(offset, true));
+		const read = (ptr: number, len: number) => {
+			const bytes = new TextDecoder().decode(new Uint8Array(parser.memory.buffer, ptr, len));
+			if (len > 0) parser.markdown_free(ptr, len);
+			return bytes;
+		};
+		if (errLen! > 0) throw new Error(read(errPtr!, errLen!));
+		return read(dataPtr!, dataLen!);
+	} finally {
+		if (input.length > 0) parser.markdown_free(inputPtr, input.length);
+		parser.markdown_free(outPtr, WASM_RESULT_HEADER_BYTES);
+	}
 }

@@ -181,6 +181,12 @@ pub enum MessageRequest {
         #[serde(default)]
         link_bases: Vec<String>,
     },
+    // Fork values.
+    /// Each text escaped with the markdown parser's `escape_markdown`, so that it shows as typed
+    /// inside a message (server commands' names, tyne-chat/tyne#1200).
+    EscapeMarkdown {
+        texts: Vec<String>,
+    },
 }
 
 fn default_spans() -> bool {
@@ -199,6 +205,8 @@ pub enum MessageResponse {
     FoundMentions(Vec<ExtractedMentionsResponse>),
     FoundContentRefs(Vec<fluxer_markdown_parser::ContentRefs>),
     NotFound,
+    // Fork values.
+    EscapedTexts(Vec<String>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
