@@ -94,6 +94,65 @@ describe('reviewed-catalogue hashes', () => {
 		expect(updated).toBe(1);
 	});
 
+	it('records the new hash of a single entry whose code changed', () => {
+		const changed = reviewed.replace('\treturn <div />;', '\tlocalStorage.clear();\n\treturn <div />;');
+		const catalog = ReviewedLintCatalog.fromEntries([entry(recordedHash(reviewed))]);
+		lint(changed, catalog);
+
+		const {text, updated, ambiguous} = catalog.withUpdatedHashes();
+		expect({updated, ambiguous}).toEqual({updated: 1, ambiguous: []});
+		expect((JSON.parse(text) as {entries: Array<{hash?: string}>}).entries[0].hash).toBe(recordedHash(changed));
+	});
+
+	describe('sibling entries told apart only by their hashes (tyne-chat/tyne#1198)', () => {
+		// Read from JSON, as the catalogue file is, so the update compares against what the file holds.
+		const siblings = (...hashes: Array<string>) =>
+			ReviewedLintCatalog.fromJsonString(
+				JSON.stringify({
+					version: 1,
+					entries: hashes.map((hash) => ({
+						linter: 'web-safety',
+						rule: 'raw-web-storage',
+						file: 'fluxer_app/src/Sample.tsx',
+						symbol: 'localStorage',
+						reason: 'reviewed upstream exception',
+						hash,
+					})),
+				}),
+			);
+		const first = ['export function First() {', '\tlocalStorage.setItem("a", "b");', '\treturn <div />;', '}'];
+		const second = ['export function Second() {', '\tlocalStorage.setItem("c", "d");', '\treturn <div />;', '}'];
+		const both = [...first, ...second].join('\n');
+		const hashOf = (enclosing: string) => recordedHash(both, enclosing);
+		const written = (text: string) =>
+			(JSON.parse(text) as {entries: Array<{hash?: unknown}>}).entries.map((e) => e.hash);
+
+		it("keeps each sibling's own hash instead of giving each all of them", () => {
+			const catalog = siblings(hashOf('First'), hashOf('Second'));
+
+			expect(lint(both, catalog)).toEqual([]);
+			expect(catalog.staleDescriptions('web-safety')).toEqual([]);
+			const {text, updated, ambiguous} = catalog.withUpdatedHashes();
+			expect({updated, ambiguous}).toEqual({updated: 0, ambiguous: []});
+			expect(written(text)).toEqual([hashOf('First'), hashOf('Second')]);
+		});
+
+		it('leaves a changed finding either sibling could name for a person to place', () => {
+			const catalog = siblings(hashOf('First'), hashOf('Second'));
+			const changed = both.replace('localStorage.setItem("c", "d");', 'localStorage.setItem("c", "e");');
+
+			expect(lint(changed, catalog)).toHaveLength(1);
+			const stale = catalog.staleDescriptions('web-safety');
+			expect(stale).toHaveLength(1);
+			expect(stale[0]).toContain('code changed since review');
+			expect(stale[0]).toContain(hashOf('Second'));
+			const {text, updated, ambiguous} = catalog.withUpdatedHashes();
+			expect(updated).toBe(0);
+			expect(ambiguous).toHaveLength(2);
+			expect(written(text)).toEqual([hashOf('First'), hashOf('Second')]);
+		});
+	});
+
 	it('rejects a malformed hash in the catalogue file', () => {
 		const raw = (hash: unknown) =>
 			JSON.stringify({
