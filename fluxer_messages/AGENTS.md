@@ -26,7 +26,8 @@ The API side, including when it builds a message and how it hydrates personas, i
 ## Requests and responses
 
 The API sends JSON to `svc.messages` (`requestSvcJson`, 6 s timeout). `MessageRequest` is tagged by
-`op`; the answer is a `MessageResponse` (`FoundApi`, `FoundApiMany`, `FoundMentions` or `"NotFound"`),
+`op`; the answer is a `MessageResponse` (`FoundApi`, `FoundApiMany`, `FoundMentions`, `FoundContentRefs`,
+`EscapedTexts` or `"NotFound"`),
 or `{"error": ...}` from `fluxer_svc`, which the API turns into a 503.
 
 | `op` | Does | Route key |
@@ -35,7 +36,9 @@ or `{"error": ...}` from `fluxer_svc`, which the API turns into a 503.
 | `ListResponses` | reads a page (`before`, `after`, `around` or the latest) and builds it | channel |
 | `BuildResponse` | builds one row the API sends (send, edit, the event copy) | channel |
 | `BuildResponses` | builds rows the API sends (search, pins, saved messages, threads, admin), in batches of at most 256 KB | first message's channel |
-| `ExtractMentions` | lists users, roles, channels, `everyone`, `here` and persona pairs per text | `"mentions"`: every call goes to one shard |
+| `ExtractMentions` | lists users, roles, channels, `everyone`, `here` and persona pairs per text | a hash of the texts |
+| `AnalyzeContents` | the parser's `ContentRefs` per text (mentions, emoji, links, timestamps), for the API's reads of message syntax | a hash of the texts |
+| `EscapeMarkdown` (fork) | each text through the parser's `escape_markdown`, so it shows as typed in a message: server commands' names (`tyne-chat/tyne#1200`) | a hash of the texts |
 
 The request carries the access decisions the API has made: the history cutoff, `include_hidden`
 (admins), `threads_mask`, `exclude_types`. `MessagesRouter` sets `CACHES_RESPONSES = false`: it
