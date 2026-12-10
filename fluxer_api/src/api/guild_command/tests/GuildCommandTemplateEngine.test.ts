@@ -4,9 +4,9 @@ import {GuildCommandTemplateError} from '@app/api/guild_command/GuildCommandErro
 import {
 	escapeGuildCommandName,
 	GuildCommandChannelDrop,
-	GuildCommandMentionDrop,
 	type GuildCommandScope,
 	GuildCommandTemplateEngine,
+	guildCommandPerson,
 } from '@app/api/guild_command/GuildCommandTemplateEngine';
 import {
 	classifyGuildCommandTemplate,
@@ -18,9 +18,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 function scope(overrides: Partial<GuildCommandScope> = {}): GuildCommandScope {
 	return {
-		person: new GuildCommandMentionDrop('<@1:2>', 'Chiara'),
+		person: guildCommandPerson('1', '2', 'Chiara'),
 		input: '<@3> please',
-		target: new GuildCommandMentionDrop('<@3>', 'Yami'),
+		target: guildCommandPerson('3', null, 'Yami'),
 		channel: new GuildCommandChannelDrop('<#4>', 'general', 'The Temple'),
 		community: {name: 'The Temple'},
 		...overrides,
@@ -49,10 +49,15 @@ describe('GuildCommandTemplateEngine', () => {
 	});
 
 	it('compares people by their mentions', () => {
-		const self = scope({target: new GuildCommandMentionDrop('<@1:2>', 'Chiara')});
+		const self = scope({target: guildCommandPerson('1', '2', 'Chiara')});
 		const template = '{% if person == target %}self{% else %}other{% endif %}';
 		expect(engine.render(template, self)).toBe('self');
 		expect(engine.render(template, scope())).toBe('other');
+	});
+
+	it("keeps a person's ids out of the template's reach", () => {
+		const template = '[{{ person.userId }}{{ person.personaId }}{{ target.userId }}]';
+		expect(engine.render(template, scope())).toBe('[]');
 	});
 
 	it('treats a missing target as false and prints nothing for it', () => {
