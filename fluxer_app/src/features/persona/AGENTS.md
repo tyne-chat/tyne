@@ -146,7 +146,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   profile is private. Bio, banner and pronouns never come from a message.
 - **Other people's personas** are cached in `_knownPersonas`, with their owner where it is known
   (`_knownPersonaOwners`), filled from messages' `mention_personas` (owners read from the
-  `<@userId:personaId>` text, `utils/MentionedPersonas.ts`), reaction events, signals, lookups, a pick
+  `<@userId:personaId>` mentions the parser finds in the text, `utils/MentionedPersonas.ts`), reaction events, signals, lookups, a pick
   in the mention autocomplete and the composer pill's scan of cached messages. `MentionRenderer`,
   `Plaintext` and `ComposerMentionPill` resolve a mention's name from that cache. `MentionRenderer`
   and `ComposerMentionPill` look an unknown one up after render (`hooks/useMentionedPersona.ts`): in
