@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {analyzeComposerMarkdown} from '@app/features/lexical/composer/markdownSpans';
 import {findTypedEmojiShortcodes, readTypedEmojiSource} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
 import {resolveTypedEmojiShortcodes} from '@app/features/messaging/utils/TypedEmojiShortcodeUtils';
 import type {I18n} from '@lingui/core';
@@ -9,19 +10,33 @@ import type {I18n} from '@lingui/core';
 // as built"). The server posts a template as written, so a custom emoji is stored as in a message,
 // `<:name:id>`. The settings field shows it as `:name:`, and saving turns `:name:` back the way the
 // composer does when sending. Standard emoji need nothing: the renderer shows `:smile:` as is.
+// Both directions find emoji as the parser does in a message, so one in code stays as written.
 
-const CUSTOM_EMOJI_MARKDOWN = /<a?:([a-zA-Z0-9_+~-]{2,}):\d+>/g;
+/** The custom emoji in `template` where a message would show one, in order. */
+function customEmoji(template: string): Array<{start: number; end: number; name: string}> {
+	return analyzeComposerMarkdown(template)
+		.tokens.flatMap(({start, end, node}) =>
+			node.type === 'Emoji' && node.kind.kind === 'Custom' ? [{start, end, name: node.kind.name}] : [],
+		)
+		.sort((a, b) => a.start - b.start);
+}
 
 /** The template as the settings field shows it: custom emoji as `:name:`. */
 export function templateForEditing(template: string): string {
-	return template.replace(CUSTOM_EMOJI_MARKDOWN, (_match, name: string) => `:${name}:`);
+	let result = template;
+	const emoji = customEmoji(template);
+	for (let index = emoji.length - 1; index >= 0; index -= 1) {
+		const {start, end, name} = emoji[index]!;
+		result = `${result.slice(0, start)}:${name}:${result.slice(end)}`;
+	}
+	return result;
 }
 
 /** The custom emoji a stored template uses, by name. */
 export function templateEmojiByName(template: string): Map<string, string> {
 	const byName = new Map<string, string>();
-	for (const match of template.matchAll(CUSTOM_EMOJI_MARKDOWN)) {
-		if (!byName.has(match[1]!)) byName.set(match[1]!, match[0]);
+	for (const {start, end, name} of customEmoji(template)) {
+		if (!byName.has(name)) byName.set(name, template.slice(start, end));
 	}
 	return byName;
 }
