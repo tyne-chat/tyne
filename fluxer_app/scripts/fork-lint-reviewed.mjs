@@ -269,6 +269,8 @@ export class ReviewedLintCatalog {
 		this._seenHashes = new Map();
 		/** Per entry index: hashes seen that the entry does not record (code changed since review). */
 		this._changedHashes = new Map();
+		/** Entries a changed finding could belong to along with another entry: hashes to place by hand. */
+		this._ambiguous = new Set();
 		/** Set for the real catalogue file: an entry without a hash is reported stale. */
 		this.requireHashes = false;
 	}
@@ -321,22 +323,32 @@ export class ReviewedLintCatalog {
 		if (candidate.isForkLine) {
 			return false;
 		}
-		let suppressed = false;
+		const hash = candidate.contextHash ?? '';
+		const named = [];
 		for (let i = 0; i < this.entries.length; i++) {
-			const entry = this.entries[i];
-			if (!entry.matchesKeys(candidate)) continue;
-			const seen = this._seenHashes.get(i) ?? new Set();
-			seen.add(candidate.contextHash ?? '');
-			this._seenHashes.set(i, seen);
-			if (!entry.matchesHash(candidate)) {
-				const changed = this._changedHashes.get(i) ?? new Set();
-				changed.add(candidate.contextHash ?? '');
-				this._changedHashes.set(i, changed);
-				continue;
-			}
+			if (this.entries[i].matchesKeys(candidate)) named.push(i);
+		}
+		// Fork: a finding belongs to the entries that record its code's hash. Entries that share file,
+		// rule and symbol but cover other spots are told apart only by their hashes, so a finding one of
+		// them records is neither seen by nor changed for the others; only a finding none of them
+		// records (its code changed since review) counts for every entry naming it, and when that is
+		// more than one, which of them it belongs to is for a person to say (tyne-chat/tyne#1198).
+		const owners = named.filter((i) => this.entries[i].matchesHash(candidate));
+		const record = (map, i) => {
+			const hashes = map.get(i) ?? new Set();
+			hashes.add(hash);
+			map.set(i, hashes);
+		};
+		for (const i of owners.length > 0 ? owners : named) record(this._seenHashes, i);
+		if (owners.length === 0) {
+			for (const i of named) record(this._changedHashes, i);
+			if (named.length > 1) for (const i of named) this._ambiguous.add(i);
+		}
+		let suppressed = false;
+		for (const i of owners) {
 			const nextCount = (this._matchCounts.get(i) ?? 0) + 1;
 			this._matchCounts.set(i, nextCount);
-			if (nextCount <= entry.expectedCount) {
+			if (nextCount <= this.entries[i].expectedCount) {
 				suppressed = true;
 			}
 		}
@@ -384,13 +396,19 @@ export class ReviewedLintCatalog {
 
 	/**
 	 * Records, for every entry that named at least one finding, the hashes of that finding's code,
-	 * and returns the catalogue text to write back, with how many entries changed.
-	 * @returns {{text: string; updated: number}}
+	 * and returns the catalogue text to write back, with how many entries changed and the entries
+	 * left as they were because a changed finding could be any of theirs (tyne-chat/tyne#1198).
+	 * @returns {{text: string; updated: number; ambiguous: Array<string>}}
 	 */
 	withUpdatedHashes() {
 		let updated = 0;
+		const ambiguous = [];
 		const entries = this.entries.map((entry, i) => {
 			const raw = {...(entry.raw ?? {})};
+			if (this._ambiguous.has(i)) {
+				ambiguous.push(entry.describe());
+				return raw;
+			}
 			const seen = this._seenHashes.get(i);
 			if (!seen || seen.size === 0) return raw;
 			const hashes = [...seen].sort();
@@ -401,7 +419,7 @@ export class ReviewedLintCatalog {
 			}
 			return raw;
 		});
-		return {text: `${JSON.stringify({version: 1, entries}, null, '\t')}\n`, updated};
+		return {text: `${JSON.stringify({version: 1, entries}, null, '\t')}\n`, updated, ambiguous};
 	}
 
 	unmatchedEntries(linter, rules = null) {
