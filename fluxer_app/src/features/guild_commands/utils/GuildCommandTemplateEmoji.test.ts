@@ -35,6 +35,13 @@ describe('custom emoji in command templates', () => {
 		expect(save(':wave: {{ person }} :smile: :nosuch:')).toBe('<:wave:5> {{ person }} :smile: :nosuch:');
 	});
 
+	it('leaves emoji markdown in code as written, both ways', () => {
+		const stored = '`<:tuck:1>` <:tuck:1> ```\n<a:spin:2>\n```';
+		expect(templateForEditing(stored)).toBe('`<:tuck:1>` :tuck: ```\n<a:spin:2>\n```');
+		expect([...templateEmojiByName(stored)]).toEqual([['tuck', '<:tuck:1>']]);
+		expect(save(templateForEditing(stored), stored)).toBe(stored);
+	});
+
 	it('leaves names inside links and existing emoji markdown alone', () => {
 		const stored = '<:tuck:1>';
 		expect(save('https://example.test/:tuck:/x <:tuck:9>', stored)).toBe('https://example.test/:tuck:/x <:tuck:9>');
