@@ -17,6 +17,7 @@ import {Logger} from '@app/api/Logger';
  * it carries against that snapshot's own `mention_users`.
  */
 
+// eslint-disable-next-line fluxer/no-message-syntax-scan -- Fork: a pre-filter, not a reader: it matches every pair the messages service records (both ids numbers), so it only skips that call for texts with none; the parser decides which are mentions.
 const MAY_MENTION_PERSONA = /<@!?\d+:\d+>/;
 
 interface MentionText {
