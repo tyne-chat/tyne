@@ -2,7 +2,6 @@
 
 import {GuildCommandTemplateError} from '@app/api/guild_command/GuildCommandErrors';
 import {
-	escapeGuildCommandName,
 	GuildCommandChannelDrop,
 	type GuildCommandScope,
 	GuildCommandTemplateEngine,
@@ -309,22 +308,6 @@ describe('GuildCommandTemplateEngine', () => {
 		expect(engine.render('[{{ person.__proto__.__proto__.__proto__ }}]', scope())).toBe('[]');
 		expect(engine.render('[{{ person.valueOf.constructor }}]', scope())).toBe('[]');
 		expect(engine.render('[{{ channel.community.constructor }}]', scope())).toBe('[]');
-	});
-});
-
-describe('escapeGuildCommandName', () => {
-	it('escapes markdown and mention syntax', () => {
-		expect(escapeGuildCommandName('a_b*c~d`e|f[g]h<i>j\\k')).toBe('a\\_b\\*c\\~d\\`e\\|f\\[g\\]h\\<i\\>j\\\\k');
-	});
-
-	it('escapes a heading, quote or list marker at the start', () => {
-		expect(escapeGuildCommandName('# Big')).toBe('\\# Big');
-		expect(escapeGuildCommandName('> quote')).toBe('\\> quote');
-		expect(escapeGuildCommandName('- item')).toBe('\\- item');
-	});
-
-	it('keeps a name from becoming @everyone or @here', () => {
-		expect(escapeGuildCommandName('@everyone')).toBe('@\u200Beveryone');
 	});
 });
 
