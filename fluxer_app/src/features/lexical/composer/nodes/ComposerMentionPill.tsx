@@ -26,8 +26,7 @@ import {ComposerScreenReaderText} from '@app/features/lexical/composer/nodes/Com
 import {useMentionedPersona} from '@app/features/persona/hooks/useMentionedPersona';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {personaMentionStyle} from '@app/features/persona/utils/PersonaMentionStyle';
-
-const PERSONA_WIRE_RE = /^<@!?(\d+):([a-zA-Z0-9_-]+)>$/;
+import {personaIdOfMentionWire} from '@app/features/persona/utils/PersonaMentionWire';
 
 const FULL_USER_TAG_DESCRIPTOR = msg({
 	message: 'Full user tag: {tag}',
@@ -71,7 +70,7 @@ function IconMentionPill({mentionType, icon, label}: IconMentionPillProps): Reac
 export const ComposerMentionPill = observer(({mentionType, mentionId, display, ...fork}: ComposerMentionPillProps) => {
 	const {guildId, channelId, plainText} = useContext(ComposerMentionContext);
 	const {i18n} = useLingui();
-	const resolvedPersonaId = fork.personaId ?? (fork.wire ? PERSONA_WIRE_RE.exec(fork.wire)?.[2] : undefined);
+	const resolvedPersonaId = fork.personaId ?? (fork.wire ? personaIdOfMentionWire(fork.wire) : null);
 	const mentionedPersona = useMentionedPersona(
 		!plainText && mentionType === 'user' ? resolvedPersonaId : null,
 		mentionId,
