@@ -45,6 +45,8 @@ impl RouterService for MessagesRouter {
             MessageRequest::ListResponses { channel_id, .. } => channel_id.to_string(),
             MessageRequest::ExtractMentions { contents }
             | MessageRequest::AnalyzeContents { contents, .. } => content_route_key(contents),
+            // Fork: tyne-chat/tyne#1200.
+            MessageRequest::EscapeMarkdown { texts } => content_route_key(texts),
         }
     }
 
@@ -97,6 +99,8 @@ impl RouterService for MessagesRouter {
                 attachment_api_base_suffix(attachment_api_base.as_deref())
             )),
             MessageRequest::ExtractMentions { .. } | MessageRequest::AnalyzeContents { .. } => None,
+            // Fork: tyne-chat/tyne#1200.
+            MessageRequest::EscapeMarkdown { .. } => None,
         }
     }
 }
