@@ -30,9 +30,7 @@ import {
 } from '@app/api/guild_command/GuildCommandErrors';
 import type {GuildCommandRepository} from '@app/api/guild_command/GuildCommandRepository';
 import {
-	escapeGuildCommandName,
 	GuildCommandChannelDrop,
-	type GuildCommandMentionDrop,
 	type GuildCommandScope,
 	type GuildCommandTemplateEngine,
 	guildCommandPerson,
@@ -424,17 +422,17 @@ export class GuildCommandService {
 		return persona && !persona.isDeleted ? persona : null;
 	}
 
-	/** `userId` as one of their own personas when `personaId` is one, else as themselves. */
-	private async personDrop(
+	/** `userId` as one of their own personas when `personaId` is one, else as themselves, with the name to show. */
+	private async person(
 		userId: UserID,
 		personaId: string | null,
 		guildId: GuildID | null,
-	): Promise<GuildCommandMentionDrop> {
+	): Promise<{userId: string; personaId: string | null; name: string}> {
 		const persona =
 			personaId && personaId !== '0' && DIGITS.test(personaId) ? await this.ownedPersona(userId, personaId) : null;
 		return persona
-			? guildCommandPerson(userId.toString(), personaId, persona.name)
-			: guildCommandPerson(userId.toString(), null, await this.displayName(userId, guildId));
+			? {userId: userId.toString(), personaId, name: persona.name}
+			: {userId: userId.toString(), personaId: null, name: await this.displayName(userId, guildId)};
 	}
 
 	private async buildScope(params: {
@@ -447,10 +445,10 @@ export class GuildCommandService {
 		const {user, guildId, channel, input, personaId} = params;
 		const channelGuildId = channel?.guildId ?? null;
 
-		const person = await this.personDrop(user.id, personaId, channelGuildId);
+		const person = await this.person(user.id, personaId, channelGuildId);
 		const mention = await firstUserMention(input);
 		const target = mention
-			? await this.personDrop(createUserID(BigInt(mention.userId)), mention.personaId, channelGuildId)
+			? await this.person(createUserID(BigInt(mention.userId)), mention.personaId, channelGuildId)
 			: null;
 
 		const [commandGuild, channelGuild] = await Promise.all([
@@ -460,16 +458,26 @@ export class GuildCommandService {
 				: Promise.resolve(null),
 		]);
 		const channelCommunityName = channelGuildId ? ((channelGuild ?? commandGuild)?.name ?? '') : null;
+
+		// Every name a template can print, escaped by the markdown parser in one call (tyne-chat/tyne#1200).
+		const [personName, targetName, channelName, channelCommunity, communityName] =
+			await createMessageResponseDataService().escapeMarkdown([
+				person.name,
+				target?.name ?? '',
+				channel?.name ?? '',
+				channelCommunityName ?? '',
+				commandGuild?.name ?? '',
+			]);
 		const channelDrop = channel?.guildId
-			? new GuildCommandChannelDrop(`<#${channel.id}>`, channel.name ?? '', channelCommunityName)
-			: new GuildCommandChannelDrop('', channel?.name ?? '', null);
+			? new GuildCommandChannelDrop(`<#${channel.id}>`, channelName!, channelCommunity!)
+			: new GuildCommandChannelDrop('', channelName!, null);
 
 		return {
-			person,
+			person: guildCommandPerson(person.userId, person.personaId, personName!),
 			input,
-			target,
+			target: target ? guildCommandPerson(target.userId, target.personaId, targetName!) : null,
 			channel: channelDrop,
-			community: {name: escapeGuildCommandName(commandGuild?.name ?? '')},
+			community: {name: communityName!},
 		};
 	}
 }
