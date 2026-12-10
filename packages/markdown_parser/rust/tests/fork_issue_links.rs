@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #![cfg(not(target_arch = "wasm32"))]
 
-//! Fork: issue shorthands (`tyne/101`) become links in the trees the apps display, and nowhere else.
+//! Fork: issue shorthands (`tyne/101`) become links in the trees the apps display and in the
+//! parser's analysis, and nowhere else.
 
 use fluxer_markdown_parser::constants::MAX_AST_NODES;
 use fluxer_markdown_parser::native::{
@@ -192,4 +193,47 @@ fn linking_stays_within_the_node_limit() {
     let found = links(&tree(&input, ParserFlags::ALL)).len();
     assert!(found > 0);
     assert!(found * 3 <= MAX_AST_NODES, "{found} links");
+}
+
+/// The links `analyze_markdown` reports, as (source, url): what the API unfurls and indexes.
+fn analyzed_links(input: &str) -> Vec<(String, String)> {
+    fluxer_markdown_parser::analyze_markdown(
+        input,
+        ParserFlags::ALL,
+        EmojiContext::default(),
+        Some(fluxer_markdown_parser::SpanUnits::Utf16),
+    )
+    .links
+    .into_iter()
+    .map(|link| (link.source, link.url))
+    .collect()
+}
+
+#[test]
+fn analysis_reports_the_shorthands_the_tree_links() {
+    let cases: Value = serde_json::from_str(CASES).expect("cases parse");
+    for case in cases["cases"].as_array().expect("cases") {
+        let input = case["input"].as_str().expect("input");
+        assert_eq!(
+            analyzed_links(input),
+            links(&tree(input, ParserFlags::ALL)),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn analysis_keeps_the_message_order_and_skips_code() {
+    assert_eq!(
+        analyzed_links("https://example.com/a tyne/101 `tyne/102` ||tyne/103||"),
+        [
+            (
+                "https://example.com/a".to_owned(),
+                "https://example.com/a".to_owned()
+            ),
+            ("tyne/101".to_owned(), issue_url("tyne/101")),
+            ("tyne/103".to_owned(), issue_url("tyne/103")),
+        ]
+    );
+    assert_eq!(analyzed_links("```\ntyne/101\n```"), []);
 }

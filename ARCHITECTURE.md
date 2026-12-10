@@ -305,9 +305,10 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   instance's brand colour that upstream gives them (`features/theme/styles/ForkLinkColors.css`,
   imported in `fluxer_app/src/index.tsx` after the generated colour system; tyne-chat/tyne#230).
 - Issue shorthands: `tyne/101` and `tyne-tools/14` link to the issue on GitHub, shown as typed. The
-  shared parser makes the link in the trees the apps display (`fork_issue_links.rs`), the API
-  unfurls `tyne/` ones (`fluxer_api/src/api/utils/ForkIssueShorthands.ts`), and the web's plaintext
-  keeps them as typed; `packages/markdown_parser/AGENTS.md` has the rule (tyne-chat/tyne#235).
+  shared parser makes the link in the trees the apps display and in its analysis
+  (`fork_issue_links.rs`), the API unfurls `tyne/` ones from that analysis
+  (`fluxer_api/src/api/utils/ForkIssueShorthands.ts`), and the web's plaintext keeps them as typed;
+  `packages/markdown_parser/AGENTS.md` has the rule (tyne-chat/tyne#235).
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,
