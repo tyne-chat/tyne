@@ -10,10 +10,8 @@ import {isInsideMarkdownCode} from '@app/features/lexical/composer/markdownSpans
 import {$isComposerCaretAnchorNode} from '@app/features/lexical/composer/nodes/ComposerCaretAnchorNode';
 import {$createComposerTimestampNode} from '@app/features/lexical/composer/nodes/ComposerTimestampNode';
 import {
-	type ComposerTimestampFormat,
-	TIMESTAMP_COMBO_REGEX,
-	TIMESTAMP_SINGLE_REGEX,
-	timestampFormatFromWireStyle,
+	readTimestampTokens,
+	type TimestampWireToken,
 } from '@app/features/lexical/composer/nodes/ComposerTimestampUtils';
 import {$isSyntaxMarkerNode} from '@app/features/lexical/composer/nodes/SyntaxMarkerNode';
 import {type LexicalEditor, TextNode} from 'lexical';
@@ -26,68 +24,13 @@ export function registerComposerTimestampTransform(editor: LexicalEditor, parser
 	});
 }
 
-interface TimestampTokenMatch {
-	start: number;
-	end: number;
-	epoch: number;
-	format: ComposerTimestampFormat;
-}
-
-function findNextTimestampToken(text: string, startIndex: number): TimestampTokenMatch | null {
-	for (let i = startIndex; i < text.length; i++) {
-		if (text[i] !== '<' || text[i + 1] !== 't' || text[i + 2] !== ':') {
-			continue;
-		}
-		// Skip escaped sequences like \<t:...>
-		if (i > 0 && text[i - 1] === '\\') {
-			continue;
-		}
-		const sub = text.slice(i);
-		// Check combo first
-		const comboMatch = TIMESTAMP_COMBO_REGEX.exec(sub);
-		if (comboMatch != null && comboMatch[1] != null) {
-			const epoch = Number.parseInt(comboMatch[1], 10);
-			if (Number.isFinite(epoch)) {
-				return {
-					start: i,
-					end: i + comboMatch[0].length,
-					epoch,
-					format: 'combo',
-				};
-			}
-		}
-		// Check single tag
-		const singleMatch = TIMESTAMP_SINGLE_REGEX.exec(sub);
-		if (singleMatch != null && singleMatch[1] != null) {
-			const epoch = Number.parseInt(singleMatch[1], 10);
-			if (Number.isFinite(epoch)) {
-				return {
-					start: i,
-					end: i + singleMatch[0].length,
-					epoch,
-					format: timestampFormatFromWireStyle(singleMatch[2]),
-				};
-			}
-		}
-	}
-	return null;
-}
-
 // The first token outside code. As for emoji shortcodes (ComposerEmojiShortcode.ts), text after an
 // unclosed backtick counts as code, and the code format is not applied yet while one is typed
 // (tyne-chat/tyne#388).
-function $findTimestampTokenOutsideCode(
-	node: TextNode,
-	text: string,
-	parserFlags?: number,
-): TimestampTokenMatch | null {
+function $findTimestampTokenOutsideCode(node: TextNode, text: string, parserFlags?: number): TimestampWireToken | null {
 	let searchFrom = 0;
 	let backticks = 0;
-	while (true) {
-		const match = findNextTimestampToken(text, searchFrom);
-		if (match == null) {
-			return null;
-		}
+	for (const match of readTimestampTokens(text, parserFlags)) {
 		for (let index = searchFrom; index < match.start; index++) {
 			if (text[index] === '`') {
 				backticks += 1;
@@ -98,6 +41,7 @@ function $findTimestampTokenOutsideCode(
 			return match;
 		}
 	}
+	return null;
 }
 
 function $isInsideMarkdownCode(node: TextNode, start: number, end: number, parserFlags?: number): boolean {

@@ -100,7 +100,9 @@ is rebuilt only when the text up to the caret changes: a pick after text was add
 
 - **`ComposerTimestampNode`** is a plain `DecoratorNode`: the highlighter sets no `literal` or
   `spoiler` on it and `$nodeWireText` has no case for it (the highlighter reads its label).
-  `ComposerTimestampTransform.ts` turns a typed `<t:…>` or `<t:N:f> (<t:N:R>)` into one;
+  `ComposerTimestampTransform.ts` turns a typed `<t:…>` or `<t:N:f> (<t:N:R>)` into one, as the
+  parser reads them (`readTimestampTokens` in `nodes/ComposerTimestampUtils.ts`, also behind drafts'
+  `parseTimestampWire`);
   `ComposerHandle.insertTimestamp` serves the host's `TimestampModal`, and `LexicalRichInputHandle`
   passes it on for the inline edit. Every style the parser accepts is kept as written, a bare
   `<t:N>` too (format `unstyled`, which the modal edits as `f`); the transform skips tokens in code,

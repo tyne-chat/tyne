@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {analyzeComposerMarkdown} from '@app/features/lexical/composer/markdownSpans';
 import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormatter';
 import {TimestampStyle} from '@app/features/messaging/utils/markdown/parser/Enums';
 import type {I18n} from '@lingui/core';
@@ -106,24 +107,69 @@ export function getTimestampDisplay(epoch: number, format: ComposerTimestampForm
 	return formatTimestamp(epoch, style, dummyI18n);
 }
 
-export const TIMESTAMP_COMBO_REGEX = /^<t:(-?\d+):f>\s*\((<t:\1:R>)\)/;
-export const TIMESTAMP_SINGLE_REGEX = /^<t:(-?\d+)(?::([tTdDfFsSR]))?>/;
+export interface TimestampWireToken {
+	start: number;
+	end: number;
+	epoch: number;
+	format: ComposerTimestampFormat;
+}
 
+/** The style letter written after a timestamp's epoch (`f` in `<t:N:f>`), or undefined for `<t:N>`. */
+function writtenStyle(source: string): string | undefined {
+	const colon = source.indexOf(':', 3);
+	return colon === -1 ? undefined : source.charAt(colon + 1);
+}
+
+/** Whether `second` closes the combo `first` opens: `<t:N:f> (<t:N:R>)`, one epoch, as `getTimestampWire` writes it. */
+function closesCombo(text: string, first: TimestampWireToken, second: TimestampWireToken): boolean {
+	return (
+		first.format === 'shortDateTime' &&
+		second.format === 'relative' &&
+		second.epoch === first.epoch &&
+		text.slice(first.end, second.start).trimStart() === '(' &&
+		text.charAt(second.end) === ')'
+	);
+}
+
+/**
+ * The timestamps in `text` where a message shows one (read by the markdown parser, so none in code or
+ * escaped), in order; a combo is one token.
+ */
+export function readTimestampTokens(text: string, parserFlags?: number): Array<TimestampWireToken> {
+	const singles = analyzeComposerMarkdown(text, parserFlags)
+		.tokens.flatMap(({start, end, node}) =>
+			node.type === 'Timestamp'
+				? [
+						{
+							start,
+							end,
+							epoch: node.timestamp,
+							format: timestampFormatFromWireStyle(writtenStyle(text.slice(start, end))),
+						},
+					]
+				: [],
+		)
+		.sort((a, b) => a.start - b.start);
+	const tokens: Array<TimestampWireToken> = [];
+	for (let index = 0; index < singles.length; index += 1) {
+		const first = singles[index]!;
+		const second = singles[index + 1];
+		if (second && closesCombo(text, first, second)) {
+			tokens.push({start: first.start, end: second.end + 1, epoch: first.epoch, format: 'combo'});
+			index += 1;
+		} else {
+			tokens.push(first);
+		}
+	}
+	return tokens;
+}
+
+/** A timestamp segment's wire: exactly one timestamp or combo, as the parser reads it. */
 export function parseTimestampWire(wire: string): {epoch: number; format: ComposerTimestampFormat} | null {
-	const comboMatch = TIMESTAMP_COMBO_REGEX.exec(wire.trim());
-	if (comboMatch != null && comboMatch[1] != null) {
-		const epoch = Number.parseInt(comboMatch[1], 10);
-		if (Number.isFinite(epoch)) {
-			return {epoch, format: 'combo'};
-		}
-	}
-	const singleMatch = TIMESTAMP_SINGLE_REGEX.exec(wire.trim());
-	if (singleMatch != null && singleMatch[1] != null) {
-		const epoch = Number.parseInt(singleMatch[1], 10);
-		if (Number.isFinite(epoch)) {
-			const format = timestampFormatFromWireStyle(singleMatch[2]);
-			return {epoch, format};
-		}
-	}
-	return null;
+	const text = wire.trim();
+	const tokens = readTimestampTokens(text);
+	const token = tokens[0];
+	return tokens.length === 1 && token && token.start === 0 && token.end === text.length
+		? {epoch: token.epoch, format: token.format}
+		: null;
 }
