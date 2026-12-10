@@ -197,7 +197,7 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 
 	override async extractMentions(contents: Array<string>) {
 		return contents.map((content) => ({
-			personas: extractedPersonaPairs(content),
+			personas: extractedPersonaPairs(content, analyzeWithParser),
 			...analyzeWithParser(content, MESSAGE_MARKDOWN_PARSER_FLAGS).mentions,
 		}));
 	}
@@ -371,7 +371,10 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			nonce: options.nonce ?? null,
 			call: this.mapCall(message.call),
 			referenced_message: referencedMessage,
-			...({persona_id: message.personaId?.toString() ?? null, persona_mentions: personaMentionsOf(message)} as any),
+			...({
+				persona_id: message.personaId?.toString() ?? null,
+				persona_mentions: personaMentionsOf(message, analyzeWithParser),
+			} as any),
 			subprofile: null,
 		};
 	}
