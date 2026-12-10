@@ -9,6 +9,7 @@ import {
 	type UserID,
 } from '@app/api/BrandedTypes';
 import type {MessageRequestService} from '@app/api/channel/services/message/MessageRequestService';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import type {GuildCommandRow} from '@app/api/database/types/GuildCommandTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -31,9 +32,10 @@ import type {GuildCommandRepository} from '@app/api/guild_command/GuildCommandRe
 import {
 	escapeGuildCommandName,
 	GuildCommandChannelDrop,
-	GuildCommandMentionDrop,
+	type GuildCommandMentionDrop,
 	type GuildCommandScope,
 	type GuildCommandTemplateEngine,
+	guildCommandPerson,
 } from '@app/api/guild_command/GuildCommandTemplateEngine';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -42,6 +44,7 @@ import type {User} from '@app/api/models/User';
 import type {IPersonaRepository} from '@app/api/persona/IPersonaRepository';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import {
 	classifyGuildCommandTemplate,
 	type GuildCommandCount,
@@ -76,8 +79,17 @@ interface GuildCommandServiceDeps {
 	now?: () => Date;
 }
 
-/** `<@user>` or `<@user:persona>`, the first mention in a command's input. */
-const FIRST_MENTION = /<@!?(\d+)(?::(\d+))?>/;
+const DIGITS = /^\d+$/;
+
+/** The first `<@user>` or `<@user:persona>` in a command's input, as the parser reads the message. */
+async function firstUserMention(input: string): Promise<{userId: string; personaId: string | null} | null> {
+	if (!input.includes('<')) return null;
+	const [refs] = await createMessageResponseDataService().analyzeContents([input], MESSAGE_MARKDOWN_PARSER_FLAGS, {
+		spans: false,
+	});
+	const mention = refs?.mention_tokens.find((token) => token.kind === 'User' && token.id !== null);
+	return mention?.id ? {userId: mention.id, personaId: mention.persona_id ?? null} : null;
+}
 
 function toResponse(row: GuildCommandRow, includeTemplate: boolean): GuildCommandResponse {
 	return {
@@ -412,6 +424,19 @@ export class GuildCommandService {
 		return persona && !persona.isDeleted ? persona : null;
 	}
 
+	/** `userId` as one of their own personas when `personaId` is one, else as themselves. */
+	private async personDrop(
+		userId: UserID,
+		personaId: string | null,
+		guildId: GuildID | null,
+	): Promise<GuildCommandMentionDrop> {
+		const persona =
+			personaId && personaId !== '0' && DIGITS.test(personaId) ? await this.ownedPersona(userId, personaId) : null;
+		return persona
+			? guildCommandPerson(userId.toString(), personaId, persona.name)
+			: guildCommandPerson(userId.toString(), null, await this.displayName(userId, guildId));
+	}
+
 	private async buildScope(params: {
 		user: User;
 		guildId: GuildID;
@@ -422,20 +447,11 @@ export class GuildCommandService {
 		const {user, guildId, channel, input, personaId} = params;
 		const channelGuildId = channel?.guildId ?? null;
 
-		const ownPersona = personaId && personaId !== '0' ? await this.ownedPersona(user.id, personaId) : null;
-		const person = ownPersona
-			? new GuildCommandMentionDrop(`<@${user.id}:${personaId}>`, ownPersona.name)
-			: new GuildCommandMentionDrop(`<@${user.id}>`, await this.displayName(user.id, channelGuildId));
-
-		let target: GuildCommandMentionDrop | null = null;
-		const mention = FIRST_MENTION.exec(input);
-		if (mention) {
-			const targetUserId = createUserID(BigInt(mention[1]));
-			const targetPersona = mention[2] ? await this.ownedPersona(targetUserId, mention[2]) : null;
-			target = targetPersona
-				? new GuildCommandMentionDrop(`<@${targetUserId}:${mention[2]}>`, targetPersona.name)
-				: new GuildCommandMentionDrop(`<@${targetUserId}>`, await this.displayName(targetUserId, channelGuildId));
-		}
+		const person = await this.personDrop(user.id, personaId, channelGuildId);
+		const mention = await firstUserMention(input);
+		const target = mention
+			? await this.personDrop(createUserID(BigInt(mention.userId)), mention.personaId, channelGuildId)
+			: null;
 
 		const [commandGuild, channelGuild] = await Promise.all([
 			this.deps.guildRepository.findUnique(guildId),
