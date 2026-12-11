@@ -134,10 +134,7 @@ test.describe('Nothing overflows a narrow window', () => {
 
 	async function checkOtherPages(page: Page, guildId: string): Promise<void> {
 		await page.goto(`/channels/${guildId}/members`);
-		await expectInsideWindow(
-			page,
-			page.locator('[data-flx="channel.guild-members-page.header-left-content.header-label"]'),
-		);
+		await expectInsideWindow(page, page.locator('[data-flx="channel.channel-page-header-title.header-label"]'));
 		await expectNoSidewaysScroll(page);
 
 		await page.goto('/bookmarks');
