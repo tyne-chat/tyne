@@ -175,7 +175,7 @@ search like that ✕, at every width, and moves focus to the message box.
   `<SearchResultsCloseButton>` at the end of `SearchResultsHeader`, which takes the channel as its
   first prop.
   `channel_header/shared.ts`, `ChannelHeader.module.css`, `MessageReactions.module.css`,
-  `GuildMembersPage.module.css` (the title's ellipsis, tyne-chat/tyne#505) and
+  `ChannelPageHeaderTitle.module.css` (the title's ellipsis, tyne-chat/tyne#505),
   `ChannelSearchResults.module.css` (room for the close button, tyne-chat/tyne#518) and
   `Autocomplete.module.css` (the list's cap by the space above the composer, in rem so it follows the
   desktop zoom, tyne-chat/tyne#636) end with appended blocks.
