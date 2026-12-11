@@ -458,12 +458,6 @@
 	-webkit-user-select: text;
 }
 
-.messageUsernameSubtle {
-	font-weight: inherit;
-	font-style: italic;
-	font-size: var(--message-reply-font-size);
-}
-
 .messageAuthorSubprofileMarker {
 	color: var(--text-chat-muted);
 	font-style: italic;
