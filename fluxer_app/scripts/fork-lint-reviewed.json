@@ -445,6 +445,16 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/guild/services/PollPermissionBackfill.ts",
+			"enclosing": "backfillGuildSendPolls",
+			"symbol": "guildRepository.upsertRole()",
+			"target": "Promise.all",
+			"reason": "Checked in source (tyne-chat/tyne#1204): upstream's SEND_POLLS backfill for polls (#1129), one upsert per role of one guild that can send messages but not polls, at most MAX_GUILD_ROLES (250); the worker takes the guilds one at a time, once per instance (backfill:send_polls:done).",
+			"hash": "d485d884f6e3c6f9"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
 			"file": "fluxer_api/src/api/guild/services/member/PremiumMemberSanitization.ts",
 			"enclosing": "sanitizeExpiredPremiumMemberPerks",
 			"symbol": "guildRepository.upsertMember()",
@@ -959,14 +969,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "web-upstream-branding",
-			"file": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.tsx",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): a translator comment in msg()/<Trans>, never shown; any host the text shows comes from the instance at run time.",
-			"hash": "87a37cba76a1db18"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "web-upstream-branding",
 			"file": "fluxer_app/src/features/theme_settings/components/ThisAccountSection.tsx",
 			"symbol": "fluxer.app",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): a translator comment in msg()/<Trans>, never shown; any host the text shows comes from the instance at run time.",
@@ -1007,58 +1009,10 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/capture/cdc/MessageSignals.ts",
-			"symbol": "fluxer.gg",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): invite-link content signals in the Cassandra CDC capture, which Tyne's Postgres production does not run.",
-			"hash": "11a806b021f9c1e7"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/capture/cdc/MessageSignals.ts",
-			"symbol": "fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): invite-link content signals in the Cassandra CDC capture, which Tyne's Postgres production does not run.",
-			"hash": "9c437f03c170f6e9"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/capture/cdc/MessageSignals.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): invite-link content signals in the Cassandra CDC capture, which Tyne's Postgres production does not run.",
-			"hash": "9c437f03c170f6e9"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "fluxer_api/src/api/download/DownloadRedirects.ts",
 			"symbol": "pkgs.fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1037): never reached on Tyne: ForkDownloadController, registered before upstream's controllers, answers /dl/* with 404.",
 			"hash": "6e068817cd642960"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/infrastructure/activity/ActivityMeta.ts",
-			"symbol": "canary.fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): labels activity as canary for Fluxer's canary origins; classification only.",
-			"hash": "a245b18f9b591e8a"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/infrastructure/activity/ActivityMeta.ts",
-			"symbol": "web.canary.fluxer.app",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): labels activity as canary for Fluxer's canary origins; classification only.",
-			"hash": "a245b18f9b591e8a"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
-			"file": "fluxer_api/src/api/operator_pass/OperatorPassLabsRole.ts",
-			"symbol": "fluxer.gg",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): only in Operator Pass emails, which need a Stripe purchase; Stripe is off by default (production's .env not checked).",
-			"hash": "168a7f77e1f8d48f"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1285,9 +1239,9 @@
 			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
 			"symbol": "canary.fluxer.com",
-			"count": 4,
+			"count": 3,
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
-			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+			"hash": "f53095ba54200b7c"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1311,9 +1265,9 @@
 			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
 			"symbol": "fluxer.com",
-			"count": 7,
+			"count": 6,
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
-			"hash": ["4d7c5b2347162955", "9129d109628f88b6", "9e8ae20afc3e10e6", "f53095ba54200b7c"]
+			"hash": ["4d7c5b2347162955", "9129d109628f88b6", "f53095ba54200b7c"]
 		},
 		{
 			"linter": "backend-desktop",
@@ -1356,18 +1310,18 @@
 			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
 			"symbol": "web.canary.fluxer.app",
-			"count": 4,
+			"count": 3,
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
-			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+			"hash": "f53095ba54200b7c"
 		},
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
 			"file": "packages/instance_bootstrap/src/OfficialInstance.ts",
 			"symbol": "web.fluxer.app",
-			"count": 4,
+			"count": 3,
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): upstream 042145eed1 (#4471) moved these hosts here from their users without changing what they do, and each use stays on Fluxer's own instance: the invite and gift link aliases only when not self-hosted (InviteUtils, GiftCodeUtils), the theme aliases only when not self-hosted (forkOfficialThemeUrlBases, tyne-chat/tyne#1029), the trusted domains only on Fluxer's instance (TrustedDomain.ts), the legacy web origins only for the move off web.fluxer.app (DomainMigrationCore), the legacy app hosts in isInternalChannelHost only when not self-hosted, the feedback link null when self-hosted (Routes.feedback), and the passkey relying-party IDs only for desktop passkeys and Fluxer-host ceremonies (PasskeyAvailability, useLoginFlow).",
-			"hash": ["9e8ae20afc3e10e6", "f53095ba54200b7c"]
+			"hash": "f53095ba54200b7c"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1428,18 +1382,10 @@
 		{
 			"linter": "backend-desktop",
 			"rule": "upstream-branding",
-			"file": "packages/schema/src/domains/admin/DomainMigrationSchemas.ts",
-			"symbol": "fluxer.com",
-			"reason": "Reviewed in source (tyne-chat/tyne#1018): admin schema description text, which says the setting does nothing on self-hosted instances.",
-			"hash": "6d3f7ff770ba3150"
-		},
-		{
-			"linter": "backend-desktop",
-			"rule": "upstream-branding",
 			"file": "packages/errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "476e79c7bae2dd39"
+			"hash": "93ecfa4365bf8e55"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1513,7 +1459,7 @@
 			"file": "fluxer_app/src/features/app/components/skeleton/ShellHint.ts",
 			"target": "viewportWidth >= MEMBER_LIST_FIT_MIN_WIDTH_PX",
 			"reason": "Checked in source (tyne-chat/tyne#1143): the loading skeleton hides the member list in a window under 1024px: a narrow window hiding a desktop panel (fitting). The device is decided by Platform.isMobileBrowser two lines above.",
-			"hash": "e43f667b08288b14"
+			"hash": "068071b2d9e7a74a"
 		},
 		{
 			"linter": "device-media",
