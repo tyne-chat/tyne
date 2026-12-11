@@ -1,0 +1,32 @@
+/* Reduced from GuildMembersPage.module.css at 864811c2c5 (tyne-chat/tyne#1213). Upstream's self-assignable roles
+   (2c510d5507) moved the Members page title into ChannelPageHeaderTitle and took its classes out of this module;
+   the fork's #505 block stayed behind, styling nothing. Lines from the `Fork:` comment on are the fork's, and the
+   marked line is a `css-module-orphan-class` finding. */
+
+.pageContainer {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr);
+	height: 100%;
+}
+
+.content {
+	display: grid;
+	padding: 1rem 1.25rem;
+}
+
+.toolbarTitle {
+	margin: 0;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+:global(.theme-light) .progressBar {
+	background-color: var(--brand-primary-foreground);
+}
+
+/* Fork: in a narrow header the title ends in an ellipsis instead of being cut off (tyne-chat/tyne#505). */
+.headerLabel { /* finding */
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
