@@ -30,11 +30,6 @@
 	background: var(--bg-tertiary);
 }
 
-.dropzoneActive {
-	border-color: var(--brand-primary);
-	background: var(--bg-hover);
-}
-
 .dropzoneText {
 	font-size: 0.875rem;
 	font-weight: 500;
@@ -80,107 +75,6 @@
 .summaryValue {
 	font-weight: 500;
 	color: var(--text-primary);
-}
-
-.formField {
-	display: flex;
-	flex-direction: column;
-	gap: 0.375rem;
-}
-
-.formLabel {
-	font-size: 0.75rem;
-	font-weight: 600;
-	text-transform: uppercase;
-	color: var(--text-secondary);
-	letter-spacing: 0.04em;
-}
-
-.textInput {
-	background: var(--bg-secondary);
-	border: 0.0625rem solid var(--border-color);
-	border-radius: 0.25rem;
-	padding: 0.5rem 0.75rem;
-	color: var(--text-primary);
-	font-size: 0.875rem;
-	outline: none;
-	transition: border-color 0.15s ease;
-}
-
-.textInput:focus {
-	border-color: var(--brand-primary);
-}
-
-.optionsGroup {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	margin-top: 0.25rem;
-}
-
-.radioOption {
-	display: flex;
-	gap: 0.75rem;
-	align-items: flex-start;
-	padding: 0.75rem;
-	border-radius: 0.375rem;
-	cursor: pointer;
-	border: 0.0625rem solid var(--border-color);
-	background: var(--bg-secondary);
-	transition:
-		border-color 0.15s ease,
-		background 0.15s ease;
-}
-
-.radioOption:hover {
-	background: var(--bg-tertiary);
-}
-
-.radioOptionSelected {
-	border-color: var(--brand-primary);
-	background: var(--bg-active);
-}
-
-.radioOptionDanger {
-	border-color: color-mix(in srgb, var(--accent-danger) 35%, var(--border-color));
-}
-
-.radioOptionDanger:hover {
-	background: color-mix(in srgb, var(--accent-danger) 6%, var(--bg-tertiary));
-}
-
-.radioOptionDangerSelected {
-	border-color: var(--accent-danger) !important;
-	background: color-mix(in srgb, var(--accent-danger) 10%, var(--bg-secondary)) !important;
-}
-
-.dangerIcon {
-	color: var(--accent-danger);
-	margin-inline-end: 0.375rem;
-	vertical-align: text-bottom;
-	flex-shrink: 0;
-}
-
-.radioTitle {
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--text-primary);
-	margin-bottom: 0.125rem;
-}
-
-.radioTitleDanger {
-	display: flex;
-	align-items: center;
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--accent-danger);
-	margin-bottom: 0.125rem;
-}
-
-.radioDesc {
-	font-size: 0.75rem;
-	color: var(--text-primary-muted);
-	line-height: 1.4;
 }
 
 .progressBarContainer {
