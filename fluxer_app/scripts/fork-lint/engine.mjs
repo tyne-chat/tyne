@@ -451,8 +451,10 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 			) {
 				ranWs.add('zoom-blind-viewport');
 			}
+			// Fork: a CSS module's unread classes, on the fork's lines (tyne-chat/tyne#1213).
+			if (wsRules.has('css-module-orphan-class')) ranWs.add('css-module-orphan-class');
 			ranRulesByLinter.set('web-safety', ranWs);
-			runWebSafetyCssPass({sourceUnit, rules: wsRules, emit: emitDiagnostic});
+			runWebSafetyCssPass({sourceUnit, rules: wsRules, workspaceFacts, emit: emitDiagnostic});
 		}
 		emitDirectiveDiagnostics();
 		for (const list of diagnosticsByLinter.values()) sortDiagnostics(list);
@@ -843,6 +845,7 @@ export function lintSourceUnitWithPipeline(sourceUnit, options) {
  *   forkGuardedIpcChannels?: Set<string>;
  *   desktopModuleSources?: Map<string, string> | Record<string, string>;
  *   webModuleSources?: Map<string, string> | Record<string, string>;
+ *   cssModuleSources?: Map<string, string> | Record<string, string>;
  *   protoMessagesMap?: Map<string, any>;
  *   baseProtoMessagesMap?: Map<string, any>;
  *   reviewed?: import('../fork-lint-reviewed.mjs').ReviewedLintCatalog | null | undefined;
@@ -873,6 +876,7 @@ export function lintFileWithPipeline(filePath, source, lines = 'all', options = 
 		forkGuardedIpcChannels: options.forkGuardedIpcChannels,
 		desktopModuleSources: options.desktopModuleSources,
 		webModuleSources: options.webModuleSources,
+		cssModuleSources: options.cssModuleSources,
 		protoMessagesMap: options.protoMessagesMap,
 		baseProtoMessagesMap: options.baseProtoMessagesMap,
 	});
