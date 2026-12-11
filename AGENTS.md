@@ -85,6 +85,9 @@ Mechanical rules (enforced where possible by the placement/safety lints):
   no comments inside upstream expressions; add fork behaviour as a separate statement).
 - **Lists and objects:** fork entries go first in upstream lists, objects and argument lists (spread
   a fork list where order shows/matters).
+- **CSS blocks follow their element:** when upstream moves an element the fork styles into another
+  component, move the fork's block to that component's module (`css-module-orphan-class`,
+  `tyne-chat/tyne#1213`).
 - **Numbers upstream hands out:** never take upstream's next sequential/positional value or insert
   into the middle. Use names where supported; otherwise declare a fork range in a `// Fork:` block:
   protobuf fields `>= 2200` in `// Fork fields.` at message top (`accessibility.proto`); 1-byte
