@@ -1,0 +1,13 @@
+// Reduced from guild_members_page/MembersTableView.tsx and MembersTableToolbar.tsx at 864811c2c5
+// (tyne-chat/tyne#1213): after upstream's change, the module's readers name every class but `headerLabel`.
+import styles from '@app/features/channel/components/GuildMembersPage.module.css';
+import clsx from 'clsx';
+
+export const MembersTableView = ({busy}: {busy: boolean}) => (
+	<div className={styles.pageContainer}>
+		<div className={styles.content}>
+			<h2 className={styles.toolbarTitle}>Members</h2>
+			<div className={clsx(busy && styles.progressBar)} />
+		</div>
+	</div>
+);

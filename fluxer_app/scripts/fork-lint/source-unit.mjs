@@ -352,7 +352,7 @@ function scanSourceComments(
  * @param {string} source
  * @returns {{codeLines: Array<string>; structuralLines: Array<string>}}
  */
-function stripCssCommentsAndStringsToLines(source) {
+export function stripCssCommentsAndStringsToLines(source) {
 	const codeChars = source.split('');
 	const structuralChars = source.split('');
 	let i = 0;

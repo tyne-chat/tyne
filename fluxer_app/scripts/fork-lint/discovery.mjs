@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CssModuleUsageIndex} from './css-module-usage.mjs';
 import {
 	identName,
 	isFunctionNode,
@@ -895,6 +896,7 @@ export class WorkspaceFacts {
 	 *   webModuleSources?: Map<string, string> | Record<string, string> | null;
 	 *   protoMessagesMap?: Map<string, any> | null;
 	 *   baseProtoMessagesMap?: Map<string, any> | null;
+	 *   cssModuleSources?: Map<string, string> | Record<string, string> | null;
 	 * }} [options]
 	 */
 	constructor(options = {}) {
@@ -911,6 +913,19 @@ export class WorkspaceFacts {
 		this._webCodecIdentCache = new Map();
 		this._webCodecWriteKeyCache = new Map();
 		this._desktopSplashGraphCache = new Map();
+		this._cssModuleSources = toSourceMap(options.cssModuleSources);
+		this._cssModuleUsage = null;
+	}
+
+	/**
+	 * Who reads which classes of a CSS module (`css-module-orphan-class`, tyne-chat/tyne#1213).
+	 * @param {string} cssRepoPath
+	 */
+	getCssModuleUsage(cssRepoPath) {
+		if (!this._cssModuleUsage) {
+			this._cssModuleUsage = new CssModuleUsageIndex({repoRoot: this.repoRoot, sources: this._cssModuleSources});
+		}
+		return this._cssModuleUsage.getUsage(cssRepoPath);
 	}
 
 	/** @returns {Set<string>} */
