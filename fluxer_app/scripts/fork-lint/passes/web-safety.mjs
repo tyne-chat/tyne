@@ -3,6 +3,7 @@
 // Fork: Stage 4 pass `web-safety` consuming ESLint 10 ESTree `TsModuleIR` (`ScopeManager`),
 // `CssStylesheetIR`, and unified diagnostic emission (tyne-chat/tyne#955).
 
+import {cssModuleExportName, extractCssModuleClassSelectors} from '../css-module-usage.mjs';
 import {
 	identName,
 	isCoreFunctionNode,
@@ -2079,14 +2080,18 @@ function hasOnceOrSignalOption(listenerCall, tsIR) {
 }
 
 /**
- * Checks CSS `@media` pixel queries using shared `CssStylesheetIR`.
+ * Checks CSS `@media` pixel queries using shared `CssStylesheetIR`, and CSS module classes nothing reads.
  * @param {{
  *   sourceUnit: import('../source-unit.mjs').SourceUnit;
  *   rules?: Set<string>;
+ *   workspaceFacts?: import('../discovery.mjs').WorkspaceFacts | null;
  *   emit: (diag: any) => boolean;
  * }} ctx
  */
-export function runWebSafetyCssPass({sourceUnit, rules = ALL_WEB_SAFETY_RULES, emit}) {
+export function runWebSafetyCssPass({sourceUnit, rules = ALL_WEB_SAFETY_RULES, workspaceFacts = null, emit}) {
+	if (rules.has('css-module-orphan-class') && workspaceFacts) {
+		runCssModuleOrphanClassCheck({sourceUnit, workspaceFacts, emit});
+	}
 	if (!rules.has('zoom-blind-viewport')) return;
 	const cssIR = sourceUnit.getCssIR();
 	for (const entry of cssIR.entries) {
@@ -2106,6 +2111,50 @@ export function runWebSafetyCssPass({sourceUnit, rules = ALL_WEB_SAFETY_RULES, e
 				ignoreKinds: ['web-safety-ignore', 'px-ok'],
 			});
 		}
+	}
+}
+
+/**
+ * `css-module-orphan-class` (tyne-chat/tyne#1213): a class selector on the fork's lines of a CSS module that no
+ * app file importing the module reads (`styles.headerLabel`), and no `composes:` pulls in, styles nothing.
+ * Upstream moving an element into another component leaves the fork's block for it behind this way, and a fork
+ * rewrite can leave its own module's rules behind (tyne-chat/tyne#1214). Only the fork's lines are checked when the
+ * file's provenance is known: upstream's own unused classes are upstream's. A module read through an index that is
+ * not a string literal, or passed on whole, is
+ * skipped (its readers cannot be named), as is one that is not among the workspace's files.
+ * @param {{sourceUnit: import('../source-unit.mjs').SourceUnit; workspaceFacts: import('../discovery.mjs').WorkspaceFacts; emit: (diag: any) => boolean}} ctx
+ */
+function runCssModuleOrphanClassCheck({sourceUnit, workspaceFacts, emit}) {
+	if (!/\.module\.css$/.test(sourceUnit.repoFile) || !sourceUnit.repoFile.startsWith('fluxer_app/src/')) return;
+	const forkLines = sourceUnit.forkLines;
+	if (forkLines instanceof Set && forkLines.size === 0) return;
+	const selectors = extractCssModuleClassSelectors(sourceUnit.source).filter(
+		(sel) => !(forkLines instanceof Set) || forkLines.has(sel.line),
+	);
+	if (selectors.length === 0) return;
+	const usage = workspaceFacts.getCssModuleUsage(sourceUnit.repoFile);
+	// A module outside the scanned workspace (a test's made-up file) has no countable importers.
+	if (!usage.known || usage.open.length > 0) return;
+	for (const sel of selectors) {
+		const exported = cssModuleExportName(sel.name);
+		if (usage.reads.has(exported) || usage.composed.has(exported)) continue;
+		const why =
+			usage.importers.length === 0
+				? 'no app file imports this CSS module'
+				: `none of the ${usage.importers.length} app file(s) importing this module reads \`${exported}\``;
+		const message = `\`.${sel.name}\` styles nothing: ${why} (if upstream moved the element, move the fork's rule to the module that styles it now; otherwise remove it; tyne-chat/tyne#1213)`;
+		emit({
+			linter: 'web-safety',
+			rule: 'css-module-orphan-class',
+			line: sel.line,
+			col: sel.col,
+			enclosing: '',
+			symbol: `.${sel.name}`,
+			target: 'css-module',
+			message,
+			formatted: `${sourceUnit.displayFile}:${sel.line}:${sel.col}: [css-module-orphan-class] ${message}`,
+			ignoreKinds: ['web-safety-ignore'],
+		});
 	}
 }
 
