@@ -23,6 +23,10 @@ const configuredMaxWorkers = parseParallelInteger(process.env.API_TEST_MAX_WORKE
 const configuredMaxConcurrency = parseParallelInteger(process.env.API_TEST_MAX_CONCURRENCY, configuredMaxWorkers);
 
 const MODULE_REGISTRY_TEST_FILES = [
+	// Fork: it builds the production app with test mode off, which caches the real email service (and
+	// injects a no-op worker service) for every later file in its worker; BillingSupportAlert.test.ts
+	// then reads a Promise for its sent emails (tyne-chat/tyne#1211).
+	'src/api/app/tests/ProductionClientIpPipeline.test.ts',
 	// Fork: its vi.mock of the Logger misses a service another file in the same worker already
 	// loaded, which fails three of its tests in some file orders (tyne-chat/tyne#485).
 	'src/api/operator_pass/OperatorPassFulfilmentService.test.ts',
