@@ -154,35 +154,6 @@
 	color: var(--text-link);
 }
 
-/* Your file → the app: the column heads and every pair of cards share this grid. */
-.pair {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
-	gap: 0.5rem;
-	align-items: stretch;
-}
-
-.pairTop {
-	align-items: start;
-}
-
-.pairArrow {
-	align-self: center;
-	justify-self: center;
-	color: var(--text-primary-muted);
-}
-
-.columnHead {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	font-size: 0.75rem;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--text-primary-muted);
-}
-
 .items {
 	display: flex;
 	flex-direction: column;
@@ -252,23 +223,9 @@
 	opacity: 0.6;
 }
 
-.cardDashed {
-	border-style: dashed;
-}
-
 .cardDisabled {
 	cursor: not-allowed;
 	opacity: 0.45;
-}
-
-.cardGhost {
-	--import-card-bg: var(--background-secondary);
-	border-style: dashed;
-	background: transparent;
-}
-
-.ghostBody {
-	opacity: 0.55;
 }
 
 .cardChoiceHead {
@@ -277,21 +234,7 @@
 	gap: 0.625rem;
 }
 
-.cardChoiceLabel {
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--text-primary);
-}
-
-.stack {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
 /* A persona or member: picture, name, pronouns, tags, bio. */
-.block,
 .version {
 	display: flex;
 	flex-direction: column;
@@ -309,17 +252,6 @@
 .blockMeta {
 	font-size: 0.75rem;
 	color: var(--text-primary-muted);
-}
-
-.blockBio {
-	font-size: 0.8125rem;
-	line-height: 1.45;
-	color: var(--text-secondary);
-	overflow-wrap: anywhere;
-	display: -webkit-box;
-	-webkit-line-clamp: 4;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
 }
 
 .tags {
@@ -395,43 +327,6 @@
 	border: 0.0625rem solid var(--border-color);
 }
 
-/* A full-width option, such as leaving a member out. */
-.option {
-	display: flex;
-	flex-direction: column;
-	gap: 0.625rem;
-	padding: 0.625rem 0.875rem;
-	border-radius: 0.75rem;
-	border: 0.125rem solid var(--border-color);
-	background: var(--bg-secondary);
-}
-
-.optionHead {
-	display: flex;
-	align-items: center;
-	gap: 0.625rem;
-	min-height: 1.75rem;
-	cursor: pointer;
-}
-
-.optionLabel {
-	flex: 1;
-	min-width: 0;
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--text-primary);
-}
-
-.safeChip {
-	flex: none;
-	padding: 0.125rem 0.5rem;
-	border-radius: var(--radius-full);
-	font-size: 0.75rem;
-	font-weight: 600;
-	background: color-mix(in srgb, var(--accent-success) 18%, transparent);
-	color: var(--text-primary);
-}
-
 /* A new tag for a member whose tag is taken, filled in with a free one. */
 .tagFields {
 	display: flex;
@@ -496,59 +391,6 @@
 .tagStatusTaken {
 	color: var(--accent-danger);
 	font-weight: 600;
-}
-
-/* "Bring back" on a deleted persona: a switch, as it turns one thing on or off. */
-.switchRow {
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: 0.625rem;
-}
-
-.switchInput {
-	position: absolute;
-	inset: 0;
-	width: 2.5rem;
-	height: 1.5rem;
-	margin: 0;
-	opacity: 0;
-	cursor: pointer;
-}
-
-.switchTrack {
-	flex: none;
-	display: flex;
-	align-items: center;
-	width: 2.5rem;
-	height: 1.5rem;
-	padding: 0.125rem;
-	box-sizing: border-box;
-	border-radius: var(--radius-full);
-	background: var(--bg-active);
-	transition: background-color 120ms ease;
-}
-
-.switchTrackOn {
-	background: var(--brand-primary);
-}
-
-.switchKnob {
-	width: 1.25rem;
-	height: 1.25rem;
-	border-radius: 50%;
-	background: var(--text-primary);
-	transition: transform 120ms ease;
-}
-
-.switchTrackOn .switchKnob {
-	transform: translateX(1rem);
-	background: #ffffff;
-}
-
-.switchInput:focus-visible + .switchTrack {
-	outline: 0.125rem solid var(--brand-primary);
-	outline-offset: 0.125rem;
 }
 
 .namePreview {
@@ -655,21 +497,8 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.cardChoice,
-	.switchTrack,
-	.switchKnob,
 	.caret {
 		transition: none;
-	}
-}
-
-/* Narrow windows: the two sides one above the other, the arrow pointing down. */
-@container (max-width: 34rem) {
-	.pair {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.pairArrow {
-		transform: rotate(90deg);
 	}
 }
 
