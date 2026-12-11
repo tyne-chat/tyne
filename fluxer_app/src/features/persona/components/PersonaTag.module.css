@@ -41,14 +41,6 @@
 	margin-inline-end: 0.25rem;
 }
 
-.iconOnly {
-	padding: 0.0625rem 0.125rem;
-}
-
-.iconOnly .icon {
-	margin-inline-end: 0;
-}
-
 .standaloneIcon {
 	width: 1rem;
 	height: 1rem;
