@@ -19,3 +19,10 @@
 	line-height: 1.5rem;
 	white-space: nowrap;
 }
+
+/* Fork: in a narrow header the title ends in an ellipsis instead of being cut off (tyne-chat/tyne#505). */
+.headerLabel {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
