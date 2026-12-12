@@ -2573,6 +2573,57 @@
 				"why": "Fields side by side only when there is room; stacked below 768px.",
 				"hash": "3634846826a93c53"
 			}
+		],
+		"src/features/favorites/components/FavoritesSettings.module.css": [
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".rowTags",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): hides each row's tags when the window has no room for them.",
+				"hash": "9b77169f7ba18600"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".toolbarSelect",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): lets the toolbar's picker shrink when the window is narrow.",
+				"hash": "6e0568b6715845a4"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".toolbarButtons",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): wraps the toolbar's buttons onto a row of their own when the window is narrow.",
+				"hash": "57e94d69c024def6"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".selectActions",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): gives the selection actions a row of their own when the window is narrow.",
+				"hash": "0fbe8469175e1635"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".selectActions > *",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): shares that row equally between the selection actions.",
+				"hash": "bbcc290e394d8f43"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".editor",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): stacks the item editor into one column, with less padding, when the window is narrow.",
+				"hash": "34a975a42fe9aa8d"
+			},
+			{
+				"media": "(max-width: 40rem)",
+				"selector": ".editorFields",
+				"kind": "window",
+				"why": "Upstream's favorites settings (#4642): stacks the item editor's fields into one column when the window is narrow.",
+				"hash": "5c2e198808a54420"
+			}
 		]
 	}
 }
