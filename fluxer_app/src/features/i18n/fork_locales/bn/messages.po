@@ -1398,14 +1398,6 @@ msgstr "সাম্প্রতিক"
 msgid "Recent Personas"
 msgstr "সাম্প্রতিক পারসোনা"
 
-#. Sort choice in community emoji settings: the newest uploaded emojis first.
-msgid "Recently added"
-msgstr "সম্প্রতি যোগ করা"
-
-#. Sort order of one’s own Personas list: the personas used most recently first.
-msgid "Recently used"
-msgstr "সম্প্রতি ব্যবহৃত"
-
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "উপনাম সরান"
@@ -1458,11 +1450,6 @@ msgstr "সবার জন্য সিগন্যাল রিসেট ক�
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "{name}-এর গণনা রিসেট করবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।"
-
-#. Button that brings back a deleted persona
-#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
-msgid "Restore"
-msgstr "পুনরুদ্ধার করুন"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."

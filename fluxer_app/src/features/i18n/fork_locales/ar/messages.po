@@ -1398,14 +1398,6 @@ msgstr "الأخيرة"
 msgid "Recent Personas"
 msgstr "الشخصيات الأخيرة"
 
-#. Sort choice in community emoji settings: the newest uploaded emojis first.
-msgid "Recently added"
-msgstr "المضافة حديثًا"
-
-#. Sort order of one’s own Personas list: the personas used most recently first.
-msgid "Recently used"
-msgstr "المستخدمة مؤخرًا"
-
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "إزالة الاسم البديل"
@@ -1458,11 +1450,6 @@ msgstr "إعادة تعيين الإشارة للجميع"
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "هل تريد إعادة تعيين أعداد {name}؟ لا يمكن التراجع عن هذا."
-
-#. Button that brings back a deleted persona
-#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
-msgid "Restore"
-msgstr "استعادة"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
