@@ -19,6 +19,14 @@ vi.mock('@lingui/react/macro', () => ({
 	useLingui: () => ({i18n: {_: (descriptor: {message?: string}) => descriptor.message ?? '', locale: 'en'}}),
 }));
 
+// Upstream's favorites (#4642) reach Navigation from SnapshotHydration, so this file's imports would start
+// Navigation before SelectedChannel. NotificationAutoAck's deferred reaction then reads
+// SelectedChannel.currentChannelId while Navigation is still loading, and MobX keeps that error for every
+// later read. Loading SelectedChannel first keeps the order the app had before (tyne-chat/tyne#1224).
+await vi.hoisted(async () => {
+	await import('@app/features/navigation/state/SelectedChannel');
+});
+
 import type {Channel} from '@app/features/channel/models/Channel';
 import Emoji from '@app/features/emoji/state/Emoji';
 import {
