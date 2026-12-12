@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 
 // Fork: a `:` straight after an emoji starts the emoji search, so emoji can be typed touching each
 // other (tyne-chat/tyne#650). A `:` after a letter, digit or other punctuation still does not.
