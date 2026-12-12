@@ -26,6 +26,7 @@ fn options() -> ResponseBuildOptions {
         nonce: None,
         tts: false,
         include_hidden: false,
+        include_saved: false,
         threads_mask: false,
         excluded_types: Vec::new(),
         attachment_decay: true,
