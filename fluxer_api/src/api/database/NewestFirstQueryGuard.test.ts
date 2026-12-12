@@ -22,6 +22,10 @@ const REVIEWED: Record<string, string> = {
 		'reads every connection; the limit only caps a list far longer than any account has',
 	"channel/repositories/message/MessageDeletionRepository.ts:Messages:columns: ['message_id']":
 		'asks whether a bucket holds any message at all, not which one',
+	"saved_messages/SavedMessageStore.ts:SavedMessages:columns: ['user_id']":
+		'walks every user in partition-key order to sweep them all; the order of rows within a user does not matter',
+	"worker/tasks/FavoritesTasks.ts:FavoriteMemes:columns: ['user_id']":
+		'walks every user in partition-key order to sweep them all; the order of rows within a user does not matter',
 };
 
 function sourceFiles(dir: string): Array<string> {
