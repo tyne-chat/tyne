@@ -72,6 +72,7 @@ impl RouterService for MessagesRouter {
             } => Some(format!(
                 "api-get:{channel_id}:{message_id}:{viewer_user_id}:{source_guild_id:?}:{message_history_cutoff_ms:?}:{can_read_message_history}:{media_endpoint}:{include_reactions:?}:{attachment_decay:?}:{nonce:?}:{tts:?}:{include_hidden}:{threads_mask}:{instance_name}{}",
                 attachment_api_base_suffix(attachment_api_base.as_deref())
+                    + fork_include_saved_suffix(req)
             )),
             MessageRequest::BuildResponse { .. } => None,
             MessageRequest::BuildResponses { .. } => None,
@@ -97,6 +98,7 @@ impl RouterService for MessagesRouter {
             } => Some(format!(
                 "api-list:{channel_id}:{viewer_user_id}:{limit}:{before_id:?}:{after_id:?}:{around_id:?}:{source_guild_id:?}:{message_history_cutoff_ms:?}:{can_read_message_history}:{media_endpoint}:{include_reactions:?}:{attachment_decay:?}:{include_hidden}:{threads_mask}:{exclude_types:?}:{instance_name}{}",
                 attachment_api_base_suffix(attachment_api_base.as_deref())
+                    + fork_include_saved_suffix(req)
             )),
             MessageRequest::ExtractMentions { .. } | MessageRequest::AnalyzeContents { .. } => None,
             // Fork: tyne-chat/tyne#1200.
@@ -109,6 +111,23 @@ fn attachment_api_base_suffix(attachment_api_base: Option<&str>) -> String {
     attachment_api_base
         .map(|base| format!(":{base}"))
         .unwrap_or_default()
+}
+
+// Fork: upstream's key leaves out `include_saved`, so a request that asks for the `saved` flag could
+// share a response built without it (`tests/fork_router_coalesce.rs`). `|` cannot appear in the API
+// base URL before it.
+fn fork_include_saved_suffix(req: &MessageRequest) -> &'static str {
+    match req {
+        MessageRequest::GetResponseById {
+            include_saved: true,
+            ..
+        }
+        | MessageRequest::ListResponses {
+            include_saved: true,
+            ..
+        } => "|saved",
+        _ => "",
+    }
 }
 
 #[cfg(test)]
