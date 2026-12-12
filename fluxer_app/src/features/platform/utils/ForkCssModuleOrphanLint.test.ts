@@ -131,6 +131,7 @@ describe('css-module-orphan-class', () => {
 		const css = '.small { color: red; }\n.large { color: red; }';
 		for (const body of [
 			'export const f = (size: string) => styles[size];',
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: source code for the lint under test, a template literal on purpose
 			'export const g = (kind: string) => styles[`type_${kind}`];',
 			'export const h = clsx(styles);',
 			'export const i = {...styles};',
