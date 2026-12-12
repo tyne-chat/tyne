@@ -1398,14 +1398,6 @@ msgstr "최근"
 msgid "Recent Personas"
 msgstr "최근 페르소나"
 
-#. Sort choice in community emoji settings: the newest uploaded emojis first.
-msgid "Recently added"
-msgstr "최근 추가됨"
-
-#. Sort order of one’s own Personas list: the personas used most recently first.
-msgid "Recently used"
-msgstr "최근 사용한 순"
-
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "별칭 삭제"
@@ -1458,11 +1450,6 @@ msgstr "모두의 시그널 초기화"
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "{name}의 횟수를 초기화할까요? 되돌릴 수 없습니다."
-
-#. Button that brings back a deleted persona
-#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
-msgid "Restore"
-msgstr "복원"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
