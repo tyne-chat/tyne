@@ -27,6 +27,7 @@ fn base_get_request() -> MessageRequest {
         tts: Some(true),
         include_hidden: true,
         threads_mask: true,
+        include_saved: true,
         instance_name: "tyne-a".to_string(),
         attachment_api_base: Some("https://api.a.example".to_string()),
     }
@@ -50,6 +51,7 @@ fn base_list_request() -> MessageRequest {
         attachment_decay: Some(true),
         include_hidden: true,
         threads_mask: true,
+        include_saved: true,
         exclude_types: vec![1, 2],
         instance_name: "tyne-a".to_string(),
         attachment_api_base: Some("https://api.a.example".to_string()),
@@ -75,6 +77,7 @@ fn assert_all_fields_classified(req: &MessageRequest) {
             tts: _,
             include_hidden: _,
             threads_mask: _,
+            include_saved: _,
             instance_name: _,
             attachment_api_base: _,
         } => {}
@@ -95,6 +98,7 @@ fn assert_all_fields_classified(req: &MessageRequest) {
             attachment_decay: _,
             include_hidden: _,
             threads_mask: _,
+            include_saved: _,
             exclude_types: _,
             instance_name: _,
             attachment_api_base: _,
@@ -113,7 +117,7 @@ fn get_response_by_id_coalesce_key_covers_every_non_secret_field() {
     assert_all_fields_classified(&base);
     let base_key = coalesce(&base);
 
-    let mutations: [RequestMutation; 15] = [
+    let mutations: [RequestMutation; 16] = [
         ("channel_id", |r| {
             if let MessageRequest::GetResponseById { channel_id, .. } = r {
                 *channel_id = "ch_2".into();
@@ -196,6 +200,11 @@ fn get_response_by_id_coalesce_key_covers_every_non_secret_field() {
                 *threads_mask = false;
             }
         }),
+        ("include_saved", |r| {
+            if let MessageRequest::GetResponseById { include_saved, .. } = r {
+                *include_saved = false;
+            }
+        }),
         ("instance_name", |r| {
             if let MessageRequest::GetResponseById { instance_name, .. } = r {
                 *instance_name = "tyne-b".into();
@@ -245,7 +254,7 @@ fn list_responses_coalesce_key_covers_every_non_secret_field() {
     assert_all_fields_classified(&base);
     let base_key = coalesce(&base);
 
-    let mutations: [RequestMutation; 17] = [
+    let mutations: [RequestMutation; 18] = [
         ("channel_id", |r| {
             if let MessageRequest::ListResponses { channel_id, .. } = r {
                 *channel_id = "ch_2".into();
@@ -331,6 +340,11 @@ fn list_responses_coalesce_key_covers_every_non_secret_field() {
         ("threads_mask", |r| {
             if let MessageRequest::ListResponses { threads_mask, .. } = r {
                 *threads_mask = false;
+            }
+        }),
+        ("include_saved", |r| {
+            if let MessageRequest::ListResponses { include_saved, .. } = r {
+                *include_saved = false;
             }
         }),
         ("exclude_types", |r| {
