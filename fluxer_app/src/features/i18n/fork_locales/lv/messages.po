@@ -1398,14 +1398,6 @@ msgstr "Nesen lietotās"
 msgid "Recent Personas"
 msgstr "Nesen lietotās personas"
 
-#. Sort choice in community emoji settings: the newest uploaded emojis first.
-msgid "Recently added"
-msgstr "Nesen pievienotās"
-
-#. Sort order of one’s own Personas list: the personas used most recently first.
-msgid "Recently used"
-msgstr "Nesen lietotās"
-
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "Noņemt aizstājvārdu"
@@ -1458,11 +1450,6 @@ msgstr "Atiestatīt signālu visiem"
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "Atiestatīt {name} skaitītājus? To nevar atsaukt."
-
-#. Button that brings back a deleted persona
-#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
-msgid "Restore"
-msgstr "Atjaunot"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
