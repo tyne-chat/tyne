@@ -1398,14 +1398,6 @@ msgstr "Son kullanılanlar"
 msgid "Recent Personas"
 msgstr "Son Personalar"
 
-#. Sort choice in community emoji settings: the newest uploaded emojis first.
-msgid "Recently added"
-msgstr "Son eklenenler"
-
-#. Sort order of one’s own Personas list: the personas used most recently first.
-msgid "Recently used"
-msgstr "Son kullanılanlar"
-
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "Takma adı kaldır"
@@ -1458,11 +1450,6 @@ msgstr "Sinyali herkes için sıfırla"
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "{name} sayıları sıfırlansın mı? Bu işlem geri alınamaz."
-
-#. Button that brings back a deleted persona
-#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
-msgid "Restore"
-msgstr "Geri yükle"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
