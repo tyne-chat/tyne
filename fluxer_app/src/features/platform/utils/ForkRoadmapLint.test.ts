@@ -112,11 +112,11 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 	it('enforces synced-field-proto-parity through imported codecs and revision-pinned proto baseline subtraction (F-003, F-015, F-035, F-056)', () => {
 		const headProto = parseProtoMessages(
 			['syntax = "proto3";', 'message KeyPrefs {', '  bool keep_field = 1;', '  bool extra_field = 2;', '}'].join('\n'),
-			'packages/schema/proto/test.proto',
+			'fluxer_common/js/fluxer-schema/proto/test.proto',
 		);
 		const baseProto = parseProtoMessages(
 			['syntax = "proto3";', 'message KeyPrefs {', '  bool keep_field = 1;', '}'].join('\n'),
-			'packages/schema/proto/test.proto',
+			'fluxer_common/js/fluxer-schema/proto/test.proto',
 		);
 		const codecModule = [
 			'export const encodeKeyPrefs = (s: {keepField: boolean}) => ({keepField: s.keepField});',
@@ -153,7 +153,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			},
 		});
 		expect(res.problems).toEqual([
-			'src/features/input/state/InputKeybind.ts:5:7: [synced-field-proto-parity] `makeSyncedField(KeyPrefsSchema)` omits protobuf field `KeyPrefs.extra_field` (`extraField`, tag 2) in `toMessage`, silently wiping it on web saves (`packages/schema/AGENTS.md`)',
+			'src/features/input/state/InputKeybind.ts:5:7: [synced-field-proto-parity] `makeSyncedField(KeyPrefsSchema)` omits protobuf field `KeyPrefs.extra_field` (`extraField`, tag 2) in `toMessage`, silently wiping it on web saves (`fluxer_common/js/fluxer-schema/AGENTS.md`)',
 		]);
 	});
 
@@ -331,7 +331,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		);
 		expect(ctrlRes.problems).toEqual([
 			'fluxer_api/src/api/persona/BadController.ts:2:9: [api-persona-and-message-hygiene] `loadPersonaImageSources` imported outside persona export / import-preview modules risks leaking external PluralKit links (`api/persona/AGENTS.md`)',
-			'fluxer_api/src/api/persona/BadController.ts:6:36: [api-controller-hygiene] controller-local schema `LocalBodySchema` in `GatedJsonValidator(control)` fails `pnpm openapi:generate` as "Unknown OpenAPI schema" (export from `packages/schema/src/domains/` instead)',
+			'fluxer_api/src/api/persona/BadController.ts:6:36: [api-controller-hygiene] controller-local schema `LocalBodySchema` in `GatedJsonValidator(control)` fails `pnpm openapi:generate` as "Unknown OpenAPI schema" (export from `fluxer_common/js/fluxer-schema/src/domains/` instead)',
 			'fluxer_api/src/api/persona/BadController.ts:6:91: [api-controller-hygiene] aliased schema import `OtherSchema as AliasedSchema` in `OpenAPI.responseSchema` fails `RouteExtractor` during `pnpm openapi:generate`',
 			'fluxer_api/src/api/persona/BadController.ts:7:2: [api-persona-and-message-hygiene] `generateSnowflake()` in `api/persona/` breaks ms-ordered PluralKit export IDs (use `PersonaIdGenerator`; `api/persona/AGENTS.md`)',
 			'fluxer_api/src/api/persona/BadController.ts:8:7: [api-persona-and-message-hygiene] `loadPersonaImageSources()` called outside persona export / import-preview modules (`api/persona/AGENTS.md`)',
@@ -375,7 +375,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		// F-021, F-022, F-046: oneof arms and multiline fields; a field on a `reserved` number is left to
 		// `buf`, which refuses it (tyne-chat/tyne#990).
 		const protoRes = lintFileWithPipeline(
-			'packages/schema/proto/fluxer/user/preferences/v1/preferences.proto',
+			'fluxer_common/js/fluxer-schema/proto/fluxer/user/preferences/v1/preferences.proto',
 			[
 				'syntax = "proto3";',
 				'message SyncedPreferences {',
@@ -395,7 +395,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			},
 		);
 		expect(protoRes.problems).toEqual([
-			'packages/schema/proto/fluxer/user/preferences/v1/preferences.proto:5:10: [proto-retired-fields] field `SyncedPreferences.oneof_retired = 120` reuses retired fork tag 120 stripped by `RetiredSyncedPreferenceFields.ts` (tyne-chat/tyne#125, #127)',
+			'fluxer_common/js/fluxer-schema/proto/fluxer/user/preferences/v1/preferences.proto:5:10: [proto-retired-fields] field `SyncedPreferences.oneof_retired = 120` reuses retired fork tag 120 stripped by `RetiredSyncedPreferenceFields.ts` (tyne-chat/tyne#125, #127)',
 		]);
 
 		// F-004, F-023, F-033, F-047: MessageRequest enum, Option with deserialize_with,
@@ -465,7 +465,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 
 		// F-024: literal discriminants in binary.rs (including single-expr arms & if-let branches).
 		const binRes = lintFileWithPipeline(
-			'packages/markdown_parser/rust/src/binary.rs',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
 			[
 				'const FORK_BAD_TAG: u8 = 14;',
 				'fn write_node(out: &mut Vec<u8>, node: &Node) {',
@@ -489,10 +489,10 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			},
 		);
 		expect(binRes.problems).toEqual([
-			'packages/markdown_parser/rust/src/binary.rs:1:1: [markdown-fork-binary-tag-range] fork markdown binary tag `FORK_BAD_TAG = 14` (14) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
-			'packages/markdown_parser/rust/src/binary.rs:4:34: [markdown-fork-binary-tag-range] fork markdown binary tag `write_node.push = 21` (21) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
-			'packages/markdown_parser/rust/src/binary.rs:10:34: [markdown-fork-binary-tag-range] fork markdown binary tag `write_mention.push = 7` (7) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
-			'packages/markdown_parser/rust/src/binary.rs:11:53: [markdown-fork-binary-tag-range] fork markdown binary tag `write_mention.push = 8` (8) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs:1:1: [markdown-fork-binary-tag-range] fork markdown binary tag `FORK_BAD_TAG = 14` (14) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs:4:34: [markdown-fork-binary-tag-range] fork markdown binary tag `write_node.push = 21` (21) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs:10:34: [markdown-fork-binary-tag-range] fork markdown binary tag `write_mention.push = 7` (7) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs:11:53: [markdown-fork-binary-tag-range] fork markdown binary tag `write_mention.push = 8` (8) must count down from `255` (`240..=255`), never taking upstream sequential values (tyne-chat/tyne#135)',
 		]);
 	});
 
@@ -561,7 +561,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		// F-015 (write keys vs logging/void reads), F-019 (switch transform), F-020 (async editor.update), F-030/F-031/F-043
 		const headProto2 = parseProtoMessages(
 			['syntax = "proto3";', 'message WriteCheck {', '  bool extra_field = 1;', '}'].join('\n'),
-			'packages/schema/proto/w.proto',
+			'fluxer_common/js/fluxer-schema/proto/w.proto',
 		);
 		const syncCodec = [
 			'export const enc = (s: any) => { console.log(s.extraField); return {}; };',
@@ -585,7 +585,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			},
 		);
 		expect(syncR2.problems).toEqual([
-			'src/features/sync/Store.ts:4:7: [synced-field-proto-parity] `makeSyncedField(WriteCheckSchema)` omits protobuf field `WriteCheck.extra_field` (`extraField`, tag 1) in `toMessage/applyMessage`, silently wiping it on web saves (`packages/schema/AGENTS.md`)',
+			'src/features/sync/Store.ts:4:7: [synced-field-proto-parity] `makeSyncedField(WriteCheckSchema)` omits protobuf field `WriteCheck.extra_field` (`extraField`, tag 1) in `toMessage/applyMessage`, silently wiping it on web saves (`fluxer_common/js/fluxer-schema/AGENTS.md`)',
 		]);
 
 		const lexIoR2 = lintFileWithPipeline(
@@ -899,12 +899,17 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'    }',
 			'}',
 		].join('\n');
-		const r3BinRes = lintFileWithPipeline('packages/markdown_parser/rust/src/binary.rs', binSwapped, new Set([3, 4]), {
-			linters: ['backend-desktop'],
-			rules: new Set(['markdown-fork-binary-tag-range']),
-			forkLines: new Set([3, 4]),
-			mergeBaseSource: binBaseline,
-		});
+		const r3BinRes = lintFileWithPipeline(
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
+			binSwapped,
+			new Set([3, 4]),
+			{
+				linters: ['backend-desktop'],
+				rules: new Set(['markdown-fork-binary-tag-range']),
+				forkLines: new Set([3, 4]),
+				mergeBaseSource: binBaseline,
+			},
+		);
 		expect(r3BinRes.problems).toHaveLength(2);
 
 		// F-080 / F-023: baseline #[serde(rename)] enum variant + attribute-only Option edit
@@ -983,7 +988,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 
 		const pProto = parseProtoMessages(
 			['syntax = "proto3";', 'message Destr {', '  bool extra_field = 1;', '}'].join('\n'),
-			'packages/schema/proto/p.proto',
+			'fluxer_common/js/fluxer-schema/proto/p.proto',
 		);
 		const r3Destr = lintFileWithPipeline(
 			'src/features/sync/DestrStore.ts',
@@ -1050,7 +1055,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'}',
 		].join('\n');
 		const r4BinBranch = lintFileWithPipeline(
-			'packages/markdown_parser/rust/src/binary.rs',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
 			binBranchSwapped,
 			new Set([5, 7]),
 			{
@@ -1100,7 +1105,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'}',
 		].join('\n');
 		const r4BinSplitOk = lintFileWithPipeline(
-			'packages/markdown_parser/rust/src/binary.rs',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
 			binSplitOk,
 			new Set([5, 7]),
 			{
@@ -1112,7 +1117,7 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 		);
 		expect(r4BinSplitOk.problems).toHaveLength(0);
 		const r4BinSplitBad = lintFileWithPipeline(
-			'packages/markdown_parser/rust/src/binary.rs',
+			'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
 			binSplitSwapped,
 			new Set([5, 7]),
 			{
@@ -1260,12 +1265,17 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'}',
 		].join('\n');
 		expect(
-			lintFileWithPipeline('packages/markdown_parser/rust/src/binary.rs', binNoneFirstOk, new Set([4, 5, 7]), {
-				linters: ['backend-desktop'],
-				rules: new Set(['markdown-fork-binary-tag-range']),
-				forkLines: new Set([4, 5, 7]),
-				mergeBaseSource: binUnbranchedBase,
-			}).problems,
+			lintFileWithPipeline(
+				'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
+				binNoneFirstOk,
+				new Set([4, 5, 7]),
+				{
+					linters: ['backend-desktop'],
+					rules: new Set(['markdown-fork-binary-tag-range']),
+					forkLines: new Set([4, 5, 7]),
+					mergeBaseSource: binUnbranchedBase,
+				},
+			).problems,
 		).toHaveLength(0);
 
 		const binGuardSwapBase = [
@@ -1295,12 +1305,17 @@ describe('fork-lint roadmap rules (tyne-chat/tyne#983)', () => {
 			'}',
 		].join('\n');
 		expect(
-			lintFileWithPipeline('packages/markdown_parser/rust/src/binary.rs', binGuardSwapHead, new Set([4]), {
-				linters: ['backend-desktop'],
-				rules: new Set(['markdown-fork-binary-tag-range']),
-				forkLines: new Set([4]),
-				mergeBaseSource: binGuardSwapBase,
-			}).problems,
+			lintFileWithPipeline(
+				'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs',
+				binGuardSwapHead,
+				new Set([4]),
+				{
+					linters: ['backend-desktop'],
+					rules: new Set(['markdown-fork-binary-tag-range']),
+					forkLines: new Set([4]),
+					mergeBaseSource: binGuardSwapBase,
+				},
+			).problems,
 		).toHaveLength(1);
 
 		// F-085, F-086, F-094, F-073: promise-returning map in Promise.all, const joined = Promise.allSettled(...), verified wrappers vs withTimeout, return ids.map(id => this.persistLater(id))
