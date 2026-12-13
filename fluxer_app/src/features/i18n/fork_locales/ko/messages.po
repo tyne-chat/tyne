@@ -1343,6 +1343,7 @@ msgstr "프로필 카드는 메시지를 클릭하면 볼 수 있고, 공개 페
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "공개"
 
