@@ -2,7 +2,7 @@
 
 //! Fork: the user agent of link previews. Upstream's names Fluxer's bot and website, so every site
 //! Tyne previews a link from would take Tyne for Fluxer (tyne-chat/tyne#1038). The other services
-//! send the same string (`packages/constants/src/ForkUserAgent.ts`).
+//! send the same string (`fluxer_common/js/fluxer-constants/src/ForkUserAgent.ts`).
 
 pub(super) const FORK_USER_AGENT: &str =
     "Mozilla/5.0 (compatible; Tynebot/1.0; +https://tyne.chat)";
