@@ -73,7 +73,7 @@ tools/ci/check-cargo-lockfiles.sh
 # Gleam 1.19.2, Erlang/OTP 28 and Cargo, fluxer_gateway/AGENTS.md "Tests"), Knip, synced catalogues,
 # API docs, and a check of the admin, messages and media-proxy crates.
 (for s in gateway_fmt gateway_rust_fmt gateway_clippy gateway_compile gateway_rust_test gateway_test gateway_bouncer_test knip; do tools/ci/run.sh ci --step $s || exit 1; done)
-pnpm i18n:compile && git diff --exit-code -- packages/errors/src/i18n/weblate fluxer_api/pkgs/email/src/email_i18n fluxer_api/src/api/content_i18n/weblate
+pnpm i18n:compile && git diff --exit-code -- fluxer_common/js/fluxer-errors/src/i18n/weblate fluxer_api/pkgs/email/src/email_i18n fluxer_api/src/api/content_i18n/weblate
 pnpm --filter fluxer_docs build
 cargo check -p fluxer_admin -p fluxer-messages -p fluxer-media-proxy
 # Rust tests.

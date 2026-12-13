@@ -94,7 +94,7 @@ Also good to know:
 
 ## An upload fails
 
-<!-- checked: fluxer_app/src/features/channel/components/UploadManager.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentUploadConnectivityModal.tsx, packages/limits/src/LimitDefaults.ts, packages/constants/src/LimitConstants.ts -->
+<!-- checked: fluxer_app/src/features/channel/components/UploadManager.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentUploadConnectivityModal.tsx, fluxer_common/js/fluxer-limits/src/LimitDefaults.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts -->
 
 The instance sets the size limit for files, and the same limit applies on every app. What the web
 and desktop apps show:
