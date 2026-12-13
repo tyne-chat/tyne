@@ -1343,6 +1343,7 @@ msgstr "Mabubuksan ang profile card kapag na-click ang mga mensahe, at makikita 
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Pampubliko"
 
