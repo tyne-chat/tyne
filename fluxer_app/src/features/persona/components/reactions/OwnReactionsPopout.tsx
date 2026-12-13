@@ -127,7 +127,6 @@ export function toggleOwnReactionsPopout(
 		key,
 		target,
 		position: 'bottom-start',
-		animationType: 'none',
 		render: ({onClose}) => (
 			<OwnReactionsPopout
 				channelId={message.channelId}
