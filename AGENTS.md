@@ -177,6 +177,12 @@ Use `rem` (16px = 1rem, `remFromPx(n)`, `var(--radius-full)`), not `px`, which i
 (`tyne-chat/tyne#636`). Enforced by `fork-lint.mjs` (`--linter px`); upstream `px` exceptions are
 in `CHECKS.md`.
 
+## CSS module names
+
+Read a class as the build exports it, in camelCase only: `.type_update` is `styles.typeUpdate`
+(`tyne-chat/tyne#1215`). The generated types and `fork-lint.mjs` (`css-module-unknown-class`) check
+this, except for a key known only at run time (a prop or parameter).
+
 ## Phone or desktop: the device decides
 
 Phones and tablets use the mobile layout and computers never do, at any window width
