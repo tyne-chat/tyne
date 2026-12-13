@@ -89,6 +89,7 @@ fn envelope(kind: String, push: Option(String)) -> RawJson {
 // What upstream's `presence/rpc.gleam` makes of a DM message, as far as the
 // fork relies on it: its author, channel and id.
 fn dm_message(
+  _user: id.UserId,
   fields: Result(List(#(String, JsonTree)), Nil),
   data: RawJson,
 ) -> Option(DmMessage) {
@@ -116,7 +117,8 @@ fn dm_message(
 }
 
 fn user_event(name: String, data: RawJson) -> protocol.UserEvent {
-  dm_thread_presence.user_event(name, data, dm_message)
+  let assert Ok(user) = id.user_id(follower)
+  dm_thread_presence.user_event(user, name, data, dm_message)
 }
 
 fn text(raw: RawJson) -> String {
@@ -129,12 +131,11 @@ fn create(message_text: String) -> MessageCreate {
     raw_json.read(raw_json.wrap_string(message_text), decode.dynamic)
   let assert Ok(data) = message.decode_data(raw)
   let assert Ok(recipient) = id.user_id(follower)
-  let assert Ok(sender) = id.user_id(author)
   let assert Ok(created) =
     message.private_message(
       data,
       recipient,
-      sender,
+      author,
       format.private_markdown_context(data),
     )
   created

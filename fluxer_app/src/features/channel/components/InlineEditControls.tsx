@@ -174,7 +174,6 @@ export const InlineEditControls = observer(
 						/>
 					),
 					position: 'top-start',
-					animationType: 'none',
 					onOpen: () => setPickerOpen(true),
 					onClose: () => {
 						setPickerOpen(false);

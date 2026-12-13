@@ -2,6 +2,7 @@
 
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
+import {withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import {dropRetiredSyncedPreferenceFields} from '@app/api/persona/RetiredSyncedPreferenceFields';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -159,6 +160,12 @@ describe('dropRetiredSyncedPreferenceFields: the old mobile doubles in accessibi
 	});
 });
 
+// A save stores the blob re-encoded in the schema's order, with upstream's retired Fluxer HQ nagbar dismissed
+// (withRetiredNagbarsDismissed, fluxerapp/fluxer#4658): what upstream alone stores for `blob`.
+function asSaved(blob: string): string {
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(decodeSyncedPreferences(blob)));
+}
+
 describe('saving and reading settings with the old mobile doubles', () => {
 	let harness: ApiTestHarness;
 	beforeEach(async () => {
@@ -171,8 +178,7 @@ describe('saving and reading settings with the old mobile doubles', () => {
 	test('a save removes them before the blob is read', async () => {
 		const account = await createTestAccount(harness);
 		const {json} = await updateUserSettings(harness, account.token, {synced_preferences: old});
-		// A save stores the blob re-encoded in the schema's order.
-		expect(json.synced_preferences).toBe(encodeSyncedPreferences(decodeSyncedPreferences(cleaned)));
+		expect(json.synced_preferences).toBe(asSaved(cleaned));
 	});
 
 	test('a blob stored before the fix is served without them', async () => {
@@ -196,13 +202,13 @@ describe('saving settings with the old persona fields', () => {
 		const {json} = await updateUserSettings(harness, account.token, {
 			synced_preferences: withFields(current, ...oldPersonaFields),
 		});
-		expect(json.synced_preferences).toBe(current);
+		expect(json.synced_preferences).toBe(asSaved(current));
 		expect(decodeSyncedPreferences(json.synced_preferences).sanitizeUrls).toBe(true);
 	});
 
-	test('stores a blob that never had them exactly as before', async () => {
+	test('stores a blob that never had them as upstream does', async () => {
 		const account = await createTestAccount(harness);
 		const {json} = await updateUserSettings(harness, account.token, {synced_preferences: current});
-		expect(json.synced_preferences).toBe(current);
+		expect(json.synced_preferences).toBe(asSaved(current));
 	});
 });
