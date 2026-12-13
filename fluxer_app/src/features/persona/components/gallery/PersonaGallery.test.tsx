@@ -54,14 +54,18 @@ vi.mock('@app/features/messaging/components/markdown', () => ({
 	SafeMarkdown: ({content}: {content?: string}) => <div data-flx="persona.gallery-test.safe-markdown">{content}</div>,
 }));
 
+import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {PersonaGallery} from '@app/features/persona/components/gallery/PersonaGallery';
 import {PersonaGalleryNav} from '@app/features/persona/state/PersonaGalleryNav';
 import {PersonaGalleryPrefs} from '@app/features/persona/state/PersonaGalleryPrefs';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import Relationships from '@app/features/relationship/state/Relationships';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {User} from '@app/features/user/models/User';
+import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {runInAction} from 'mobx';
-import {act} from 'react';
+import {act, type ReactElement} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -122,6 +126,7 @@ describe('PersonaGallery', () => {
 	afterEach(() => {
 		act(() => root.unmount());
 		container.remove();
+		Relationships.removeRelationship(other.id);
 	});
 
 	const render = async (user: User) => {
@@ -185,6 +190,43 @@ describe('PersonaGallery', () => {
 
 		await act(async () => (container.querySelector('[data-flx="persona.gallery.detail.back"]') as HTMLElement).click());
 		expect(names(container, '[data-flx="persona.gallery.card.name-text"]')).toEqual(['Ash', 'Wren']);
+	});
+
+	const openWrenOf = async (user: User) => {
+		PersonaGalleryNav.request(user.id, '200000000000000002');
+		await render(user);
+		return container.querySelector('[data-flx="persona.gallery.detail.message"]') as HTMLButtonElement;
+	};
+
+	it('opens the account’s DM from Message on one of its personas', async () => {
+		const message = await openWrenOf(other);
+		expect(message.textContent).toBe('Message');
+
+		await act(async () => message.click());
+
+		expect(PrivateChannelCommands.openDMChannel).toHaveBeenCalledWith(other.id);
+		expect(ModalCommands.push).not.toHaveBeenCalled();
+	});
+
+	it('says Open DM on a blocked account’s persona and asks before opening the DM (tyne-chat/tyne#1233)', async () => {
+		Relationships.updateRelationship({id: other.id, type: RelationshipTypes.BLOCKED, since: '2026-01-01'});
+		const message = await openWrenOf(other);
+		expect(message.textContent).toBe('Open DM');
+
+		await act(async () => message.click());
+
+		expect(ModalCommands.push).toHaveBeenCalledTimes(1);
+		expect(PrivateChannelCommands.openDMChannel).not.toHaveBeenCalled();
+		const confirm = (
+			vi.mocked(ModalCommands.push).mock.calls[0]![0] as unknown as () => ReactElement<{
+				description: string;
+				onPrimary: () => Promise<void>;
+			}>
+		)();
+		expect(confirm.props.description).toContain('You blocked bob.');
+		await act(async () => confirm.props.onPrimary());
+
+		expect(PrivateChannelCommands.openDMChannel).toHaveBeenCalledWith(other.id);
 	});
 
 	it('opens the persona a popout asked for', async () => {
