@@ -30,7 +30,10 @@ describe('upstream branding lint (tyne-chat/tyne#1018)', () => {
 	});
 
 	it('reports the same in desktop code and in packages, where it is the only backend rule that runs', () => {
-		for (const file of ['fluxer_desktop/src/main/BrandingFixture.tsx', 'packages/constants/src/BrandingFixture.tsx']) {
+		for (const file of [
+			'fluxer_desktop/src/main/BrandingFixture.tsx',
+			'fluxer_common/js/fluxer-constants/src/BrandingFixture.tsx',
+		]) {
 			const {problems} = lintFileWithPipeline(file, fixture, 'all', {linters: ['backend-desktop']});
 			expect([...new Set(lines(problems))], file).toEqual(marked);
 			expect(
