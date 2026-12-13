@@ -12,6 +12,8 @@ export const FILTER_BY_VISIBILITY_DESCRIPTOR = msg({
 export const FILTER_ALL_DESCRIPTOR = msg({message: 'All', comment: 'Chip above the persona list: every persona.'});
 export const FILTER_PUBLIC_DESCRIPTOR = msg({
 	message: 'Public',
+	// A persona's, in the persona's grammatical gender; upstream's 'Public' is a poll's (tyne-chat/tyne#1238).
+	context: 'persona-visibility',
 	comment: 'Chip above the persona list: public personas.',
 });
 export const FILTER_UNLISTED_DESCRIPTOR = msg({
