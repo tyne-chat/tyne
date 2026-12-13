@@ -51,7 +51,7 @@ the link it gives you.
 
 ## Creating a community
 
-<!-- checked: fluxer_app/src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx, fluxer_app/src/features/guild/components/modals/AddGuildModal.tsx, packages/limits/src/ForkCommunityCreation.ts, fluxer_api/src/api/guild/controllers/GuildBaseController.ts, fluxer_app/src/features/app/components/layout/GuildsLayout.tsx -->
+<!-- checked: fluxer_app/src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx, fluxer_app/src/features/guild/components/modals/AddGuildModal.tsx, fluxer_common/js/fluxer-limits/src/ForkCommunityCreation.ts, fluxer_api/src/api/guild/controllers/GuildBaseController.ts, fluxer_app/src/features/app/components/layout/GuildsLayout.tsx -->
 
 1. Click the **+** in the community list (**Create or join a community**).
 2. Choose **Create community**.
@@ -129,7 +129,7 @@ settings**, **Edit community profile**, **Hide muted channels** and **Leave comm
 
 ### Custom emoji
 
-<!-- checked: fluxer_app/src/features/guild/components/modals/guild_tabs/GuildEmojiTab.tsx, packages/constants/src/AssetFormatPolicy.ts, packages/constants/src/LimitConstants.ts, fluxer_app/src/features/emoji/state/GuildEmojiListPrefs.ts -->
+<!-- checked: fluxer_app/src/features/guild/components/modals/guild_tabs/GuildEmojiTab.tsx, fluxer_common/js/fluxer-constants/src/AssetFormatPolicy.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, fluxer_app/src/features/emoji/state/GuildEmojiListPrefs.ts -->
 
 You need **Create emoji & stickers** or **Manage emoji & stickers**.
 
@@ -146,7 +146,7 @@ The list in the **Emoji** tab is sorted by name (A–Z) unless you choose **Rece
 
 ### Stickers
 
-<!-- checked: fluxer_app/src/features/guild/components/modals/guild_tabs/GuildStickersTab.tsx, fluxer_app/src/features/expressions/utils/ForkStickerUpload.ts, packages/constants/src/AssetFormatPolicy.ts -->
+<!-- checked: fluxer_app/src/features/guild/components/modals/guild_tabs/GuildStickersTab.tsx, fluxer_app/src/features/expressions/utils/ForkStickerUpload.ts, fluxer_common/js/fluxer-constants/src/AssetFormatPolicy.ts -->
 
 **To add a sticker:** **Community settings** > **Stickers** > **Upload sticker**, one file at a time.
 Give it a **Name** (2 to 30 characters).
