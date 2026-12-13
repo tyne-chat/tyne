@@ -1343,6 +1343,7 @@ msgstr "Kartu profil dapat diakses saat mengeklik pesan dan terlihat di daftar p
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Publik"
 
