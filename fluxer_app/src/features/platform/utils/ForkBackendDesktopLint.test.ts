@@ -51,7 +51,7 @@ describe('fork-backend-desktop-lint', () => {
 
 	it('flags zod-schema-trap for coercive query traps, metadata order, and patch defaults', () => {
 		const problems = lint(
-			'packages/schema/src/domains/persona/ExampleSchemas.ts',
+			'fluxer_common/js/fluxer-schema/src/domains/persona/ExampleSchemas.ts',
 			[
 				'export const BadQuerySchema = z.object({',
 				'\toffset: z.coerce.number().int().min(0).optional().default(0),',
@@ -69,10 +69,10 @@ describe('fork-backend-desktop-lint', () => {
 			].join('\n'),
 		);
 		expect(problems).toEqual([
-			'packages/schema/src/domains/persona/ExampleSchemas.ts:2:10: [zod-schema-trap] `z.coerce.number()` without `min(>=1)` in `BadQuerySchema` turns empty `?k=` (null) into 0 (use `createQueryIntegerType` or positive `min`; tyne-chat/tyne#200)',
-			'packages/schema/src/domains/persona/ExampleSchemas.ts:3:8: [zod-schema-trap] `z.coerce.boolean()` in `BadQuerySchema` turns `"false"` into `true` (use `QueryBooleanType`)',
-			'packages/schema/src/domains/persona/ExampleSchemas.ts:4:5: [zod-schema-trap] `preserveEmptyValues: true` registered before `.default()` in `BadQuerySchema` is hidden from Validator.ts (place `.register()` after `.default()`; tyne-chat/tyne#200)',
-			'packages/schema/src/domains/persona/ExampleSchemas.ts:7:14: [zod-schema-trap] `.default()` in Update/Patch schema `BadUpdateRequestSchema` overwrites stored values when fields are omitted',
+			'fluxer_common/js/fluxer-schema/src/domains/persona/ExampleSchemas.ts:2:10: [zod-schema-trap] `z.coerce.number()` without `min(>=1)` in `BadQuerySchema` turns empty `?k=` (null) into 0 (use `createQueryIntegerType` or positive `min`; tyne-chat/tyne#200)',
+			'fluxer_common/js/fluxer-schema/src/domains/persona/ExampleSchemas.ts:3:8: [zod-schema-trap] `z.coerce.boolean()` in `BadQuerySchema` turns `"false"` into `true` (use `QueryBooleanType`)',
+			'fluxer_common/js/fluxer-schema/src/domains/persona/ExampleSchemas.ts:4:5: [zod-schema-trap] `preserveEmptyValues: true` registered before `.default()` in `BadQuerySchema` is hidden from Validator.ts (place `.register()` after `.default()`; tyne-chat/tyne#200)',
+			'fluxer_common/js/fluxer-schema/src/domains/persona/ExampleSchemas.ts:7:14: [zod-schema-trap] `.default()` in Update/Patch schema `BadUpdateRequestSchema` overwrites stored values when fields are omitted',
 		]);
 	});
 
@@ -276,7 +276,7 @@ describe('fork-backend-desktop-lint', () => {
 
 	it('allows z.coerce.number().min(0) when wrapped in z.preprocess while flagging unguarded coerce', () => {
 		const problems = lint(
-			'packages/schema/src/domains/guild/ExampleSchemas.ts',
+			'fluxer_common/js/fluxer-schema/src/domains/guild/ExampleSchemas.ts',
 			[
 				'export const QuerySchema = z.object({',
 				'\tsafeOffset: z.preprocess(rejectEmptyQueryNumber, z.coerce.number().int().min(0).optional()),',
@@ -286,7 +286,7 @@ describe('fork-backend-desktop-lint', () => {
 			'all',
 		);
 		expect(problems).toEqual([
-			'packages/schema/src/domains/guild/ExampleSchemas.ts:3:13: [zod-schema-trap] `z.coerce.number()` without `min(>=1)` in `QuerySchema` turns empty `?k=` (null) into 0 (use `createQueryIntegerType` or positive `min`; tyne-chat/tyne#200)',
+			'fluxer_common/js/fluxer-schema/src/domains/guild/ExampleSchemas.ts:3:13: [zod-schema-trap] `z.coerce.number()` without `min(>=1)` in `QuerySchema` turns empty `?k=` (null) into 0 (use `createQueryIntegerType` or positive `min`; tyne-chat/tyne#200)',
 		]);
 	});
 

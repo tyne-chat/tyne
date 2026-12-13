@@ -8,7 +8,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const DESKTOP_SRC = new URL('../', import.meta.url);
-const PACKAGES = new URL('../../../packages/', import.meta.url);
+const PACKAGES = new URL('../../../fluxer_common/js/', import.meta.url);
 const APP_SRC = new URL('../../../fluxer_app/src/', import.meta.url);
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -119,7 +119,10 @@ registerHooks({
 			return {shortCircuit: true, url: new URL(`${specifier.slice('@app/'.length)}.ts`, APP_SRC).href};
 		}
 		if (specifier.startsWith('@fluxer/')) {
-			return {shortCircuit: true, url: new URL(`${specifier.slice('@fluxer/'.length)}.ts`, PACKAGES).href};
+			// `@fluxer/date_utils/src/X` is `fluxer_common/js/fluxer-date-utils/src/X.ts` (upstream's 3f98a80d66).
+			const [name, ...rest] = specifier.slice('@fluxer/'.length).split('/');
+			const file = `fluxer-${name.replaceAll('_', '-')}/${rest.join('/')}.ts`;
+			return {shortCircuit: true, url: new URL(file, PACKAGES).href};
 		}
 		if (specifier.startsWith('@electron/')) {
 			return {shortCircuit: true, url: new URL(`${specifier.slice('@electron/'.length)}.ts`, DESKTOP_SRC).href};
