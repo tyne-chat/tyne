@@ -839,9 +839,9 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 		try {
 			const appDir = path.join(tmpRoot, 'fluxer_app');
 			fs.mkdirSync(path.join(appDir, 'src', 'features', 'acc', 'state'), {recursive: true});
-			fs.mkdirSync(path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1'), {recursive: true});
+			fs.mkdirSync(path.join(tmpRoot, 'fluxer_common', 'js', 'fluxer-schema', 'proto', 'v1'), {recursive: true});
 			fs.writeFileSync(
-				path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1', 'acc.proto'),
+				path.join(tmpRoot, 'fluxer_common', 'js', 'fluxer-schema', 'proto', 'v1', 'acc.proto'),
 				'syntax = "proto3";\nmessage AccSettings { bool keep_me = 1; }\n',
 			);
 			fs.writeFileSync(
@@ -870,7 +870,7 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 
 			// Modify ONLY the .proto file; AccStore.ts must still be discovered in web-safety diff mode.
 			fs.writeFileSync(
-				path.join(tmpRoot, 'packages', 'schema', 'proto', 'v1', 'acc.proto'),
+				path.join(tmpRoot, 'fluxer_common', 'js', 'fluxer-schema', 'proto', 'v1', 'acc.proto'),
 				'syntax = "proto3";\nmessage AccSettings { bool keep_me = 1; bool new_opt = 2; }\n',
 			);
 			const protoOnlyTargets = discoverMonorepoTargets({
