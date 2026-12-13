@@ -650,20 +650,38 @@
 	position: relative;
 }
 
+/* The header is laid out as the account's full profile (tyne-chat/tyne#1234): on a computer the
+   profile window's (UserProfileModal.module.css: a 20:7 banner, the avatar centred on its lower
+   edge, the name block 1rem below the buttons and 0.75rem further in, all times
+   --profile-modal-scale), on a phone the account's phone sheet (UserProfileMobileSheet.module.css,
+   as PersonaProfileMobileSheet has it: an 11.5rem banner, the avatar 2.5rem above its lower edge).
+   The avatar's size, border and inset follow the banner's width (PersonaDetailHeaderGeometry.ts). */
 .detailBanner {
-	aspect-ratio: 17 / 6;
+	aspect-ratio: 20 / 7;
 	overflow: hidden;
 	background-color: var(--background-tertiary);
 }
 
+.detailMobile .detailBanner {
+	aspect-ratio: auto;
+	height: 11.5rem;
+}
+
 .detailAvatar {
 	position: absolute;
-	inset-inline-start: 1rem;
+	inset-inline-start: var(--persona-detail-avatar-left, 1rem);
 	bottom: 0;
 	display: inline-flex;
+	border: var(--persona-detail-avatar-border, 0.3rem) solid var(--background-primary);
 	border-radius: 50%;
-	box-shadow: 0 0 0 0.375rem var(--background-primary);
+	background-color: var(--background-primary);
 	transform: translateY(50%);
+}
+
+.detailMobile .detailAvatar {
+	top: calc(100% - 2.5rem);
+	bottom: auto;
+	transform: none;
 }
 
 .detailInfo {
@@ -671,7 +689,22 @@
 	flex-direction: column;
 	gap: 0.5rem;
 	min-width: 0;
-	padding: 3.25rem 1rem 1rem;
+	padding: calc(1rem * var(--profile-modal-scale, 1));
+	padding-inline-start: calc(1rem * var(--profile-modal-scale, 1) + 0.75rem);
+}
+
+/* The phone sheet puts the name 3.75rem below the banner, under its round buttons (1rem down, 2.5rem
+   high), and spaces the Message card and the info card with their own margins. */
+.detailMobile .detailInfo {
+	gap: 0;
+	padding: 0.25rem 1rem 1rem;
+}
+
+.detailHeading {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
 }
 
 .detailNameRow {
@@ -686,21 +719,44 @@
 	margin: 0;
 	min-width: 0;
 	overflow-wrap: anywhere;
-	font-size: 1.375rem;
-	font-weight: 700;
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.25;
 	color: var(--text-primary);
 }
 
-.detailPronouns {
-	font-size: 0.9375rem;
-	color: var(--text-tertiary);
+.detailMobile .detailName {
+	font-weight: 700;
+	line-height: 2rem;
 }
 
+.detailPronouns {
+	font-size: 0.875rem;
+	line-height: 1.125rem;
+	color: var(--text-tertiary);
+	overflow-wrap: anywhere;
+}
+
+/* The buttons sit under the banner on the right, beside the avatar, as in the account's own
+   profile (UserProfileModal's headerContainer and actionButtonsContainer): 1rem below the banner,
+   2.375rem high, both times --profile-modal-scale. The start padding keeps them clear of the
+   avatar, so in a narrow window they wrap instead of running under it; the row is also what clears
+   the avatar for the name below, empty or not. */
 .detailActions {
+	box-sizing: border-box;
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
 	gap: 0.5rem;
-	margin-top: 0.25rem;
+	min-height: calc(3.375rem * var(--profile-modal-scale, 1));
+	padding: calc(1rem * var(--profile-modal-scale, 1)) calc(1rem * var(--profile-modal-scale, 1)) 0
+		var(--persona-detail-actions-start, 7rem);
+}
+
+.detailMobile .detailActions {
+	flex-wrap: nowrap;
+	min-height: 3.5rem;
 }
 
 .detailSeparator {
@@ -717,19 +773,9 @@
 	color: var(--text-secondary);
 }
 
+/* Persona since, set as the account's Member since (UserProfileShared's membership classes). */
 .detailFact {
-	display: flex;
-	flex-direction: column;
-	gap: 0.125rem;
 	margin-top: 0.5rem;
-	font-size: 0.875rem;
-	color: var(--text-secondary);
-}
-
-.detailFactLabel {
-	font-size: 0.75rem;
-	font-weight: 700;
-	color: var(--text-primary);
 }
 
 /* Expanded: the list fills the client viewport, and a single persona keeps the profile window's

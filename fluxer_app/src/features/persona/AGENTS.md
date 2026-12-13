@@ -29,7 +29,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 | Settings, import, export | `components/settings/PersonaSettingsTab.tsx`, `components/modals/PluralKitImportModal.tsx`, `PersonaEditModal.tsx`, `utils/PersonaImportFile.ts` |
 | Import review and its decisions | `components/modals/PersonaImportReview.tsx`, `utils/PersonaImportReview.ts` (pure), `utils/PersonaImportImages.ts` |
 | Deleted personas, Restore | `components/settings/DeletedPersonasSection.tsx` |
-| Blocked personas (tyne-chat/tyne#921) | `state/PersonaBlocks.ts`, `commands/PersonaBlockCommands.ts`, `utils/MessageAuthorBlocked.ts`, `utils/PersonaBlockActions.tsx` (confirmations), `components/PersonaBlockButton.tsx` |
+| Blocked personas (tyne-chat/tyne#921) | `state/PersonaBlocks.ts`, `commands/PersonaBlockCommands.ts`, `utils/MessageAuthorBlocked.ts`, `utils/PersonaBlockActions.tsx` (confirmations), `components/PersonaBlockControls.tsx`: Block sits where it does for an account (tyne-chat/tyne#1234): the full profile's and phone sheet's "…" with a square Unblock while blocked, none on the popout, and **Block persona** before the account's Block in upstream's user menus and long-press sheets (one line each, held by `PersonaBlockMenuHooks.test.ts`) |
 | Persona groups (tyne-chat/tyne#829) | `state/PersonaGroups.ts`, `state/PersonaGroupFolds.ts`, `commands/PersonaGroupCommands.ts`, `utils/PersonaGroupSections.ts` (pure), `components/settings/PersonaGroupSection.tsx`, `PersonaBulkGroupActions.tsx`, `components/modals/PersonaGroupNameModal.tsx`, `PersonaGroupsField.tsx` |
 | Tag matching | `packages/schema/src/domains/persona/PersonaMatcher.ts` (`matchPersona`) |
 
@@ -179,7 +179,13 @@ account's own profile window the display tag is not a button (`inProfile`, tyne-
 - **Views:** Gallery (Discovery's card with the profile's 17:6 banner and corner avatar), List (the
   settings row) and Avatars (PluralKit's "tiny"), kept per device in `PersonaGalleryPrefs`.
 - **One persona:** `PersonaGalleryDetail`, in place of the list, with Back, previous/next, the arrow
-  keys and a swipe on phones. Clicking a name in a persona's popout opens it there too
+  keys and a swipe on phones. Its header follows the account's (`ProfileMediaHeader`): Message or
+  Edit persona, Unblock and "…" on the right under the banner, beside the avatar
+  (tyne-chat/tyne#1234). The avatar, its border, the banner and the name block keep the profile
+  window's sizes, scaled to the banner as upstream's are (`PersonaDetailHeaderGeometry.ts`). On
+  phones the page is the account's phone sheet, with `PersonaProfileMobileSheet`'s classes: round
+  Unblock and "…" (its `PersonaActionsSheet`) at the top right, the wide Edit persona or the Message
+  card under the name, then the bio under About me and Persona since in a card. Clicking a name in a persona's popout opens it there too
   (`PersonaGalleryNav` carries the request to the profile window); a persona the list does not hold
   (an unlisted one) is fetched on its own, and the tab then stays for it.
 - **Expand & sticky toolbar** (not on phones, not remembered; from the list or one persona's page):
@@ -341,9 +347,12 @@ includes `PersonaBlocks.version`, so every loaded message follows each new list 
 `applyPersonaBlocks` (the reply to a block or unblock, the event, the load after READY) at once.
 From there upstream does the rest: the "N blocked messages" row and "Hide messages
 from blocked users". Nothing else reads the list: notifications, mentions, read states, reactions and
-typing still treat the persona as before, on purpose. Block or Unblock sits beside Message on the
-profile popout (half the row each), the gallery's detail and the phone sheet, with confirmations
-mirroring an account's (Shift skips them).
+typing still treat the persona as before, on purpose. Block persona sits where Block does for an
+account (tyne-chat/tyne#1234): in the "…" of the gallery's detail (the persona's full profile) and of
+the phone sheet, with a square Unblock beside Message while blocked; not on the popout, as the
+account's popout has none; and as **Block persona** just before the account's Block in its
+right-click menus and long-press sheets when they were opened on a persona's name. The confirmations
+mirror an account's (Shift skips them).
 
 ## Where persona code hooks into upstream
 
