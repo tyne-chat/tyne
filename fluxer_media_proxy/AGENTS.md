@@ -147,7 +147,7 @@ asks `/_fork/audio_extras` for both, from the stored upload.
 - **Cover:** the attached picture (ID3 APIC, FLAC picture, MP4 `covr`, as FFmpeg exposes it), cleaned
   of metadata as an image upload is. The API checks it for NSFW and against the hash list, stores it at
   `attachment-covers/<channel>/<attachment>` and sets the fork flag `HAS_COVER` (`1 << 21`,
-  `packages/constants/src/ForkAttachmentConstants.ts`). `cover=1` on the attachment's own signed URL
+  `fluxer_common/js/fluxer-constants/src/ForkAttachmentConstants.ts`). `cover=1` on the attachment's own signed URL
   serves it, so whoever can read the file can read its cover; resizing and format parameters apply to
   the cover.
 - **Waveform:** the web app's voice-message waveform (`buildWaveformBytes`): up to 256 points, RMS of

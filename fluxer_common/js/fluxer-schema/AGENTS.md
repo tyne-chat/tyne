@@ -18,7 +18,7 @@ settings, a block of accessibility protobuf fields, and the pinned emojis' synce
 | Personas (fork) | `src/domains/persona/`: routes in `PersonaApiSchemas.ts`, the `subprofile` object in `PersonaSchemas.ts`, `PersonaSearchSchemas.ts`, `PersonaMatcher.ts`, `PersonaNameSearch.ts`, `PluralKitFormat.ts` |
 | Signal bar (fork) | `src/domains/signal_bar/SignalBarSchemas.ts` |
 | Synced preferences | `proto/fluxer/user/preferences/v1/*.proto` → `src/gen/` (generated); `src/domains/user/SyncedPreferencesCodec.ts` |
-| Spec generator and output | `packages/openapi/` → `fluxer_api/src/api/openapi/openapi.json`, `fluxer_admin/openapi-admin.json` |
+| Spec generator and output | `fluxer_common/js/fluxer-openapi/` → `fluxer_api/src/api/openapi/openapi.json`, `fluxer_admin/openapi-admin.json` |
 
 ## From a schema to the spec and the Dart SDK
 
@@ -141,7 +141,7 @@ In upstream's files, with fork imports in a `// Fork imports.` group:
 - `auth/AuthSchemas.ts`: `tyne://handoff`. `accessibility.proto`: the fork block.
   `preferences.proto`: a fork import and the fork block, `emoji_pins` (2200), whose message is in
   the fork-owned `fork_emoji_pins.proto` (the web's `emoji/state/EmojiPins.ts`, tyne-chat/tyne#140).
-  `packages/openapi/.../OpenAPIGeneratorCatalog.ts`: the `personas.*` scopes.
+  `fluxer_common/js/fluxer-openapi/.../OpenAPIGeneratorCatalog.ts`: the `personas.*` scopes.
 - Outside this package, the web's merge of synced preferences: `fluxer_app/src/features/user/state/UserSettings.ts`
   has five one-line hooks into `ForkSyncedPreferenceEchoes.ts` (a save recorded, a blob from the
   server noted in `updateUserSettings` and after a conflict, the merge's acknowledged fields, an
