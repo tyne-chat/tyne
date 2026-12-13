@@ -83,9 +83,20 @@ vi.mock('@app/features/persona/commands/PersonaCommands', () => ({
 	fetchPersonaProfile: vi.fn().mockResolvedValue({status: 'unavailable'}),
 }));
 
+// The blocked-DM confirmation is pushed as a modal (tyne-chat/tyne#1233); `modal` hands back its
+// render function, so a test can read the confirmation's props.
+const mockPushModal = vi.fn();
+vi.mock('@app/features/ui/commands/ModalCommands', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	push: (...args: Array<unknown>) => mockPushModal(...args),
+	modal: (render: unknown) => render,
+}));
+
 const {PersonaProfileMobileSheet} = await import('./PersonaProfileMobileSheet');
 const {default: PersonaProfileMobile} = await import('../state/PersonaProfileMobile');
 const PersonaCommands = await import('@app/features/persona/commands/PersonaCommands');
+const {default: Relationships} = await import('@app/features/relationship/state/Relationships');
+const {RelationshipTypes} = await import('@fluxer/constants/src/UserConstants');
 
 describe('PersonaProfileMobileSheet', () => {
 	let container: HTMLDivElement;
@@ -106,6 +117,7 @@ describe('PersonaProfileMobileSheet', () => {
 		container.remove();
 		document.body.replaceChildren();
 		PersonaProfileMobile.close();
+		Relationships.removeRelationship(mockUser.id);
 		vi.clearAllMocks();
 	});
 
@@ -247,6 +259,52 @@ describe('PersonaProfileMobileSheet', () => {
 
 		act(() => {
 			messageButton?.click();
+		});
+
+		expect(mockOpenDMChannel).toHaveBeenCalledWith('123456789012345678');
+		expect(PersonaProfileMobile.isOpen).toBe(false);
+	});
+
+	it('says Open DM on a blocked account’s persona and asks before opening the DM (tyne-chat/tyne#1233)', async () => {
+		Relationships.updateRelationship({id: mockUser.id, type: RelationshipTypes.BLOCKED, since: '2026-01-01'});
+		act(() => {
+			root.render(
+				<PersonaProfileMobileSheet data-flx="persona.persona-profile-mobile-sheet-test.persona-profile-mobile-sheet--blocked" />,
+			);
+		});
+
+		act(() => {
+			PersonaProfileMobile.open(mockSubprofile, mockUser, 'guild_456');
+		});
+
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		const messageButton = document.querySelector<HTMLButtonElement>(
+			'[data-flx="persona.persona-profile-mobile-sheet.action-card.message"]',
+		);
+		expect(messageButton?.textContent).toBe('Open DM');
+
+		act(() => {
+			messageButton?.click();
+		});
+
+		expect(mockPushModal).toHaveBeenCalledTimes(1);
+		expect(mockOpenDMChannel).not.toHaveBeenCalled();
+		expect(PersonaProfileMobile.isOpen).toBe(true);
+
+		const confirm = (
+			mockPushModal.mock.calls[0]![0] as () => React.ReactElement<{
+				description: string;
+				primaryText: string;
+				onPrimary: () => Promise<void>;
+			}>
+		)();
+		expect(confirm.props.description).toContain('You blocked');
+		expect(confirm.props.primaryText).toBe('Open DM');
+		await act(async () => {
+			await confirm.props.onPrimary();
 		});
 
 		expect(mockOpenDMChannel).toHaveBeenCalledWith('123456789012345678');
