@@ -1343,6 +1343,7 @@ msgstr "Profiilikortit ovat k채ytett채viss채 viestej채 napsauttamalla ja n채kyv�
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Julkinen"
 

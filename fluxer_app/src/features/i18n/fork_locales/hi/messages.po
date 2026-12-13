@@ -1343,6 +1343,7 @@ msgstr "प्रोफ़ाइल कार्ड संदेशों पर
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "पब्लिक"
 

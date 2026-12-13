@@ -1343,6 +1343,7 @@ msgstr "點擊訊息即可存取個人檔案卡，好友和共同伺服器可在
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "公開"
 
