@@ -330,7 +330,7 @@ export const ChatSkeleton = observer(function ChatSkeleton({presentation}: ChatS
 						emphasis={SkeletonEmphasis.STRONG}
 						className={flxElementClassName(
 							styles.identityName,
-							!isMobile && channelKind === ChatSkeletonChannelKind.GROUP_DM && styles.identityNameGroupDM,
+							!isMobile && channelKind === ChatSkeletonChannelKind.GROUP_DM && styles.identityNameGroupDm,
 						)}
 						data-flx="app.skeleton.chat-skeleton.identity-name"
 					/>
@@ -441,7 +441,7 @@ export const ChatSkeleton = observer(function ChatSkeleton({presentation}: ChatS
 					<flx-chat-skeleton-member-list
 						className={flxElementClassName(
 							styles.memberList,
-							channelKind === ChatSkeletonChannelKind.GROUP_DM && styles.memberListGroupDM,
+							channelKind === ChatSkeletonChannelKind.GROUP_DM && styles.memberListGroupDm,
 						)}
 						data-flx="app.skeleton.chat-skeleton.member-list"
 					>
