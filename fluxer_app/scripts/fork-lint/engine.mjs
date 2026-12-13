@@ -212,14 +212,15 @@ function backendDesktopNeedsAst(repoFile) {
 	if (repoFile.startsWith('fluxer_api/src/')) return true;
 	// Fork: test code anywhere, for `fork-test-sleep` only (tyne-chat/tyne#1019).
 	if (isForkTestSleepCandidate(repoFile)) return true;
-	if (!isTest && repoFile.startsWith('packages/schema/src/domains/')) return true;
+	if (!isTest && repoFile.startsWith('fluxer_common/js/fluxer-schema/src/domains/')) return true;
 	if (!isTest && repoFile.startsWith('fluxer_desktop/src/')) return true;
 	// Fork: other packages' sources, for `upstream-branding` only (tyne-chat/tyne#1018).
 	if (!isTest && BRANDING_ONLY_PACKAGE_RE.test(repoFile)) return true;
 	return false;
 }
 
-const BRANDING_ONLY_PACKAGE_RE = /^packages\/(?!schema\/src\/domains\/)[^/]+\/src\/.*\.(?:ts|tsx|mjs|js)$/;
+const BRANDING_ONLY_PACKAGE_RE =
+	/^fluxer_common\/js\/(?!fluxer-schema\/src\/domains\/)[^/]+\/src\/.*\.(?:ts|tsx|mjs|js)$/;
 
 /**
  * The `backend-desktop` rules that run on `repoFile`: only `fork-test-sleep` on test code outside the
@@ -229,7 +230,8 @@ function backendDesktopRulesFor(repoFile, rules) {
 	if (!repoFile.startsWith('fluxer_api/src/') && isForkTestSleepCandidate(repoFile)) {
 		return new Set([...rules].filter((rule) => rule === 'fork-test-sleep'));
 	}
-	if (!repoFile.startsWith('packages/') || repoFile.startsWith('packages/schema/src/domains/')) return rules;
+	if (!repoFile.startsWith('fluxer_common/js/') || repoFile.startsWith('fluxer_common/js/fluxer-schema/src/domains/'))
+		return rules;
 	return new Set([...rules].filter((rule) => rule === 'upstream-branding'));
 }
 
