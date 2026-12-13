@@ -49,6 +49,7 @@ vi.mock('@app/features/ui/commands/ModalCommands', () => ({push: vi.fn(), modal:
 vi.mock('@app/features/ui/commands/ContextMenuCommands', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@app/features/ui/commands/ContextMenuCommands')>()),
 	openFromEvent: vi.fn(),
+	openFromElementBottomRight: vi.fn(),
 }));
 vi.mock('@app/features/messaging/components/markdown', () => ({
 	SafeMarkdown: ({content}: {content?: string}) => <div data-flx="persona.gallery-test.safe-markdown">{content}</div>,
@@ -56,6 +57,7 @@ vi.mock('@app/features/messaging/components/markdown', () => ({
 
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {PersonaGallery} from '@app/features/persona/components/gallery/PersonaGallery';
+import {PersonaBlocks} from '@app/features/persona/state/PersonaBlocks';
 import {PersonaGalleryNav} from '@app/features/persona/state/PersonaGalleryNav';
 import {PersonaGalleryPrefs} from '@app/features/persona/state/PersonaGalleryPrefs';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
@@ -127,6 +129,7 @@ describe('PersonaGallery', () => {
 		act(() => root.unmount());
 		container.remove();
 		Relationships.removeRelationship(other.id);
+		runInAction(() => PersonaBlocks.reset());
 	});
 
 	const render = async (user: User) => {
@@ -227,6 +230,127 @@ describe('PersonaGallery', () => {
 		await act(async () => confirm.props.onPrimary());
 
 		expect(PrivateChannelCommands.openDMChannel).toHaveBeenCalledWith(other.id);
+	});
+
+	it('puts Block in a "…" after Message, and a square Unblock while blocked, as on the account (tyne-chat/tyne#1234)', async () => {
+		await openWrenOf(other);
+		const actions = () =>
+			[...container.querySelectorAll('[data-flx="persona.gallery.detail.actions"] button')].map((button) =>
+				button.getAttribute('data-flx'),
+			);
+		expect(actions()).toEqual(['persona.gallery.detail.message', 'persona.gallery.detail.more-actions']);
+
+		const more = container.querySelector<HTMLButtonElement>('[data-flx="persona.gallery.detail.more-actions"]');
+		expect(more?.getAttribute('aria-label')).toBe('More actions');
+		await act(async () => more?.click());
+		expect(ContextMenuCommands.openFromElementBottomRight).toHaveBeenCalledTimes(1);
+
+		await act(async () => {
+			PersonaBlocks.setBlocks([{user_id: other.id, persona_id: '200000000000000002'}]);
+		});
+		expect(actions()).toEqual([
+			'persona.gallery.detail.message',
+			'persona.gallery.detail.unblock',
+			'persona.gallery.detail.more-actions',
+		]);
+	});
+
+	it('puts Message and "…" under the banner, beside the avatar, as on the account’s profile (tyne-chat/tyne#1234)', async () => {
+		await openWrenOf(other);
+		const row = container.querySelector('[data-flx="persona.gallery.detail.actions"]');
+		const info = container.querySelector('[data-flx="persona.gallery.detail.info"]');
+
+		expect(row?.previousElementSibling?.getAttribute('data-flx')).toBe('persona.gallery.detail.banner-wrap');
+		expect(row?.nextElementSibling).toBe(info);
+		expect(info?.contains(row ?? null)).toBe(false);
+		expect(info?.querySelector('[data-flx="persona.gallery.detail.name"]')).not.toBeNull();
+		expect(row?.querySelector('[data-flx="persona.gallery.detail.message"]')).not.toBeNull();
+		expect(row?.querySelector('[data-flx="persona.gallery.detail.more-actions"]')).not.toBeNull();
+	});
+
+	it('sizes the avatar to the banner as the account’s profile window does, and keeps 80 on phones (tyne-chat/tyne#1234)', async () => {
+		const measured = HTMLElement.prototype.getBoundingClientRect;
+		const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+			this: HTMLElement,
+		) {
+			return this.getAttribute('data-flx') === 'persona.gallery.detail.banner'
+				? new DOMRect(0, 0, 632, 221.2)
+				: measured.call(this);
+		});
+		const avatarSize = () =>
+			Number(
+				container
+					.querySelector('[data-flx="persona.gallery.detail.avatar"] [data-flx-size]')
+					?.getAttribute('data-flx-size'),
+			);
+		try {
+			await openWrenOf(other);
+			expect(avatarSize()).toBeCloseTo((120 * 632) / 600, 6);
+			const body = container.querySelector('[data-flx="persona.gallery.detail.body"]') as HTMLElement;
+			expect(body.style.getPropertyValue('--persona-detail-avatar-left')).toBe('1.05333rem');
+			expect(container.querySelector('[data-flx="persona.gallery.detail.heading"]')?.textContent).toContain('she/her');
+
+			PersonaGalleryNav.request(other.id, '200000000000000002');
+			await act(async () => {
+				root.render(<PersonaGallery user={other} isMobile data-flx="persona.gallery-test.gallery" />);
+			});
+			expect(avatarSize()).toBe(80);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it('lays a persona out as the account’s phone sheet on phones: round "…", then Message, then About me in a card (tyne-chat/tyne#1234)', async () => {
+		PersonaGalleryNav.request(other.id, '200000000000000002');
+		await act(async () => {
+			root.render(<PersonaGallery user={other} isMobile data-flx="persona.gallery-test.gallery" />);
+		});
+		const query = (flx: string) => container.querySelector(`[data-flx="${flx}"]`) as HTMLElement | null;
+		const topRight = () =>
+			[...container.querySelectorAll('[data-flx="persona.gallery.detail.actions"] button')].map((button) =>
+				button.getAttribute('data-flx'),
+			);
+
+		expect(topRight()).toEqual(['persona.gallery.detail.phone-more-actions']);
+		expect(query('persona.gallery.detail.message')).toBeNull();
+		expect(query('persona.gallery.detail.separator')).toBeNull();
+		expect([...query('persona.gallery.detail.info')!.children].map((child) => child.getAttribute('data-flx'))).toEqual([
+			'persona.gallery.detail.heading',
+			'persona.gallery.detail.phone-buttons',
+			'persona.gallery.detail.info-card',
+		]);
+		expect(query('persona.gallery.detail.phone-message')?.textContent).toBe('Message');
+		const card = query('persona.gallery.detail.info-card')!;
+		expect(card.querySelector('[data-flx="persona.gallery.detail.bio-header"]')?.textContent).toBe('About me');
+		expect(card.querySelector('[data-flx="persona.gallery.detail.bio"]')?.textContent).toBe('Keeps the **calendar**');
+		expect(card.querySelector('[data-flx="persona.gallery.detail.since"]')).not.toBeNull();
+
+		// "…" opens the phone sheet with Block; while blocked, the round Unblock comes first.
+		await act(async () => query('persona.gallery.detail.phone-more-actions')!.click());
+		expect([...document.querySelectorAll('button')].some((button) => button.textContent === 'Block')).toBe(true);
+		await act(async () => PersonaBlocks.setBlocks([{user_id: other.id, persona_id: '200000000000000002'}]));
+		expect(topRight()).toEqual(['persona.gallery.detail.phone-unblock', 'persona.gallery.detail.phone-more-actions']);
+	});
+
+	it('gives one’s own persona the phone sheet’s wide Edit persona and no round buttons (tyne-chat/tyne#1234)', async () => {
+		runInAction(() =>
+			PersonaStore.setPersonas([{id: '300000000000000001', name: 'Shown', visibility: 'public'}] as any),
+		);
+		PersonaGalleryNav.request(owner.id, '300000000000000001');
+		await act(async () => {
+			root.render(<PersonaGallery user={owner} isMobile data-flx="persona.gallery-test.gallery" />);
+		});
+
+		expect(container.querySelectorAll('[data-flx="persona.gallery.detail.actions"] button')).toHaveLength(0);
+		expect(container.querySelector('[data-flx="persona.gallery.detail.phone-edit"]')?.textContent).toBe('Edit persona');
+		expect(container.querySelector('[data-flx="persona.gallery.detail.edit"]')).toBeNull();
+		// No bio: the card holds only the date, as the account's holds Member since.
+		expect(container.querySelector('[data-flx="persona.gallery.detail.bio-header"]')).toBeNull();
+		expect(
+			container.querySelector(
+				'[data-flx="persona.gallery.detail.info-card"] [data-flx="persona.gallery.detail.since"]',
+			),
+		).not.toBeNull();
 	});
 
 	it('opens the persona a popout asked for', async () => {
