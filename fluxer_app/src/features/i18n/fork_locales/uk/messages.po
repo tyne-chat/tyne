@@ -1343,6 +1343,7 @@ msgstr "Картки профілю доступні після натискан
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Публічна"
 

@@ -1343,6 +1343,7 @@ msgstr "Os cartões de perfil ficam acessíveis ao clicar em mensagens e visíve
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Pública"
 
