@@ -53,10 +53,10 @@ optional installer; it replaced the per-service compose stack. Each part's own D
 
 Each Rust service runs as a **router** and one or more **shards** on the `fluxer_svc` library:
 routers take `svc.<name>` and forward to `svc.<name>.shard.<n>`, choosing the shard by rendezvous
-hashing on a route key (`fluxer_svc/src/hash_ring.rs`; snowflakes takes turns instead). Payloads
-are JSON or msgpack with field names (`to_vec_named`), never positional (`fluxer_svc/src/router.rs`,
+hashing on a route key (`fluxer_common/rs/fluxer-svc/src/hash_ring.rs`; snowflakes takes turns instead). Payloads
+are JSON or msgpack with field names (`to_vec_named`), never positional (`fluxer_common/rs/fluxer-svc/src/router.rs`,
 `shard.rs`). At boot the shards also create the Postgres table and its indexes and run its
-migrations (`fluxer_svc/src/postgres.rs`). The markdown parser (`packages/markdown_parser`, Rust)
+migrations (`fluxer_common/rs/fluxer-svc/src/postgres.rs`). The markdown parser (`fluxer_common/js/fluxer-markdown-parser`, Rust)
 is shared: the web app runs it as WASM, `fluxer_messages` and the gateway's push previews natively,
 and the mobile app builds it from its `fluxer` submodule.
 
@@ -66,7 +66,7 @@ and the mobile app builds it from its `fluxer` submodule.
   as JSON, `expires_at`). Tables are declared Cassandra-style with `defineTable`, mostly in
   `api/Tables.ts` (a few next to their repository: voice's, and the signal bar's settings in
   `SignalBarSettingsRepository.ts`), and run on Postgres (`api/database/PostgresKvQueryExecutor.ts`;
-  the Rust side is `fluxer_svc/src/postgres.rs`). The API and worker write; the messages and users
+  the Rust side is `fluxer_common/rs/fluxer-svc/src/postgres.rs`). The API and worker write; the messages and users
   shards read (the messages shard also deletes rows with neither author nor webhook). Cassandra is
   still selectable (`FLUXER_DATABASE_BACKEND`), but Tyne runs Postgres. The fork's tables are rows
   here too, declared in a fork block at the end of `api/Tables.ts`. A query loads and sorts every
@@ -77,7 +77,7 @@ and the mobile app builds it from its `fluxer` submodule.
 - **NATS with JetStream**: `rpc.gateway.*`, `svc.*`, `jobs.*` and `dlq.*`, `push.job.*`, and a few
   feeds.
 - **Meilisearch** in the compose files and in development (the config's own default is
-  Elasticsearch, `packages/config`): the API searches (`api/search`), and the worker indexes a
+  Elasticsearch, `fluxer_common/js/fluxer-config`): the API searches (`api/search`), and the worker indexes a
   channel the first time a search touches it, the search answering `{indexing: true}` until then.
   The fork's persona filters are written for Meilisearch
   (`api/search/message/PersonaMessageSearch.ts`).
@@ -168,7 +168,7 @@ and the mobile app builds it from its `fluxer` submodule.
 - **Routing:** its own router (`platform/components/router/`, routes in `fluxer_app/src/app/Routes.ts`).
 - **Folders:** one per domain, each with `commands components events hooks models state utils`;
   cross-cutting `platform`, `ui`, `app`, `lexical` (the editor) and `i18n` (the fork's strings in
-  `fork_locales/`). Shared types are in `packages/schema` (Zod; also the source of the OpenAPI spec).
+  `fork_locales/`). Shared types are in `fluxer_common/js/fluxer-schema` (Zod; also the source of the OpenAPI spec).
 
 **Mobile layout** (`MobileLayout.enabled`) depends on the device, which Bowser reads from
 `navigator.userAgent` (`platform/types/Platform.ts`); iPadOS, which claims to be a Mac, counts as a
@@ -216,7 +216,7 @@ Several identities under one account. The pieces, end to end:
   `message_reactions`' key. The **`subprofile`** object clients draw is built from the current
   persona row on every read and dispatch, never stored. (Lit signals are the exception: each keeps
   the `user` and `subprofile` it was lit with.)
-- **Mentions:** `<@user:persona>`, a fork form in the shared parser (`packages/markdown_parser`).
+- **Mentions:** `<@user:persona>`, a fork form in the shared parser (`fluxer_common/js/fluxer-markdown-parser`).
   The messages service collects the pairs; the API stores them for search.
 - **Gateway:** any event name passes (upstream's Gleam gateway has no table of names); personas in
   the reaction buffer (`session/fork_reaction_persona.gleam`) and in push notifications
@@ -262,7 +262,7 @@ design, including the mobile part still to come, is `docs/design/server-commands
 DMs and group DMs hold threads as community channels do (tyne-chat/tyne#699). A DM thread is a
 `PUBLIC_THREAD` whose parent is the DM, with no guild; who sees it follows the parent's recipients,
 everyone in the DM follows a new thread, and a 1:1 DM has no moderator (a group DM's owner moderates).
-`packages/constants/src/ForkDmThreadConstants.ts` puts DMs first in `TEXT_THREAD_PARENT_CHANNEL_TYPES`;
+`fluxer_common/js/fluxer-constants/src/ForkDmThreadConstants.ts` puts DMs first in `TEXT_THREAD_PARENT_CHANNEL_TYPES`;
 server `api/channel/services/thread/ForkDmThread*.ts` and `api/read_state/ForkDmThreadReadStates.ts`
 stand in for the guild where upstream's thread code needs one (thread tables store `guild_id` 0); every
 event about a DM thread goes to each recipient wrapped as `FORK_DM_THREAD_EVENT`, and READY carries
@@ -293,7 +293,7 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   upstream's `DESKTOP_DOWNLOAD_URL` points at the page. The iPhone link waits for a public
   TestFlight link (`IOS_TESTFLIGHT_URL` in `utils/AppDownloadPlatform.ts`; tyne-chat/tyne#242).
 - Community creation: the web app hides it from accounts the API would refuse, by evaluating
-  upstream's rule itself (`packages/limits/src/ForkCommunityCreation.ts`); the API test
+  upstream's rule itself (`fluxer_common/js/fluxer-limits/src/ForkCommunityCreation.ts`); the API test
   `ForkCommunityCreationClientRule.test.ts` checks that the two agree.
 - Discord import placeholders: accounts a Discord import makes for people not on Tyne carry the
   imported flag (`fluxer_api/src/api/user/ForkImportedAccounts.ts`). Nobody uses them: their profiles
@@ -308,7 +308,7 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   shared parser makes the link in the trees the apps display and in its analysis
   (`fork_issue_links.rs`), the API unfurls `tyne/` ones from that analysis
   (`fluxer_api/src/api/utils/ForkIssueShorthands.ts`), and the web's plaintext keeps them as typed;
-  `packages/markdown_parser/AGENTS.md` has the rule (tyne-chat/tyne#235).
+  `fluxer_common/js/fluxer-markdown-parser/AGENTS.md` has the rule (tyne-chat/tyne#235).
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,
@@ -326,7 +326,7 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   in a viewer. At upload the API asks the media proxy (`POST /_fork/audio_extras`) for the cover and
   a voice-message-style waveform. It checks the cover like an image upload, stores it at
   `attachment-covers/<channel>/<attachment>` and flags the attachment `HAS_COVER` (`1 << 21`,
-  `packages/constants/src/ForkAttachmentConstants.ts`). `cover=1` on the attachment's signed URL
+  `fluxer_common/js/fluxer-constants/src/ForkAttachmentConstants.ts`). `cover=1` on the attachment's signed URL
   serves the cover. The waveform is also stored as an object, for pasted links to the file: a link
   embed's audio gets the same flags (`infrastructure/ForkLinkedAudioExtras.ts`) and the apps load
   the waveform once with `waveform=1`. Saved media sent again gets both, as an upload does, and
@@ -426,9 +426,9 @@ the folder. A new folder guide is added to this list in the same commit.
   repair, and where fork code goes in its crate.
 - `fluxer_messages/AGENTS.md`: the service that builds message objects and extracts mentions, and
   the persona fields it passes on.
-- `packages/markdown_parser/AGENTS.md`: the markdown parser shared by the web app, the server and the
+- `fluxer_common/js/fluxer-markdown-parser/AGENTS.md`: the markdown parser shared by the web app, the server and the
   mobile app, its two output formats, the persona mention and the issue shorthands.
-- `packages/schema/AGENTS.md`: the shared Zod schemas behind the OpenAPI spec and the Dart SDK, and
+- `fluxer_common/js/fluxer-schema/AGENTS.md`: the shared Zod schemas behind the OpenAPI spec and the Dart SDK, and
   the synced-preferences protobuf.
 
 ## Design documents

@@ -22,12 +22,12 @@ and follow the placement rules in the root `AGENTS.md`.
 | Who is typing as whom | `TypingPersona.ts` |
 | Image import from links | `PersonaAvatarImporter.ts`; the upload and link routes are in `user/controllers/UserAccountController.ts` |
 | Deleting the images with the account | `PersonaImageDeletion.ts`, called from `UserDeletionService` |
-| Export zip | `PersonaExportService.ts`, with the PluralKit mapping in `packages/schema/src/domains/persona/PluralKitFormat.ts` |
+| Export zip | `PersonaExportService.ts`, with the PluralKit mapping in `fluxer_common/js/fluxer-schema/src/domains/persona/PluralKitFormat.ts` |
 | Reviewed import: classifying a file's members | `PersonaImportPlanner.ts` (pure), called by `PersonaService.previewImport`; `applyImport` writes the actions |
 | How tags compare | `PersonaTagKeys.ts` (trimmed, case-sensitive), shared by the service and the planner |
 | Persona mentions on message rows | `MessagePersonaMentions.ts` |
 | Old settings bytes | `RetiredSyncedPreferenceFields.ts` (a workaround; removal is tyne-chat/tyne#127) |
-| Request and response schemas | `packages/schema/src/domains/persona/` |
+| Request and response schemas | `fluxer_common/js/fluxer-schema/src/domains/persona/` |
 | The `subprofile` object on messages | `channel/services/message/MessageResponseDataService.ts` |
 | Account deletion | the fork block in `user/services/UserDeletionService.ts` |
 

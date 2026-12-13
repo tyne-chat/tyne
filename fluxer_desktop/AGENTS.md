@@ -14,7 +14,7 @@ launch. `native/` is upstream's and unchanged.
 | Entry, start-up | `src/main/Bootstrap.ts`, then `src/main/index.ts` (`MainApp`) |
 | Windows (the fork's at the end) | `src/main/Window.ts`, `ForkWindowSession.ts`, `ForkWindowCoordination.ts` |
 | The bridge | `src/preload/index.ts`, typed by `ElectronAPI` in `src/common/Types.ts` |
-| IPC | contracts in `packages/desktop_ipc/src/`; handlers in `IpcHandlers.ts` and `*Ipc.ts` |
+| IPC | contracts in `fluxer_common/js/fluxer-desktop-ipc/src/`; handlers in `IpcHandlers.ts` and `*Ipc.ts` |
 | Serving the web app, API proxy | `LocalAppProtocol.ts`, `LocalAppRequestHandler.ts` |
 | Name and IDs per channel | `src/common/DesktopIdentity.ts`, `Constants.ts`, `UserDataPath.ts` |
 | Updates | `DesktopUpdateGate.ts`, `Updater.ts`, `ShellSelfUpdate.ts`, `ShellDownloadFormats.ts`, `ForkShellUpdate.ts` |
@@ -29,7 +29,7 @@ launch. `native/` is upstream's and unchanged.
 - **Renderer**: the web app, which reaches the bridge through `getElectronAPI()`
   (`features/ui/utils/NativeUtils.ts`), typed by `fluxer_app/src/types/electron.d.ts`.
 
-A new channel takes its name from a constant in a `packages/desktop_ipc` contract (upstream's older
+A new channel takes its name from a constant in a `fluxer_common/js/fluxer-desktop-ipc` contract (upstream's older
 ones in `IpcHandlers.ts` are literals) and needs a handler in main, `invoke` or `send` in a preload
 module, and the method in both `src/common/Types.ts` and `electron.d.ts` (optional there: the web
 app also runs in browsers). Fork channels go in a fork contract (names prefixed `fork-`) with a
@@ -275,7 +275,7 @@ deleted; `forkReleaseAssetName` uses them. A main-process string needs `FALLBACK
   `ForkAppWindowBridge.test.ts`. Put logic that needs no Electron in a `Fork*.ts` module so it can
   be tested. The `Window.ts` block is tested through upstream's `createWindow` with fake windows
   (`ForkExtraAppWindows.test.mjs`, a fresh copy of the module per test); a new step in the block
-  gets a case there. A `packages/desktop_ipc` change also needs the root guide's "every other
+  gets a case there. A `fluxer_common/js/fluxer-desktop-ipc` change also needs the root guide's "every other
   workspace package" loop and the web typecheck.
 - Native code: the Rust lines in `CHECKS.md`. As members of the root workspace, the crates' tests
   run in its `cargo test --workspace`, with `tools/ci`'s tests of the add-on registry and of the
