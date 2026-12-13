@@ -1343,6 +1343,7 @@ msgstr "Profilkort er tilgjengelige ved å klikke på meldinger og synlige i den
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Offentlig"
 
