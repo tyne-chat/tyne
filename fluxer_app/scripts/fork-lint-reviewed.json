@@ -359,8 +359,8 @@
 			"enclosing": "purgeMessageAttachments",
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
-			"reason": "Checked in source (tyne-chat/tyne#990): one storage delete per attachment of a message, at most MAX_ATTACHMENTS_PER_MESSAGE (10).",
-			"hash": "88ebc881b08b0359"
+			"reason": "Checked in source (tyne-chat/tyne#990; again 2026-12-13, tyne-chat/tyne#1238): one storage delete per stored object of one message: its attachments (MAX_ATTACHMENTS_PER_MESSAGE, 10), each with at most two fork extras (cover, waveform; tyne-chat/tyne#873), and the media of its own embeds (MAX_EMBEDS_PER_MESSAGE, 10), a few dozen at most. Upstream's noteFavoriteSourcesGone after it runs once for the whole set.",
+			"hash": "9311eaa788ca8848"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1333,7 +1333,7 @@
 			"file": "fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "1461e8dde5be2e06"
+			"hash": "f1a86202f6ab9686"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1440,7 +1440,7 @@
 			"enclosing": "FirstFavoriteHint",
 			"symbol": "MobileLayout.enabled",
 			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4, favorites behind an experiment that is off on Tyne): on Tyne MobileLayout.enabled is set once from the device and never changes (fork ui/state/MobileLayout.ts, tyne-chat/tyne#1143), so the hint has nothing to re-render for.",
-			"hash": "e1789f8cfa95b53f"
+			"hash": "c77c8977989c3b01"
 		},
 		{
 			"linter": "web-safety",
@@ -1449,7 +1449,7 @@
 			"enclosing": "LibraryToolbar",
 			"symbol": "FavoriteItems.presentKinds",
 			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4, favorites behind an experiment that is off on Tyne): rendered only by the observer FavoritesLibrary, which reads FavoriteItems.items; presentKinds and items both derive from the observable.ref byId map, so whenever presentKinds changes the parent re-renders the toolbar.",
-			"hash": "1976a2a0c3501731"
+			"hash": "6fdc1257d2a02624"
 		},
 		{
 			"linter": "web-safety",
