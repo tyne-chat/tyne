@@ -44,6 +44,7 @@ import {type Path, useForm, useWatch} from 'react-hook-form';
 
 // Fork imports.
 
+import {builderScopesByName} from '@app/features/user/components/modals/tabs/applications_tab/application_detail/ForkOAuthBuilderScopes';
 import {useRef} from 'react';
 
 const NO_CHANGES_TO_SAVE_DESCRIPTOR = msg({
@@ -504,7 +505,7 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = observer(
 		const bannerValue = useWatch({control: form.control, name: 'banner'});
 		const builderScopeList = useMemo(
 			() =>
-				Object.entries(builderScopes)
+				Object.entries(builderScopesByName(builderScopes, AVAILABLE_SCOPES))
 					.filter(([, enabled]) => enabled)
 					.map(([scope]) => scope),
 			[builderScopes],
