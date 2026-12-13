@@ -54,7 +54,7 @@ under `composer/` unless stated.
 
 ## Persona mentions (fork)
 
-- **Form:** `<@userId:personaId>` (grammar in `packages/markdown_parser`). In the editor, a
+- **Form:** `<@userId:personaId>` (grammar in `fluxer_common/js/fluxer-markdown-parser`). In the editor, a
   `ComposerMentionNode` of type `user` with the owner's id, the persona in its wire, and display
   `@PersonaName`. `getPersonaId()` and the pill read the persona from the wire through the parser
   (`personaIdOfMentionWire`, `persona/utils/PersonaMentionWire.ts`); the parser reads the form as a

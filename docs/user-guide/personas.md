@@ -100,7 +100,7 @@ instead.
 
 ## Who can see a persona: public, unlisted and private
 
-<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_api/src/api/persona/AGENTS.md, fluxer_api/src/api/persona/PersonaService.ts, packages/schema/src/domains/persona/PersonaMentionableBy.ts -->
+<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_api/src/api/persona/AGENTS.md, fluxer_api/src/api/persona/PersonaService.ts, fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMentionableBy.ts -->
 
 Whatever its visibility, a persona's **name and avatar always show** where it speaks: on its
 messages, reactions, typing indicator and signals. Visibility decides who can open its profile and
@@ -119,7 +119,7 @@ many at once, see [Change many personas at once](#change-many-personas-at-once).
 
 ## Choose who gets a persona in @ suggestions
 
-<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/utils/PersonaMentionSetting.ts, packages/schema/src/domains/persona/PersonaMentionableBy.ts, fluxer_api/src/api/persona/PersonaService.ts, fluxer_api/src/api/channel/controllers/ChannelPersonaMentionController.ts -->
+<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/utils/PersonaMentionSetting.ts, fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMentionableBy.ts, fluxer_api/src/api/persona/PersonaService.ts, fluxer_api/src/api/channel/controllers/ChannelPersonaMentionController.ts -->
 
 **Allow mentions by** decides who sees the persona when typing `@` and in the `from:` and
 `mentions:` search suggestions:
@@ -191,7 +191,7 @@ With **Everywhere**, you can also pick from the settings list: **Set Active** on
 
 ## Write as a persona by typing its tag
 
-<!-- checked: packages/schema/src/domains/persona/PersonaMatcher.ts, tyne-mobile/lib/features/profile/domain/persona_matcher.dart, tyne-mobile/lib/features/chat/utils/composer/fork_persona_tag_selection.dart, fluxer_app/src/features/persona/AGENTS.md -->
+<!-- checked: fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts, tyne-mobile/lib/features/profile/domain/persona_matcher.dart, tyne-mobile/lib/features/chat/utils/composer/fork_persona_tag_selection.dart, fluxer_app/src/features/persona/AGENTS.md -->
 
 Tags work like PluralKit's proxy tags. Give a persona a prefix, a suffix or both, then wrap a
 message in them. With the prefix `a:`, sending `a: hello` sends "hello" as that persona. With the
@@ -375,7 +375,7 @@ listed in your **Blocked users** settings.
 
 ## Import personas from PluralKit or a Tyne export
 
-<!-- checked: fluxer_app/src/features/persona/components/modals/PluralKitImportModal.tsx, fluxer_app/src/features/persona/components/modals/PersonaImportReview.tsx, fluxer_app/src/features/persona/AGENTS.md, packages/schema/src/domains/persona/PluralKitFormat.ts, fluxer_api/src/api/persona/AGENTS.md -->
+<!-- checked: fluxer_app/src/features/persona/components/modals/PluralKitImportModal.tsx, fluxer_app/src/features/persona/components/modals/PersonaImportReview.tsx, fluxer_app/src/features/persona/AGENTS.md, fluxer_common/js/fluxer-schema/src/domains/persona/PluralKitFormat.ts, fluxer_api/src/api/persona/AGENTS.md -->
 
 Import is on the **web and desktop app only**.
 
@@ -411,7 +411,7 @@ privacy settings becomes **Unlisted**.
 
 ## Export your personas
 
-<!-- checked: fluxer_app/src/features/persona/components/settings/PersonaSettingsTab.tsx, fluxer_api/src/api/persona/PersonaExportService.ts, packages/schema/src/domains/persona/PluralKitFormat.ts -->
+<!-- checked: fluxer_app/src/features/persona/components/settings/PersonaSettingsTab.tsx, fluxer_api/src/api/persona/PersonaExportService.ts, fluxer_common/js/fluxer-schema/src/domains/persona/PluralKitFormat.ts -->
 
 On the web or desktop app: persona settings, **Export**. You get a `.zip` with:
 
@@ -461,7 +461,7 @@ signature emojis meanwhile, it comes back without them, and Tyne tells you which
 
 ## Common problems
 
-<!-- checked: packages/schema/src/domains/persona/PersonaMatcher.ts, fluxer_app/src/features/persona/AGENTS.md, tyne-mobile/l10n_fork/fork_en.arb, tyne-mobile/lib/features/profile/AGENTS.md, fluxer_api/src/api/persona/AGENTS.md, fluxer_app/src/features/persona/components/modals/PluralKitImportModal.tsx -->
+<!-- checked: fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts, fluxer_app/src/features/persona/AGENTS.md, tyne-mobile/l10n_fork/fork_en.arb, tyne-mobile/lib/features/profile/AGENTS.md, fluxer_api/src/api/persona/AGENTS.md, fluxer_app/src/features/persona/components/modals/PluralKitImportModal.tsx -->
 
 ### My message went out as the wrong persona
 

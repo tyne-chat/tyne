@@ -31,7 +31,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 | Deleted personas, Restore | `components/settings/DeletedPersonasSection.tsx` |
 | Blocked personas (tyne-chat/tyne#921) | `state/PersonaBlocks.ts`, `commands/PersonaBlockCommands.ts`, `utils/MessageAuthorBlocked.ts`, `utils/PersonaBlockActions.tsx` (confirmations), `components/PersonaBlockControls.tsx`: Block sits where it does for an account (tyne-chat/tyne#1234): the full profile's and phone sheet's "…" with a square Unblock while blocked, none on the popout, and **Block persona** before the account's Block in upstream's user menus and long-press sheets (one line each, held by `PersonaBlockMenuHooks.test.ts`) |
 | Persona groups (tyne-chat/tyne#829) | `state/PersonaGroups.ts`, `state/PersonaGroupFolds.ts`, `commands/PersonaGroupCommands.ts`, `utils/PersonaGroupSections.ts` (pure), `components/settings/PersonaGroupSection.tsx`, `PersonaBulkGroupActions.tsx`, `components/modals/PersonaGroupNameModal.tsx`, `PersonaGroupsField.tsx` |
-| Tag matching | `packages/schema/src/domains/persona/PersonaMatcher.ts` (`matchPersona`) |
+| Tag matching | `fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts` (`matchPersona`) |
 
 ## Which persona: the selection
 
@@ -99,7 +99,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   for a name in letters a keyboard does not easily type (`SΛTVRN`, found by "saturn"). They are
   never shown: not in a list row, an autocomplete row or a profile. Everything that finds a persona
   by typed text matches them, a little below the name, through `PersonaNameSearch.ts` in
-  `packages/schema` (the mention autocomplete, the pickers, the settings list, the gallery, and
+  `fluxer_common/js/fluxer-schema` (the mention autocomplete, the pickers, the settings list, the gallery, and
   search's `from:`/`mentions:`, where a typed alias counts only when no persona has it as its name).
   The editor shows one row per alias, as it does tag pairs.
 - **Mention setting** (tyne-chat/tyne#652): "Allow mentions by" (Everyone, Only you, Nobody) decides
