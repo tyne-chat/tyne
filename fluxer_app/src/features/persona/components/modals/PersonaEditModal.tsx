@@ -115,6 +115,8 @@ const VISIBILITY_UNLISTED_DESCRIPTOR = msg({
 });
 const VISIBILITY_PUBLIC_DESCRIPTOR = msg({
 	message: 'Public',
+	// A persona's, in the persona's grammatical gender; upstream's 'Public' is a poll's (tyne-chat/tyne#1238).
+	context: 'persona-visibility',
 	comment: 'Persona visibility public',
 });
 const VISIBILITY_PRIVATE_DESCRIPTOR = msg({
