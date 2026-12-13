@@ -1343,6 +1343,7 @@ msgstr "Le schede profilo sono accessibili cliccando sui messaggi e visibili nel
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Pubblica"
 
