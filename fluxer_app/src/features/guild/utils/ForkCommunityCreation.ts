@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: whether the signed-in account may create a community, by upstream's rule as
-// packages/limits/src/ForkCommunityCreation.ts states it, with this instance's policy and limit
+// fluxer_common/js/fluxer-limits/src/ForkCommunityCreation.ts states it, with this instance's policy and limit
 // rules and the account's ACLs and traits. AddGuildModal and AddGuildButton hide community creation
 // from accounts the API would refuse; GuildsLayout shows the add-community button to accounts with a
 // grant when the instance hides it from everyone.
