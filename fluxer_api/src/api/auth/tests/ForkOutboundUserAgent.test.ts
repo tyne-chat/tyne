@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: the breached-password check identifies as Tyne's bot, not Fluxer's
-// (packages/constants/src/ForkUserAgent.ts, tyne-chat/tyne#1038).
+// (fluxer_common/js/fluxer-constants/src/ForkUserAgent.ts, tyne-chat/tyne#1038).
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {isPasswordPwned, resetPwnedPasswordCacheForTesting} from '@app/api/auth/AuthPassword';

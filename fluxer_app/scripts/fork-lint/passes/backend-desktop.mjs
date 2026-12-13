@@ -2621,7 +2621,7 @@ export function createBackendDesktopAstPass({
 	const isTest = TEST_FILE_RE.test(file);
 
 	const inApi = file.startsWith('fluxer_api/src/');
-	const inSchema = file.startsWith('packages/schema/src/domains/');
+	const inSchema = file.startsWith('fluxer_common/js/fluxer-schema/src/domains/');
 	const inDesktop = file.startsWith('fluxer_desktop/src/');
 	const inDesktopMain = file.startsWith('fluxer_desktop/src/main/');
 
