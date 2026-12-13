@@ -275,7 +275,7 @@ channel.
 
 ## Persona profiles and the Personas gallery
 
-<!-- checked: fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/utils/PersonaOwnerDm.ts, tyne-mobile/lib/features/profile/presentation/widgets/user_profile_view.dart, fluxer_app/src/features/persona/components/PersonaTag.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_app/src/features/persona/utils/PersonaGalleryMessages.ts, fluxer_app/src/features/persona/components/gallery/PersonaGallery.tsx, tyne-mobile/lib/features/profile/presentation/sheets/persona_gallery_sheet.dart, tyne-mobile/lib/features/profile/AGENTS.md -->
+<!-- checked: fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/utils/PersonaOwnerDm.ts, tyne-mobile/lib/features/profile/presentation/widgets/user_profile_view.dart, fluxer_app/src/features/persona/components/PersonaTag.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_app/src/features/persona/utils/PersonaGalleryMessages.ts, fluxer_app/src/features/persona/components/gallery/PersonaGallery.tsx, fluxer_app/src/features/persona/components/gallery/PersonaGalleryDetail.tsx, fluxer_app/src/features/persona/components/PersonaProfileMobileSheet.tsx, tyne-mobile/lib/features/profile/presentation/sheets/persona_gallery_sheet.dart, tyne-mobile/lib/features/profile/AGENTS.md -->
 
 On a message from a persona:
 
@@ -284,8 +284,11 @@ On a message from a persona:
 
 A persona's profile card shows its banner, avatar, name, pronouns and bio (unless it is private),
 then **Main account**. On someone else's persona it has **Message**, which opens a DM with the
-account, and **Block**. If you have blocked the account, **Message** reads **Open DM** and asks
-first, as on the account's own profile. On your own it has **Edit persona**.
+account. If you have blocked the account, **Message** reads **Open DM** and asks first, as on the
+account's own profile. On your own it has **Edit persona**. On phones, in the app and in the
+browser, the card is laid out like an account's: **Message** under the name, then the bio under
+**About me**, and the full card in the Personas list is too. Click the persona's name on the card to
+open its full profile.
 
 ### See all of someone's personas
 
@@ -348,21 +351,27 @@ The copy is not made until you click **Create** in the **Copy of …** bar; **Ca
 
 ## Block one of someone's personas
 
-<!-- checked: fluxer_app/src/features/persona/utils/PersonaBlockActions.tsx, fluxer_app/src/features/persona/components/PersonaBlockButton.tsx, fluxer_api/src/api/persona/AGENTS.md, fluxer_app/src/features/persona/AGENTS.md, tyne-mobile/lib/features/profile/presentation/widgets/persona_block_button.dart -->
+<!-- checked: fluxer_app/src/features/persona/utils/PersonaBlockActions.tsx, fluxer_app/src/features/persona/components/PersonaBlockControls.tsx, fluxer_app/src/features/persona/components/gallery/PersonaGalleryDetail.tsx, fluxer_app/src/features/persona/components/PersonaProfileMobileSheet.tsx, fluxer_api/src/api/persona/AGENTS.md, fluxer_app/src/features/persona/AGENTS.md, tyne-mobile/lib/features/profile/presentation/widgets/user_profile_view.dart, tyne-mobile/lib/features/profile/presentation/widgets/persona_block_actions.dart, tyne-mobile/lib/features/profile/presentation/menus/items/safety.dart, tyne-mobile/lib/features/profile/presentation/menus/items/fork_persona_block.dart, tyne-mobile/l10n_fork/fork_en.arb -->
 
-You can block one persona without blocking the person:
+You can block one persona without blocking the person. It works like blocking an account (see
+[Messaging](messaging.md#block-someone)), from the same places:
 
-1. Open the persona's profile card (click its name or avatar on a message).
-2. Click **Block**, next to **Message**, and confirm. On the web, hold Shift to skip the
-   confirmation.
+- **Its menu:** right-click the persona's name on a message (long-press on phones) and choose
+  **Block persona**, just above the account's **Block**.
+- **Its profile:** open the **⋯** next to **Message** and choose **Block** (**Block persona** in
+  the phone app). On computers that is the persona's full profile: click its name on a message,
+  then its name on the card. On phones, tap its name on a message; the **⋯** is at the top right.
+
+Then confirm. On the web, hold Shift to skip the confirmation.
 
 Its messages are then collapsed like a blocked user's, and hidden entirely if you turned on
 **Hide messages from blocked users** (see [Messaging](messaging.md#block-someone)). Nothing else changes: the persona still shows in lists, suggestions, mentions,
 reactions and typing, its mentions still notify you, the account's other personas are not
 affected, and its owner is not told.
 
-To unblock, open the same persona's profile card again and click **Unblock**. Blocked personas are
-not listed in your **Blocked users** settings.
+To unblock, choose **Unblock persona** in the same menu, or on its profile use the unblock button
+next to **Message** (a crossed-out circle) or **Unblock** in its **⋯**. Blocked personas are not
+listed in your **Blocked users** settings.
 
 ## Import personas from PluralKit or a Tyne export
 
