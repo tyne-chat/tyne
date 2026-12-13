@@ -838,6 +838,20 @@
 				"kind": "window",
 				"why": "Instance option grid; identical to the base value, so a no-op either way.",
 				"hash": "fbe49db2f0c0dbcb"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".certificateDetails",
+				"kind": "window",
+				"why": "The certificate's term and value columns stack when there is no room.",
+				"hash": "44f64475e261b3a4"
+			},
+			{
+				"media": "(max-width: 30rem)",
+				"selector": ".certificateDetails dd + dt",
+				"kind": "window",
+				"why": "Spacing between the stacked certificate terms.",
+				"hash": "db8c72401dd10b64"
 			}
 		],
 		"src/features/channel/components/active_now/ActiveNowSidebar.module.css": [
