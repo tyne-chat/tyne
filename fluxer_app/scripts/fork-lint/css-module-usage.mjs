@@ -282,6 +282,7 @@ export class CssModuleUsageIndex {
 		this._readsByScript = new Map();
 		this._composedByModule = null;
 		this._usage = new Map();
+		this._exports = new Map();
 	}
 
 	_listFiles() {
@@ -329,6 +330,22 @@ export class CssModuleUsageIndex {
 		}
 		this._composedByModule = composed;
 		return composed;
+	}
+
+	/**
+	 * The names the build exports for a CSS module (`css-module-unknown-class`, tyne-chat/tyne#1215), or `null` for a
+	 * module that is not among the workspace's files.
+	 * @param {string} cssRepoPath `fluxer_app/src/...module.css`
+	 * @returns {Set<string> | null}
+	 */
+	getExports(cssRepoPath) {
+		if (this._exports.has(cssRepoPath)) return this._exports.get(cssRepoPath);
+		const file = this._listFiles().find((candidate) => candidate.repoFile === cssRepoPath);
+		const names = file
+			? new Set(extractCssModuleClassSelectors(this._sourceOf(file)).map((sel) => cssModuleExportName(sel.name)))
+			: null;
+		this._exports.set(cssRepoPath, names);
+		return names;
 	}
 
 	/**
