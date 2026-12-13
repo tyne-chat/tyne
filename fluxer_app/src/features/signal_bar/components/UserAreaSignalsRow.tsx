@@ -46,7 +46,6 @@ export const UserAreaSignalsRow = observer(({ActionButton}: UserAreaSignalsRowPr
 				position="right-start"
 				preventInvert
 				offsetMainAxis={8}
-				animationType="none"
 				render={({onClose}) => (
 					<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.user-area-signals-row.panel" />
 				)}

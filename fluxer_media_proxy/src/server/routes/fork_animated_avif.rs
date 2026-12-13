@@ -33,6 +33,7 @@ use axum::{
     routing::post,
 };
 use bytes::Bytes;
+use fluxer_common::media_keys::KeyRing;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -87,7 +88,7 @@ async fn convert_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !internal_auth_matches(&headers, app.cfg.secret_key.expose()) {
+    if !internal_auth_matches(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_body(request).await {
@@ -183,22 +184,13 @@ async fn convert_handler(
     }
 }
 
-/// The internal bearer check of `routes/internal.rs`, which keeps its own private. Compared in
-/// constant time, as there.
-pub(super) fn internal_auth_matches(headers: &HeaderMap, secret: &str) -> bool {
-    let Some(auth) = headers
+/// The internal bearer check of `routes/internal.rs`, which keeps its own private: any of the internal
+/// keys, never a URL-signing one (upstream's split of the keys, 76f3f46896), in constant time.
+pub(super) fn internal_auth_matches(headers: &HeaderMap, keys: &KeyRing) -> bool {
+    headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
-    else {
-        return false;
-    };
-    let expected = format!("Bearer {secret}");
-    auth.len() == expected.len()
-        && auth
-            .bytes()
-            .zip(expected.bytes())
-            .fold(0u8, |diff, (a, b)| diff | (a ^ b))
-            == 0
+        .is_some_and(|auth| keys.accepts_bearer(auth))
 }
 
 /// The body limit of `routes/internal.rs`'s private `read_limited_body`.
@@ -222,15 +214,22 @@ mod tests {
 
     #[test]
     fn auth_needs_the_exact_bearer_secret() {
+        let keys = KeyRing::single("k1", "secret");
         let mut headers = HeaderMap::new();
-        assert!(!internal_auth_matches(&headers, "secret"));
+        assert!(!internal_auth_matches(&headers, &keys));
         headers.insert(
             header::AUTHORIZATION,
             HeaderValue::from_static("Bearer secret"),
         );
-        assert!(internal_auth_matches(&headers, "secret"));
-        assert!(!internal_auth_matches(&headers, "secreT"));
-        assert!(!internal_auth_matches(&headers, "secret2"));
+        assert!(internal_auth_matches(&headers, &keys));
+        assert!(!internal_auth_matches(
+            &headers,
+            &KeyRing::single("k1", "secreT")
+        ));
+        assert!(!internal_auth_matches(
+            &headers,
+            &KeyRing::single("k1", "secret2")
+        ));
     }
 
     #[test]

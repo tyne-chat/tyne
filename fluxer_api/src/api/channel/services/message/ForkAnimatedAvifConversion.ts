@@ -194,7 +194,7 @@ async function requestConversion(bucket: string, key: string, outputPath: string
 				body: JSON.stringify({type: 's3', bucket, key}),
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${Config.mediaProxy.secretKey}`,
+					Authorization: `Bearer ${Config.mediaProxy.internalKey}`,
 				},
 				signal: AbortSignal.timeout(CONVERSION_TIMEOUT_MS),
 			},
