@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 
 // Fork: the "started a thread" notice is a message, so it can carry the persona the thread was
 // started as. Its plain text (notifications, previews, copying) names that persona.
