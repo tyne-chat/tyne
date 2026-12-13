@@ -1343,6 +1343,7 @@ msgstr "Thẻ hồ sơ truy cập được khi nhấp vào tin nhắn và hiển
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Công khai"
 

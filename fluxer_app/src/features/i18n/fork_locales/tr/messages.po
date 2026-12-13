@@ -1343,6 +1343,7 @@ msgstr "Profil kartlarına mesajlara tıklanarak erişilebilir ve bunlar herkese
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Herkese açık"
 
