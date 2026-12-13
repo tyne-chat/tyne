@@ -6,11 +6,23 @@ import {OPEN_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescript
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
+import {usePersonaDetailHeaderGeometry} from '@app/features/persona/components/gallery/PersonaDetailHeaderGeometry';
 import {galleryBannerUrl, galleryPersonaColor} from '@app/features/persona/components/gallery/PersonaGalleryImages';
 import {PersonaAvatar} from '@app/features/persona/components/PersonaAvatar';
-import {PersonaBlockButton} from '@app/features/persona/components/PersonaBlockButton';
+import {
+	PersonaActionsSheet,
+	PersonaMoreActionsButton,
+	PersonaUnblockButton,
+} from '@app/features/persona/components/PersonaBlockControls';
+import mobileSheetStyles from '@app/features/persona/components/PersonaProfileMobileSheet.module.css';
 import {PersonaTag} from '@app/features/persona/components/PersonaTag';
+import {PersonaBlocks} from '@app/features/persona/state/PersonaBlocks';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {
+	personaBlockTargetOf,
+	showUnblockPersonaConfirmation,
+	UNBLOCK_PERSONA_TITLE_DESCRIPTOR,
+} from '@app/features/persona/utils/PersonaBlockActions';
 import {
 	type GalleryPersona,
 	galleryItemsFromOwn,
@@ -25,13 +37,23 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
+import profileSharedStyles from '@app/features/user/components/popouts/UserProfileShared.module.css';
 import type {User} from '@app/features/user/models/User';
 import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {MORE_ACTIONS_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
 import type {PublicPersonaResponse} from '@fluxer/schema/src/domains/persona/PersonaApiSchemas';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CaretLeftIcon, CaretRightIcon, ChatTeardropIcon, PencilIcon} from '@phosphor-icons/react';
+import {
+	CaretLeftIcon,
+	CaretRightIcon,
+	ChatTeardropIcon,
+	DotsThreeIcon,
+	PencilIcon,
+	ProhibitIcon,
+} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -168,13 +190,29 @@ export const PersonaGalleryDetail = observer(
 
 		const color = persona ? galleryPersonaColor(persona) : undefined;
 		const bannerUrl = persona ? galleryBannerUrl(user, persona, 1024) : '';
+		// The avatar, its border and the buttons beside it as on the account's full profile (tyne-chat/tyne#1234).
+		const [bannerRef, header] = usePersonaDetailHeaderGeometry(isMobile);
+		// Persona since, set as the account's Member since (UserProfileMembershipInfo).
+		const since = persona && Number.isFinite(persona.createdAt) && (
+			<div
+				className={clsx(profileSharedStyles.membershipContainer, !isMobile && styles.detailFact)}
+				data-flx="persona.gallery.detail.since"
+			>
+				<span className={profileSharedStyles.membershipTitle} data-flx="persona.gallery.detail.since-label">
+					{i18n._(M.PERSONA_SINCE_DESCRIPTOR)}
+				</span>
+				<span className={profileSharedStyles.membershipDateText} data-flx="persona.gallery.detail.since-value">
+					{getFormattedShortDate(persona.createdAt)}
+				</span>
+			</div>
+		);
 
 		return (
 			// biome-ignore lint/a11y/noStaticElementInteractions: the arrow keys and swipes step between personas wherever focus is in the profile.
 			<div
 				ref={rootRef}
 				tabIndex={-1}
-				className={styles.detail}
+				className={clsx(styles.detail, isMobile && styles.detailMobile)}
 				onKeyDown={handleKeyDown}
 				onTouchStart={handleTouchStart}
 				onTouchEnd={handleTouchEnd}
@@ -234,9 +272,10 @@ export const PersonaGalleryDetail = observer(
 					</div>
 				)}
 				{persona && (
-					<div className={styles.detailBody} data-flx="persona.gallery.detail.body">
+					<div className={styles.detailBody} style={header.style} data-flx="persona.gallery.detail.body">
 						<div className={styles.detailBannerWrap} data-flx="persona.gallery.detail.banner-wrap">
 							<div
+								ref={bannerRef}
 								role="group"
 								className={styles.detailBanner}
 								style={{backgroundColor: color ?? undefined}}
@@ -261,97 +300,178 @@ export const PersonaGalleryDetail = observer(
 								<PersonaAvatar
 									user={user}
 									persona={{avatar: persona.avatar}}
-									size={80}
+									size={header.avatarSize}
 									disableStatusTooltip
 									data-flx="persona.gallery.detail.persona-avatar"
 								/>
 							</span>
 						</div>
-						<div className={styles.detailInfo} data-flx="persona.gallery.detail.info">
-							<div className={styles.detailNameRow} data-flx="persona.gallery.detail.name-row">
-								<h3 className={styles.detailName} style={{color}} data-flx="persona.gallery.detail.name">
-									{persona.name}
-								</h3>
-								{(displayTagText || displayTagIcon) && (
-									<PersonaTag
-										subprofile={{
-											id: persona.id,
-											name: persona.name,
-											avatar: persona.avatar,
-											display_tag_text: displayTagText,
-											display_tag_icon: displayTagIcon,
-										}}
-										rootUser={user}
-										inProfile={!isMobile}
-										data-flx="persona.gallery.detail.persona-tag"
-									/>
-								)}
-							</div>
-							{persona.pronouns && (
-								<div className={styles.detailPronouns} data-flx="persona.gallery.detail.pronouns">
-									{persona.pronouns}
-								</div>
+						{/* Under the banner on the right, beside the avatar, as on the account's own profile (tyne-chat/tyne#1234). */}
+						<div className={styles.detailActions} data-flx="persona.gallery.detail.actions">
+							{isMobile && !isOwn && !isImportedPlaceholder(user) && (
+								<PersonaDetailPhoneButtons
+									user={user}
+									persona={persona}
+									data-flx="persona.gallery.detail.persona-detail-phone-buttons"
+								/>
 							)}
-							<div className={styles.detailActions} data-flx="persona.gallery.detail.actions">
-								{isOwn ? (
+							{!isMobile && isOwn && (
+								<Button
+									small
+									fitContent
+									leftIcon={<PencilIcon size={16} data-flx="persona.gallery.detail.edit-icon" />}
+									onClick={handleEdit}
+									data-flx="persona.gallery.detail.edit"
+								>
+									<Trans>Edit persona</Trans>
+								</Button>
+							)}
+							{!isMobile && !isOwn && !isImportedPlaceholder(user) && (
+								<>
 									<Button
 										small
 										fitContent
-										leftIcon={<PencilIcon size={16} data-flx="persona.gallery.detail.edit-icon" />}
-										onClick={handleEdit}
-										data-flx="persona.gallery.detail.edit"
+										leftIcon={<ChatTeardropIcon size={16} data-flx="persona.gallery.detail.message-icon" />}
+										onClick={handleMessageClick}
+										data-flx="persona.gallery.detail.message"
 									>
-										<Trans>Edit persona</Trans>
+										{isOwnerBlocked ? i18n._(OPEN_DM_DESCRIPTOR) : <Trans>Message</Trans>}
 									</Button>
-								) : (
-									!isImportedPlaceholder(user) && (
-										<>
-											<Button
-												small
-												fitContent
-												leftIcon={<ChatTeardropIcon size={16} data-flx="persona.gallery.detail.message-icon" />}
-												onClick={handleMessageClick}
-												data-flx="persona.gallery.detail.message"
-											>
-												{isOwnerBlocked ? i18n._(OPEN_DM_DESCRIPTOR) : <Trans>Message</Trans>}
-											</Button>
-											{/* Block this persona alone, beside Message (tyne-chat/tyne#921). */}
-											<PersonaBlockButton
-												userId={user.id}
-												personaId={persona.id}
-												personaName={persona.name}
-												ownerName={NicknameUtils.getNickname(user, null)}
-												fitContent={true}
-												data-flx="persona.gallery.detail.block"
-											/>
-										</>
-									)
+									{/* Unblock and "…" with Block, as the account's own profile has them (tyne-chat/tyne#1234). */}
+									<PersonaUnblockButton
+										target={personaBlockTargetOf(user, persona)}
+										iconClassName={userProfileModalStyles.buttonIcon}
+										data-flx="persona.gallery.detail.unblock"
+									/>
+									<PersonaMoreActionsButton
+										target={personaBlockTargetOf(user, persona)}
+										iconClassName={userProfileModalStyles.buttonIcon}
+										data-flx="persona.gallery.detail.more-actions"
+									/>
+								</>
+							)}
+						</div>
+						<div className={styles.detailInfo} data-flx="persona.gallery.detail.info">
+							{/* Name and pronouns as the account's name block (UserProfileModalUserInfo). */}
+							<div className={styles.detailHeading} data-flx="persona.gallery.detail.heading">
+								<div className={styles.detailNameRow} data-flx="persona.gallery.detail.name-row">
+									<h3 className={styles.detailName} style={{color}} data-flx="persona.gallery.detail.name">
+										{persona.name}
+									</h3>
+									{(displayTagText || displayTagIcon) && (
+										<PersonaTag
+											subprofile={{
+												id: persona.id,
+												name: persona.name,
+												avatar: persona.avatar,
+												display_tag_text: displayTagText,
+												display_tag_icon: displayTagIcon,
+											}}
+											rootUser={user}
+											inProfile={!isMobile}
+											data-flx="persona.gallery.detail.persona-tag"
+										/>
+									)}
+								</div>
+								{persona.pronouns && (
+									<div className={styles.detailPronouns} data-flx="persona.gallery.detail.pronouns">
+										{persona.pronouns}
+									</div>
 								)}
 							</div>
-							<div className={styles.detailSeparator} data-flx="persona.gallery.detail.separator" />
-							{persona.bio ? (
+							{isMobile && (isOwn || !isImportedPlaceholder(user)) && (
+								// The phone sheet's wide Edit button, or its Message card, under the name (UserProfileMobileSheet).
 								<div
-									className={clsx(markupStyles.markup, markupStyles.bio, styles.detailBio)}
-									data-flx="persona.gallery.detail.bio"
+									className={mobileSheetStyles.actionButtonsContainer}
+									data-flx="persona.gallery.detail.phone-buttons"
 								>
-									<SafeMarkdown
-										content={persona.bio}
-										options={{context: MarkdownContext.RESTRICTED_USER_BIO}}
-										data-flx="persona.gallery.detail.bio-markdown"
-									/>
+									{isOwn ? (
+										<button
+											type="button"
+											onClick={handleEdit}
+											className={mobileSheetStyles.editProfileButton}
+											data-flx="persona.gallery.detail.phone-edit"
+										>
+											<PencilIcon
+												className={mobileSheetStyles.editProfileIcon}
+												data-flx="persona.gallery.detail.phone-edit-icon"
+											/>
+											<span
+												className={mobileSheetStyles.editProfileText}
+												data-flx="persona.gallery.detail.phone-edit-text"
+											>
+												<Trans>Edit persona</Trans>
+											</span>
+										</button>
+									) : (
+										<button
+											type="button"
+											onClick={handleMessageClick}
+											className={mobileSheetStyles.actionCard}
+											data-flx="persona.gallery.detail.phone-message"
+										>
+											<div
+												className={mobileSheetStyles.actionIconContainer}
+												data-flx="persona.gallery.detail.phone-message-icon-container"
+											>
+												<ChatTeardropIcon
+													className={mobileSheetStyles.actionIcon}
+													data-flx="persona.gallery.detail.phone-message-icon"
+												/>
+											</div>
+											<span
+												className={mobileSheetStyles.actionLabel}
+												data-flx="persona.gallery.detail.phone-message-label"
+											>
+												{isOwnerBlocked ? i18n._(OPEN_DM_DESCRIPTOR) : <Trans>Message</Trans>}
+											</span>
+										</button>
+									)}
+								</div>
+							)}
+							{isMobile ? (
+								// The bio under About me, and the date, in a card as the phone sheet has them.
+								<div className={mobileSheetStyles.infoCard} data-flx="persona.gallery.detail.info-card">
+									{persona.bio && (
+										<div className={mobileSheetStyles.bioSection} data-flx="persona.gallery.detail.bio-section">
+											<h3 className={mobileSheetStyles.bioHeader} data-flx="persona.gallery.detail.bio-header">
+												<Trans>About me</Trans>
+											</h3>
+											<div
+												className={clsx(markupStyles.markup, markupStyles.bio, markupStyles.mutedSpoilerContext)}
+												data-flx="persona.gallery.detail.bio"
+											>
+												<SafeMarkdown
+													content={persona.bio}
+													options={{context: MarkdownContext.RESTRICTED_USER_BIO}}
+													data-flx="persona.gallery.detail.phone-bio-markdown"
+												/>
+											</div>
+										</div>
+									)}
+									{since}
 								</div>
 							) : (
-								<p className={clsx(styles.detailBio, styles.muted)} data-flx="persona.gallery.detail.no-bio">
-									{i18n._(M.PERSONA_NO_BIO_DESCRIPTOR)}
-								</p>
-							)}
-							{Number.isFinite(persona.createdAt) && (
-								<div className={styles.detailFact} data-flx="persona.gallery.detail.since">
-									<span className={styles.detailFactLabel} data-flx="persona.gallery.detail.since-label">
-										{i18n._(M.PERSONA_SINCE_DESCRIPTOR)}
-									</span>
-									<span data-flx="persona.gallery.detail.since-value">{getFormattedShortDate(persona.createdAt)}</span>
-								</div>
+								<>
+									<div className={styles.detailSeparator} data-flx="persona.gallery.detail.separator" />
+									{persona.bio ? (
+										<div
+											className={clsx(markupStyles.markup, markupStyles.bio, styles.detailBio)}
+											data-flx="persona.gallery.detail.bio"
+										>
+											<SafeMarkdown
+												content={persona.bio}
+												options={{context: MarkdownContext.RESTRICTED_USER_BIO}}
+												data-flx="persona.gallery.detail.bio-markdown"
+											/>
+										</div>
+									) : (
+										<p className={clsx(styles.detailBio, styles.muted)} data-flx="persona.gallery.detail.no-bio">
+											{i18n._(M.PERSONA_NO_BIO_DESCRIPTOR)}
+										</p>
+									)}
+									{since}
+								</>
 							)}
 						</div>
 					</div>
@@ -360,6 +480,57 @@ export const PersonaGalleryDetail = observer(
 		);
 	},
 );
+
+interface PersonaDetailPhoneButtonsProps {
+	user: User;
+	persona: GalleryPersona;
+	'data-flx'?: string;
+}
+
+/**
+ * The phone layout's round buttons at the top right, as UserProfileMobileSheet has them for an
+ * account and PersonaProfileMobileSheet for a persona (tyne-chat/tyne#1234): Unblock while the
+ * persona is blocked, and "…", whose sheet has Block or Unblock.
+ */
+const PersonaDetailPhoneButtons = observer(({user, persona}: PersonaDetailPhoneButtonsProps) => {
+	const {i18n} = useLingui();
+	const [isSheetOpen, setSheetOpen] = useState(false);
+	const target = personaBlockTargetOf(user, persona);
+	return (
+		<>
+			{PersonaBlocks.isBlocked(user.id, persona.id) && (
+				<button
+					type="button"
+					onClick={() => showUnblockPersonaConfirmation(i18n, target)}
+					className={mobileSheetStyles.actionButton}
+					aria-label={i18n._(UNBLOCK_PERSONA_TITLE_DESCRIPTOR)}
+					data-flx="persona.gallery.detail.phone-unblock"
+				>
+					<ProhibitIcon className={mobileSheetStyles.icon} data-flx="persona.gallery.detail.phone-unblock-icon" />
+				</button>
+			)}
+			<button
+				type="button"
+				onClick={() => setSheetOpen(true)}
+				className={mobileSheetStyles.actionButton}
+				aria-label={i18n._(MORE_ACTIONS_DESCRIPTOR)}
+				data-flx="persona.gallery.detail.phone-more-actions"
+			>
+				<DotsThreeIcon
+					className={mobileSheetStyles.icon}
+					weight="bold"
+					data-flx="persona.gallery.detail.phone-more-actions-icon"
+				/>
+			</button>
+			<PersonaActionsSheet
+				isOpen={isSheetOpen}
+				onClose={() => setSheetOpen(false)}
+				target={target}
+				data-flx="persona.gallery.detail.phone-actions-sheet"
+			/>
+		</>
+	);
+});
 
 interface UnlistedPersonaView {
 	profile: PublicPersonaResponse | null;
