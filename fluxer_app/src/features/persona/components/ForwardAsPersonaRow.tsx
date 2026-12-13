@@ -102,7 +102,6 @@ export const ForwardAsPersonaRow = observer(
 						/>
 					),
 					position: 'top-start',
-					animationType: 'none',
 					onOpen: () => setPickerOpen(true),
 					onClose: () => setPickerOpen(false),
 					returnFocusRef: buttonRef,

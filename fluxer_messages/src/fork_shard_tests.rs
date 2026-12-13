@@ -10,6 +10,7 @@ fn shard() -> MessagesShard<InMemoryTransport> {
     MessagesShard {
         storage: MessagesStorage::Deletions(DeletedMessageKeys::default()),
         transport: InMemoryTransport::new(),
+        media_signing: MediaSigning::default(),
     }
 }
 
@@ -20,7 +21,7 @@ fn options() -> ResponseBuildOptions {
         message_history_cutoff_ms: None,
         can_read_message_history: true,
         media_endpoint: "https://media.example.com".to_owned(),
-        media_proxy_secret_key: "secret".to_owned(),
+        url_signing_key: b"secret".to_vec(),
         attachment_url_secret: Vec::new(),
         include_reactions: false,
         nonce: None,
