@@ -124,6 +124,8 @@ export const WebhookListItem: React.FC<WebhookListItemProps> = observer(
 		const createdAt = useMemo(() => DateUtils.getFormattedShortDate(webhook.createdAt), [webhook.createdAt]);
 		const effectiveAvatar: string | null = localAvatar !== undefined ? localAvatar : (webhook.avatar ?? null);
 		const avatarUrl = useMemo(() => {
+			// Fork: a picked image is a data URL until saved, not a stored hash: show it as is (tyne-chat/tyne#1012).
+			if (effectiveAvatar?.startsWith('data:')) return effectiveAvatar;
 			return AvatarUtils.getWebhookAvatarURL({id: webhook.id, avatar: effectiveAvatar}, false);
 		}, [webhook.id, effectiveAvatar]);
 		const webhookUrl = useMemo(() => webhook.webhookUrl, [webhook.webhookUrl]);
