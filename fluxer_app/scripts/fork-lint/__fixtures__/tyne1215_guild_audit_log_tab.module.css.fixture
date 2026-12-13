@@ -1,0 +1,24 @@
+/* Reduced from guild_tabs/GuildAuditLogTab.module.css at 949e1307b1 (tyne-chat/tyne#1215). */
+.entryList {
+	display: flex;
+}
+
+.auditLog {
+	display: flex;
+}
+
+.icon {
+	color: var(--text-primary-muted);
+}
+
+.type_create .icon {
+	color: color-mix(in srgb, var(--status-online) 70%, var(--text-primary-muted));
+}
+
+.type_update .icon {
+	color: color-mix(in srgb, var(--status-warning) 70%, var(--text-primary-muted));
+}
+
+.type_delete .icon {
+	color: color-mix(in srgb, var(--status-danger) 70%, var(--text-primary-muted));
+}
