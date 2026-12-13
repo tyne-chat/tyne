@@ -31,16 +31,17 @@ type Fields =
 // for the presence, held back and read under the thread; a thread's ack is an
 // ack of the thread, which drops what was held back for it.
 pub fn user_event(
+  user: UserId,
   name: String,
   data: RawJson,
-  dm_message: fn(Fields, RawJson) -> Option(DmMessage),
+  dm_message: fn(UserId, Fields, RawJson) -> Option(DmMessage),
 ) -> UserEvent {
   use <- bool.guard(name != event, protocol.OtherEvent)
   case inner(data) {
     Ok(#("MESSAGE_CREATE", _)) ->
       case push_message(data) {
         Ok(message) ->
-          dm_message(fields(message), message)
+          dm_message(user, fields(message), message)
           |> option.map(in_thread(_, message))
           |> protocol.MessageCreate
         Error(Nil) -> protocol.OtherEvent
