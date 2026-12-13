@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Fork guard: every field of `MessageRequest::GetResponseById` and `MessageRequest::ListResponses`
-//! must either affect `MessagesRouter::coalesce_key` or be explicitly classified here (secret keys),
-//! so a newly added upstream field fails compilation until handled in `coalesce_key`.
+//! must affect `MessagesRouter::coalesce_key`, so a newly added upstream field fails compilation until
+//! handled in `coalesce_key`. The media keys no longer travel in these requests: the shard reads them
+//! from its environment since upstream's 76f3f46896 (fluxerapp/fluxer#4657).
 
 use fluxer_messages::router_impl::MessagesRouter;
 use fluxer_messages::types::MessageRequest;
@@ -19,8 +20,6 @@ fn base_get_request() -> MessageRequest {
         message_history_cutoff_ms: Some(1_000),
         can_read_message_history: true,
         media_endpoint: "https://media.a.example".to_string(),
-        media_proxy_secret_key: "secret_a".to_string(),
-        attachment_url_secret_base64: Some("base64_a".to_string()),
         include_reactions: Some(true),
         attachment_decay: Some(true),
         nonce: Some("nonce_1".to_string()),
@@ -45,8 +44,6 @@ fn base_list_request() -> MessageRequest {
         message_history_cutoff_ms: Some(1_000),
         can_read_message_history: true,
         media_endpoint: "https://media.a.example".to_string(),
-        media_proxy_secret_key: "secret_a".to_string(),
-        attachment_url_secret_base64: Some("base64_a".to_string()),
         include_reactions: Some(true),
         attachment_decay: Some(true),
         include_hidden: true,
@@ -69,8 +66,6 @@ fn assert_all_fields_classified(req: &MessageRequest) {
             message_history_cutoff_ms: _,
             can_read_message_history: _,
             media_endpoint: _,
-            media_proxy_secret_key: _,
-            attachment_url_secret_base64: _,
             include_reactions: _,
             attachment_decay: _,
             nonce: _,
@@ -92,8 +87,6 @@ fn assert_all_fields_classified(req: &MessageRequest) {
             message_history_cutoff_ms: _,
             can_read_message_history: _,
             media_endpoint: _,
-            media_proxy_secret_key: _,
-            attachment_url_secret_base64: _,
             include_reactions: _,
             attachment_decay: _,
             include_hidden: _,
@@ -112,7 +105,7 @@ fn coalesce(req: &MessageRequest) -> String {
 }
 
 #[test]
-fn get_response_by_id_coalesce_key_covers_every_non_secret_field() {
+fn get_response_by_id_coalesce_key_covers_every_field() {
     let base = base_get_request();
     assert_all_fields_classified(&base);
     let base_key = coalesce(&base);
@@ -230,26 +223,10 @@ fn get_response_by_id_coalesce_key_covers_every_non_secret_field() {
             "mutating GetResponseById::{field} must change coalesce_key"
         );
     }
-
-    let mut secret_changed = base_get_request();
-    if let MessageRequest::GetResponseById {
-        media_proxy_secret_key,
-        attachment_url_secret_base64,
-        ..
-    } = &mut secret_changed
-    {
-        *media_proxy_secret_key = "secret_b".to_string();
-        *attachment_url_secret_base64 = Some("base64_b".to_string());
-    }
-    assert_eq!(
-        coalesce(&secret_changed),
-        base_key,
-        "secret fields must not appear in or alter GetResponseById coalesce_key"
-    );
 }
 
 #[test]
-fn list_responses_coalesce_key_covers_every_non_secret_field() {
+fn list_responses_coalesce_key_covers_every_field() {
     let base = base_list_request();
     assert_all_fields_classified(&base);
     let base_key = coalesce(&base);
@@ -377,20 +354,4 @@ fn list_responses_coalesce_key_covers_every_non_secret_field() {
             "mutating ListResponses::{field} must change coalesce_key"
         );
     }
-
-    let mut secret_changed = base_list_request();
-    if let MessageRequest::ListResponses {
-        media_proxy_secret_key,
-        attachment_url_secret_base64,
-        ..
-    } = &mut secret_changed
-    {
-        *media_proxy_secret_key = "secret_b".to_string();
-        *attachment_url_secret_base64 = Some("base64_b".to_string());
-    }
-    assert_eq!(
-        coalesce(&secret_changed),
-        base_key,
-        "secret fields must not appear in or alter ListResponses coalesce_key"
-    );
 }
