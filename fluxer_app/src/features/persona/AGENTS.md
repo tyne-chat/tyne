@@ -22,6 +22,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 | Avatars | `utils/PersonaAvatarUrls.ts`, `components/PersonaAvatar.tsx` |
 | Display tag icon | `utils/PersonaTagIconUrls.ts` |
 | Profile popout and sheet | `components/PersonaProfilePopout.tsx`, `PersonaProfileMobileSheet.tsx`, `utils/usePersonaProfile.ts` |
+| Message on a persona: the account's DM, Open DM after a confirmation when it is blocked (tyne-chat/tyne#1233) | `utils/PersonaOwnerDm.ts`, used by the popout, the sheet and `components/gallery/PersonaGalleryDetail.tsx` |
 | An account's personas: Personas tab, sheet and pill | `components/gallery/`, `components/PersonasPill.tsx`, `state/PersonaDirectory.ts`, `utils/usePersonaDirectory.ts`, `utils/PersonaProfileTab.ts` |
 | Avatar and banner menus (popout, Personas tab) | `utils/usePersonaImageMenus.tsx` |
 | Reacting as several personas: chip, "Your reactions", "React as…" | `components/reactions/`, `components/PersonaReactAsModal.tsx`, `utils/PersonaReactionIdentities.ts` (pure) |
