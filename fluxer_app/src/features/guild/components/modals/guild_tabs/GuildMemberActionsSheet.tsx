@@ -81,6 +81,10 @@ import {observer} from 'mobx-react-lite';
 import type {FC} from 'react';
 import {useState} from 'react';
 
+// Fork imports.
+
+import {personaBlockSheetItems} from '@app/features/persona/components/PersonaBlockControls';
+
 const MESSAGE_DESCRIPTOR = msg({
 	message: 'Message',
 	context: 'message-action',
@@ -423,6 +427,7 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 						]
 					: []),
 			];
+			reportBlockItems.push(...personaBlockSheetItems(i18n, user, message?.subprofile, onClose, styles.icon));
 			if (relationshipType === RelationshipTypes.BLOCKED) {
 				reportBlockItems.push({
 					icon: (
