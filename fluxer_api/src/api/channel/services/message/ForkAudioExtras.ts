@@ -117,7 +117,7 @@ async function readAudioExtras(bucket: string, key: string, attachmentId: bigint
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${Config.mediaProxy.secretKey}`,
+					Authorization: `Bearer ${Config.mediaProxy.internalKey}`,
 				},
 				body: JSON.stringify({type: 's3', bucket, key}),
 				signal: AbortSignal.timeout(EXTRAS_TIMEOUT_MS),
