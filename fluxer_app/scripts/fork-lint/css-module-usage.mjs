@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {cssModuleExportName} from '../ForkCssModuleExportName.mjs';
 import {stripCssCommentsAndStringsToLines} from './source-unit.mjs';
 
 const FORK_LINT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -15,57 +16,15 @@ const REPO_ROOT = path.resolve(FORK_LINT_DIR, '..', '..', '..');
 const rootRequire = createRequire(path.join(REPO_ROOT, 'package.json'));
 const tseslint = rootRequire('typescript-eslint');
 
+// The lint's passes and tests read the build's names from here too.
+export {cssModuleExportName};
+
 const CSS_MODULE_RE = /\.module\.css$/;
 const SCRIPT_RE = /\.(ts|tsx|js|jsx|mjs)$/;
 // Tests, stories and fixtures do not style the app: a class only they read is still unused.
 const NON_APP_SCRIPT_RE =
 	/(\.test\.|\.spec\.|\.stories\.|\.bench\.|\/__tests__\/|\/__fixtures__\/|\/test\/|\/testing\/|\.d\.ts$)/;
 const CLASS_NAME_RE = /^\.(-?[_a-zA-Z\u0080-￿][\w\u0080-￿-]*)/;
-
-/**
- * The name a class is exported under. The app's CSS modules use `exportsConvention: 'camel-case-only'`
- * (rspack.config.mjs): webpack's `camelCase` (`lib/util/conventions.js`) without its upper-casing after digits,
- * as rspack 2.3.6 builds it (`a1b` stays `a1b`, `type_update` becomes `typeUpdate`, `myURLThing` `myUrlThing`).
- * @param {string} className
- * @returns {string}
- */
-export function cssModuleExportName(className) {
-	let result = className.trim();
-	if (result.length === 0) return '';
-	if (result.length === 1) return result.toLowerCase();
-	if (result !== result.toLowerCase()) result = preserveCamelCase(result);
-	return result
-		.replace(/^[_.\- ]+/, '')
-		.toLowerCase()
-		.replace(/[_.\- ]+([\p{Alpha}\p{N}_]|$)/gu, (_, p1) => p1.toUpperCase());
-}
-
-function preserveCamelCase(input) {
-	let string = input;
-	let isLastCharLower = false;
-	let isLastCharUpper = false;
-	let isLastLastCharUpper = false;
-	for (let i = 0; i < string.length; i++) {
-		const character = string[i];
-		if (isLastCharLower && /[\p{Lu}]/u.test(character)) {
-			string = `${string.slice(0, i)}-${string.slice(i)}`;
-			isLastCharLower = false;
-			isLastLastCharUpper = isLastCharUpper;
-			isLastCharUpper = true;
-			i++;
-		} else if (isLastCharUpper && isLastLastCharUpper && /[\p{Ll}]/u.test(character)) {
-			string = `${string.slice(0, i - 1)}-${string.slice(i - 1)}`;
-			isLastLastCharUpper = isLastCharUpper;
-			isLastCharUpper = false;
-			isLastCharLower = true;
-		} else {
-			isLastCharLower = character.toLowerCase() === character && character.toUpperCase() !== character;
-			isLastLastCharUpper = isLastCharUpper;
-			isLastCharUpper = character.toUpperCase() === character && character.toLowerCase() !== character;
-		}
-	}
-	return string;
-}
 
 function lineStartsOf(text) {
 	const starts = [0];
