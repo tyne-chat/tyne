@@ -59,7 +59,7 @@ no export of any kind.
   buttons).
 - No scripting or template engine anywhere: no Lua, JavaScript sandbox, Rhai, WebAssembly runtime,
   Liquid or Handlebars in either lockfile. The closest thing is ICU MessageFormat
-  (`@messageformat/core`), which `packages/i18n` uses for the API's own strings.
+  (`@messageformat/core`), which `fluxer_common/js/fluxer-i18n` uses for the API's own strings.
 
 ## Goals and non-goals
 
@@ -250,7 +250,7 @@ custom tags and filters. Other options are under [Alternatives considered](#alte
   if the persona belongs to that account (`personaRepository.findByUserAndPersonaIds`, as
   `hydratePersonas` checks); otherwise it is the account. A hand-written mention cannot borrow
   another persona's name or count.
-- Persona mentions are `<@USER_ID:PERSONA_ID>` (`packages/markdown_parser/rust/src/links.rs:199-231`;
+- Persona mentions are `<@USER_ID:PERSONA_ID>` (`fluxer_common/js/fluxer-markdown-parser/rust/src/links.rs:199-231`;
   `fluxer_messages/src/mention_extractor.rs:145-154` keeps numeric, non-zero pairs).
 - **Input bounds:** `input` is at most 10,000 characters and one line (no `\r` or `\n`) in the run
   and preview schemas, matching what the clients' slots allow
@@ -265,7 +265,7 @@ custom tags and filters. Other options are under [Alternatives considered](#alte
 ### Tags and filters
 
 Tags and filters are allowlists, `GUILD_COMMAND_TEMPLATE_TAGS` and `GUILD_COMMAND_TEMPLATE_FILTERS`
-in `packages/schema/src/domains/guild_command/GuildCommandSchemas.ts`: the engine deletes everything
+in `fluxer_common/js/fluxer-schema/src/domains/guild_command/GuildCommandSchemas.ts`: the engine deletes everything
 else, so a liquidjs upgrade adds nothing by itself, and the editors suggest from the same lists.
 
 Kept from Liquid: `if`/`elsif`/`else`/`unless`/`case`, `assign`, `capture`, `echo`, `liquid`,
@@ -474,8 +474,8 @@ Wiring (the signal bar's pattern, `fluxer_api/AGENTS.md`):
   still says `ControllerRegistry.ts`'s fork block; fix it in the same commit.
 - Service: a getter in `middleware/ServiceMiddleware.ts` (fork imports at 154-160, fields 244-245,
   getters around 706-719) and its type in `types/HonoEnv.ts:158-159`.
-- Schemas: `packages/schema/src/domains/guild_command/GuildCommandSchemas.ts`. No registration is
-  needed: `packages/openapi/src/registry/SchemaLoader.ts:14-31` loads every export under
+- Schemas: `fluxer_common/js/fluxer-schema/src/domains/guild_command/GuildCommandSchemas.ts`. No registration is
+  needed: `fluxer_common/js/fluxer-openapi/src/registry/SchemaLoader.ts:14-31` loads every export under
   `src/domains/`. Pass schemas by name to `Validator` and `OpenAPI`, then run `pnpm openapi:generate`
   (and regenerate the Dart SDK).
 
@@ -562,7 +562,7 @@ Messages carry a new field, `command: {id, name} | null`, built the way `subprof
   Command messages can appear in DMs and in any community, so the marker is per channel, not per
   community; the hook writes it with the first use (`insertIfNotExists`).
 - Schema: `command` beside `subprofile` in `MessageBaseResponseSchema`
-  (`packages/schema/src/domains/message/MessageResponseSchemas.ts:182-188`) and in the hand-written
+  (`fluxer_common/js/fluxer-schema/src/domains/message/MessageResponseSchemas.ts:182-188`) and in the hand-written
   `Message` interface (411-412). Without the schema field, development responses drop it
   (`Config.dev.validateResponses`).
 - `fluxer_messages` (Rust) needs nothing: it does not build `subprofile` either.
@@ -639,14 +639,14 @@ Commands get permissions of their own (decided 2026-10-29), mirroring the emoji 
 - So the fork counts down from 62 (the root guide's "flag bits from the top"), declared in a
   `// Fork:` block at the end of `Permissions`. About eight bits lie between the two.
 - Bit 60 is skipped: upstream's tests use `1n << 60n` as an example of an unknown permission
-  (`packages/constants/src/BotPermissionUtils.test.ts`, `fluxer_api/src/api/oauth/tests/OAuth2BotGuildAdd.test.ts`).
+  (`fluxer_common/js/fluxer-constants/src/BotPermissionUtils.test.ts`, `fluxer_api/src/api/oauth/tests/OAuth2BotGuildAdd.test.ts`).
 
 **Where the bits must be added:**
 
-- `Permissions` and `DEFAULT_PERMISSIONS` (`packages/constants/src/ChannelConstants.ts:172-266`). The
+- `Permissions` and `DEFAULT_PERMISSIONS` (`fluxer_common/js/fluxer-constants/src/ChannelConstants.ts:172-266`). The
   server's `ALL_PERMISSIONS` masks (`GuildRoleService.ts:111`, `ChannelOperationsService.ts:121`,
   `GuildOperationsService.ts:1070`, `OAuth2RequestService.ts:209`, `utils/featureUtils.ts:27`) and the
-  OpenAPI validators (`packages/schema/src/primitives/PermissionValidators.ts`) follow
+  OpenAPI validators (`fluxer_common/js/fluxer-schema/src/primitives/PermissionValidators.ts`) follow
   `Permissions` automatically.
 - The web role editor: `fluxer_app/src/features/permissions/utils/PermissionUtils.ts:265-456` (the
   list) and `PermissionLabelDescriptors.ts:554-660` (titles and descriptions), with translated
@@ -669,7 +669,7 @@ Commands get permissions of their own (decided 2026-10-29), mirroring the emoji 
   service reads permissions.
 - **On by default, like Use External Emojis** (decided). Defaults come from one constant on each
   side, and Use external commands goes wherever Use External Emojis is:
-  - server: `DEFAULT_PERMISSIONS` (`packages/constants/src/ChannelConstants.ts:251-266`), applied
+  - server: `DEFAULT_PERMISSIONS` (`fluxer_common/js/fluxer-constants/src/ChannelConstants.ts:251-266`), applied
     to @everyone when a community is created (`GuildOperationsService.ts:993`), to new roles
     (`GuildRoleService.ts:112`), and as a fallback (`GuildRoleService.ts:175`,
     `GuildOperationsService.ts:1075`);
@@ -712,8 +712,8 @@ fluxerapp/fluxer#4295).
 
 ### Error codes
 
-Fork codes in `packages/constants/src/ApiErrorCodes.ts`, mapped in
-`packages/errors/src/i18n/ErrorCodeMappings.ts` to the nearest upstream message (fork codes have no
+Fork codes in `fluxer_common/js/fluxer-constants/src/ApiErrorCodes.ts`, mapped in
+`fluxer_common/js/fluxer-errors/src/i18n/ErrorCodeMappings.ts` to the nearest upstream message (fork codes have no
 messages of their own yet), and listed in `fluxer_docs` `http-api/errors.md`: unknown command,
 command name taken, too many commands, template error. Upstream's codes cover the rest
 (`MISSING_PERMISSIONS`, `CONTENT_EXCEEDS_MAX_LENGTH`, slowmode).
@@ -1141,7 +1141,7 @@ Everything else is in fork-owned files.
 - `MessageRequestService.ts`, `MessageSendService.ts`: the `fork?` parameter and the hook line.
 - `MessageEditService.ts`: one line before the update dispatch.
 - `MessageResponseDataService.ts`: one call inside `hydratePersonas`.
-- `packages/constants/src/ChannelConstants.ts`: three fork permission bits at the end of
+- `fluxer_common/js/fluxer-constants/src/ChannelConstants.ts`: three fork permission bits at the end of
   `Permissions`, and Use external commands in `DEFAULT_PERMISSIONS`.
 - `MessageDeletionRepository.ts`, `GuildOperationsService.ts`: clean-up lines (if adopted).
 - `MessageResponseSchemas.ts`: the `command` field, beside `subprofile`.

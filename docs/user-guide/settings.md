@@ -31,7 +31,7 @@ the result. Click **Save changes** when you are done.
 **Profile type** switches between your **Global profile** and a per-community profile, which only
 that community sees (for example a **Community nickname**).
 
-<!-- checked: fluxer_app/src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/AccountTab.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/DangerZoneTab.tsx, fluxer_app/src/features/auth/components/modals/AccountDeleteModal.tsx, fluxer_app/src/features/auth/components/modals/AccountDisableModal.tsx, fluxer_api/src/api/auth/AuthUtility.ts, packages/config/src/ConfigLoader.ts -->
+<!-- checked: fluxer_app/src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/AccountTab.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx, fluxer_app/src/features/user/components/modals/tabs/account_security_tab/DangerZoneTab.tsx, fluxer_app/src/features/auth/components/modals/AccountDeleteModal.tsx, fluxer_app/src/features/auth/components/modals/AccountDisableModal.tsx, fluxer_api/src/api/auth/AuthUtility.ts, fluxer_common/js/fluxer-config/src/ConfigLoader.ts -->
 ### Account
 
 - **Sign-in details:** your **Email address** (**Change email**) and **Password** (**Change

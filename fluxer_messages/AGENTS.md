@@ -15,10 +15,10 @@ identities (the account, its personas) reacted with each emoji. It checks no own
 | Route and coalesce keys | `src/router_impl.rs` (`MessagesRouter`) |
 | Reading rows, paging, visibility, building objects, reactions | `src/shard_impl.rs` (`MessagesShard`, `map_message_response`, `map_reactions`) |
 | Upstream's reaction counters; the viewer's identities on them | `src/reaction_counts.rs`, `src/reaction_count_store.rs` (upstream's); `src/fork_reaction_identities.rs` |
-| Mentions in a text | `src/mention_extractor.rs`, on `packages/markdown_parser` (its `AGENTS.md`) |
+| Mentions in a text | `src/mention_extractor.rs`, on `fluxer_common/js/fluxer-markdown-parser` (its `AGENTS.md`) |
 | The only caller; persona hydration | `fluxer_api/src/api/channel/services/message/MessageResponseDataService.ts` |
 | The caller's stand-in in API tests | `fluxer_api/src/api/test/mocks/RepositoryBackedMessageResponseDataService.ts`, `ForkMessagePersonaMentions.ts` |
-| The shape clients see | `packages/schema/src/domains/message/MessageResponseSchemas.ts` |
+| The shape clients see | `fluxer_common/js/fluxer-schema/src/domains/message/MessageResponseSchemas.ts` |
 
 The API side, including when it builds a message and how it hydrates personas, is in
 `fluxer_api/src/api/channel/AGENTS.md`; the persona rules are in `fluxer_api/src/api/persona/AGENTS.md`.
