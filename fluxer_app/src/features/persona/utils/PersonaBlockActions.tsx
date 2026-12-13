@@ -7,6 +7,8 @@ import {UNBLOCK_USER_ACTION_DESCRIPTOR} from '@app/features/relationship/utils/R
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import type {User} from '@app/features/user/models/User';
+import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -47,6 +49,16 @@ export interface PersonaBlockTarget {
 	personaId: string;
 	personaName: string;
 	ownerName: string;
+}
+
+/** A persona of `user`'s, named as the confirmations name it. */
+export function personaBlockTargetOf(user: User, persona: {id: string; name: string}): PersonaBlockTarget {
+	return {
+		userId: user.id,
+		personaId: persona.id,
+		personaName: persona.name,
+		ownerName: NicknameUtils.getNickname(user, null),
+	};
 }
 
 export interface PersonaBlockConfirmationOptions {
@@ -138,5 +150,8 @@ export function togglePersonaBlock(
 
 export {
 	BLOCK_DESCRIPTOR as BLOCK_PERSONA_ACTION_DESCRIPTOR,
+	// Also the labels where "Block" alone would be ambiguous: the account's menus and the Unblock tooltip.
+	BLOCK_PERSONA_TITLE_DESCRIPTOR,
+	UNBLOCK_PERSONA_TITLE_DESCRIPTOR,
 	UNBLOCK_USER_ACTION_DESCRIPTOR as UNBLOCK_PERSONA_ACTION_DESCRIPTOR,
 };
