@@ -3,8 +3,10 @@
 // Fork: Stage 4 pass `web-safety` consuming ESLint 10 ESTree `TsModuleIR` (`ScopeManager`),
 // `CssStylesheetIR`, and unified diagnostic emission (tyne-chat/tyne#955).
 
-import {cssModuleExportName, extractCssModuleClassSelectors} from '../css-module-usage.mjs';
+import {cssModuleKeyShapeCanMatch, cssModuleKeyShapes, formatCssModuleKeyShape} from '../css-module-keys.mjs';
+import {cssModuleExportName, extractCssModuleClassSelectors, resolveCssModuleSpecifier} from '../css-module-usage.mjs';
 import {
+	getStrictImmutableConstInit,
 	identName,
 	isCoreFunctionNode,
 	isObservableStorePropCandidate,
@@ -2159,6 +2161,72 @@ function runCssModuleOrphanClassCheck({sourceUnit, workspaceFacts, emit}) {
 }
 
 /**
+ * `css-module-unknown-class` (tyne-chat/tyne#1215): a read of an imported CSS module (`styles.x`, `styles['x']`,
+ * `` styles[`type_${kind}`] ``, or through a `const` holding such a key) whose name can match none of the names the
+ * build exports. The build exports camelCase names only, so the read is always `undefined`; a cast to
+ * `keyof typeof styles` keeps tsc from saying so. Keys known only at run time (props, parameters) are not checked.
+ * @param {{tsIR: any; workspaceFacts: import('../discovery.mjs').WorkspaceFacts; emitProblem: Function}} ctx
+ * @returns {((node: any) => void) | null}
+ */
+function createCssModuleUnknownClassCheck({tsIR, workspaceFacts, emitProblem}) {
+	const {sourceUnit, sourceCode, ast} = tsIR;
+	if (!sourceUnit.repoFile.startsWith('fluxer_app/src/') || !sourceUnit.source.includes('.module.css')) return null;
+	const moduleByLocal = new Map();
+	for (const stmt of ast.body ?? []) {
+		if (stmt.type !== 'ImportDeclaration' || stmt.importKind === 'type') continue;
+		const cssPath = resolveCssModuleSpecifier(sourceUnit.repoFile, stmt.source?.value);
+		if (!cssPath) continue;
+		for (const spec of stmt.specifiers) {
+			const isWholeModule =
+				spec.type === 'ImportDefaultSpecifier' ||
+				spec.type === 'ImportNamespaceSpecifier' ||
+				(spec.type === 'ImportSpecifier' && identName(spec.imported) === 'default');
+			if (isWholeModule) moduleByLocal.set(spec.local, cssPath);
+		}
+	}
+	if (moduleByLocal.size === 0) return null;
+	// The import's binding, or a `const` alias of it (`const s = styles`), never a local that shadows the name.
+	const cssModuleOf = (ident, depth = 0) => {
+		const variable = resolveScopeVariable(sourceCode, ident);
+		if (variable?.defs.length !== 1) return undefined;
+		const def = variable.defs[0];
+		if (def.type === 'ImportBinding') return moduleByLocal.get(def.name);
+		const init = depth < 4 ? getStrictImmutableConstInit(ident, sourceCode) : null;
+		return init?.type === 'Identifier' ? cssModuleOf(init, depth + 1) : undefined;
+	};
+
+	return (node) => {
+		const object = unwrapTsExpr(node.object);
+		if (object?.type !== 'Identifier') return;
+		const cssPath = cssModuleOf(object);
+		if (!cssPath) return;
+		const exported = workspaceFacts.getCssModuleExports(cssPath);
+		if (!exported) return;
+		let shapes = [];
+		if (node.computed) shapes = cssModuleKeyShapes(node.property, sourceCode);
+		else if (node.property.type === 'Identifier') shapes = [[node.property.name]];
+		const reported = new Set();
+		for (const shape of shapes) {
+			if (cssModuleKeyShapeCanMatch(shape, exported)) continue;
+			const key = formatCssModuleKeyShape(shape);
+			if (reported.has(key)) continue;
+			reported.add(key);
+			const isStatic = shape.every((part) => typeof part === 'string');
+			const fix =
+				isStatic && exported.has(cssModuleExportName(key))
+					? `; the build exports it as \`${cssModuleExportName(key)}\``
+					: '';
+			const message = `\`${key}\` can never name a class of ${cssPath.slice('fluxer_app/'.length)}: the build exports camelCase names only, so this read is always undefined${fix} (tyne-chat/tyne#1215)`;
+			emitProblem('css-module-unknown-class', node.loc.start.line, node.loc.start.column + 1, message, {
+				enclosing: tsIR.enclosingSymbol(node),
+				symbol: key,
+				target: cssPath,
+			});
+		}
+	};
+}
+
+/**
  * Creates Stage 4 AST hooks for all `web-safety` JS/TS rules using `TsModuleIR`.
  * @param {{
  *   tsIR: ReturnType<import('../ir-ts.mjs').buildTsModuleIRFromSourceCode>;
@@ -2198,6 +2266,11 @@ export function createWebSafetyAstPass({
 			ignoreKinds: rule === 'zoom-blind-viewport' ? ['web-safety-ignore', 'px-ok'] : ['web-safety-ignore'],
 			ignoreLines: meta.ignoreLines ?? [line],
 		});
+
+	const checkCssModuleRead =
+		rules.has('css-module-unknown-class') && workspaceFacts
+			? createCssModuleUnknownClassCheck({tsIR, workspaceFacts, emitProblem})
+			: null;
 
 	const roadmapPass = createWebSafetyRoadmapAstPass({
 		tsIR,
@@ -2509,6 +2582,7 @@ export function createWebSafetyAstPass({
 				}
 			}
 		}
+		if (checkCssModuleRead && node.type === 'MemberExpression') checkCssModuleRead(node);
 		roadmapPass.enter(node);
 	};
 
