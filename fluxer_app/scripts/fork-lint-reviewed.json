@@ -1470,6 +1470,16 @@
 			"target": "Promise.all",
 			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4, favorites behind an experiment that is off on Tyne): each batch is queue.splice(0, CONCURRENCY - active.size) with CONCURRENCY = 2 and a 250 ms pause between batches, so at most two downloads run at once; the rule does not see the splice bound.",
 			"hash": "452e513e6fdc9a00"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "css-module-unknown-class",
+			"file": "fluxer_app/src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx",
+			"enclosing": "GuildAuditLogTab",
+			"symbol": "target_${…}",
+			"target": "fluxer_app/src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.module.css",
+			"reason": "Checked in source (2026-12-13, tyne-chat/tyne#1215): GuildAuditLogTab.module.css defines no target_ class under any spelling (no targetX either), so upstream's styles[targetClassKey] has always been undefined and clsx drops it; nothing is lost on screen. Its sibling type_${…} lost the action colours and is fixed through ForkGuildAuditLogEntryTone.",
+			"hash": "d4ef2198ef34d4c4"
 		}
 	]
 }
