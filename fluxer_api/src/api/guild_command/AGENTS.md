@@ -16,14 +16,14 @@ and 2, tyne-chat/tyne#269 and #270: basic templates and scripts; counters are ph
 | Tables | `database/types/GuildCommandTypes.ts`, declared in `ForkTables.ts`; access in `GuildCommandRepository.ts` |
 | `command` on messages: the send hook, the read lookup, edits | `GuildCommandUses.ts` |
 | Turning Use External Commands on for existing @everyone roles, once | `UseExternalCommandsBackfill.ts`, worker task `backfillUseExternalCommands` |
-| Shapes and limits | `packages/schema/src/domains/guild_command/` |
-| Error codes | `packages/constants/src/ForkApiErrorCodes.ts`, `packages/errors/src/i18n/ForkErrorCodeMappings.ts` |
+| Shapes and limits | `fluxer_common/js/fluxer-schema/src/domains/guild_command/` |
+| Error codes | `fluxer_common/js/fluxer-constants/src/ForkApiErrorCodes.ts`, `fluxer_common/js/fluxer-errors/src/i18n/ForkErrorCodeMappings.ts` |
 | Public docs | `fluxer_docs` `http-api/guild-commands.mdx`, `gateway/events.md`, `http-api/permissions.mdx` |
 | Script reference for LLMs and people | `docs/server-command-scripts.md`, kept short enough for a small local model (about 14,000 characters); `tests/GuildCommandScriptGuide.test.ts` checks it against the engine |
 
 ## Rules
 
-- **Permissions** (fork bits, `packages/constants/src/ChannelConstants.ts`): `CREATE_COMMANDS` (62)
+- **Permissions** (fork bits, `fluxer_common/js/fluxer-constants/src/ChannelConstants.ts`): `CREATE_COMMANDS` (62)
   creates and edits one's own, `MANAGE_COMMANDS` (61) edits anyone's, `USE_EXTERNAL_COMMANDS` (59)
   runs another community's commands in a channel. Bit 60 is skipped because upstream's tests use it
   as an unknown bit.
