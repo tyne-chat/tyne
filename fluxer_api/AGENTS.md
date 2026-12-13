@@ -19,9 +19,9 @@ are under `src/api/` unless they start with `src/`, `scripts/` or the repository
 | Services per request (`ctx.get('personaService')`) | `middleware/ServiceMiddleware.ts`; shared repositories in `middleware/ServiceSingletons.ts` (`getPersonaRepository()`) |
 | Configuration, logging | `Config.ts`, `Logger.ts` |
 | Tables | `Tables.ts`; the fork's in `ForkTables.ts`, which it re-exports |
-| Request validation, response checks | `Validator.ts`; `middleware/ResponseTypeMiddleware.ts`; the schemas are in `packages/schema` (its `AGENTS.md`) |
+| Request validation, response checks | `Validator.ts`; `middleware/ResponseTypeMiddleware.ts`; the schemas are in `fluxer_common/js/fluxer-schema` (its `AGENTS.md`) |
 | Rate-limit buckets | `rate_limit_configs/*RateLimitConfig.ts`, applied by `middleware/RateLimitMiddleware.ts` |
-| Error codes and messages | `packages/constants/src/ApiErrorCodes.ts`, `packages/errors/src/i18n/ErrorCodeMappings.ts`; error classes per domain (`persona/errors/PersonaErrors.ts`) |
+| Error codes and messages | `fluxer_common/js/fluxer-constants/src/ApiErrorCodes.ts`, `fluxer_common/js/fluxer-errors/src/i18n/ErrorCodeMappings.ts`; error classes per domain (`persona/errors/PersonaErrors.ts`) |
 | Worker tasks and cron | `worker/tasks/`, `worker/WorkerTaskRegistry.ts`, `worker/WorkerLaneConfig.ts`, cron lines in `worker/WorkerMain.ts` |
 | Test runtime | `test/Setup.ts`, `test/ApiTestHarness.ts`, `test/TestRequestBuilder.ts`, the fakes in `test/` and `test/mocks/`; `vitest.config.ts` |
 | Bundle and image | `scripts/build.mjs`, `Dockerfile` |
@@ -37,10 +37,10 @@ A domain has controllers, services and repositories, with models that build resp
    they are refused. New scopes are declared in `OpenAPIGeneratorCatalog.ts` (root `AGENTS.md`).
 3. `LoginRequired`, then `DefaultUserOnly` to refuse bots.
 4. `Validator('json' | 'query' | 'param', Schema)` and `OpenAPI({responseSchema, …})`, with schemas
-   exported from `packages/schema`, or the spec and the mobile app's SDK cannot be generated.
+   exported from `fluxer_common/js/fluxer-schema`, or the spec and the mobile app's SDK cannot be generated.
    Unless the environment is `production` (`Config.dev.validateResponses`), the response is parsed
    with `responseSchema` before it is sent, so a field the schema lacks vanishes in development but
-   not in production (`packages/schema/AGENTS.md`, "How the API applies them").
+   not in production (`fluxer_common/js/fluxer-schema/AGENTS.md`, "How the API applies them").
 5. The handler: `ctx.get('user')` and a service from `ctx.get(...)`.
 
 **Where the fork's code hooks in:** a fork domain is its own folder; its controller goes in
