@@ -1343,6 +1343,7 @@ msgstr "Profilne kartice dostupne su klikom na poruke i vidljive na vašem javno
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Javno"
 
