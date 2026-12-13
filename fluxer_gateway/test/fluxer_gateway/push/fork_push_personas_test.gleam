@@ -58,7 +58,6 @@ fn author_name(found: MessageData) -> String {
 
 fn create(found: MessageData) -> MessageCreate {
   let assert Ok(recipient) = id.user_id(recipient)
-  let assert Ok(author) = id.user_id(author)
   let assert Ok(created) =
     message.private_message(
       found,
