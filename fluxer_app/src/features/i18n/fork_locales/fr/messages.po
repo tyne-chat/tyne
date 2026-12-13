@@ -1343,6 +1343,7 @@ msgstr "Les fiches de profil sont accessibles en cliquant sur les messages et vi
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Public"
 

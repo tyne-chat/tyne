@@ -1343,6 +1343,7 @@ msgstr "La targeta de perfil s’obre fent clic als missatges, i la persona apar
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Pública"
 
