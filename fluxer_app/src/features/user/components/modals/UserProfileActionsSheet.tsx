@@ -66,6 +66,7 @@ import {observer} from 'mobx-react-lite';
 
 // Fork imports.
 
+import {personaBlockSheetItems} from '@app/features/persona/components/PersonaBlockControls';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 
 const KICK_DESCRIPTOR = msg({
@@ -361,6 +362,7 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 						]
 					: []),
 			];
+			reportBlockItems.push(...personaBlockSheetItems(i18n, user, message?.subprofile, onClose, styles.icon));
 			if (!user.system && !isImportedPlaceholder(user)) {
 				if (relationshipType !== RelationshipTypes.BLOCKED) {
 					reportBlockItems.push({
