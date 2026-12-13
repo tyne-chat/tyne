@@ -143,6 +143,7 @@ async function createRow(
 		voice_connection_limit: row.voice?.connectionLimit ?? null,
 		rtc_region: null,
 		rtc_p2p: null,
+		moderators_see_anonymous_votes: null,
 		last_message_id: null,
 		last_pin_timestamp: null,
 		// A channel created in a category starts with the category's overwrites, as the API's does.
