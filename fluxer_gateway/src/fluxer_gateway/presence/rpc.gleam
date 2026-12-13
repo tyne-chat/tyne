@@ -358,7 +358,7 @@ fn user_event(
         channel: snowflake_field(fields, "channel_id"),
         message: snowflake_field(fields, "message_id"),
       )
-    _, _ -> dm_thread_presence.user_event(name, data, dm_message)
+    _, _ -> dm_thread_presence.user_event(user, name, data, dm_message)
   }
 }
 

@@ -269,7 +269,6 @@ export const SignalBarEditor = observer(() => {
 			<div className={styles.actions} data-flx="signal-bar.guild-signal-bar-tab.actions">
 				<Popout
 					position="top-start"
-					animationType="none"
 					offsetMainAxis={8}
 					render={({onClose}) => (
 						<ExpressionPickerPopout
