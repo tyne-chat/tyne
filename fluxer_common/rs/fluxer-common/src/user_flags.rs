@@ -61,7 +61,7 @@ impl AccountStanding {
 }
 
 // Fork: a placeholder account the Discord history import made for someone not on Tyne (UserFlags.IMPORTED
-// in packages/constants, tyne-chat/tyne#682). Public, so bit 30, the top of the public flags (an i32).
+// in fluxer_common/js/fluxer-constants, tyne-chat/tyne#682). Public, so bit 30, the top of the public flags (an i32).
 pub const USER_FLAG_IMPORTED: i64 = 1 << 30;
 
 #[cfg(test)]

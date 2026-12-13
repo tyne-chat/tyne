@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: Stage 4 roadmap rules for `backend-desktop` (tyne-chat/tyne#983), covering
-// TypeScript (`fluxer_api`, `fluxer_desktop`, `@fluxer/schema`), Protobuf (`packages/schema/proto`),
-// and Rust (`fluxer_messages`, `packages/markdown_parser`, and inline test module ordering).
+// TypeScript (`fluxer_api`, `fluxer_desktop`, `@fluxer/schema`), Protobuf (`fluxer_common/js/fluxer-schema/proto`),
+// and Rust (`fluxer_messages`, `fluxer_common/js/fluxer-markdown-parser`, and inline test module ordering).
 
 import {parseProtoMessages, TEST_FILE_RE} from '../discovery.mjs';
 import {
@@ -552,12 +552,12 @@ function splitTopLevelEnumVariants(bodyStartOffset, enumBodyMasked) {
 }
 
 /**
- * Checks `.proto` files under `packages/schema/proto/` for reuse of the fork's retired field numbers.
+ * Checks `.proto` files under `fluxer_common/js/fluxer-schema/proto/` for reuse of the fork's retired field numbers.
  */
 export function runBackendProtoPass({sourceUnit, rules, emit}) {
 	if (!rules.has('proto-retired-fields')) return;
 	const file = sourceUnit.repoFile;
-	if (!file.startsWith('packages/schema/proto/') || !file.endsWith('.proto')) return;
+	if (!file.startsWith('fluxer_common/js/fluxer-schema/proto/') || !file.endsWith('.proto')) return;
 
 	const messages = parseProtoMessages(sourceUnit.source, file);
 	for (const msg of new Set(messages.values())) {
@@ -673,7 +673,10 @@ export function runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource 
 	}
 
 	// 2. markdown-fork-binary-tag-range (constants + literal write discriminants / read arms)
-	if (rules.has('markdown-fork-binary-tag-range') && file === 'packages/markdown_parser/rust/src/binary.rs') {
+	if (
+		rules.has('markdown-fork-binary-tag-range') &&
+		file === 'fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs'
+	) {
 		const reportedLines = new Set();
 		const emitTagViolation = (line, col, symbol, valStr, valNum) => {
 			if (reportedLines.has(line)) return;
@@ -1099,7 +1102,7 @@ export function createBackendDesktopRoadmapAstPass({
 				'api-controller-hygiene',
 				line,
 				col,
-				`controller-local schema \`${name}\` in \`${contextDesc}\` fails \`pnpm openapi:generate\` as "Unknown OpenAPI schema" (export from \`packages/schema/src/domains/\` instead)`,
+				`controller-local schema \`${name}\` in \`${contextDesc}\` fails \`pnpm openapi:generate\` as "Unknown OpenAPI schema" (export from \`fluxer_common/js/fluxer-schema/src/domains/\` instead)`,
 				{enclosing, symbol: name, target: name},
 			);
 			return;
