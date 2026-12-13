@@ -1343,6 +1343,7 @@ msgstr "lipu sona li open tan toki. jan pona sina en jan pi kulupu sama li ken l
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "tawa jan ale"
 
