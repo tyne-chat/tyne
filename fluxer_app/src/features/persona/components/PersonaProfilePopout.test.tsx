@@ -277,6 +277,28 @@ describe('PersonaProfilePopout Component', () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
+	it('has Message alone in its footer, with no Block, as the account’s popout has (tyne-chat/tyne#1234)', async () => {
+		const subprofile = {id: '100000000000000099', name: 'Bobs Persona', avatar: null, pronouns: null};
+		vi.mocked(PersonaCommands.fetchPersonaProfile).mockResolvedValue({status: 'unavailable'});
+
+		await act(async () => {
+			root.render(
+				<PersonaProfilePopout
+					user={otherUser}
+					subprofile={subprofile}
+					onClose={vi.fn()}
+					data-flx="persona.persona-profile-popout-test.persona-profile-popout--footer"
+				/>,
+			);
+		});
+
+		const msgBtn = container.querySelector('[data-flx="persona.persona-profile-popout.button.message"]');
+		expect(msgBtn?.parentElement?.querySelectorAll('button')).toHaveLength(1);
+		const labels = [...container.querySelectorAll('button')].map((button) => button.textContent);
+		expect(labels).not.toContain('Block');
+		expect(labels).not.toContain('Unblock');
+	});
+
 	it('says the profile is private when the server refuses it as private, and shows no bio', async () => {
 		// A message cached before the server stopped sending a bio with it could still carry one.
 		const subprofile = {
