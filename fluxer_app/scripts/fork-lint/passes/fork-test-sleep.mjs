@@ -12,7 +12,7 @@
 // left alone: its timers run on the fake clock. Known gap: the check is per file, so real sleeps in a
 // file that also uses fake timers elsewhere are not reported.
 
-const TEST_ROOT_RE = /^(?:fluxer_app\/src|fluxer_api\/src|fluxer_desktop\/src|packages\/[^/]+\/src)\//;
+const TEST_ROOT_RE = /^(?:fluxer_app\/src|fluxer_api\/src|fluxer_desktop\/src|fluxer_common\/js\/[^/]+\/src)\//;
 const TEST_PATH_RE = /(?:\.test\.|\.spec\.|\/tests?\/|\/__tests__\/|\/testing\/)/;
 const SCRIPT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TIMERS_PROMISES_RE = /^(?:node:)?timers\/promises$/;
