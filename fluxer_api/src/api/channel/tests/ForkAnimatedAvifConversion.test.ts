@@ -144,7 +144,7 @@ describe('Animated AVIF attachments become animated WebP (tyne-chat/tyne#854)', 
 
 		expect(response.status).toBe(200);
 		expect(requests).toHaveLength(1);
-		expect(requests[0]!.authorization).toBe(`Bearer ${Config.mediaProxy.secretKey}`);
+		expect(requests[0]!.authorization).toBe(`Bearer ${Config.mediaProxy.internalKey}`);
 		expect(requests[0]!.body).toMatchObject({type: 's3', bucket: Config.s3.buckets.uploads});
 		const [attachment] = json.attachments!;
 		expect(attachment!.filename).toBe('mlem.webp');
