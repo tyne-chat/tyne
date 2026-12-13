@@ -90,6 +90,7 @@ import {useCallback} from 'react';
 // Fork imports.
 
 import type {MentionPersona} from '@app/features/messaging/utils/MentionInsert';
+import {PersonaBlockAccountMenuItem} from '@app/features/persona/components/PersonaBlockControls';
 
 const REMOVE_FROM_GROUP_DESCRIPTOR = msg({
 	message: 'Remove from group',
@@ -280,6 +281,12 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 						guildId={guildId}
 						onClose={onClose}
 						data-flx="ui.action-menu.user-context-menu.render-report-actions.report-user-profile-menu-item"
+					/>
+					<PersonaBlockAccountMenuItem
+						user={user}
+						persona={mentionPersona}
+						onClose={onClose}
+						data-flx="ui.action-menu.user-context-menu.render-report-actions.persona-block-account-menu-item"
 					/>
 					{relationshipType === RelationshipTypes.BLOCKED ? (
 						<UnblockUserMenuItem
