@@ -30,7 +30,7 @@ guides: `fluxer_app/src/features/signal_bar/AGENTS.md` (web, desktop) and tyne-c
 | Every rule, the Valkey layout, events, the sweep | `SignalBarService.ts` |
 | The two switch tables | `SignalBarSettingsRepository.ts` (declared here, not in `api/Tables.ts`) |
 | Unknown signal: 404 with upstream's `UNKNOWN_EMOJI` code | `UnknownSignalError.ts` |
-| Shapes, limits, `resolveSignalBarEnabled` (the web imports it too) | `packages/schema/src/domains/signal_bar/SignalBarSchemas.ts` |
+| Shapes, limits, `resolveSignalBarEnabled` (the web imports it too) | `fluxer_common/js/fluxer-schema/src/domains/signal_bar/SignalBarSchemas.ts` |
 | The sweep | `worker/tasks/SweepSignalBar.ts`, scheduled in `worker/WorkerMain.ts` |
 | Home community | `signal_bar_guild_id` in the instance policy (`instance/InstanceConfigRepository.ts`); the admin panel's `signal_bar_form` in `fluxer_admin` |
 | Delivery | `fluxer_gateway`: `fork/events.gleam` (channel scoping, passive sessions) |
