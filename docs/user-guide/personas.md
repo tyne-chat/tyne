@@ -275,7 +275,7 @@ channel.
 
 ## Persona profiles and the Personas gallery
 
-<!-- checked: fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/components/PersonaTag.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_app/src/features/persona/utils/PersonaGalleryMessages.ts, fluxer_app/src/features/persona/components/gallery/PersonaGallery.tsx, tyne-mobile/lib/features/profile/presentation/sheets/persona_gallery_sheet.dart, tyne-mobile/lib/features/profile/AGENTS.md -->
+<!-- checked: fluxer_app/src/features/persona/components/PersonaProfilePopout.tsx, fluxer_app/src/features/persona/utils/PersonaOwnerDm.ts, tyne-mobile/lib/features/profile/presentation/widgets/user_profile_view.dart, fluxer_app/src/features/persona/components/PersonaTag.tsx, fluxer_app/src/features/persona/components/PersonasPill.tsx, fluxer_app/src/features/persona/utils/PersonaGalleryMessages.ts, fluxer_app/src/features/persona/components/gallery/PersonaGallery.tsx, tyne-mobile/lib/features/profile/presentation/sheets/persona_gallery_sheet.dart, tyne-mobile/lib/features/profile/AGENTS.md -->
 
 On a message from a persona:
 
@@ -284,7 +284,8 @@ On a message from a persona:
 
 A persona's profile card shows its banner, avatar, name, pronouns and bio (unless it is private),
 then **Main account**. On someone else's persona it has **Message**, which opens a DM with the
-account, and **Block**. On your own it has **Edit persona**.
+account, and **Block**. If you have blocked the account, **Message** reads **Open DM** and asks
+first, as on the account's own profile. On your own it has **Edit persona**.
 
 ### See all of someone's personas
 
