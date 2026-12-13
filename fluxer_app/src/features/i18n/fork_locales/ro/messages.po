@@ -1343,6 +1343,7 @@ msgstr "Cardurile de profil sunt accesibile când se face clic pe mesaje și sun
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Publică"
 

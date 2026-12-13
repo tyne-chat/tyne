@@ -1343,6 +1343,7 @@ msgstr "Karty profilu jsou dostupné po kliknutí na zprávy a viditelné ve va�
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Veřejné"
 
