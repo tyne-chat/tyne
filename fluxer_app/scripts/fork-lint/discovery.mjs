@@ -53,10 +53,10 @@ const APP_TEST_SCOPES = [
 const BACKEND_DESKTOP_DIFF_SCOPES = [
 	...APP_TEST_SCOPES,
 	'fluxer_api/src',
-	'packages/schema/src/domains',
+	'fluxer_common/js/fluxer-schema/src/domains',
 	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
-	'packages/*/src/*',
-	'packages/schema/proto',
+	'fluxer_common/js/*/src/*',
+	'fluxer_common/js/fluxer-schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway',
 	'*.rs',
@@ -64,10 +64,10 @@ const BACKEND_DESKTOP_DIFF_SCOPES = [
 const BACKEND_DESKTOP_ALL_SCOPES = [
 	...APP_TEST_SCOPES,
 	'fluxer_api/src',
-	'packages/schema/src/domains',
+	'fluxer_common/js/fluxer-schema/src/domains',
 	// Fork: for `upstream-branding` only (tyne-chat/tyne#1018).
-	'packages/*/src/*',
-	'packages/schema/proto',
+	'fluxer_common/js/*/src/*',
+	'fluxer_common/js/fluxer-schema/proto',
 	'fluxer_desktop/src',
 	'fluxer_gateway/test',
 	'*.rs',
@@ -510,7 +510,7 @@ export function parseProtoMessages(rawSource, repoFile = '') {
 }
 
 /**
- * Loads all protobuf message definitions under `packages/schema/proto/`.
+ * Loads all protobuf message definitions under `fluxer_common/js/fluxer-schema/proto/`.
  * Cached per resolved `repoRoot`.
  * @param {string} [repoRoot]
  */
@@ -520,7 +520,7 @@ export function loadProtoMessagesMap(repoRoot = REPO_ROOT) {
 	if (cached) return cached;
 
 	const combined = new Map();
-	const protoDir = path.join(resolvedRoot, 'packages', 'schema', 'proto');
+	const protoDir = path.join(resolvedRoot, 'fluxer_common', 'js', 'fluxer-schema', 'proto');
 	for (const full of walkFiles(protoDir)) {
 		if (!full.endsWith('.proto')) continue;
 		const repoFile = path.relative(resolvedRoot, full).replace(/\\/g, '/');
@@ -538,7 +538,16 @@ function loadProtoMessagesMapAtRef(repoRoot, gitRef) {
 	if (!gitRef) return combined;
 	let protoFiles = [];
 	try {
-		protoFiles = git(repoRoot, 'ls-tree', '-r', '-z', '--name-only', gitRef, '--', 'packages/schema/proto')
+		protoFiles = git(
+			repoRoot,
+			'ls-tree',
+			'-r',
+			'-z',
+			'--name-only',
+			gitRef,
+			'--',
+			'fluxer_common/js/fluxer-schema/proto',
+		)
 			.split('\0')
 			.filter((f) => f.endsWith('.proto'));
 	} catch {
@@ -1484,7 +1493,7 @@ function collectAffectedSyncedFieldStores(repoRoot, mergeBase) {
 			'--diff-filter=AM',
 			mergeBase,
 			'--',
-			'packages/schema/proto',
+			'fluxer_common/js/fluxer-schema/proto',
 		)
 			.split('\0')
 			.filter(Boolean)) {
@@ -1502,13 +1511,21 @@ function collectAffectedSyncedFieldStores(repoRoot, mergeBase) {
 			'--diff-filter=D',
 			mergeBase,
 			'--',
-			'packages/schema/proto',
+			'fluxer_common/js/fluxer-schema/proto',
 		)
 			.split('\0')
 			.filter(Boolean)) {
 			if (f.endsWith('.proto')) deletedProtoFiles.add(f);
 		}
-		for (const f of git(repoRoot, 'ls-files', '-z', '--others', '--exclude-standard', '--', 'packages/schema/proto')
+		for (const f of git(
+			repoRoot,
+			'ls-files',
+			'-z',
+			'--others',
+			'--exclude-standard',
+			'--',
+			'fluxer_common/js/fluxer-schema/proto',
+		)
 			.split('\0')
 			.filter(Boolean)) {
 			if (f.endsWith('.proto')) changedProtoFiles.add(f);
