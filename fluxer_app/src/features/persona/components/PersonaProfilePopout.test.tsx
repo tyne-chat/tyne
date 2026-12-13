@@ -75,12 +75,14 @@ import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateC
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import {PersonaProfilePopout} from '@app/features/persona/components/PersonaProfilePopout';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import Relationships from '@app/features/relationship/state/Relationships';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
+import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {runInAction} from 'mobx';
-import {act} from 'react';
+import {act, type ReactElement} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -122,6 +124,7 @@ describe('PersonaProfilePopout Component', () => {
 			root.unmount();
 		});
 		container.remove();
+		Relationships.removeRelationship(otherUser.id);
 	});
 
 	it('renders local persona profile with Edit persona button for current user', async () => {
@@ -223,6 +226,51 @@ describe('PersonaProfilePopout Component', () => {
 
 		await act(async () => {
 			msgBtn?.click();
+		});
+
+		expect(PrivateChannelCommands.openDMChannel).toHaveBeenCalledWith(otherUser.id);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it('says Open DM on a blocked account’s persona and asks before opening the DM (tyne-chat/tyne#1233)', async () => {
+		const subprofile = {id: '100000000000000099', name: 'Bobs Persona', avatar: null, pronouns: null};
+		vi.mocked(PersonaCommands.fetchPersonaProfile).mockResolvedValue({status: 'unavailable'});
+		Relationships.updateRelationship({id: otherUser.id, type: RelationshipTypes.BLOCKED, since: '2026-01-01'});
+		const onClose = vi.fn();
+
+		await act(async () => {
+			root.render(
+				<PersonaProfilePopout
+					user={otherUser}
+					subprofile={subprofile}
+					onClose={onClose}
+					data-flx="persona.persona-profile-popout-test.persona-profile-popout--blocked"
+				/>,
+			);
+		});
+
+		const msgBtn = container.querySelector(
+			'[data-flx="persona.persona-profile-popout.button.message"]',
+		) as HTMLButtonElement | null;
+		expect(msgBtn?.textContent).toBe('Open DM');
+
+		await act(async () => {
+			msgBtn?.click();
+		});
+
+		expect(ModalCommands.push).toHaveBeenCalledTimes(1);
+		expect(PrivateChannelCommands.openDMChannel).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+
+		// The pushed modal is upstream's blocked-DM confirmation; its primary button opens the DM.
+		const pushed = vi.mocked(ModalCommands.push).mock.calls[0]![0] as unknown as () => ReactElement<{
+			primaryText: string;
+			onPrimary: () => Promise<void>;
+		}>;
+		const confirm = pushed();
+		expect(confirm.props.primaryText).toBe('Open DM');
+		await act(async () => {
+			await confirm.props.onPrimary();
 		});
 
 		expect(PrivateChannelCommands.openDMChannel).toHaveBeenCalledWith(otherUser.id);

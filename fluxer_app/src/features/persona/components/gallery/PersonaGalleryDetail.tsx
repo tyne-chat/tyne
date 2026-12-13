@@ -2,6 +2,7 @@
 
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {OPEN_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
@@ -16,7 +17,9 @@ import {
 	galleryItemsFromPublic,
 } from '@app/features/persona/utils/PersonaGalleryItems';
 import * as M from '@app/features/persona/utils/PersonaGalleryMessages';
+import {openPersonaOwnerDm} from '@app/features/persona/utils/PersonaOwnerDm';
 import {usePersonaImageMenus} from '@app/features/persona/utils/usePersonaImageMenus';
+import Relationships from '@app/features/relationship/state/Relationships';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -140,6 +143,16 @@ export const PersonaGalleryDetail = observer(
 				// Handled in platform transport
 			}
 		};
+		// A blocked account's persona says Open DM and asks first (tyne-chat/tyne#1233).
+		const isOwnerBlocked = Relationships.isBlocked(user.id);
+		const handleMessageClick = () =>
+			openPersonaOwnerDm(
+				i18n,
+				user.id,
+				NicknameUtils.getNickname(user, null),
+				handleMessage,
+				'persona.gallery.detail.open-blocked-dm.confirm-modal',
+			);
 		const handleEdit = () => {
 			onClose?.();
 			ModalCommands.push(
@@ -297,10 +310,10 @@ export const PersonaGalleryDetail = observer(
 												small
 												fitContent
 												leftIcon={<ChatTeardropIcon size={16} data-flx="persona.gallery.detail.message-icon" />}
-												onClick={handleMessage}
+												onClick={handleMessageClick}
 												data-flx="persona.gallery.detail.message"
 											>
-												<Trans>Message</Trans>
+												{isOwnerBlocked ? i18n._(OPEN_DM_DESCRIPTOR) : <Trans>Message</Trans>}
 											</Button>
 											{/* Block this persona alone, beside Message (tyne-chat/tyne#921). */}
 											<PersonaBlockButton
