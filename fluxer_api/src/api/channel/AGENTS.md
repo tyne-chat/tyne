@@ -24,7 +24,7 @@ it: a message, reaction or thread stores only a persona id, checked on the way i
 | Uploads | `services/AttachmentUploadService.ts`, `services/message/AttachmentProcessingService.ts`; the fork converts animated AVIF uploads to animated WebP first (`services/message/ForkAnimatedAvifConversion.ts`, tyne-chat/tyne#854) |
 | Threads, forums | `services/thread/`, `repositories/ThreadRepository.ts` |
 | Persona mention candidates (fork) | `controllers/ChannelPersonaMentionController.ts` |
-| Rows, models, schemas | `api/Tables.ts`, `api/database/types/MessageTypes.ts`, `api/models/`, `packages/schema/src/domains/message/` |
+| Rows, models, schemas | `api/Tables.ts`, `api/database/types/MessageTypes.ts`, `api/models/`, `fluxer_common/js/fluxer-schema/src/domains/message/` |
 
 ## How a message moves
 
