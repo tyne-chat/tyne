@@ -11,7 +11,7 @@ import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
 
 export const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';
 
-/** Permission bits used here (packages/constants/src/ChannelConstants.ts). */
+/** Permission bits used here (fluxer_common/js/fluxer-constants/src/ChannelConstants.ts). */
 export const VIEW_CHANNEL = 1n << 10n;
 export const SEND_MESSAGES = 1n << 11n;
 
