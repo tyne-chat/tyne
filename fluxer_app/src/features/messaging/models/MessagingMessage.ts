@@ -249,7 +249,7 @@ export class Message {
 			MessagePollVotes.seedResults(this.id, message.poll?.results);
 		}
 		// Fork: a clone skips its reactions (their tombstones would count twice), but not its poll's results.
-		if (options?.forkHydratePoll) MessagePollVotes.hydrateResults(this.id, message.poll?.results);
+		if (options?.forkHydratePoll) MessagePollVotes.handlePollMessage({id: this.id, poll: message.poll});
 		this.messageReference = message.message_reference;
 		this.referencedMessage = message.referenced_message
 			? new Message(message.referenced_message, {
