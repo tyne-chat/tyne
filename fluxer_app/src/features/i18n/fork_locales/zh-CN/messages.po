@@ -1343,6 +1343,7 @@ msgstr "点击消息即可访问资料卡，并且好友和共同服务器可在
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "公开"
 
