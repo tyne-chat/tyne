@@ -10,7 +10,7 @@ Android and iOS apps differ, this page says so. Writing as one of your personas 
 
 ## Format your message
 
-<!-- checked: packages/markdown_parser/AGENTS.md, packages/markdown_parser/rust/src/block.rs, packages/markdown_parser/rust/src/outer.rs, packages/markdown_parser/rust/src/ast.rs, fluxer_app/src/features/lexical/composer/SelectionFormattingToolbar.tsx, fluxer_app/src/features/lexical/composer/ComposerMarkdownShortcuts.ts, tyne-mobile/packages/fluxer_markdown/lib/src/contexts/fluxer_markdown_features.dart, tyne-mobile/lib/features/chat/utils/composer/composer_markdown_wrap.dart (parser features re-checked) -->
+<!-- checked: fluxer_common/js/fluxer-markdown-parser/AGENTS.md, fluxer_common/js/fluxer-markdown-parser/rust/src/block.rs, fluxer_common/js/fluxer-markdown-parser/rust/src/outer.rs, fluxer_common/js/fluxer-markdown-parser/rust/src/ast.rs, fluxer_app/src/features/lexical/composer/SelectionFormattingToolbar.tsx, fluxer_app/src/features/lexical/composer/ComposerMarkdownShortcuts.ts, tyne-mobile/packages/fluxer_markdown/lib/src/contexts/fluxer_markdown_features.dart, tyne-mobile/lib/features/chat/utils/composer/composer_markdown_wrap.dart (parser features re-checked) -->
 
 Messages use Markdown, the same on the web and on phones:
 
@@ -66,7 +66,7 @@ several emoji: **User settings** › **Advanced**, under **Chat** (on phones, **
 
 ## Stickers and GIFs
 
-<!-- checked: fluxer_api/src/api/instance/InstanceController.ts, fluxer_app/src/features/channel/components/pickers/gif/GifPickerGridItem.tsx, fluxer_app/src/features/expressions/utils/StickerSendUtils.ts, packages/schema/src/domains/message/MessageRequestSchemas.ts, tyne-mobile/lib/l10n/fluxer_en.arb, fluxer_app/src/features/i18n/fork_locales/en-US/messages.po -->
+<!-- checked: fluxer_api/src/api/instance/InstanceController.ts, fluxer_app/src/features/channel/components/pickers/gif/GifPickerGridItem.tsx, fluxer_app/src/features/expressions/utils/StickerSendUtils.ts, fluxer_common/js/fluxer-schema/src/domains/message/MessageRequestSchemas.ts, tyne-mobile/lib/l10n/fluxer_en.arb, fluxer_app/src/features/i18n/fork_locales/en-US/messages.po -->
 
 - **GIFs:** open the **GIFs** tab in the picker and search. GIFs come from KLIPY. You can also type
   `/gif` and some words. On the web, picking a GIF sends it straight away; Shift-click puts it in
@@ -78,7 +78,7 @@ several emoji: **User settings** › **Advanced**, under **Chat** (on phones, **
 
 ## Upload files
 
-<!-- checked: fluxer_app/src/features/channel/components/textarea/TextareaPlusMenu.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, packages/constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/pickers/attachment_panel_source_bar.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
+<!-- checked: fluxer_app/src/features/channel/components/textarea/TextareaPlusMenu.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/pickers/attachment_panel_source_bar.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
 
 - **Web and desktop:** click **+** next to the message box, then **Upload file**. Or drag files onto
   the window, or paste them. With text in the box, **+** also offers **Upload your message as a
@@ -131,7 +131,7 @@ Readers see the time in the time zone of their profile, or else their device's. 
 
 ## How long a message can be
 
-<!-- checked: packages/constants/src/LimitConstants.ts, fluxer_app/src/features/channel/components/MessageCharacterCounter.tsx, tyne-mobile/lib/features/chat/utils/composer/composer_limit_toast.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
+<!-- checked: fluxer_common/js/fluxer-constants/src/LimitConstants.ts, fluxer_app/src/features/channel/components/MessageCharacterCounter.tsx, tyne-mobile/lib/features/chat/utils/composer/composer_limit_toast.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
 
 On the web, a counter appears near the limit and turns red when you are close. Over the limit it
 says **Message is too long** and the message can't be sent. On phones, sending a message that is too
@@ -185,7 +185,7 @@ can use them. If a mention would notify more than 50 people, Tyne asks first.
 
 ## React to a message
 
-<!-- checked: fluxer_app/src/features/channel/components/MessageActionBar.tsx, fluxer_app/src/features/ui/action_menu/MessageContextMenu.tsx, fluxer_app/src/features/messaging/utils/ReactionShorthandUtils.ts, fluxer_app/src/features/messaging/hooks/useTextareaSubmit.ts, fluxer_api/src/api/channel/services/interaction/MessageReactionService.ts, packages/constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/message_actions/message_bottom_sheet.dart, tyne-mobile/lib/features/settings/providers/preferences/message_ui_preferences_providers.dart (labels checked in the catalogues) -->
+<!-- checked: fluxer_app/src/features/channel/components/MessageActionBar.tsx, fluxer_app/src/features/ui/action_menu/MessageContextMenu.tsx, fluxer_app/src/features/messaging/utils/ReactionShorthandUtils.ts, fluxer_app/src/features/messaging/hooks/useTextareaSubmit.ts, fluxer_api/src/api/channel/services/interaction/MessageReactionService.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/message_actions/message_bottom_sheet.dart, tyne-mobile/lib/features/settings/providers/preferences/message_ui_preferences_providers.dart (labels checked in the catalogues) -->
 
 **Web and desktop:**
 
@@ -343,7 +343,7 @@ also accepts the web's names. `in:` is offered only in communities on phones.
 
 ## Direct messages and group DMs
 
-<!-- checked: fluxer_api/src/api/channel/services/DMPermissionValidator.ts, fluxer_api/src/api/channel/services/group_dm/GroupDmOperationsService.ts, packages/constants/src/LimitConstants.ts, fluxer_app/src/features/i18n/locales/en-US/messages.po -->
+<!-- checked: fluxer_api/src/api/channel/services/DMPermissionValidator.ts, fluxer_api/src/api/channel/services/group_dm/GroupDmOperationsService.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, fluxer_app/src/features/i18n/locales/en-US/messages.po -->
 
 ### Start a DM or a group DM
 
@@ -388,7 +388,7 @@ aren't friends.
 
 ## Friends
 
-<!-- checked: fluxer_app/src/features/i18n/locales/en-US/messages.po, fluxer_api/src/api/user/services/UserRelationshipService.ts, packages/constants/src/LimitConstants.ts -->
+<!-- checked: fluxer_app/src/features/i18n/locales/en-US/messages.po, fluxer_api/src/api/user/services/UserRelationshipService.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts -->
 
 - **Add a friend:** in **Direct messages**, open **Friends**, then **Add friend**. Type their
   username under **Friend's username** and click **Send request**. On temple.hypersystem.xyz

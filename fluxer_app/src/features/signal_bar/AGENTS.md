@@ -20,7 +20,7 @@ rules every client follows and where the web and mobile clients differ are in th
 | Community settings tab | `components/GuildSignalBarTab.tsx`: `SignalBarEditor.tsx`, `SignalBarChannelTree.tsx` |
 | Channel tree model | `utils/SignalBarTree.ts` |
 | Labels, emoji addresses, names, `moveSignal` | `utils/SignalUtils.ts` |
-| Shapes, `resolveSignalBarEnabled` | `packages/schema/src/domains/signal_bar/SignalBarSchemas.ts` (shared with the API) |
+| Shapes, `resolveSignalBarEnabled` | `fluxer_common/js/fluxer-schema/src/domains/signal_bar/SignalBarSchemas.ts` (shared with the API) |
 | Whether the instance has a bar | `RuntimeConfig.signalBarGuildId` (instance discovery) |
 
 ## Where the bar shows

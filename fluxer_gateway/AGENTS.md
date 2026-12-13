@@ -25,7 +25,7 @@ Paths are under `src/fluxer_gateway/` unless they start with `test/`, `rust/` or
 | Account events, DM push hold | `presence/` (`rpc.gleam`, `state.gleam`, `push_buffer.gleam`, `push_hook.gleam`) |
 | Push jobs, outbox, read-state check | `push/` (`message.gleam`, `format.gleam`, `job.gleam`, `outbox/`, `read_state.gleam`) |
 | Cluster membership, handoff, bouncer | `cluster/`, `handoff/`, the `handoff/` folders of each area; `bouncer/` and `bouncer_proto/` are separate Gleam packages |
-| NIFs: push preview, permissions, member list, JSON scanning, zstd | `rust/crates/` (`md_plaintext` renders the push preview with `packages/markdown_parser`) |
+| NIFs: push preview, permissions, member list, JSON scanning, zstd | `rust/crates/` (`md_plaintext` renders the push preview with `fluxer_common/js/fluxer-markdown-parser`) |
 | The fork's code | `fork/` and the `fork_*.gleam` files listed under "The fork's code" |
 
 ## How an event reaches a session
@@ -176,7 +176,7 @@ limit.
   before startup falls back to the defaults, logging `Gateway settings invalid, using defaults`).
   Durations are not environment variables: the fork changes their defaults in
   `config/settings.gleam`.
-- **The NIF is built from `rust/` and `packages/markdown_parser/rust`;** `scripts/nif.sh` rebuilds
+- **The NIF is built from `rust/` and `fluxer_common/js/fluxer-markdown-parser/rust`;** `scripts/nif.sh` rebuilds
   it only when `rust/` changed. After a change to the parser, run `scripts/nif.sh --force`.
 - **Formatting:** `gleam format` covers `src`, `test` and the bouncer packages; it sorts nothing
   across the `// Fork imports.` line, so the fork's imports stay in their own group after
@@ -212,7 +212,7 @@ limit.
 | `push/message.gleam` | `MessageData`'s first field, `fork`, its decoder line and `empty_data` | four lines |
 | `push/fork_push_personas.gleam` | the persona's name first in the author name (title), its picture as the icon (a hash only: a URL or data URI falls back to the account's), mentioned personas' names for the preview | fork-owned |
 | `push/format.gleam`, `push/job.gleam` | `author_name` puts the persona first; `markdown_context` fills `personas`; the icon's author is `fork_push_personas.icon_author` | one line each |
-| `push/markdown.gleam`; `rust/crates/md_plaintext/` (`src/lib.rs`, `src/nifs.rs`, `benches/preview.rs`) | `PreviewContext.personas`, sent to the NIF as `{personas, upstream's context}` and passed to the parser (`packages/markdown_parser/rust/src/plaintext.rs`, `PlaintextOptions.personas`) | a field, the NIF's argument type and the call; in Rust a field, its default, `validate`'s list, `into_options`, two lines in the decoder, the benchmark's context |
+| `push/markdown.gleam`; `rust/crates/md_plaintext/` (`src/lib.rs`, `src/nifs.rs`, `benches/preview.rs`) | `PreviewContext.personas`, sent to the NIF as `{personas, upstream's context}` and passed to the parser (`fluxer_common/js/fluxer-markdown-parser/rust/src/plaintext.rs`, `PlaintextOptions.personas`) | a field, the NIF's argument type and the call; in Rust a field, its default, `validate`'s list, `into_options`, two lines in the decoder, the benchmark's context |
 | `fork/dm_thread_presence.gleam` | `FORK_DM_THREAD_EVENT` {t, d, push} at the presence: a thread message with a `push` is a DM message held and read under the thread; a thread's `MESSAGE_ACK` is an ack of the thread; offline, `push.message` goes the way of a DM message; an envelope without `push` (the author, a muted follower) makes no push (tyne-chat/tyne#699) | fork-owned |
 | `presence/rpc.gleam` | the catch-all arms of `user_event` and `offline_dispatch` call it | one arm each |
 | `fork/dm_thread_push.gleam` | the push of a DM-thread message: titled "Author (Thread)" or "Author (Thread, Group)" (`fork_thread_context`), `fork_thread_id` and `fork_thread_name`, the thread's `tag` and `notification_tag` replacing the DM's (the push service refuses a key given twice); channel_id and url stay the DM; the outbox and the read-state check go by the thread (tyne-chat/tyne#907) | fork-owned |
@@ -248,7 +248,7 @@ old node would stop before its presences move. How the API sends the fork's even
   `fork/presence_route_test.gleam` (a lone or bouncer node keeps its presences),
   `fork/wire_records_test.gleam` (the cross-node push records, above). Rust:
   `rust/crates/md_plaintext/tests/fork_persona_preview.rs`,
-  `packages/markdown_parser/rust/tests/fork_persona_mentions.rs`, and the DM-thread job decoded by
+  `fluxer_common/js/fluxer-markdown-parser/rust/tests/fork_persona_mentions.rs`, and the DM-thread job decoded by
   the push service in `fluxer_push/src/fork_dm_thread_push.rs`. Never add a test to an upstream test
   file; an upstream expectation the fork changes carries a `// Fork:` comment.
 - **Contract specs** (E2E, `e2e/web/gateway/`, helpers in `e2e/api-helpers/`): the fork's gateway

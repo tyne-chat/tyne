@@ -59,7 +59,7 @@ bottom.
 Install Apple's TestFlight app from the App Store, then open the download page on your iPhone and
 tap **Get Tyne in TestFlight**.
 
-<!-- checked: fluxer_app/src/features/auth/components/pages/RegisterPage.tsx, fluxer_app/src/features/auth/flow/AuthRegisterFormCore.tsx, fluxer_app/src/features/auth/flow/RegisterFormFields.ts, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/IdentifierFirstState.ts, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx, fluxer_app/src/features/auth/flow/RegistrationLegalNotice.tsx, packages/schema/src/domains/auth/AuthSchemas.ts, tyne-mobile: lib/features/auth/presentation/widgets/register_screen.dart, tyne-mobile: lib/features/auth/presentation/widgets/login_form.dart -->
+<!-- checked: fluxer_app/src/features/auth/components/pages/RegisterPage.tsx, fluxer_app/src/features/auth/flow/AuthRegisterFormCore.tsx, fluxer_app/src/features/auth/flow/RegisterFormFields.ts, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/IdentifierFirstState.ts, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx, fluxer_app/src/features/auth/flow/RegistrationLegalNotice.tsx, fluxer_common/js/fluxer-schema/src/domains/auth/AuthSchemas.ts, tyne-mobile: lib/features/auth/presentation/widgets/register_screen.dart, tyne-mobile: lib/features/auth/presentation/widgets/login_form.dart -->
 ## Create an account
 
 You need an email address.
@@ -110,7 +110,7 @@ rules), tick it before you tap **Create account**.
 - **Your account request is pending approval. You can sign in after an admin approves it.** Wait
   for an admin to approve your account, then sign in.
 
-<!-- checked: fluxer_app/src/features/auth/altcha/CaptchaInterceptor.ts, packages/constants/src/CaptchaConstants.ts, tyne-mobile: lib/core/api/captcha_interceptor.dart -->
+<!-- checked: fluxer_app/src/features/auth/altcha/CaptchaInterceptor.ts, fluxer_common/js/fluxer-constants/src/CaptchaConstants.ts, tyne-mobile: lib/core/api/captcha_interceptor.dart -->
 ### Is there a captcha?
 
 There is no picture puzzle. When the server asks for a check, your device solves it by itself in the
@@ -119,7 +119,7 @@ background before signing up or signing in. If it takes more than a couple of se
 
 temple.hypersystem.xyz uses this check.
 
-<!-- checked: fluxer_api/src/api/auth/AuthRegistration.ts, packages/constants/src/RegionalMinimumAge.ts, fluxer_api/src/api/instance/InstanceController.ts, fluxer_app/src/features/auth/flow/DateOfBirthRules.ts, fluxer_app/src/features/auth/components/date_of_birth/DateOfBirthGate.tsx, fluxer_app/src/features/auth/components/AgeBlockedNotice.tsx, tyne-mobile: lib/features/auth/presentation/widgets/register_screen.dart -->
+<!-- checked: fluxer_api/src/api/auth/AuthRegistration.ts, fluxer_common/js/fluxer-constants/src/RegionalMinimumAge.ts, fluxer_api/src/api/instance/InstanceController.ts, fluxer_app/src/features/auth/flow/DateOfBirthRules.ts, fluxer_app/src/features/auth/components/date_of_birth/DateOfBirthGate.tsx, fluxer_app/src/features/auth/components/AgeBlockedNotice.tsx, tyne-mobile: lib/features/auth/presentation/widgets/register_screen.dart -->
 ### Date of birth and minimum age
 
 Tyne asks for your date of birth only if the server is set up to collect it. temple.hypersystem.xyz
