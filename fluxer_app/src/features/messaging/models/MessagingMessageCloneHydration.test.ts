@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
+import {PollResultsVisibility} from '@fluxer/constants/src/PollConstants';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {describe, expect, it, vi} from 'vitest';
@@ -36,6 +37,7 @@ vi.mock('@app/features/user/state/Users', () => ({
 
 const {Message} = await import('@app/features/messaging/models/MessagingMessage');
 const {ChannelMessages} = await import('@app/features/messaging/state/ChannelMessages');
+const {default: MessagePollVotes} = await import('@app/features/messaging/state/MessagePollVotes');
 
 // The fork skips reaction hydration where it clones a message or takes one into a channel, so a reaction's
 // tombstones do not count twice. Upstream's poll results hydrate in the same place, and must still arrive
@@ -52,8 +54,14 @@ function pollWire(answerCounts: Array<{id: number; count: number}>, isFinalized:
 		expiry: '2026-01-02T00:00:00.000Z',
 		allow_multiselect: false,
 		anonymous_voting: false,
+		moderators_see_votes: false,
+		results_visibility: PollResultsVisibility.ALWAYS,
 		layout_type: 1,
-		results: {is_finalized: isFinalized, answer_counts: answerCounts},
+		results: {
+			is_finalized: isFinalized,
+			total_votes: answerCounts.reduce((sum, answer) => sum + answer.count, 0),
+			answer_counts: answerCounts,
+		},
 	};
 }
 
@@ -100,7 +108,7 @@ describe('poll results on cloned messages', () => {
 				true,
 			),
 		});
-		expect(ended.pollFinalized).toBe(true);
+		expect(MessagePollVotes.getStatus(ended.id)?.finalized).toBe(true);
 		expect(counts(ended)).toEqual([
 			{id: 1, count: 2},
 			{id: 2, count: 3},
