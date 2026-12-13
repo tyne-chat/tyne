@@ -10,6 +10,7 @@ import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {PersonaActionsSheet} from '@app/features/persona/components/PersonaBlockControls';
 import {PersonaNameExtras, PersonasPill} from '@app/features/persona/components/PersonasPill';
 import pillStyles from '@app/features/persona/components/PersonasPill.module.css';
 import {PersonaTag} from '@app/features/persona/components/PersonaTag';
@@ -17,9 +18,9 @@ import {PersonaBlocks} from '@app/features/persona/state/PersonaBlocks';
 import PersonaProfileMobile from '@app/features/persona/state/PersonaProfileMobile';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {
-	BLOCK_PERSONA_ACTION_DESCRIPTOR,
-	togglePersonaBlock,
-	UNBLOCK_PERSONA_ACTION_DESCRIPTOR,
+	personaBlockTargetOf,
+	showUnblockPersonaConfirmation,
+	UNBLOCK_PERSONA_TITLE_DESCRIPTOR,
 } from '@app/features/persona/utils/PersonaBlockActions';
 import {personaColor} from '@app/features/persona/utils/PersonaColor';
 import {openPersonaOwnerDm} from '@app/features/persona/utils/PersonaOwnerDm';
@@ -45,15 +46,16 @@ import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {MORE_ACTIONS_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
 import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CaretRightIcon, ChatTeardropIcon, PencilIcon, ProhibitIcon} from '@phosphor-icons/react';
+import {CaretRightIcon, ChatTeardropIcon, DotsThreeIcon, PencilIcon, ProhibitIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useMemo} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 import styles from './PersonaProfileMobileSheet.module.css';
 
 const PERSONA_PROFILE_DESCRIPTOR = msg({
@@ -229,6 +231,10 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 				handleMessage,
 				'persona.persona-profile-mobile-sheet.open-blocked-dm.confirm-modal',
 			);
+		// Block and Unblock where the account's sheet has them: "…" and a round Unblock (tyne-chat/tyne#1234).
+		const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
+		const blockTarget = personaBlockTargetOf(user, subprofile);
+		const isPersonaBlocked = PersonaBlocks.isBlocked(user.id, subprofile.id);
 
 		const screenReaderLabel = useMemo(() => {
 			if (subprofile?.name) {
@@ -348,6 +354,35 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 												</button>
 											)
 										)}
+										{!isCurrentUser && !isImportedPlaceholder(user) && isPersonaBlocked && (
+											<button
+												type="button"
+												onClick={() => showUnblockPersonaConfirmation(i18n, blockTarget)}
+												className={styles.actionButton}
+												aria-label={i18n._(UNBLOCK_PERSONA_TITLE_DESCRIPTOR)}
+												data-flx="persona.persona-profile-mobile-sheet.action-button.unblock"
+											>
+												<ProhibitIcon
+													className={styles.icon}
+													data-flx="persona.persona-profile-mobile-sheet.action-button.unblock-icon"
+												/>
+											</button>
+										)}
+										{!isCurrentUser && !isImportedPlaceholder(user) && (
+											<button
+												type="button"
+												onClick={() => setActionsSheetOpen(true)}
+												className={styles.actionButton}
+												aria-label={i18n._(MORE_ACTIONS_DESCRIPTOR)}
+												data-flx="persona.persona-profile-mobile-sheet.action-button.more-actions"
+											>
+												<DotsThreeIcon
+													className={styles.icon}
+													weight="bold"
+													data-flx="persona.persona-profile-mobile-sheet.action-button.more-actions-icon"
+												/>
+											</button>
+										)}
 									</div>
 									<div
 										className={styles.usernameContainer}
@@ -449,49 +484,6 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 													</span>
 												</button>
 											)
-										)}
-										{/* Block this persona alone, beside Message (tyne-chat/tyne#921). */}
-										{!isCurrentUser && !isImportedPlaceholder(user) && (
-											<button
-												type="button"
-												onClick={() => {
-													const isBlocked = PersonaBlocks.isBlocked(user.id, subprofile.id);
-													onClose();
-													togglePersonaBlock(
-														i18n,
-														{
-															userId: user.id,
-															personaId: subprofile.id,
-															personaName: subprofile.name,
-															ownerName: NicknameUtils.getNickname(user, null),
-														},
-														isBlocked,
-													);
-												}}
-												className={styles.actionCard}
-												aria-pressed={PersonaBlocks.isBlocked(user.id, subprofile.id)}
-												data-flx="persona.persona-profile-mobile-sheet.action-card.block"
-											>
-												<div
-													className={styles.actionIconContainer}
-													data-flx="persona.persona-profile-mobile-sheet.action-card.block-icon-container"
-												>
-													<ProhibitIcon
-														className={styles.actionIcon}
-														data-flx="persona.persona-profile-mobile-sheet.action-card.block-icon"
-													/>
-												</div>
-												<span
-													className={styles.actionLabel}
-													data-flx="persona.persona-profile-mobile-sheet.action-card.block-label"
-												>
-													{i18n._(
-														PersonaBlocks.isBlocked(user.id, subprofile.id)
-															? UNBLOCK_PERSONA_ACTION_DESCRIPTOR
-															: BLOCK_PERSONA_ACTION_DESCRIPTOR,
-													)}
-												</span>
-											</button>
 										)}
 										{/* A placeholder's persona: Open DM for its imported conversation (tyne-chat/tyne#696). */}
 										{!isCurrentUser && isImportedPlaceholder(user) && (
@@ -628,6 +620,12 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 						</div>
 					</Scroller>
 				</div>
+				<PersonaActionsSheet
+					isOpen={actionsSheetOpen}
+					onClose={() => setActionsSheetOpen(false)}
+					target={blockTarget}
+					data-flx="persona.persona-profile-mobile-sheet.persona-profile-mobile-sheet-content.persona-actions-sheet"
+				/>
 			</BottomSheet>
 		);
 	},
