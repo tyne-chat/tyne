@@ -2167,7 +2167,7 @@ export function createWebSafetyRoadmapAstPass({
 									'synced-field-proto-parity',
 									line,
 									col,
-									`\`makeSyncedField(${schemaIdent})\` omits protobuf field \`${protoMessageName}.${f.protoName}\` (\`${f.camelName}\`, tag ${f.number}) in \`${missingWhere}\`, silently wiping it on web saves (\`packages/schema/AGENTS.md\`)`,
+									`\`makeSyncedField(${schemaIdent})\` omits protobuf field \`${protoMessageName}.${f.protoName}\` (\`${f.camelName}\`, tag ${f.number}) in \`${missingWhere}\`, silently wiping it on web saves (\`fluxer_common/js/fluxer-schema/AGENTS.md\`)`,
 									{
 										enclosing: tsIR.enclosingSymbol(node),
 										symbol: `${protoMessageName}.${f.camelName}`,

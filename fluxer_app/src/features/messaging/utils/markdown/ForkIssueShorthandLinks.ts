@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: issue shorthands. The parser links `tyne/101` to the issue on GitHub
-// (packages/markdown_parser/rust/src/fork_issue_links.rs). In plaintext (notifications, copied text,
+// (fluxer_common/js/fluxer-markdown-parser/rust/src/fork_issue_links.rs). In plaintext (notifications, copied text,
 // the other accounts' inbox) it stays as typed, not `[tyne/101](https://...)`.
 
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';

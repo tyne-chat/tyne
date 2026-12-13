@@ -38,7 +38,7 @@ describe('fork-test-sleep (tyne-chat/tyne#1019)', () => {
 			'fluxer_app/src/test/ExampleHelpers.ts',
 			'fluxer_api/src/api/Example.test.ts',
 			'fluxer_api/src/api/test/ExampleHelpers.ts',
-			'packages/constants/src/__tests__/Example.ts',
+			'fluxer_common/js/fluxer-constants/src/__tests__/Example.ts',
 		]) {
 			expect(sleepLines(lint(file)), file).toEqual(marked);
 		}
@@ -53,7 +53,10 @@ describe('fork-test-sleep (tyne-chat/tyne#1019)', () => {
 	});
 
 	it('runs no other rule on test code outside the API, and none of the web app`s linters', () => {
-		for (const file of ['fluxer_desktop/src/main/Example.test.ts', 'packages/constants/src/Example.test.ts']) {
+		for (const file of [
+			'fluxer_desktop/src/main/Example.test.ts',
+			'fluxer_common/js/fluxer-constants/src/Example.test.ts',
+		]) {
 			expect(
 				lint(file).every((p) => p.includes('[fork-test-sleep]')),
 				file,
