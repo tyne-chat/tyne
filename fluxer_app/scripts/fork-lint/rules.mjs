@@ -57,6 +57,13 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: true,
 		cssForkOnlyInAllSweep: true,
 	}),
+	// Fork: a CSS module read whose class name, written out or built at run time, matches none of the names the build
+	// exports (camelCase only), as the activity log's `type_${kind}` did (tyne-chat/tyne#1215). Upstream's reads too.
+	'css-module-unknown-class': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'effect-async-stale-write': Object.freeze({
 		linter: 'web-safety',
 		forkOnlyInAllSweep: false,
