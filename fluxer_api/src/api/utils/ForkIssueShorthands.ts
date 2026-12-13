@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: issue shorthands. The parser makes `tyne/101` a link to the issue in the trees the apps show
-// and in the links its analysis reports (packages/markdown_parser/rust/src/fork_issue_links.rs), so
+// and in the links its analysis reports (fluxer_common/js/fluxer-markdown-parser/rust/src/fork_issue_links.rs), so
 // it unfurls like a pasted link. `tyne-tools/N` does not: its issues are private, so there is
 // nothing to unfurl.
 
