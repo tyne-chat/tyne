@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: the web app hides community creation from an account by evaluating upstream's rule itself
-// (packages/limits/src/ForkCommunityCreation.ts), from what the API serves the client: the private
+// (fluxer_common/js/fluxer-limits/src/ForkCommunityCreation.ts), from what the API serves the client: the private
 // user object (ACLs, traits) and the instance discovery document (self_hosted, the community policy,
 // the limit rules). Each case here feeds the client's rule exactly that and checks that it agrees
 // with what POST /guilds does. When upstream changes its rule, or stops serving one of the inputs,

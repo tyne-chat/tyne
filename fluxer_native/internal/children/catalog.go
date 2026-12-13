@@ -33,7 +33,7 @@ var postgresEnv = map[string]string{
 }
 
 var fluxerEnv = with(postgresEnv, map[string]string{
-	// Fork: the desktop app prompt setting the fork reads (packages/config EnvironmentOverrides).
+	// Fork: the desktop app prompt setting the fork reads (fluxer_common/js/fluxer-config EnvironmentOverrides).
 	"FLUXER_APP_DESKTOP_APP_PROMPT_ENABLED":                 "${FLUXER_APP_DESKTOP_APP_PROMPT_ENABLED:-}",
 	"FLUXER_ENV":                                            "production",
 	"LOG_LEVEL":                                             "${LOG_LEVEL:-}",
