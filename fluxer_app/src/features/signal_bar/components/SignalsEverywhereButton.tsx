@@ -27,7 +27,6 @@ export const SignalsEverywhereButton = observer(() => {
 		<Popout
 			position="top-end"
 			offsetMainAxis={8}
-			animationType="none"
 			tooltip={label}
 			render={({onClose}) => (
 				<SignalsEverywherePanel onClose={onClose} data-flx="signal-bar.signals-everywhere-button.panel" />

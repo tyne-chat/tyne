@@ -141,7 +141,7 @@ describe('Audio attachments get a cover and a waveform (tyne-chat/tyne#873)', ()
 
 		expect(response.status).toBe(200);
 		expect(requests).toHaveLength(1);
-		expect(requests[0]!.authorization).toBe(`Bearer ${Config.mediaProxy.secretKey}`);
+		expect(requests[0]!.authorization).toBe(`Bearer ${Config.mediaProxy.internalKey}`);
 		expect(requests[0]!.body).toMatchObject({type: 's3', bucket: Config.s3.buckets.uploads});
 		const [attachment] = json.attachments!;
 		expect(attachment!.flags! & ForkMessageAttachmentFlags.HAS_COVER).not.toBe(0);
