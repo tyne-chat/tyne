@@ -106,7 +106,7 @@ interface MemberListSkeletonRowShapeProps {
 function MemberListSkeletonRowShape({row, variant, showSubtext}: MemberListSkeletonRowShapeProps) {
 	return (
 		<flx-channel-member-skeleton
-			className={flxElementClassName(styles.row, variant === MemberListSkeletonVariant.GROUP_DM && styles.rowGroupDM)}
+			className={flxElementClassName(styles.row, variant === MemberListSkeletonVariant.GROUP_DM && styles.rowGroupDm)}
 			style={MEMBER_LIST_METRICS_STYLE}
 			data-flx="channel.member-list-skeleton.member-list-skeleton-row-shape.row"
 		>
@@ -187,7 +187,7 @@ export function MemberListSkeleton({variant, memberGroups = null}: MemberListSke
 					key={`${groupIndex}-${group.headingWidth}`}
 					className={flxElementClassName(
 						styles.group,
-						variant === MemberListSkeletonVariant.GROUP_DM && styles.groupGroupDM,
+						variant === MemberListSkeletonVariant.GROUP_DM && styles.groupGroupDm,
 					)}
 					data-flx="channel.member-list-skeleton.group"
 				>
@@ -205,7 +205,7 @@ export function MemberListSkeleton({variant, memberGroups = null}: MemberListSke
 					<flx-channel-member-skeleton-group-rows
 						className={flxElementClassName(
 							styles.rows,
-							variant === MemberListSkeletonVariant.GROUP_DM && styles.rowsGroupDM,
+							variant === MemberListSkeletonVariant.GROUP_DM && styles.rowsGroupDm,
 						)}
 						data-flx="channel.member-list-skeleton.rows"
 					>
