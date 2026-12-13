@@ -5,7 +5,7 @@ import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 
 // Fork: the spec's info.contact names whoever runs this instance, not upstream's company
-// (tyne-chat/tyne#1037). The generator (packages/openapi) writes upstream's contact into
+// (tyne-chat/tyne#1037). The generator (fluxer_common/js/fluxer-openapi) writes upstream's contact into
 // openapi.json, which is generated and stays as it is; OpenAPIController.ts swaps the info block when
 // it serves the spec. The address is the instance's support address (resolveContactEmails, none on
 // a self-hosted instance), else the reply-to address its emails carry (FLUXER_EMAIL_REPLY_TO_EMAIL);
