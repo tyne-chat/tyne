@@ -5,6 +5,7 @@ import skeletonStyles from '@app/features/app/components/skeleton/Skeleton.modul
 import {useAnimatedImageUrl} from '@app/features/app/hooks/useAnimatedImageUrl';
 import Authentication from '@app/features/auth/state/Authentication';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {OPEN_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
@@ -21,7 +22,9 @@ import {
 	UNBLOCK_PERSONA_ACTION_DESCRIPTOR,
 } from '@app/features/persona/utils/PersonaBlockActions';
 import {personaColor} from '@app/features/persona/utils/PersonaColor';
+import {openPersonaOwnerDm} from '@app/features/persona/utils/PersonaOwnerDm';
 import {usePersonaProfile} from '@app/features/persona/utils/usePersonaProfile';
+import Relationships from '@app/features/relationship/state/Relationships';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
@@ -216,6 +219,17 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 			}
 		}, [user.id, onClose]);
 
+		// A blocked account's persona says Open DM and asks first (tyne-chat/tyne#1233).
+		const isOwnerBlocked = Relationships.isBlocked(user.id);
+		const handleMessageClick = () =>
+			openPersonaOwnerDm(
+				i18n,
+				user.id,
+				rootDisplayName,
+				handleMessage,
+				'persona.persona-profile-mobile-sheet.open-blocked-dm.confirm-modal',
+			);
+
 		const screenReaderLabel = useMemo(() => {
 			if (subprofile?.name) {
 				return i18n._(PERSONA_PROFILE_DESCRIPTOR, {name: subprofile.name});
@@ -317,9 +331,13 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 											!isImportedPlaceholder(user) && (
 												<button
 													type="button"
-													onClick={handleMessage}
+													onClick={handleMessageClick}
 													className={styles.actionButton}
-													aria-label={i18n._(msg({message: 'Message', comment: 'Action button to open DM'}))}
+													aria-label={
+														isOwnerBlocked
+															? i18n._(OPEN_DM_DESCRIPTOR)
+															: i18n._(msg({message: 'Message', comment: 'Action button to open DM'}))
+													}
 													data-flx="persona.persona-profile-mobile-sheet.action-button.message"
 												>
 													<ChatTeardropIcon
@@ -406,7 +424,7 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 											!isImportedPlaceholder(user) && (
 												<button
 													type="button"
-													onClick={handleMessage}
+													onClick={handleMessageClick}
 													className={styles.actionCard}
 													data-flx="persona.persona-profile-mobile-sheet.action-card.message"
 												>
@@ -423,7 +441,11 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 														className={styles.actionLabel}
 														data-flx="persona.persona-profile-mobile-sheet.persona-profile-mobile-sheet-content.action-label"
 													>
-														<Trans context="message-action">Message</Trans>
+														{isOwnerBlocked ? (
+															i18n._(OPEN_DM_DESCRIPTOR)
+														) : (
+															<Trans context="message-action">Message</Trans>
+														)}
 													</span>
 												</button>
 											)
