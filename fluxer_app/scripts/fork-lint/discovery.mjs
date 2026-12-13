@@ -928,6 +928,19 @@ export class WorkspaceFacts {
 		return this._cssModuleUsage.getUsage(cssRepoPath);
 	}
 
+	/**
+	 * The names the build exports for a CSS module, or `null` outside the workspace (`css-module-unknown-class`,
+	 * tyne-chat/tyne#1215).
+	 * @param {string} cssRepoPath
+	 * @returns {Set<string> | null}
+	 */
+	getCssModuleExports(cssRepoPath) {
+		if (!this._cssModuleUsage) {
+			this._cssModuleUsage = new CssModuleUsageIndex({repoRoot: this.repoRoot, sources: this._cssModuleSources});
+		}
+		return this._cssModuleUsage.getExports(cssRepoPath);
+	}
+
 	/** @returns {Set<string>} */
 	getMobxStateModules() {
 		if (!this._mobxStateModules) {

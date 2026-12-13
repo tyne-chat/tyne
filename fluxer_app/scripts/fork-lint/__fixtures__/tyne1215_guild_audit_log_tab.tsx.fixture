@@ -1,0 +1,25 @@
+// Reduced from guild_tabs/GuildAuditLogTab.tsx at 949e1307b1 (tyne-chat/tyne#1215): the entry's tint is looked up
+// under the CSS's raw names, but the build exports camelCase names only, so both reads are always undefined and the
+// activity log's icons stay grey. The casts keep tsc quiet.
+import styles from '@app/features/guild/components/modals/guild_tabs/GuildAuditLogTab.module.css';
+import clsx from 'clsx';
+
+declare function getTargetType(actionType: number): string;
+declare function getActionKind(actionType: number): 'create' | 'update' | 'delete';
+
+export const EntryList = ({entries}: {entries: Array<{id: string; action_type: number}>}) => (
+	<div className={styles.entryList}>
+		{entries.map((entry) => {
+			const targetType = getTargetType(entry.action_type);
+			const actionKind = getActionKind(entry.action_type);
+			const targetClassKey = `target_${targetType}` as keyof typeof styles;
+			const actionClassKey = `type_${actionKind}` as keyof typeof styles;
+			const entryClasses = clsx(styles.auditLog, styles[targetClassKey], styles[actionClassKey]); // finding
+			return (
+				<div className={entryClasses} key={entry.id}>
+					<span className={styles.icon} />
+				</div>
+			);
+		})}
+	</div>
+);
