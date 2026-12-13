@@ -96,6 +96,7 @@ const {PersonaProfileMobileSheet} = await import('./PersonaProfileMobileSheet');
 const {default: PersonaProfileMobile} = await import('../state/PersonaProfileMobile');
 const PersonaCommands = await import('@app/features/persona/commands/PersonaCommands');
 const {default: Relationships} = await import('@app/features/relationship/state/Relationships');
+const {PersonaBlocks} = await import('@app/features/persona/state/PersonaBlocks');
 const {RelationshipTypes} = await import('@fluxer/constants/src/UserConstants');
 
 describe('PersonaProfileMobileSheet', () => {
@@ -118,6 +119,7 @@ describe('PersonaProfileMobileSheet', () => {
 		document.body.replaceChildren();
 		PersonaProfileMobile.close();
 		Relationships.removeRelationship(mockUser.id);
+		PersonaBlocks.reset();
 		vi.clearAllMocks();
 	});
 
@@ -263,6 +265,49 @@ describe('PersonaProfileMobileSheet', () => {
 
 		expect(mockOpenDMChannel).toHaveBeenCalledWith('123456789012345678');
 		expect(PersonaProfileMobile.isOpen).toBe(false);
+	});
+
+	it('puts Block in a "…" at the top right, and a round Unblock while blocked, as the account’s sheet has (tyne-chat/tyne#1234)', async () => {
+		act(() => {
+			root.render(
+				<PersonaProfileMobileSheet data-flx="persona.persona-profile-mobile-sheet-test.persona-profile-mobile-sheet--block" />,
+			);
+		});
+		act(() => {
+			PersonaProfileMobile.open(mockSubprofile, mockUser, 'guild_456');
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+		const topRight = () =>
+			[...document.querySelectorAll('[data-flx="persona.persona-profile-mobile-sheet.actions-container"] button')].map(
+				(button) => button.getAttribute('data-flx'),
+			);
+
+		expect(topRight()).toEqual([
+			'persona.persona-profile-mobile-sheet.action-button.message',
+			'persona.persona-profile-mobile-sheet.action-button.more-actions',
+		]);
+		expect(document.querySelector('[data-flx="persona.persona-profile-mobile-sheet.action-card.block"]')).toBeNull();
+
+		await act(async () => {
+			document
+				.querySelector<HTMLButtonElement>(
+					'[data-flx="persona.persona-profile-mobile-sheet.action-button.more-actions"]',
+				)
+				?.click();
+		});
+		const blockItem = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Block');
+		expect(blockItem).toBeDefined();
+
+		await act(async () => {
+			PersonaBlocks.setBlocks([{user_id: mockUser.id, persona_id: mockSubprofile.id}]);
+		});
+		expect(topRight()).toEqual([
+			'persona.persona-profile-mobile-sheet.action-button.message',
+			'persona.persona-profile-mobile-sheet.action-button.unblock',
+			'persona.persona-profile-mobile-sheet.action-button.more-actions',
+		]);
 	});
 
 	it('says Open DM on a blocked account’s persona and asks before opening the DM (tyne-chat/tyne#1233)', async () => {
