@@ -13,8 +13,8 @@ const ACTION_CLASS_KEYS = {
 	[AuditLogActionKind.DELETE]: 'typeDelete',
 } as const satisfies Record<AuditLogActionKind, string>;
 
-// A string, not the module's key type: the generated GuildAuditLogTab.module.css.d.ts lists the classes as the
-// stylesheet spells them (`type_update`), not as the build exports them.
-export function forkAuditLogActionClassKey(actionKind: AuditLogActionKind): string {
+export function forkAuditLogActionClassKey(
+	actionKind: AuditLogActionKind,
+): (typeof ACTION_CLASS_KEYS)[AuditLogActionKind] {
 	return ACTION_CLASS_KEYS[actionKind];
 }
