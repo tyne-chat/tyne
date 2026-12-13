@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: issue shorthands unfurl like the issue's URL: the parser's analysis reports them as links
-// (packages/markdown_parser/rust/src/fork_issue_links.rs).
+// (fluxer_common/js/fluxer-markdown-parser/rust/src/fork_issue_links.rs).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import {describe, expect, it} from 'vitest';
 
 const CASES_PATH = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
-	'../../../../packages/markdown_parser/rust/tests/fork_issue_shorthand_cases.json',
+	'../../../../fluxer_common/js/fluxer-markdown-parser/rust/tests/fork_issue_shorthand_cases.json',
 );
 
 interface ShorthandCase {
