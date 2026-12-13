@@ -5,6 +5,7 @@ import skeletonStyles from '@app/features/app/components/skeleton/Skeleton.modul
 import {useHover} from '@app/features/app/hooks/useHover';
 import Authentication from '@app/features/auth/state/Authentication';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {OPEN_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
@@ -16,8 +17,10 @@ import {PersonaTag} from '@app/features/persona/components/PersonaTag';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {personaColor} from '@app/features/persona/utils/PersonaColor';
 import {openPersonaGallery} from '@app/features/persona/utils/PersonaGalleryOpen';
+import {openPersonaOwnerDm} from '@app/features/persona/utils/PersonaOwnerDm';
 import {usePersonaImageMenus} from '@app/features/persona/utils/usePersonaImageMenus';
 import {usePersonaProfile} from '@app/features/persona/utils/usePersonaProfile';
+import Relationships from '@app/features/relationship/state/Relationships';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
@@ -46,7 +49,7 @@ import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
-import {Trans} from '@lingui/react/macro';
+import {Trans, useLingui} from '@lingui/react/macro';
 import {CaretRightIcon, ChatTeardropIcon, PencilIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -65,6 +68,7 @@ export interface PersonaProfilePopoutProps {
 
 export const PersonaProfilePopout: React.FC<PersonaProfilePopoutProps> = observer(
 	({subprofile, user, guildId, guildMember, onClose}) => {
+		const {i18n} = useLingui();
 		const popoutContainerRef = useRef<HTMLDivElement | null>(null);
 		const currentUserId = Authentication.currentUserId ?? Users.currentUser?.id;
 		const isCurrentUser = Boolean(currentUserId && user?.id && user.id === currentUserId);
@@ -151,6 +155,17 @@ export const PersonaProfilePopout: React.FC<PersonaProfilePopoutProps> = observe
 				// Handled in platform transport
 			}
 		}, [user.id, onClose]);
+
+		// A blocked account's persona says Open DM and asks first (tyne-chat/tyne#1233).
+		const isOwnerBlocked = Relationships.isBlocked(user.id);
+		const handleMessageClick = () =>
+			openPersonaOwnerDm(
+				i18n,
+				user.id,
+				rootDisplayName,
+				handleMessage,
+				'persona.persona-profile-popout.open-blocked-dm.confirm-modal',
+			);
 
 		const [cardHoverRef, isCardHovering] = useHover();
 
@@ -377,10 +392,10 @@ export const PersonaProfilePopout: React.FC<PersonaProfilePopoutProps> = observe
 														data-flx="persona.persona-profile-popout.chat-teardrop-icon"
 													/>
 												}
-												onClick={handleMessage}
+												onClick={handleMessageClick}
 												data-flx="persona.persona-profile-popout.button.message"
 											>
-												<Trans>Message</Trans>
+												{isOwnerBlocked ? i18n._(OPEN_DM_DESCRIPTOR) : <Trans>Message</Trans>}
 											</Button>
 											{/* Block this persona alone, beside Message (tyne-chat/tyne#921). */}
 											<PersonaBlockButton
