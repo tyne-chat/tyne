@@ -16,7 +16,7 @@ import {
 import {describe, expect, it, vi} from 'vitest';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
-const PROTO_DIR = path.join(REPO_ROOT, 'packages/schema/proto/fluxer/user/preferences/v1');
+const PROTO_DIR = path.join(REPO_ROOT, 'fluxer_common/js/fluxer-schema/proto/fluxer/user/preferences/v1');
 const RETIRED_NUMBERS = new Set([66, 67, 68, 120, 121, 122, 123, 124, 125]);
 
 function stripComments(line: string): string {
