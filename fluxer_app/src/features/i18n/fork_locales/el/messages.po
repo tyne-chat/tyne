@@ -1343,6 +1343,7 @@ msgstr "Οι κάρτες προφίλ είναι προσβάσιμες με κ
 
 #. Chip above the persona list: public personas.
 #. Persona visibility public
+msgctxt "persona-visibility"
 msgid "Public"
 msgstr "Δημόσιο"
 
