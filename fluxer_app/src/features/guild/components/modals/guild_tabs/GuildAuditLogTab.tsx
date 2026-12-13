@@ -496,7 +496,7 @@ const GuildAuditLogTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 							const targetType = getTargetType(entry.action_type as AuditLogActionType);
 							const actionKind = getActionKind(entry.action_type as AuditLogActionType);
 							const targetClassKey = `target_${targetType}` as keyof typeof styles;
-							const actionClassKey = forkAuditLogActionClassKey(actionKind) as keyof typeof styles;
+							const actionClassKey = forkAuditLogActionClassKey(actionKind);
 							const entryClasses = clsx(styles.auditLog, styles[targetClassKey], styles[actionClassKey]);
 							const ActionIcon = getActionIcon(entry.action_type as AuditLogActionType);
 							const actorUser = entry.user_id ? (Users.getUser(entry.user_id) ?? null) : null;
