@@ -59,6 +59,7 @@ import {useCallback} from 'react';
 // Fork imports.
 
 import type {MentionPersona} from '@app/features/messaging/utils/MentionInsert';
+import {PersonaBlockAccountMenuItem} from '@app/features/persona/components/PersonaBlockControls';
 
 const BAN_MEMBER_DESCRIPTOR = msg({
 	message: 'Ban member',
@@ -252,6 +253,12 @@ export const GuildMemberContextMenu: React.FC<GuildMemberContextMenuProps> = obs
 							guildId={guildId}
 							onClose={onClose}
 							data-flx="ui.action-menu.guild-member-context-menu.report-user-profile-menu-item"
+						/>
+						<PersonaBlockAccountMenuItem
+							user={user}
+							persona={mentionPersona}
+							onClose={onClose}
+							data-flx="ui.action-menu.guild-member-context-menu.persona-block-account-menu-item"
 						/>
 						{relationshipType === RelationshipTypes.BLOCKED ? (
 							<UnblockUserMenuItem
