@@ -270,7 +270,7 @@
 			"target": "'window-minimize'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -280,7 +280,7 @@
 			"target": "'window-maximize'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -290,7 +290,7 @@
 			"target": "'window-close'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -300,7 +300,7 @@
 			"target": "'window-is-maximized'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender).",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -310,7 +310,7 @@
 			"target": "'window-is-shown'",
 			"count": 1,
 			"reason": "Checked in source (2026-11-30): reads only whether BrowserWindow.fromWebContents(event.sender) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight).",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -320,7 +320,7 @@
 			"target": "'set-zoom-factor'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "ec97b7470985c36f"
+			"hash": "74631e20c28384f6"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1333,7 +1333,7 @@
 			"file": "fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "f1a86202f6ab9686"
+			"hash": "ade86faa46c316ae"
 		},
 		{
 			"linter": "backend-desktop",
