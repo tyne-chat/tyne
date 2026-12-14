@@ -2638,6 +2638,36 @@
 				"why": "Upstream's favorites settings (#4642): stacks the item editor's fields into one column when the window is narrow.",
 				"hash": "5c2e198808a54420"
 			}
+		],
+		"src/features/platform/crash_reports/CrashScreen.module.css": [
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".illustration",
+				"kind": "window",
+				"why": "Upstream's redesigned crash screen (#4707): a smaller illustration when the window is narrow.",
+				"hash": "04cb81dacbfa9aee"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".title",
+				"kind": "window",
+				"why": "Upstream's redesigned crash screen (#4707): a smaller title when the window is narrow.",
+				"hash": "803210704ef513de"
+			},
+			{
+				"media": "(max-width: 479px)",
+				"selector": ".primary",
+				"kind": "window",
+				"why": "Upstream's redesigned crash screen (#4707): the main button takes the full width when the window is narrow.",
+				"hash": "85da12e98eaf5050"
+			},
+			{
+				"media": "(max-height: 639px)",
+				"selector": ".illustration",
+				"kind": "window",
+				"why": "Upstream's redesigned crash screen (#4707): a smaller illustration, closer to the text, when the window is short.",
+				"hash": "950944c03bf08cd1"
+			}
 		]
 	}
 }
