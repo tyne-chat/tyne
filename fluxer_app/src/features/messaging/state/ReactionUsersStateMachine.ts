@@ -97,11 +97,7 @@ function getReactorKey(
 	return personaId && personaId !== '0' ? `${userPartial.id}:${personaId}` : userPartial.id;
 }
 
-function findReactorKeyToRemove(
-	users: ReadonlyMap<string, User>,
-	userId: string,
-	personaId?: string | null,
-): string {
+function findReactorKeyToRemove(users: ReadonlyMap<string, User>, userId: string, personaId?: string | null): string {
 	const rKey = personaId && personaId !== '0' ? `${userId}:${personaId}` : userId;
 	if (users.has(rKey) || !personaId || personaId === '0') return rKey;
 	for (const [key, user] of users) {
@@ -411,8 +407,7 @@ const reactionUsersStateMachine = setup({
 			return context.activeRequestId == null || event.requestId === context.activeRequestId;
 		},
 		shouldApplyUserAdd: ({context, event}) =>
-			event.type === 'user.add' &&
-			(context.activeRequestId != null || !context.users.has(getReactorKey(event.user))),
+			event.type === 'user.add' && (context.activeRequestId != null || !context.users.has(getReactorKey(event.user))),
 		shouldApplyUserRemove: ({context, event}) =>
 			event.type === 'user.remove' &&
 			(context.activeRequestId != null || hasReactor(context.users, event.userId, event.personaId)),
