@@ -231,17 +231,23 @@ describe('ReactionUsersStateMachine: pages of reactors with personas', () => {
 		return snapshot;
 	}
 
-	it('puts a first page that is not the whole list before the reactors it already had', () => {
+	it('replaces the reactors with a first page that is not the whole list, each persona of one account apart', () => {
 		let snapshot = withReactors(makeUserPartial(null), makeUserPartial(PERSONA_1_ID, 'Alice'));
 
 		snapshot = transitionReactionUsersSnapshot(snapshot, {
 			type: 'fetch.success',
 			mode: 'replace',
-			users: [otherUserPartial(), makeUserPartial(PERSONA_1_ID, 'Alice renamed')],
+			users: [otherUserPartial(), makeUserPartial(PERSONA_1_ID, 'Alice renamed'), makeUserPartial(PERSONA_2_ID, 'Bob')],
 			responseHasMore: true,
 		});
 
-		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Robin', 'Alice renamed', 'Chiara']);
+		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Robin', 'Alice renamed', 'Bob']);
+		expect(Array.from(snapshot.context.users.keys())).toEqual([
+			OTHER_USER_ID,
+			`${ROOT_USER_ID}:${PERSONA_1_ID}`,
+			`${ROOT_USER_ID}:${PERSONA_2_ID}`,
+		]);
+		expect(snapshot.context.hasMore).toBe(true);
 		expect(snapshot.context.lastUserId).toBe(ROOT_USER_ID);
 	});
 
@@ -258,12 +264,14 @@ describe('ReactionUsersStateMachine: pages of reactors with personas', () => {
 		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Robin']);
 	});
 
-	it('keeps the reactors it had when a first page comes back empty without saying it is the end', () => {
-		let snapshot = withReactors(makeUserPartial(PERSONA_1_ID, 'Alice'));
+	it('clears the reactors, personas included, when a first page comes back empty', () => {
+		let snapshot = withReactors(makeUserPartial(null), makeUserPartial(PERSONA_1_ID, 'Alice'));
 
 		snapshot = transitionReactionUsersSnapshot(snapshot, {type: 'fetch.success', mode: 'replace', users: []});
 
-		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Alice']);
+		expect(snapshot.context.userSnapshot).toEqual([]);
+		expect(snapshot.context.users.size).toBe(0);
+		expect(snapshot.context.lastUserId).toBeNull();
 		expect(snapshot.context.hasMore).toBe(false);
 	});
 
@@ -285,6 +293,82 @@ describe('ReactionUsersStateMachine: pages of reactors with personas', () => {
 		snapshot = transitionReactionUsersSnapshot(snapshot, {type: 'fetch.success', mode: 'append', users: []});
 		expect(snapshot.context.userSnapshot).toBe(before);
 		expect(snapshot.context.hasMore).toBe(false);
+	});
+});
+
+describe('ReactionUsersStateMachine: persona reactions that change while the first page loads', () => {
+	function fetchStarted() {
+		const snapshot = transitionReactionUsersSnapshot(createReactionUsersSnapshot(), {type: 'fetch.pending'});
+		expect(snapshot.context.activeRequestId).toBe(1);
+		return snapshot;
+	}
+
+	it("adds a persona's reaction from during the fetch beside the account's own, and only once", () => {
+		let snapshot = fetchStarted();
+		const requestId = snapshot.context.activeRequestId ?? undefined;
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'user.add',
+			user: new User(makeUserPartial(PERSONA_1_ID, 'Alice')),
+		});
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'user.add',
+			user: new User(makeUserPartial(PERSONA_2_ID, 'Bob')),
+		});
+
+		// The page was read before Alice reacted and after Bob did.
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'fetch.success',
+			mode: 'replace',
+			users: [makeUserPartial(null), otherUserPartial(), makeUserPartial(PERSONA_2_ID, 'Bob renamed')],
+			responseHasMore: false,
+			requestId,
+		});
+
+		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Chiara', 'Robin', 'Bob renamed', 'Alice']);
+		expect(Array.from(snapshot.context.users.keys())).toEqual([
+			ROOT_USER_ID,
+			OTHER_USER_ID,
+			`${ROOT_USER_ID}:${PERSONA_2_ID}`,
+			`${ROOT_USER_ID}:${PERSONA_1_ID}`,
+		]);
+		expect(snapshot.context.activeRequestId).toBeNull();
+	});
+
+	it("drops a persona's reaction removed during the fetch, and keeps the account's own", () => {
+		let snapshot = fetchStarted();
+		const requestId = snapshot.context.activeRequestId ?? undefined;
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'user.remove',
+			userId: ROOT_USER_ID,
+			personaId: PERSONA_1_ID,
+		});
+
+		// The page was read before Alice's reaction was removed.
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'fetch.success',
+			mode: 'replace',
+			users: [makeUserPartial(null), makeUserPartial(PERSONA_1_ID, 'Alice'), otherUserPartial()],
+			responseHasMore: false,
+			requestId,
+		});
+
+		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Chiara', 'Robin']);
+	});
+
+	it("drops the account's own reaction removed during the fetch, and keeps its personas'", () => {
+		let snapshot = fetchStarted();
+		const requestId = snapshot.context.activeRequestId ?? undefined;
+		snapshot = transitionReactionUsersSnapshot(snapshot, {type: 'user.remove', userId: ROOT_USER_ID, personaId: null});
+
+		snapshot = transitionReactionUsersSnapshot(snapshot, {
+			type: 'fetch.success',
+			mode: 'replace',
+			users: [makeUserPartial(null), makeUserPartial(PERSONA_1_ID, 'Alice'), otherUserPartial()],
+			responseHasMore: false,
+			requestId,
+		});
+
+		expect(snapshot.context.userSnapshot.map(nameOf)).toEqual(['Alice', 'Robin']);
 	});
 });
 
