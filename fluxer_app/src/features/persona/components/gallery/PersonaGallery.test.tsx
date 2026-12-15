@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 
 await vi.hoisted(async () => {
 	const {installVoiceMenuTestBootstrap} = await import(
@@ -45,6 +45,23 @@ vi.mock('@app/features/persona/commands/PersonaCommands', () => ({fetchPersonaPr
 vi.mock('@app/features/channel/commands/PrivateChannelCommands', () => ({
 	openDMChannel: vi.fn().mockResolvedValue(undefined),
 }));
+// tyne-chat/tyne#1219: jsdom has no hover and loads no image, so a test that checks which animated
+// picture the gallery offers has upstream's hook play it at once (set before rendering).
+const animate = vi.hoisted(() => ({now: false}));
+vi.mock('@app/features/app/hooks/useAnimatedImageUrl', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('@app/features/app/hooks/useAnimatedImageUrl')>();
+	return {
+		useAnimatedImageUrl: (options: Parameters<typeof actual.useAnimatedImageUrl>[0]) =>
+			animate.now
+				? {
+						hoverRef: () => {},
+						imageUrl: options.animatedUrl ?? options.staticUrl,
+						shouldAnimate: true,
+						showGifIndicator: false,
+					}
+				: actual.useAnimatedImageUrl(options),
+	};
+});
 vi.mock('@app/features/ui/commands/ModalCommands', () => ({push: vi.fn(), modal: vi.fn((fn) => fn), pop: vi.fn()}));
 vi.mock('@app/features/ui/commands/ContextMenuCommands', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@app/features/ui/commands/ContextMenuCommands')>()),
@@ -126,6 +143,7 @@ describe('PersonaGallery', () => {
 	});
 
 	afterEach(() => {
+		animate.now = false;
 		act(() => root.unmount());
 		container.remove();
 		Relationships.removeRelationship(other.id);
@@ -609,5 +627,69 @@ describe('PersonaGallery', () => {
 
 		act(() => scrollerRoot.unmount());
 		scroller.remove();
+	});
+
+	it('offers the animated avatar and banner in every view, as on the account (tyne-chat/tyne#1219)', async () => {
+		animate.now = true;
+		mockDirectory.get.mockReturnValue({
+			status: 'ready',
+			list: {
+				display_tag_text: null,
+				display_tag_icon: null,
+				personas: [
+					{
+						id: '200000000000000003',
+						name: 'Fox',
+						visibility: 'public',
+						avatar_hash: 'a_2a7e2e86',
+						banner_hash: 'a_eedd653d',
+					},
+				],
+			},
+		});
+		const src = (flx: string) => (container.querySelector(`[data-flx="${flx}"]`) as HTMLImageElement).src;
+		const banner = /banners\/[0-9]+\/a_eedd653d\.webp\?.*animated=true/;
+
+		await render(other);
+		expect(src('persona.gallery.card.banner-image')).toMatch(banner);
+
+		act(() => PersonaGalleryPrefs.setView('list'));
+		expect(src('persona.gallery.row.strip-image')).toMatch(banner);
+
+		act(() => PersonaGalleryPrefs.setView('avatars'));
+		expect(src('persona.gallery.tile.image')).toMatch(/avatars\/[0-9]+\/a_2a7e2e86\.webp\?.*animated=true/);
+	});
+
+	it("plays the open persona as the account's full profile does: avatar always, banner by GIF autoplay (tyne-chat/tyne#1219)", async () => {
+		// jsdom's window never has focus, and pictures play only in an active window. Nothing hovers.
+		const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+		onTestFinished(() => hasFocus.mockRestore());
+		mockDirectory.get.mockReturnValue({
+			status: 'ready',
+			list: {
+				display_tag_text: null,
+				display_tag_icon: null,
+				personas: [
+					{
+						id: '200000000000000003',
+						name: 'Fox',
+						visibility: 'public',
+						avatar_hash: 'a_2a7e2e86',
+						banner_hash: 'a_eedd653d',
+					},
+				],
+			},
+		});
+		PersonaGalleryNav.request(other.id, '200000000000000003');
+		await render(other);
+		const srcs = (flx: string) =>
+			[...container.querySelectorAll(`[data-flx="${flx}"] img, img[data-flx="${flx}"]`)].map(
+				(e) => (e as HTMLImageElement).src,
+			);
+
+		expect(srcs('persona.gallery.detail.avatar')).toEqual([expect.stringMatching(/a_2a7e2e86\.webp\?.*animated=true/)]);
+		expect(srcs('persona.gallery.detail.banner-image')).toEqual([
+			expect.stringMatching(/a_eedd653d\.webp\?.*animated=true/),
+		]);
 	});
 });

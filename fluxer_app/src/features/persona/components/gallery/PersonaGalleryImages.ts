@@ -12,7 +12,12 @@ export function galleryPersonaColor(persona: GalleryPersona): string | undefined
 	return color != null ? ColorUtils.int2hex(color) : undefined;
 }
 
-/** The persona's banner, or '' without one. */
-export function galleryBannerUrl(user: User, persona: GalleryPersona, size: 480 | 1024 = 480): string {
-	return AvatarUtils.getPersonaBannerURL({userId: user.id, banner: persona.banner}, false, size);
+/** The persona's banner, or '' without one; with `animated`, its animated version when it has one. */
+export function galleryBannerUrl(
+	user: User,
+	persona: GalleryPersona,
+	size: 480 | 1024 = 480,
+	animated = false,
+): string {
+	return AvatarUtils.getPersonaBannerURL({userId: user.id, banner: persona.banner}, animated, size);
 }

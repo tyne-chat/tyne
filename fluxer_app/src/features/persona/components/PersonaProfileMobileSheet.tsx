@@ -309,6 +309,8 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 											avatarUrl={personaAvatarUrl}
 											hoverAvatarUrl={hoverPersonaAvatarUrl}
 											size={80}
+											forceAnimate
+											forceAnimateIgnoringSettings
 											disableStatusTooltip
 											data-flx="persona.persona-profile-mobile-sheet.avatar"
 										/>

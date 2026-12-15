@@ -591,6 +591,25 @@ describe('PersonaEditModal Component', () => {
 			);
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
+
+		// tyne-chat/tyne#1219: the preview showed only the still frame of a stored GIF, so a picked GIF
+		// stopped moving once saved.
+		it('previews a stored animated avatar and banner animated', async () => {
+			const animatedPersona = {...existingPersona, avatar_hash: 'a_2a7e2e86', banner_hash: 'a_eedd653d'};
+			await act(async () => {
+				root.render(
+					<PersonaEditModal
+						persona={animatedPersona}
+						onClose={vi.fn()}
+						data-flx="persona.persona-edit-modal-test.persona-edit-modal--animated"
+					/>,
+				);
+			});
+
+			const html = document.body.innerHTML;
+			expect(html).toMatch(/avatars\/[0-9]+\/a_2a7e2e86\.webp\?[^"]*animated=true/);
+			expect(html).toMatch(/banners\/[0-9]+\/a_eedd653d\.webp\?[^"]*animated=true/);
+		});
 	});
 
 	describe('duplicating a persona (tyne-chat/tyne#599)', () => {
