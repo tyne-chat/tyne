@@ -33,7 +33,7 @@ const SELECTED_FILTER_REVEAL_PADDING = 8;
 
 import {PersonaTag} from '@app/features/persona/components/PersonaTag';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
-import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
+import {personaAvatarUrls} from '@app/features/persona/utils/PersonaAvatarUrls';
 
 const MESSAGE_DESCRIPTOR = msg({
 	message: '{emojiName}, {reactionCountText}',
@@ -355,19 +355,15 @@ const ReactorListItem = observer(
 			reactor.subprofile ??
 			(reactor.personaId && reactor.personaId !== '0' ? PersonaStore.getKnownPersona(reactor.personaId) : null);
 		const displayName = effectiveSubprofile?.name ?? NicknameUtils.getNickname(reactor, guildId, channelId);
-		const avatarUrl = effectiveSubprofile?.avatar
-			? AvatarUtils.getPersonaAvatarURL({
-					userId: reactor.id,
-					avatar: effectiveSubprofile.avatar,
-				})
-			: undefined;
+		// The persona's own picture, animated on hover, never the account's (tyne-chat/tyne#1219).
+		const personaUrls = personaAvatarUrls(reactor.id, effectiveSubprofile);
 		const content = (
 			<>
 				<Avatar
 					user={reactor}
 					size={avatarSize}
 					guildId={guildId}
-					avatarUrl={avatarUrl}
+					{...personaUrls}
 					data-flx="app.message-reactions-content.reactor-list-item.avatar"
 				/>
 				<div className={styles.reactorInfo} data-flx="app.message-reactions-content.reactor-list-item.reactor-info">

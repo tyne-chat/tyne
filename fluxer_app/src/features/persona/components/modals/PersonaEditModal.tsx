@@ -1618,7 +1618,15 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 														})
 													: null)
 											}
-											hoverBannerUrl={null}
+											hoverBannerUrl={
+												formData.pendingBanner ??
+												(formData.bannerHash
+													? AvatarUtils.getPersonaBannerURL(
+															{userId: currentUser?.id ?? '', banner: formData.bannerHash},
+															true,
+														)
+													: null)
+											}
 											bannerColor={previewColor != null ? ColorUtils.int2hex(previewColor) : 'var(--bg-secondary)'}
 											user={currentUser}
 											avatarUrl={
@@ -1630,7 +1638,15 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 														})
 													: AvatarUtils.getUserAvatarURL(currentUser, false))
 											}
-											hoverAvatarUrl={null}
+											hoverAvatarUrl={
+												formData.pendingAvatar ??
+												(formData.avatarHash.trim()
+													? AvatarUtils.getPersonaAvatarURL(
+															{userId: currentUser?.id ?? '', avatar: formData.avatarHash.trim()},
+															true,
+														)
+													: AvatarUtils.getUserAvatarURL(currentUser, true))
+											}
 											disablePresence={true}
 											isClickable={false}
 											data-flx="persona.persona-edit-modal.profile-card-banner"
