@@ -4,6 +4,7 @@ import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSe
 import forumStyles from '@app/features/forum/components/Forum.module.css';
 import {CLEAR_SEARCH_DESCRIPTOR, TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {PersonaGalleryDetail} from '@app/features/persona/components/gallery/PersonaGalleryDetail';
+import {PersonaGalleryImage} from '@app/features/persona/components/gallery/PersonaGalleryImage';
 import {galleryBannerUrl, galleryPersonaColor} from '@app/features/persona/components/gallery/PersonaGalleryImages';
 import {PersonaAvatar} from '@app/features/persona/components/PersonaAvatar';
 import {PersonaGalleryNav} from '@app/features/persona/state/PersonaGalleryNav';
@@ -588,9 +589,10 @@ const PersonaCard = observer(({persona, user, isOwn, onOpen, hideFooter}: Person
 						data-flx="persona.gallery.card.banner"
 					>
 						{bannerUrl && (
-							<img
-								src={bannerUrl}
-								alt=""
+							<PersonaGalleryImage
+								staticUrl={bannerUrl}
+								animatedUrl={galleryBannerUrl(user, persona, 480, true)}
+								kind="banner"
 								loading="lazy"
 								className={styles.bannerImage}
 								data-flx="persona.gallery.card.banner-image"
@@ -732,9 +734,10 @@ const PersonaRow = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) =
 						data-flx="persona.gallery.row.strip"
 					>
 						{bannerUrl && (
-							<img
-								src={bannerUrl}
-								alt=""
+							<PersonaGalleryImage
+								staticUrl={bannerUrl}
+								animatedUrl={galleryBannerUrl(user, persona, 480, true)}
+								kind="banner"
 								loading="lazy"
 								className={styles.bannerImage}
 								data-flx="persona.gallery.row.strip-image"
@@ -751,9 +754,11 @@ const PersonaRow = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) =
 const PersonaTile = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) => {
 	const color = galleryPersonaColor(persona);
 	const {onAvatarContextMenu} = usePersonaImageMenus({user, avatarHash: persona.avatar, bannerHash: null});
-	const src =
-		personaAvatarUrls(user.id, {avatar: persona.avatar}, 256).avatarUrl ??
-		AvatarUtils.getUserAvatarURL(user, false, 256);
+	const personaUrls = personaAvatarUrls(user.id, {avatar: persona.avatar}, 256);
+	const src = personaUrls.avatarUrl ?? AvatarUtils.getUserAvatarURL(user, false, 256);
+	const animatedSrc = personaUrls.avatarUrl
+		? personaUrls.hoverAvatarUrl
+		: AvatarUtils.getUserAvatarURL(user, true, 256);
 	return (
 		<li className={styles.tileItem} data-flx="persona.gallery.tile.item">
 			<button
@@ -769,7 +774,14 @@ const PersonaTile = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) 
 					onContextMenu={onAvatarContextMenu}
 					data-flx="persona.gallery.tile.image-menu-target"
 				>
-					<img src={src} alt="" loading="lazy" className={styles.tileImage} data-flx="persona.gallery.tile.image" />
+					<PersonaGalleryImage
+						staticUrl={src}
+						animatedUrl={animatedSrc}
+						kind="avatar"
+						loading="lazy"
+						className={styles.tileImage}
+						data-flx="persona.gallery.tile.image"
+					/>
 				</span>
 				<span className={styles.tileName} data-flx="persona.gallery.tile.name">
 					<span className={styles.tileNameText} data-flx="persona.gallery.tile.name-text">
