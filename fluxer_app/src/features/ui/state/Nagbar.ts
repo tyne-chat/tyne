@@ -6,6 +6,10 @@ import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import {NagbarDismissalsSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 import {makeAutoObservable} from 'mobx';
 
+// Fork imports.
+
+import {FORK_RETIRED_NAGBAR_DISMISSALS} from '@app/features/ui/state/ForkRetiredNagbarDismissals';
+
 interface NagbarSettings {
 	iosInstallDismissed: boolean;
 	pwaInstallDismissed: boolean;
@@ -159,6 +163,7 @@ export class Nagbar implements NagbarSettings {
 				'visionaryMfaDismissed',
 			],
 			toMessage: (s) => ({
+				...FORK_RETIRED_NAGBAR_DISMISSALS,
 				iosInstall: s.iosInstallDismissed,
 				pwaInstall: s.pwaInstallDismissed,
 				pushNotification: s.pushNotificationDismissed,
