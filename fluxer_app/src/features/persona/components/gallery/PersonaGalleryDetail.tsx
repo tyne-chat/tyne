@@ -7,6 +7,7 @@ import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import {usePersonaDetailHeaderGeometry} from '@app/features/persona/components/gallery/PersonaDetailHeaderGeometry';
+import {PersonaGalleryImage} from '@app/features/persona/components/gallery/PersonaGalleryImage';
 import {galleryBannerUrl, galleryPersonaColor} from '@app/features/persona/components/gallery/PersonaGalleryImages';
 import {PersonaAvatar} from '@app/features/persona/components/PersonaAvatar';
 import {
@@ -283,9 +284,10 @@ export const PersonaGalleryDetail = observer(
 								data-flx="persona.gallery.detail.banner"
 							>
 								{bannerUrl && (
-									<img
-										src={bannerUrl}
-										alt=""
+									<PersonaGalleryImage
+										staticUrl={bannerUrl}
+										animatedUrl={persona ? galleryBannerUrl(user, persona, 1024, true) : null}
+										kind="gif"
 										className={styles.bannerImage}
 										data-flx="persona.gallery.detail.banner-image"
 									/>
@@ -301,6 +303,8 @@ export const PersonaGalleryDetail = observer(
 									user={user}
 									persona={{avatar: persona.avatar}}
 									size={header.avatarSize}
+									forceAnimate
+									forceAnimateIgnoringSettings
 									disableStatusTooltip
 									data-flx="persona.gallery.detail.persona-avatar"
 								/>
