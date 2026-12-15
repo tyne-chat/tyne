@@ -6,7 +6,7 @@ import type {User} from '@app/features/user/models/User';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 import React, {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 
 installVoiceMenuTestBootstrap();
 
@@ -190,6 +190,27 @@ describe('PersonaProfileMobileSheet', () => {
 		);
 		expect(rootAccountButton).not.toBeNull();
 		expect(rootAccountButton?.textContent).toContain('@testuser');
+	});
+
+	it('plays an animated avatar all the time, as the account’s phone sheet does (tyne-chat/tyne#1219)', async () => {
+		// jsdom's window never has focus, and pictures play only in an active window. Phones never hover.
+		const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+		onTestFinished(() => hasFocus.mockRestore());
+		act(() => {
+			root.render(
+				<PersonaProfileMobileSheet data-flx="persona.persona-profile-mobile-sheet-test.persona-profile-mobile-sheet--animated" />,
+			);
+		});
+		act(() => {
+			PersonaProfileMobile.open({...mockSubprofile, avatar: 'a_2a7e2e86'}, mockUser, 'guild_456');
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		const avatar = document.querySelector('[data-flx="persona.persona-profile-mobile-sheet.avatar-container"]');
+		const srcs = [...(avatar?.querySelectorAll('img') ?? [])].map((img) => img.src);
+		expect(srcs).toEqual([expect.stringMatching(/a_2a7e2e86\.webp\?.*animated=true/)]);
 	});
 
 	it('says the profile is private when the server refuses it as private', async () => {
