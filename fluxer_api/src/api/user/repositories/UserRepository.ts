@@ -308,7 +308,8 @@ export class UserRepository {
 		return this.mfaBackupCodeRepository.clearMfaBackupCodes(userId);
 	}
 
-	async consumeMfaBackupCode(userId: UserID, code: string): Promise<void> {
+	// Fork: reports whether this call consumed the code (ForkBackupCodeStore.ts).
+	async consumeMfaBackupCode(userId: UserID, code: string): Promise<boolean> {
 		return this.mfaBackupCodeRepository.consumeMfaBackupCode(userId, code);
 	}
 
