@@ -689,6 +689,14 @@ msgstr "Del teu fitxer"
 msgid "Full script guide"
 msgstr "Guia completa dels scripts"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Genera codis de seguretat nous"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Genera codis nous"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Obtén Tyne per a Android"
@@ -713,6 +721,10 @@ msgstr "Obtén Tyne per a iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Obtén Tyne a TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Obtén un joc nou de codis de seguretat per recuperar el compte. Els codis antics deixen de funcionar."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Executa igualment"
 msgid "Sample input"
 msgstr "Text d’exemple"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Desa aquests codis ara. No els podràs tornar a veure, només substituir-los per un joc nou."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "S’estan desant les persones…"
@@ -1616,6 +1632,10 @@ msgstr "L’emoji distintiu ja el fa servir la persona «{name}»"
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Emojis distintius"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Per iniciar la sessió amb la contrasenya o amb un codi per correu també necessitaràs una clau d'accés o un codi de seguretat. Si perds totes les claus d'accés i els codis de seguretat, et quedaràs sense accés al compte, i el servei d'assistència no sempre el pot recuperar. Rebràs un joc nou de codis de seguretat per desar. Els codis de seguretat que tenies abans deixen de funcionar."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

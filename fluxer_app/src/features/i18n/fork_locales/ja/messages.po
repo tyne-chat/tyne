@@ -689,6 +689,14 @@ msgstr "ファイルから"
 msgid "Full script guide"
 msgstr "スクリプトの完全ガイド"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "新しいバックアップコードを生成"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "新しいコードを生成"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Android 版 Tyne を入手"
@@ -713,6 +721,10 @@ msgstr "iPhone 版 Tyne を入手"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "TestFlight で Tyne を入手"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "アカウント復旧用のバックアップコードを新しく発行します。古いコードは使えなくなります。"
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "実行"
 msgid "Sample input"
 msgstr "入力例"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "これらのコードを今すぐ保存してください。後から再表示することはできず、新しいセットに置き換えることしかできません。"
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "ペルソナを保存中..."
@@ -1616,6 +1632,10 @@ msgstr "シグネチャー絵文字はすでにペルソナ「{name}」で使用
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "シグネチャー絵文字"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "パスワードやメールのコードでサインインするときにも、パスキーかバックアップコードが必要になります。すべてのパスキーとバックアップコードを失うとアカウントにアクセスできなくなり、サポートでも復旧できない場合があります。保存用に新しいバックアップコードが発行されます。以前のバックアップコードはすべて使えなくなります。"
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

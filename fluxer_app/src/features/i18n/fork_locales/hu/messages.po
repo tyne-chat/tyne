@@ -689,6 +689,14 @@ msgstr "A fájlodból"
 msgid "Full script guide"
 msgstr "Teljes szkriptútmutató"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Új biztonsági kódok generálása"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Új kódok generálása"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne Androidra"
@@ -713,6 +721,10 @@ msgstr "Tyne iPhone-ra"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tyne a TestFlightban"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Kérj új biztonsági kódokat a fiók helyreállításához. A régi kódjaid ezután nem működnek."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Futtatás mindenképp"
 msgid "Sample input"
 msgstr "Mintabevitel"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Mentsd el most ezeket a kódokat. Később nem tudod újra megnézni őket, csak újakra cserélni."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Personák mentése..."
@@ -1616,6 +1632,10 @@ msgstr "Ezt az aláírási hangulatjelet már használja a(z) \"{name}\" személ
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Aláírási hangulatjelek"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "A jelszóval vagy e-mailben kapott kóddal való bejelentkezéshez jelszókulcs vagy biztonsági kód is kell majd. Ha minden jelszókulcsodat és biztonsági kódodat elveszíted, kizárod magad a fiókodból, és az ügyfélszolgálat sem tudja mindig visszaállítani a hozzáférést. Új biztonsági kódokat kapsz, amelyeket el kell mentened. A korábbi biztonsági kódjaid ezután nem működnek."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

@@ -689,6 +689,14 @@ msgstr "Mula sa file mo"
 msgid "Full script guide"
 msgstr "Buong gabay sa script"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Gumawa ng mga bagong backup code"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Gumawa ng mga bagong code"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Kunin ang Tyne para sa Android"
@@ -713,6 +721,10 @@ msgstr "Kunin ang Tyne para sa iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Kunin ang Tyne sa TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Kumuha ng bagong set ng mga backup code para sa pag-recover ng account. Hindi na gagana ang mga luma mong code."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Patakbuhin pa rin"
 msgid "Sample input"
 msgstr "Halimbawang input"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "I-save ang mga code na ito ngayon. Hindi mo na sila makikita ulit; mapapalitan mo lang sila ng bagong set."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Sine-save ang mga persona…"
@@ -1616,6 +1632,10 @@ msgstr "Ginagamit na ng personang “{name}” ang natatanging emoji na ito"
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Mga natatanging emoji"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Ang pag-sign in gamit ang password mo o code na ipinadala sa email ay mangangailangan din ng passkey o backup code. Kapag nawala ang lahat ng passkey at backup code mo, hindi ka na makakapasok, at hindi laging maibabalik ng support ang access. Makakakuha ka ng bagong set ng mga backup code na ise-save mo. Hindi na gagana ang anumang backup code na mayroon ka dati."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"
