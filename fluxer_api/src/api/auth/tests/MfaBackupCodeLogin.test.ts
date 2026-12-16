@@ -14,6 +14,10 @@ import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
+// Fork imports.
+
+import {readStoredBackupCodes} from '@app/api/auth/tests/ForkMfaTestUtils';
+
 interface BackupCodeEntry {
 	code: string;
 	consumed: boolean;
@@ -89,16 +93,10 @@ async function assertSessionBelongsTo(harness: ApiTestHarness, token: string, us
 	expect(me.id).toBe(userId);
 }
 
-async function listBackupCodes(
-	harness: ApiTestHarness,
-	account: TestAccount,
-	secret: string,
-): Promise<Array<BackupCodeEntry>> {
-	const listed = await createBuilder<BackupCodeListResponse>(harness, account.token)
-		.post('/users/@me/mfa/backup-codes')
-		.body({mfa_method: 'totp', mfa_code: totpCodeNow(secret), regenerate: false})
-		.execute();
-	return listed.backup_codes;
+// Fork: the API shows codes only when it issues them and stores their hashes, so read the rows
+// (ForkMfaTestUtils.ts).
+async function listBackupCodes(account: TestAccount, codes: Array<string>): Promise<Array<BackupCodeEntry>> {
+	return readStoredBackupCodes(account.userId, codes);
 }
 
 describe('MFA backup code login', () => {
@@ -128,7 +126,8 @@ describe('MFA backup code login', () => {
 		const ticket = await startMfaLogin(harness, account);
 		const token = await completeMfaLogin(harness, ticket, codes[0]!.replace('-', ''));
 		await assertSessionBelongsTo(harness, token, account.userId);
-		const listed = await listBackupCodes(harness, account, secret);
+		// Fork: read the stored rows, named by the issued codes (codes are shown only when issued).
+		const listed = await listBackupCodes(account, codes);
 		expect(listed).toHaveLength(codes.length);
 		const consumed = listed.filter((entry) => entry.consumed);
 		expect(consumed).toHaveLength(1);
@@ -144,7 +143,8 @@ describe('MFA backup code login', () => {
 		const spacedTicket = await startMfaLogin(harness, account);
 		const spacedToken = await completeMfaLogin(harness, spacedTicket, `  ${codes[1]!.replace('-', ' ')}  `);
 		await assertSessionBelongsTo(harness, spacedToken, account.userId);
-		const listed = await listBackupCodes(harness, account, secret);
+		// Fork: read the stored rows, named by the issued codes (codes are shown only when issued).
+		const listed = await listBackupCodes(account, codes);
 		expect(listed).toHaveLength(codes.length);
 		const consumed = listed.filter((entry) => entry.consumed).map((entry) => entry.code);
 		expect(consumed.sort()).toEqual([codes[0]!, codes[1]!].sort());
@@ -161,7 +161,8 @@ describe('MFA backup code login', () => {
 		await expectMfaLoginRejected(harness, secondTicket, issued);
 		await expectMfaLoginRejected(harness, secondTicket, issued.replace('-', ''));
 		await expectMfaLoginRejected(harness, secondTicket, issued.toUpperCase());
-		const listed = await listBackupCodes(harness, account, secret);
+		// Fork: read the stored rows, named by the issued codes (codes are shown only when issued).
+		const listed = await listBackupCodes(account, codes);
 		expect(listed).toHaveLength(codes.length);
 		expect(listed.map((entry) => entry.code).sort()).toEqual([...codes].sort());
 		const consumed = listed.filter((entry) => entry.consumed);
@@ -191,7 +192,8 @@ describe('MFA backup code login', () => {
 		await expectMfaLoginRejected(harness, ticket, '');
 		await expectMfaLoginRejected(harness, ticket, '   ');
 		await expectMfaLoginRejected(harness, ticket, '-');
-		const listed = await listBackupCodes(harness, account, secret);
+		// Fork: read the stored rows, named by the issued codes (codes are shown only when issued).
+		const listed = await listBackupCodes(account, codes);
 		expect(listed).toHaveLength(codes.length);
 		expect(listed.filter((entry) => entry.consumed)).toHaveLength(0);
 		const token = await completeMfaLogin(harness, ticket, codes[0]!);
@@ -205,7 +207,8 @@ describe('MFA backup code login', () => {
 		const ticket = await startMfaLogin(harness, account);
 		await expectMfaLoginRejected(harness, ticket, unissued);
 		await expectMfaLoginRejected(harness, ticket, stripBackupCode(unissued));
-		const listed = await listBackupCodes(harness, account, secret);
+		// Fork: read the stored rows, named by the issued codes (codes are shown only when issued).
+		const listed = await listBackupCodes(account, codes);
 		expect(listed).toHaveLength(codes.length);
 		expect(listed.filter((entry) => entry.consumed)).toHaveLength(0);
 	});
