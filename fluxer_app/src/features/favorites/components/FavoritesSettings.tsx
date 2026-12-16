@@ -74,8 +74,9 @@ const KEEP_COPIES_DESCRIPTOR = msg({
 	comment: 'Switch in Favorites settings in the desktop app.',
 });
 const KEEP_COPIES_TEXT_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1255).
 	message:
-		'Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder.',
+		'Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy.',
 	comment: 'Description of the switch that keeps copies of favorites on this computer.',
 });
 const TURNED_OFF_DESCRIPTOR = msg({
