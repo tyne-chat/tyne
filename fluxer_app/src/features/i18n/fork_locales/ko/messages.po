@@ -1722,6 +1722,10 @@ msgstr "작업 표시줄"
 msgid "Tell us about this persona..."
 msgstr "이 페르소나에 대해 알려 주세요..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "이 파일을 읽을 수 없습니다. Tyne 즐겨찾기 압축 파일(.zip) 또는 링크 목록(.txt)을 선택하세요."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "그 사람의 이름"
@@ -1813,6 +1817,10 @@ msgstr "이 .zip 파일을 읽을 수 없어요."
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "이 .zip 파일은 {productName}의 페르소나 내보내기 파일이 아니에요."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "이 압축 파일은 더 새로운 버전의 Tyne으로 만들어졌습니다. 앱을 업데이트한 후 다시 시도해 주세요."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "이 작업은 되돌릴 수 없습니다. 이 명령으로 만든 메시지에는 어떤 명령으로 만들었는지 계속 표시됩니다."
@@ -1878,9 +1886,21 @@ msgstr "{name} 끄기"
 msgid "Turn on signal bar"
 msgstr "시그널 바 켜기"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Tyne이 폴더를 찾을 수 없습니다. 드라이브를 다시 연결하거나 다른 폴더를 선택하세요."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Tyne에 이 폴더에 쓸 권한이 없습니다. 다른 폴더를 선택하거나 권한을 변경하세요."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Tyne이 자동으로 열려요. 로그인하면 끝이에요."
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Tyne은 모든 즐겨찾기를 선택한 폴더에 파일로 저장하고, 즐겨찾기를 추가하거나 삭제할 때 폴더를 업데이트합니다. 즐겨찾기의 원본 파일을 더 이상 사용할 수 없으면 이 사본에서 복원할 수 있습니다."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."

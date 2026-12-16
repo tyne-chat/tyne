@@ -1722,6 +1722,10 @@ msgstr "任务栏"
 msgid "Tell us about this persona..."
 msgstr "介绍一下这个人格..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "无法读取该文件。请选择 Tyne 收藏压缩包 (.zip) 或链接列表 (.txt)。"
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "此人的名称"
@@ -1813,6 +1817,10 @@ msgstr "无法读取此 .zip 文件。"
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "此 .zip 文件不是 {productName} 的人格导出文件。"
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "这个压缩包由更新版本的 Tyne 创建。请更新应用后重试。"
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "此操作无法撤销。由它生成的消息仍会显示是哪个命令生成的。"
@@ -1878,9 +1886,21 @@ msgstr "关闭 {name}"
 msgid "Turn on signal bar"
 msgstr "开启信号栏"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Tyne 找不到该文件夹。请重新连接驱动器或选择其他文件夹。"
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Tyne 无权写入此文件夹。请选择其他文件夹或更改其权限。"
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Tyne 会自动打开。登录即可完成。"
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Tyne 会把每个收藏作为文件保存到你选择的文件夹中，并在你添加或移除收藏时更新该文件夹。如果某个收藏的原始文件已不可用，你可以从这份副本恢复。"
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
