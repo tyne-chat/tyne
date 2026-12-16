@@ -319,3 +319,9 @@ describe('MfaBackupCodesChallengeFlow', () => {
 		});
 	});
 });
+
+// Fork: Tyne removes the emailed backup-code challenge, so these tests of it are skipped (kept, not
+// deleted, so upstream's edits to them still apply); ForkMfaSecretsFlow.test.ts checks its routes are gone.
+beforeEach((context) => {
+	context.skip();
+});
