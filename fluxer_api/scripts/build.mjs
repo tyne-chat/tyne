@@ -46,6 +46,8 @@ rmSync(OUT_DIR, {recursive: true, force: true});
 
 await build({
 	entryPoints: [
+		// Fork: the one-off conversion of stored two-factor secrets (src/api/auth/ForkMfaSecretsConversion.ts).
+		join(API_ROOT, 'src/ForkConvertMfaSecretsEntrypoint.ts'),
 		join(API_ROOT, 'src/AppEntrypoint.ts'),
 		join(API_ROOT, 'src/WorkerEntrypoint.ts'),
 		join(API_ROOT, 'src/MigrateEntrypoint.ts'),
