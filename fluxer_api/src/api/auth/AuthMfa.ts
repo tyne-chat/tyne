@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import crypto from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {
@@ -19,7 +18,6 @@ import type {User} from '@app/api/models/User';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import {dispatchUserUpdate, mapWebAuthnCredentialToResponse} from '@app/api/user/UserMappers';
 import {UserTraits} from '@app/api/user/UserTraits';
-import {constantTimeEquals} from '@app/api/utils/SecretHash';
 import {TotpGenerator} from '@app/api/utils/TotpGenerator';
 import {UserAuthenticatorTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -47,6 +45,11 @@ import {
 	verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import {ms, seconds} from 'itty-time';
+
+// Fork imports.
+
+import {verifyAndConsumeBackupCode} from '@app/api/auth/ForkBackupCodeStore';
+import {openStoredTotpSecret} from '@app/api/auth/ForkMfaSecrets';
 
 type WebAuthnChallengeContext = 'registration' | 'discoverable' | 'mfa' | 'sudo' | 'bridge' | 'migration_registration';
 
@@ -118,10 +121,6 @@ interface SetWebAuthnTwoFactorResult {
 	backupCodes: Array<MfaBackupCode> | null;
 }
 
-function normalizeBackupCode(code: string): string {
-	return code.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
 export async function hasUnconsumedBackupCodes(ctx: ApiContext, userId: UserID): Promise<boolean> {
 	const backupCodes = await ctx.services.users.listMfaBackupCodes(userId);
 	return backupCodes.some((backupCode) => !backupCode.consumed);
@@ -129,7 +128,7 @@ export async function hasUnconsumedBackupCodes(ctx: ApiContext, userId: UserID):
 
 export async function verifyMfaCode(ctx: ApiContext, params: VerifyMfaCodeParams): Promise<boolean> {
 	const {userId, mfaSecret, code, allowBackup = false} = params;
-	const {users, cache, config} = ctx.services;
+	const {cache, config} = ctx.services;
 	if (mfaSecret !== null) {
 		try {
 			const totp = new TotpGenerator(mfaSecret);
@@ -145,26 +144,13 @@ export async function verifyMfaCode(ctx: ApiContext, params: VerifyMfaCodeParams
 				}
 			}
 		} catch (error) {
-			Logger.error({userId, code: `${code.slice(0, 3)}***`, error}, 'Failed to validate TOTP code');
+			// Fork: no characters of the submitted code in the log; it may be a backup code.
+			Logger.error({userId, error}, 'Failed to validate TOTP code');
 		}
 	}
 	if (allowBackup) {
-		const normalizedCode = normalizeBackupCode(code);
-		if (normalizedCode.length > 0) {
-			const backupCodes = await users.listMfaBackupCodes(userId);
-			const backupCode = backupCodes.find(
-				(bc) => !bc.consumed && constantTimeEquals(normalizeBackupCode(bc.code), normalizedCode),
-			);
-			if (backupCode) {
-				const hashedCode = crypto.createHash('sha256').update(normalizedCode).digest('hex');
-				const lockToken = await cache.acquireLock(`mfa-backup:${userId}:${hashedCode}`, seconds('90 seconds'));
-				if (!lockToken) {
-					return false;
-				}
-				await users.consumeMfaBackupCode(userId, backupCode.code);
-				return true;
-			}
-		}
+		// Fork: stored codes are hashes, checked and consumed once with a conditional write (ForkBackupCodeStore.ts).
+		return verifyAndConsumeBackupCode(ctx, userId, code);
 	}
 	return false;
 }
@@ -391,10 +377,8 @@ export async function setWebAuthnTwoFactor(
 	let backupCodes: Array<MfaBackupCode> | null = null;
 	if (enabled) {
 		await users.deleteAllAuthorizedIps(userId);
-		const existingBackupCodes = await users.listMfaBackupCodes(userId);
-		if (existingBackupCodes.every((backupCode) => backupCode.consumed)) {
-			backupCodes = await users.createMfaBackupCodes(userId, AuthUtility.generateBackupCodes());
-		}
+		// Fork: enabling a factor always issues a fresh sheet, which replaces the old one, so a set never grows.
+		backupCodes = await users.createMfaBackupCodes(userId, AuthUtility.generateBackupCodes());
 	} else if (!userHasMfa(updatedUser)) {
 		await users.clearMfaBackupCodes(userId);
 	}
@@ -627,7 +611,8 @@ export async function verifySudoMfa(
 		case 'totp': {
 			if (!code) return {success: false, error: 'TOTP code is required'};
 			await consumeSudoMfaAttempt(ctx, userId);
-			const isValid = await verifyMfaCode(ctx, {userId, mfaSecret: user.totpSecret, code, allowBackup: true});
+			const mfaSecret = openStoredTotpSecret(userId, user.totpSecret, code);
+			const isValid = await verifyMfaCode(ctx, {userId, mfaSecret, code, allowBackup: true});
 			if (isValid) {
 				await ctx.services.rateLimit.resetLimit(`sudo-mfa:user:${userId}`);
 			}
