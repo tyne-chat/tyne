@@ -25,4 +25,8 @@ export const ForkErrorCodeToI18nKey = {
 	[APIErrorCodes.ANIMATION_TOO_LARGE_TO_CONVERT]: 'admin_and_system.invalid_form_body',
 	[APIErrorCodes.CANNOT_BLOCK_OWN_PERSONA]: 'admin_and_system.invalid_form_body',
 	[APIErrorCodes.PERSONA_BLOCK_LIMIT_REACHED]: 'connections.limit_reached',
+	// Backup codes are shown once, when made; no upstream message says they cannot be shown again.
+	[APIErrorCodes.BACKUP_CODES_NOT_VIEWABLE]: 'admin_and_system.invalid_form_body',
+	[APIErrorCodes.BACKUP_CODES_EMAIL_CHALLENGE_REMOVED]: 'http.not_found',
+	[APIErrorCodes.BACKUP_CODES_REQUIRE_TWO_FACTOR]: 'mfa_and_passkeys.two_factor_required',
 } as const;
