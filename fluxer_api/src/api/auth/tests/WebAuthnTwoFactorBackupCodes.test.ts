@@ -20,23 +20,24 @@ import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
+// Fork imports.
+
+import {readStoredBackupCodesForToken} from '@app/api/auth/tests/ForkMfaTestUtils';
+
 interface BackupCode {
 	code: string;
 	consumed: boolean;
 }
 
+// Fork: the API shows codes only when it issues them and stores their hashes, so read the rows
+// (ForkMfaTestUtils.ts); the sudo proof the upstream callers pass is no longer needed.
 async function readBackupCodes(
 	harness: ApiTestHarness,
 	token: string,
-	sudo: SudoVerificationBody,
+	_sudo: SudoVerificationBody,
+	issued: Array<string> = [],
 ): Promise<Array<BackupCode>> {
-	const response = await createBuilder<{
-		backup_codes: Array<BackupCode>;
-	}>(harness, token)
-		.post('/users/@me/mfa/backup-codes')
-		.body({regenerate: false, ...sudo})
-		.execute();
-	return response.backup_codes;
+	return readStoredBackupCodesForToken(harness, token, issued);
 }
 
 describe('WebAuthn two-factor backup codes', () => {
@@ -64,7 +65,13 @@ describe('WebAuthn two-factor backup codes', () => {
 		expect(enabled.backup_codes!.length).toBeGreaterThan(0);
 		expect(enabled.backup_codes!.every((backupCode) => !backupCode.consumed)).toBe(true);
 		const sudoBody = await createSudoWebAuthnBody(harness, account.token, device);
-		const stored = await readBackupCodes(harness, account.token, sudoBody);
+		// Fork: name each stored hash by the issued code it matches.
+		const stored = await readBackupCodes(
+			harness,
+			account.token,
+			sudoBody,
+			enabled.backup_codes!.map((backupCode) => backupCode.code),
+		);
 		expect(stored.map((backupCode) => backupCode.code).sort()).toEqual(
 			enabled.backup_codes!.map((backupCode) => backupCode.code).sort(),
 		);
@@ -87,7 +94,9 @@ describe('WebAuthn two-factor backup codes', () => {
 			true,
 			await createSudoWebAuthnBody(harness, account.token, device),
 		);
-		expect(enabled.backup_codes).toBeNull();
+		// Fork: turning passkey two-factor on now always issues a fresh sheet, which replaces the codes from TOTP
+		// (ForkMfaSecretsFlow.test.ts checks what is stored), so this upstream test no longer mints nothing.
+		expect(enabled.backup_codes).toHaveLength(10);
 	});
 	it('accepts a minted backup code at login when the passkey is unavailable', async () => {
 		const account = await createTestAccount(harness);

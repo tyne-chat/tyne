@@ -41,12 +41,14 @@ async function enableTotpForAccount(harness: ApiTestHarness, account: TestAccoun
 }
 
 async function getSudoTokenViaMfa(harness: ApiTestHarness, token: string, secret: string): Promise<string> {
+	// Fork: codes cannot be viewed again, so the sudo proof regenerates them.
 	const {response} = await createBuilder<BackupCodesResponse>(harness, token)
 		.post('/users/@me/mfa/backup-codes')
 		.body({
 			mfa_method: 'totp',
 			mfa_code: totpCodeNow(secret),
-			regenerate: false,
+			// Fork: existing codes cannot be shown again, only replaced.
+			regenerate: true,
 		})
 		.executeWithResponse();
 	const sudoToken = response.headers.get(SUDO_MODE_HEADER);
@@ -225,11 +227,13 @@ describe('Sudo mode negative cases', () => {
 			await enableTotpForAccount(harness, account, secret);
 			const loggedIn = await loginWithTotp(harness, account, secret);
 			const sudoToken = await getSudoTokenViaMfa(harness, loggedIn.token, secret);
+			// Fork: codes cannot be viewed again, so the sensitive endpoint regenerates them.
 			const backupCodes = await createBuilder<BackupCodesResponse>(harness, loggedIn.token)
 				.post('/users/@me/mfa/backup-codes')
 				.header(SUDO_MODE_HEADER, sudoToken)
 				.body({
-					regenerate: false,
+					// Fork: existing codes cannot be shown again, only replaced.
+					regenerate: true,
 				})
 				.execute();
 			expect(backupCodes.backup_codes.length).toBeGreaterThan(0);

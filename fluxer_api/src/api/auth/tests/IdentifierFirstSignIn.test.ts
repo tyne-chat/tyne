@@ -41,6 +41,10 @@ import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequest
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
+// Fork imports.
+
+import {openStoredTotpSecretForTest} from '@app/api/auth/tests/ForkMfaTestUtils';
+
 interface IdentifyBody {
 	ticket: string;
 	account: 'existing' | 'new';
@@ -451,7 +455,9 @@ describe('Identifier-first sign-in', () => {
 		expect(challenge.mfa).toBe(true);
 		expect(challenge.token).toBeUndefined();
 		const pending = await getUserRepository().findUniqueAssert(createUserID(BigInt(account.userId)));
-		expect(pending).toMatchObject({email: account.email, emailVerified: false, totpSecret: secret});
+		// Fork: the stored TOTP secret is sealed (ForkMfaSecrets.ts).
+		expect(pending).toMatchObject({email: account.email, emailVerified: false});
+		expect(openStoredTotpSecretForTest(pending.id, pending.totpSecret)).toBe(secret);
 		await createBuilder(harness, account.token).get('/users/@me').expect(HTTP_STATUS.OK).execute();
 		const signedIn = await createBuilderWithoutAuth<{token: string}>(harness)
 			.post('/auth/login/mfa/totp')
@@ -488,7 +494,9 @@ describe('Identifier-first sign-in', () => {
 			.expect(HTTP_STATUS.BAD_REQUEST)
 			.execute();
 		const user = await getUserRepository().findUniqueAssert(createUserID(BigInt(account.userId)));
-		expect(user).toMatchObject({email: account.email, emailVerified: false, totpSecret: secret});
+		// Fork: the stored TOTP secret is sealed (ForkMfaSecrets.ts).
+		expect(user).toMatchObject({email: account.email, emailVerified: false});
+		expect(openStoredTotpSecretForTest(user.id, user.totpSecret)).toBe(secret);
 		expect(await getUserRepository().checkIpAuthorized(user.id, STRANGER_IP)).toBe(false);
 	});
 
