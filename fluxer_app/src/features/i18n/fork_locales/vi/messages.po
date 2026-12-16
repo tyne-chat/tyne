@@ -689,6 +689,14 @@ msgstr "Từ tệp của bạn"
 msgid "Full script guide"
 msgstr "Hướng dẫn đầy đủ về tập lệnh"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Tạo mã dự phòng mới"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Tạo mã mới"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tải Tyne cho Android"
@@ -713,6 +721,10 @@ msgstr "Tải Tyne cho iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tải Tyne trong TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Nhận bộ mã dự phòng mới để khôi phục tài khoản. Các mã cũ của bạn sẽ ngừng hoạt động."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Vẫn chạy"
 msgid "Sample input"
 msgstr "Nội dung mẫu"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Hãy lưu các mã này ngay bây giờ. Bạn sẽ không thể xem lại chúng, chỉ có thể thay bằng một bộ mới."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Đang lưu persona..."
@@ -2068,6 +2084,10 @@ msgstr "Bạn đã xóa {name} trên {productName} vào ngày {date}. Đưa {nam
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Bạn đã xóa {name} trên {productName}. Đưa {name} trở lại?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "Bạn sẽ cần một trong các khóa truy cập của mình để đăng nhập trên thiết bị mới. Nếu mất tất cả khóa truy cập, bạn có thể mất quyền truy cập vào tài khoản của mình. Bạn sẽ nhận được một bộ mã dự phòng mới để lưu, để bạn vẫn còn cách đăng nhập. Mọi mã dự phòng bạn có trước đây sẽ ngừng hoạt động."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
