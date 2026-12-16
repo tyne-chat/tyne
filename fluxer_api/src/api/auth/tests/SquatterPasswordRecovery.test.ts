@@ -100,7 +100,13 @@ describe('An address someone else registered with a password', () => {
 			regenerate: true,
 			password: SQUATTER_PASSWORD,
 		});
-		await expectNoFactor(squatter.token, '/users/@me/mfa/backup-codes/challenge', {});
+		// Fork: the email challenge routes are removed for every account.
+		await createBuilder(harness, squatter.token)
+			.post('/users/@me/mfa/backup-codes/challenge')
+			.header('x-forwarded-for', SQUATTER_IP)
+			.body({})
+			.expect(404, 'BACKUP_CODES_EMAIL_CHALLENGE_REMOVED')
+			.execute();
 		const migration = await createBuilder(harness, squatter.token)
 			.post('/users/@me/mfa/webauthn/migration/registration-options')
 			.body({})

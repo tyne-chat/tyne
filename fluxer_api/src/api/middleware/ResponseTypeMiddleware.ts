@@ -10,6 +10,10 @@ import {createLogger} from '@fluxer/logger/src/Logger';
 import type {Context, MiddlewareHandler} from 'hono';
 import type {ZodType} from 'zod';
 
+// Fork imports.
+
+import {responseBodyForValidationLog} from '@app/api/middleware/ForkCredentialLogRedaction';
+
 const responseValidationLogger = createLogger('response_validation');
 
 function stringifyValidatedResponse(value: unknown): string {
@@ -58,7 +62,8 @@ async function validateAndRewriteResponse(ctx: Context<HonoEnv>, schema: ZodType
 			path: resolveRoutePattern(ctx),
 			status: response.status,
 			validationErrors,
-			body,
+			// Fork: no response body in this log on credential routes (ForkCredentialLogRedaction.ts).
+			body: responseBodyForValidationLog(ctx.req.path, body),
 		};
 		const responseValidationError = new ResponseValidationError(validationErrors);
 		responseValidationLogger.error(errorContext, 'Response validation failed');
