@@ -63,6 +63,10 @@ import {
 	RecoveryKitStatusResponse,
 } from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 
+// Fork imports.
+
+import {assertBackupCodesRequestAllowed, BackupCodesEmailChallengeRemoved} from '@app/api/auth/ForkBackupCodes';
+
 export function UserAuthController(app: HonoApp) {
 	app.post(
 		'/users/@me/mfa/totp/enable',
@@ -78,7 +82,8 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Enables TOTP two-factor authentication and returns backup codes. Requires sudo mode.',
+			description:
+				'Enables TOTP two-factor authentication and returns a new set of backup codes, which replaces any existing ones. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -135,11 +140,14 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Generates new MFA backup codes and invalidates the old ones. Requires sudo mode.',
+			description:
+				'Generates new MFA backup codes and invalidates the old ones. Existing codes cannot be shown again, so `regenerate` must be true. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
 			const user = ctx.get('user');
+			// Fork: refuse showing codes again, and making them on an email-only account, before sudo spends a code.
+			await assertBackupCodesRequestAllowed(ctx.get('apiContext'), user, body);
 			const sudoResult = await requireSudoMode(ctx, user, body);
 			return ctx.json(
 				await ctx.get('userAuthRequestService').getBackupCodes({user, data: body, sudoContext: sudoResult}),
@@ -257,6 +265,8 @@ export function UserAuthController(app: HonoApp) {
 		DefaultUserOnly,
 		RequireEmailAccountIdentity,
 		RequireEmailCodesAvailable,
+		// Fork: the email-code routes to backup codes are removed (ForkBackupCodes.ts).
+		BackupCodesEmailChallengeRemoved,
 		Validator('json', EmptyBodyRequest),
 		OpenAPI({
 			operationId: 'start_backup_codes_challenge',
@@ -265,7 +275,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Starts an email challenge for viewing the existing backup codes.',
+			description: 'Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -279,6 +289,8 @@ export function UserAuthController(app: HonoApp) {
 		DefaultUserOnly,
 		RequireEmailAccountIdentity,
 		RequireEmailCodesAvailable,
+		// Fork: the email-code routes to backup codes are removed (ForkBackupCodes.ts).
+		BackupCodesEmailChallengeRemoved,
 		Validator('json', MfaBackupCodesChallengeResendRequest),
 		OpenAPI({
 			operationId: 'resend_backup_codes_challenge',
@@ -287,7 +299,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Resends the email code for a backup codes challenge.',
+			description: 'Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -303,6 +315,8 @@ export function UserAuthController(app: HonoApp) {
 		DefaultUserOnly,
 		RequireEmailAccountIdentity,
 		RequireEmailCodesAvailable,
+		// Fork: the email-code routes to backup codes are removed (ForkBackupCodes.ts).
+		BackupCodesEmailChallengeRemoved,
 		Validator('json', MfaBackupCodesChallengeVerifyRequest),
 		OpenAPI({
 			operationId: 'verify_backup_codes_challenge',
@@ -311,7 +325,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Verifies a backup codes challenge code and returns the existing backup codes.',
+			description: 'Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -326,6 +340,8 @@ export function UserAuthController(app: HonoApp) {
 		DefaultUserOnly,
 		RequireEmailAccountIdentity,
 		RequireEmailCodesAvailable,
+		// Fork: the email-code routes to backup codes are removed (ForkBackupCodes.ts).
+		BackupCodesEmailChallengeRemoved,
 		Validator('json', MfaBackupCodesChallengeRegenerateRequest),
 		OpenAPI({
 			operationId: 'regenerate_backup_codes_challenge',
@@ -334,7 +350,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Replaces the backup codes using a verified backup codes challenge.',
+			description: 'Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -581,7 +597,8 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Sets whether passkeys are required as a second factor for password sign-in.',
+			description:
+				'Sets whether passkeys are required as a second factor for password sign-in. Turning it on returns a new set of backup codes, which replaces any existing ones.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
