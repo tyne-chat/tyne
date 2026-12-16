@@ -689,6 +689,14 @@ msgstr "Z vašeho souboru"
 msgid "Full script guide"
 msgstr "Úplný průvodce skripty"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Vygenerovat nové záložní kódy"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Vygenerovat nové kódy"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne pro Android"
@@ -713,6 +721,10 @@ msgstr "Tyne pro iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Získat Tyne v TestFlightu"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Získejte novou sadu záložních kódů pro obnovení účtu. Staré kódy přestanou fungovat."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Přesto spustit"
 msgid "Sample input"
 msgstr "Ukázkový vstup"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Uložte si tyto kódy hned. Znovu je už neuvidíte, můžete je jen nahradit novou sadou."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Ukládání person..."
@@ -1616,6 +1632,10 @@ msgstr "Podpisové emoji již používá persona \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Podpisové emoji"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Přihlášení heslem nebo kódem z e-mailu bude vyžadovat také přístupový klíč nebo záložní kód. Když ztratíte všechny přístupové klíče i záložní kódy, k účtu se nedostanete a podpora vám přístup nemusí vždy obnovit. Dostanete novou sadu záložních kódů k uložení. Všechny dřívější záložní kódy přestanou fungovat."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

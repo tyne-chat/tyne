@@ -689,6 +689,14 @@ msgstr "No jūsu faila"
 msgid "Full script guide"
 msgstr "Pilna skriptu rokasgrāmata"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Ģenerēt jaunus rezerves kodus"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Ģenerēt jaunus kodus"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Iegūstiet Tyne Android ierīcei"
@@ -713,6 +721,10 @@ msgstr "Iegūstiet Tyne iPhone tālrunim"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Iegūt Tyne lietotnē TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Saņem jaunu rezerves kodu kopu konta atkopšanai. Vecie kodi vairs nedarbosies."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Tomēr palaist"
 msgid "Sample input"
 msgstr "Ievades piemērs"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Saglabā šos kodus tagad. Tu tos vairs nevarēsi apskatīt, tikai aizstāt ar jaunu kopu."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Notiek personu saglabāšana..."
@@ -1616,6 +1632,10 @@ msgstr "Raksturīgo emocijzīmi jau izmanto persona „{name}”"
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Raksturīgās emocijzīmes"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Pierakstoties ar paroli vai e-pastā saņemtu kodu, būs vajadzīga arī piekļuves atslēga vai rezerves kods. Ja pazaudēsi visas piekļuves atslēgas un rezerves kodus, vairs nevarēsi piekļūt kontam, un atbalsts ne vienmēr var atjaunot piekļuvi. Tu saņemsi jaunu rezerves kodu kopu, ko saglabāt. Visi iepriekšējie rezerves kodi vairs nedarbosies."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

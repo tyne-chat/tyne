@@ -38,7 +38,9 @@ export const BackupCodesModal = observer(({backupCodes, user, challenge}: Backup
 						<Trans>Use these codes to sign in if you lose your authenticator app or passkey.</Trans>
 					</Modal.Description>
 					<Modal.Description data-flx="auth.backup-codes-modal.description--2">
-						<Trans>We recommend saving these codes now so that you don't get locked out of your account.</Trans>
+						<Trans comment="Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.">
+							Save these codes now. You won't be able to see them again, only replace them with a new set.
+						</Trans>
 					</Modal.Description>
 					<div className={styles.codesGrid} data-flx="auth.backup-codes-modal.codes-grid">
 						{backupCodes.map(({code, consumed}) => (
