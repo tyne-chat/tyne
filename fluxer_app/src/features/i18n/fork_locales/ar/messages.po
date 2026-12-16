@@ -1722,6 +1722,10 @@ msgstr "شريط المهام"
 msgid "Tell us about this persona..."
 msgstr "أخبرنا عن هذه الشخصية..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "تتعذّر قراءة هذا الملف. اختر أرشيف مفضلة من Tyne (.zip) أو قائمة روابط (.txt)."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "اسم ذلك الشخص"
@@ -1813,6 +1817,10 @@ msgstr "تعذّرت قراءة ملف ‎.zip هذا."
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "ملف ‎.zip هذا ليس ملف تصدير شخصيات من {productName}."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "أُنشئ هذا الأرشيف بإصدار أحدث من Tyne. حدّث التطبيق وحاول مرة أخرى."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "لا يمكن التراجع عن هذا. ستظل الرسائل التي صُنعت به تُظهر الأمر الذي صنعها."
@@ -1878,9 +1886,21 @@ msgstr "إيقاف {name}"
 msgid "Turn on signal bar"
 msgstr "تشغيل شريط الإشارات"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "لا يستطيع Tyne العثور على المجلد. أعد توصيل القرص أو اختر مجلدًا آخر."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "لا يملك Tyne إذنًا بالكتابة في هذا المجلد. اختر مجلدًا آخر أو غيّر أذوناته."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "يفتح Tyne تلقائيًا. سجّل الدخول وانتهى الأمر."
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "يحفظ Tyne كل مفضلة كملف في مجلد تختاره، ويحدّث المجلد عندما تضيف مفضلات أو تزيلها. إذا لم يعد الملف الأصلي لمفضلة متاحًا، يمكنك استعادته من هذه النسخة."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
