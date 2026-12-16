@@ -689,6 +689,14 @@ msgstr "Mula sa file mo"
 msgid "Full script guide"
 msgstr "Buong gabay sa script"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Gumawa ng mga bagong backup code"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Gumawa ng mga bagong code"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Kunin ang Tyne para sa Android"
@@ -713,6 +721,10 @@ msgstr "Kunin ang Tyne para sa iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Kunin ang Tyne sa TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Kumuha ng bagong set ng mga backup code para sa pag-recover ng account. Hindi na gagana ang mga luma mong code."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Patakbuhin pa rin"
 msgid "Sample input"
 msgstr "Halimbawang input"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "I-save ang mga code na ito ngayon. Hindi mo na sila makikita ulit; mapapalitan mo lang sila ng bagong set."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Sine-save ang mga persona…"
@@ -2068,6 +2084,10 @@ msgstr "Na-delete mo si {name} sa {productName} noong {date}. Ibalik si {name}?"
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Na-delete mo si {name} sa {productName}. Ibalik si {name}?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "Kakailanganin mo ang isa sa mga passkey mo para mag-sign in sa bagong device. Kapag nawala ang lahat ng passkey mo, puwede kang ma-lock out sa account mo. Makakakuha ka ng bagong set ng mga backup code na ise-save mo, para may paraan ka pa ring makapasok. Hindi na gagana ang anumang backup code na mayroon ka dati."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
