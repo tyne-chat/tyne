@@ -86,7 +86,7 @@ const TWO_FACTOR_BACKUP_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 const VIEW_OR_REGENERATE_BACKUP_CODES_DESCRIPTOR = msg({
-	message: 'View or regenerate backup codes',
+	message: 'Generate new backup codes',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 

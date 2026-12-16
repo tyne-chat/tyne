@@ -216,7 +216,8 @@ const RecoveryKitModal = observer(
 		const accountTag = accountDiscriminator
 			? formatUserTag({username: accountUsername, discriminator: accountDiscriminator})
 			: accountUsername;
-		const canIncludeBackupCodes = Boolean(currentUser?.mfaEnabled) && (!username || username === currentUser?.username);
+		// Fork: backup codes are stored as hashes and cannot be fetched again, so the kit cannot include them.
+		const canIncludeBackupCodes = false;
 		const [acknowledged, setAcknowledged] = useState(false);
 		const [includeBackupCodes, setIncludeBackupCodes] = useState(false);
 		const [backupCodes, setBackupCodes] = useState<ReadonlyArray<string> | null>(null);
