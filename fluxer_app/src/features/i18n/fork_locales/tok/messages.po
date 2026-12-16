@@ -1722,6 +1722,10 @@ msgstr "linja ilo"
 msgid "Tell us about this persona..."
 msgstr "o toki e jan insa ni..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "ilo li ken ala lukin e lipu ni. o kepeken poki pi ijo olin tan ilo Tyne (.zip) anu lipu pi nasin linja (.txt)."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "nimi pi jan ni"
@@ -1813,6 +1817,10 @@ msgstr "ilo li ken ala lukin e lipu .zip ni."
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "lipu .zip ni li jo ala e jan insa tan ilo {productName}."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "ilo Tyne sin li pali e poki lipu ni. o sin e ilo, o lukin sin."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "sina ken ala weka e ante ni. toki tan nimi lawa ni li awen toki e ni: ona li tan nimi lawa seme."
@@ -1878,9 +1886,21 @@ msgstr "o pini e suno pi {name}"
 msgid "Turn on signal bar"
 msgstr "o open e linja suno"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "ilo Tyne li ken ala alasa e poki lipu. o pana sin e ilo awen, anu o kepeken poki lipu ante."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "ilo Tyne li ken ala sitelen lon poki lipu ni. o kepeken poki lipu ante, anu o ante e ken ona."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "ilo Tyne li open. o kama lon lipu jan sina. ale li pini!"
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "ilo Tyne li awen e ijo olin ale lon poki lipu pi wile sina. sina pana anu weka e ijo olin la ilo Tyne li ante e poki lipu. lipu open pi ijo olin li lon ala la sina ken kama jo sin e ona tan lipu awen ni."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
