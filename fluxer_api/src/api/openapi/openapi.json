@@ -25617,7 +25617,7 @@
 					}
 				},
 				"summary": "Get backup codes for multi-factor authentication",
-				"description": "Generates new MFA backup codes and invalidates the old ones. Requires sudo mode.",
+				"description": "Generates new MFA backup codes and invalidates the old ones. Existing codes cannot be shown again, so `regenerate` must be true. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25676,7 +25676,7 @@
 					}
 				},
 				"summary": "Start backup codes challenge",
-				"description": "Starts an email challenge for viewing the existing backup codes.",
+				"description": "Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": false,
@@ -25733,7 +25733,7 @@
 					}
 				},
 				"summary": "Regenerate backup codes with a verified challenge",
-				"description": "Replaces the backup codes using a verified backup codes challenge.",
+				"description": "Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25789,7 +25789,7 @@
 					}
 				},
 				"summary": "Resend backup codes challenge code",
-				"description": "Resends the email code for a backup codes challenge.",
+				"description": "Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25850,7 +25850,7 @@
 					}
 				},
 				"summary": "Verify backup codes challenge code",
-				"description": "Verifies a backup codes challenge code and returns the existing backup codes.",
+				"description": "Removed: always fails with BACKUP_CODES_EMAIL_CHALLENGE_REMOVED.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -25963,7 +25963,7 @@
 					}
 				},
 				"summary": "Enable TOTP multi-factor authentication",
-				"description": "Enables TOTP two-factor authentication and returns backup codes. Requires sudo mode.",
+				"description": "Enables TOTP two-factor authentication and returns a new set of backup codes, which replaces any existing ones. Requires sudo mode.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -26476,7 +26476,7 @@
 					}
 				},
 				"summary": "Set WebAuthn two-factor authentication",
-				"description": "Sets whether passkeys are required as a second factor for password sign-in.",
+				"description": "Sets whether passkeys are required as a second factor for password sign-in. Turning it on returns a new set of backup codes, which replaces any existing ones.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -37244,7 +37244,10 @@
 			"MfaBackupCodesRequest": {
 				"type": "object",
 				"properties": {
-					"regenerate": {"type": "boolean", "description": "Whether to regenerate backup codes"},
+					"regenerate": {
+						"type": "boolean",
+						"description": "Must be true: existing backup codes cannot be shown again, only replaced"
+					},
 					"password": {
 						"description": "Account password for sudo verification",
 						"$ref": "#/components/schemas/PasswordType"
@@ -56794,6 +56797,9 @@
 					"ANIMATION_TOO_LARGE_TO_CONVERT",
 					"CANNOT_BLOCK_OWN_PERSONA",
 					"PERSONA_BLOCK_LIMIT_REACHED",
+					"BACKUP_CODES_NOT_VIEWABLE",
+					"BACKUP_CODES_EMAIL_CHALLENGE_REMOVED",
+					"BACKUP_CODES_REQUIRE_TWO_FACTOR",
 					"UNKNOWN_REPORT",
 					"UNKNOWN_ROLE",
 					"UNKNOWN_STICKER",
@@ -57225,6 +57231,9 @@
 					"Invalid form body.",
 					"Invalid form body.",
 					"You can't have more than {limit} connections.",
+					"Invalid form body.",
+					"Not found.",
+					"Two-factor authentication is required.",
 					"Unknown report.",
 					"Role wasn't found.",
 					"Unknown sticker.",
