@@ -1722,6 +1722,10 @@ msgstr "Γραμμή εργασιών"
 msgid "Tell us about this persona..."
 msgstr "Πείτε μας για αυτήν την persona..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "Αυτό το αρχείο δεν διαβάζεται. Επιλέξτε ένα αρχείο συμπίεσης αγαπημένων του Tyne (.zip) ή μια λίστα συνδέσμων (.txt)."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "Το όνομα αυτού του ατόμου"
@@ -1813,6 +1817,10 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση αυτού του αρ�
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "Αυτό το αρχείο .zip δεν είναι εξαγωγή persona από το {productName}."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "Αυτό το αρχείο συμπίεσης δημιουργήθηκε από νεότερη έκδοση του Tyne. Ενημερώστε την εφαρμογή και δοκιμάστε ξανά."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "Αυτό δεν μπορεί να αναιρεθεί. Τα μηνύματα που δημιουργήθηκαν με αυτήν εξακολουθούν να δείχνουν ποια εντολή τα δημιούργησε."
@@ -1878,9 +1886,21 @@ msgstr "Απενεργοποίηση {name}"
 msgid "Turn on signal bar"
 msgstr "Ενεργοποίηση γραμμής σημάτων"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Το Tyne δεν βρίσκει τον φάκελο. Συνδέστε ξανά τη μονάδα ή επιλέξτε άλλο φάκελο."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Το Tyne δεν επιτρέπεται να γράψει σε αυτόν τον φάκελο. Επιλέξτε άλλο φάκελο ή αλλάξτε τα δικαιώματά του."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Το Tyne ανοίγει από μόνο του. Συνδεθείτε και τελειώσατε."
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Το Tyne αποθηκεύει κάθε αγαπημένο ως αρχείο σε έναν φάκελο της επιλογής σας και ενημερώνει τον φάκελο όταν προσθέτετε ή αφαιρείτε αγαπημένα. Αν το αρχικό αρχείο ενός αγαπημένου δεν είναι πλέον διαθέσιμο, μπορείτε να το επαναφέρετε από αυτό το αντίγραφο."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
