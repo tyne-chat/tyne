@@ -44,6 +44,7 @@
 			"entry": [
 				"lingui.fork.config.js",
 				"scripts/fork-i18n.mjs",
+				"src/features/auth/components/modals/BackupCodesViewModal.tsx",
 				"scripts/Generate*.ts",
 				"src/features/account_engine/core/index.ts",
 				"src/features/platform/utils/BrowserAssertStrict.ts",
