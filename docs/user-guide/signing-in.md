@@ -105,13 +105,13 @@ In the **Passkeys** section, each passkey shows when it was added and last used.
 ### Use a passkey as your second factor
 
 Turn on **Require a passkey as your second factor** in the **Passkeys** section. Then Tyne asks for a
-passkey after your password when you sign in. When you turn it on, Tyne saves backup codes for you
-and shows them: keep them somewhere safe.
+passkey after your password when you sign in. When you turn it on, Tyne makes a new set of backup
+codes and shows it once: save it somewhere safe. Any backup codes you had before stop working.
 
 If passkeys are your only second factor, deleting your last passkey turns off two-factor
 authentication, and your current backup codes stop working. The app warns you before it does.
 
-<!-- checked: fluxer_app/src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx, fluxer_app/src/features/auth/components/modals/MfaTotpEnableModal.tsx, fluxer_app/src/features/auth/components/modals/MfaTotpDisableModal.tsx, fluxer_app/src/features/auth/components/modals/BackupCodesModal.tsx, fluxer_app/src/features/auth/components/modals/BackupCodesViewModal.tsx, fluxer_app/src/features/auth/flow/MfaScreen.tsx, fluxer_api/src/api/auth/AuthUtility.ts, tyne-mobile: lib/features/settings/presentation/widgets/user_security_login.dart, tyne-mobile: lib/features/auth/presentation/mfa_screen.dart -->
+<!-- checked: fluxer_app/src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx, fluxer_app/src/features/auth/components/modals/MfaTotpEnableModal.tsx, fluxer_app/src/features/auth/components/modals/MfaTotpDisableModal.tsx, fluxer_app/src/features/auth/components/modals/BackupCodesModal.tsx, fluxer_app/src/features/auth/components/modals/BackupCodesRegenerateModal.tsx, fluxer_app/src/features/auth/flow/MfaScreen.tsx, fluxer_api/src/api/auth/AuthUtility.ts, fluxer_api/src/api/auth/ForkBackupCodes.ts, fluxer_api/src/api/auth/AuthMfa.ts, tyne-mobile: lib/features/settings/presentation/widgets/user_security_login.dart, tyne-mobile: lib/features/settings/presentation/sheets/backup_codes_regenerate_fork.dart, tyne-mobile: lib/features/auth/presentation/mfa_screen.dart -->
 ## Two-factor authentication
 
 Two-factor authentication asks for a second step after your password: a code from an authenticator
@@ -133,9 +133,11 @@ app, or a passkey or security key. You need to confirm your email before you can
 You get 10 backup codes. Each one signs you in once when you can't use your authenticator app or
 passkey.
 
-To see them again, click **View codes** next to **Backup codes** (on a phone, **View codes** too).
-Tyne first asks you to confirm it's you, for example with a code it emails you. You can also
-generate a new set, which replaces the old one.
+Tyne shows your codes only once, when it makes them, so save them then: Tyne keeps only a scrambled
+copy it can check a code against, and can't show them again. If you lose them, or want a fresh set,
+click **Generate new codes** next to **Backup codes** (on a phone too) and confirm it's you. Tyne
+shows the new set, and the old codes stop working. Turning on an authenticator app or **Require a
+passkey as your second factor** also makes a new set.
 
 ### Sign in with two-factor authentication
 
@@ -170,7 +172,7 @@ You confirm with:
 
 Tyne asks for this when you, for example:
 
-- turn two-factor authentication on or off, view backup codes, add or delete passkeys;
+- turn two-factor authentication on or off, generate new backup codes, add or delete passkeys;
 - change your email or password;
 - sign out other devices;
 - disable or delete your account, or delete your messages;
