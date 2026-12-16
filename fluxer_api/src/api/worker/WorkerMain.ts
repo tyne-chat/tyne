@@ -68,6 +68,10 @@ import {JetStreamConnectionManager} from '@pkgs/nats/src/JetStreamConnectionMana
 import {getDefaultPostgresClient, initPostgres, shutdownPostgres} from '@pkgs/postgres/src/Client';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
+// Fork imports.
+
+import {checkMfaSecretsAtStartup} from '@app/api/auth/ForkMfaStartupCheck';
+
 function startWorkerMetricsServer(port: number): ServerType {
 	return createServer(createMetricsPortApp(renderRegisteredMetricsText), {
 		port,
@@ -437,6 +441,8 @@ export async function startWorkerMain(): Promise<void> {
 			}
 			await startCassandraWriteCapture(Config.cassandraWriteCapture, 'worker');
 		}
+		// Fork: refuse to run without the two-factor secrets key and its conversion (ForkMfaStartupCheck.ts).
+		await checkMfaSecretsAtStartup();
 		snowflakeService = createSnowflakeService();
 		await snowflakeService.initialize();
 		setInjectedSnowflakeService(snowflakeService);
