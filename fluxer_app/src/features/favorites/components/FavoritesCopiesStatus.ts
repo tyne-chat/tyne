@@ -62,11 +62,13 @@ const DISK_FULL_DESCRIPTOR = msg({
 	comment: 'Error when copies of favorites cannot be written because the disk is full.',
 });
 const MISSING_FOLDER_DESCRIPTOR = msg({
-	message: "Fluxer can't find the folder. Reconnect the drive or choose another folder.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1255).
+	message: "Tyne can't find the folder. Reconnect the drive or choose another folder.",
 	comment: 'Error when the folder for copies of favorites is gone, for example an unplugged drive.',
 });
 const NO_PERMISSION_DESCRIPTOR = msg({
-	message: "Fluxer isn't allowed to write to this folder. Choose another folder or change its permissions.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1255).
+	message: "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions.",
 	comment: 'Error when the folder for copies of favorites cannot be written to.',
 });
 const OTHER_ACCOUNT_DESCRIPTOR = msg({
