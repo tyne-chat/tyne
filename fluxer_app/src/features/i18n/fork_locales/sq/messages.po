@@ -1722,6 +1722,10 @@ msgstr "Shiriti i detyrave"
 msgid "Tell us about this persona..."
 msgstr "Na trego për këtë personë…"
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "Ky skedar nuk lexohet. Zgjidh një arkiv të preferuarash Tyne (.zip) ose një listë lidhjesh (.txt)."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "Emri i atij anëtari"
@@ -1813,6 +1817,10 @@ msgstr "Ky skedar .zip nuk u lexua dot."
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "Ky skedar .zip nuk është eksport personash nga {productName}."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "Ky arkiv u krijua nga një version më i ri i Tyne. Përditëso aplikacionin dhe provo përsëri."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "Kjo nuk mund të zhbëhet. Mesazhet e krijuara me të vazhdojnë të tregojnë se cila komandë i krijoi."
@@ -1878,9 +1886,21 @@ msgstr "Fik sinjalin për {name}"
 msgid "Turn on signal bar"
 msgstr "Aktivizo shiritin e sinjaleve"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Tyne nuk e gjen dosjen. Lidhe sërish diskun ose zgjidh një dosje tjetër."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Tyne nuk ka leje të shkruajë në këtë dosje. Zgjidh një dosje tjetër ose ndrysho lejet e saj."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Tyne hapet vetë. Hyr dhe je gati."
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Tyne ruan çdo të preferuar si skedar në një dosje që zgjedh ti dhe e përditëson dosjen kur shton ose heq të preferuara. Nëse skedari origjinal i një të preferuari nuk është më i disponueshëm, mund ta rikthesh nga kjo kopje."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
