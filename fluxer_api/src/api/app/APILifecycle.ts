@@ -57,6 +57,10 @@ import {ensureGeoipDatabaseOnStartup} from '@pkgs/geoip/src/GeoipStartup';
 import {JetStreamConnectionManager} from '@pkgs/nats/src/JetStreamConnectionManager';
 import {getDefaultPostgresClient, initPostgres, shutdownPostgres} from '@pkgs/postgres/src/Client';
 
+// Fork imports.
+
+import {checkMfaSecretsAtStartup} from '@app/api/auth/ForkMfaStartupCheck';
+
 let jsConnectionManager: JetStreamConnectionManager | null = null;
 let jobQueue: ApiJobQueue | null = null;
 let searchInitRetryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -273,6 +277,8 @@ export function createInitializer(config: APIConfig, logger: LoggerInterface): (
 			await initializeRefreshCache(profileSubstringBlocklistCache, 'Profile substring blocklist cache', logger);
 			await initializeServiceSingletons();
 			logger.info('Service singletons initialized');
+			// Fork: refuse to serve without the two-factor secrets key and its conversion (ForkMfaStartupCheck.ts).
+			await checkMfaSecretsAtStartup();
 			await getCustomBadgeCatalog().initialize();
 			logger.info('Custom badge catalog initialized');
 			if (!config.dev.testModeEnabled) {
