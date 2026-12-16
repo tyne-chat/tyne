@@ -99,6 +99,9 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `ALREADY_FRIENDS` | You're already friends with this user |
 | `ANIMATION_TOO_LARGE_TO_CONVERT` | An attached animated AVIF is too long or too large to convert to an animated WebP |
 | `ANNOUNCEMENT_CHANNEL_REQUIRED` | This action is only available in announcement channels |
+| `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` | Not found |
+| `BACKUP_CODES_NOT_VIEWABLE` | Invalid form body |
+| `BACKUP_CODES_REQUIRE_TWO_FACTOR` | Two-factor authentication is required |
 | `BAD_GATEWAY` | Bad gateway |
 | `BAD_REQUEST` | Bad request |
 | `BLUESKY_OAUTH_AUTHORIZATION_FAILED` | We couldn't resolve that Bluesky handle |
