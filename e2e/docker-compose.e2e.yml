@@ -331,12 +331,39 @@ services:
       nats: { condition: service_healthy }
       valkey: { condition: service_healthy }
 
+  # The API and worker refuse to start in production until the two-factor secrets conversion has run on
+  # the database with the key they are given (fluxer_api/src/api/auth/ForkMfaStartupCheck.ts). Every stack
+  # gets a fresh key, in a volume only this service writes, and the conversion marks its empty database.
+  mfa-secrets:
+    <<: *e2e-service
+    image: fluxer-e2e/fluxer-api:local
+    user: "0:0"
+    environment:
+      <<: *e2e-env
+      FLUXER_MFA_SECRETS_KEY_FILE: /run/mfa-secrets/key
+    volumes:
+      - mfa-secrets:/run/mfa-secrets
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        node -e "const fs = require('node:fs'); const file = process.env.FLUXER_MFA_SECRETS_KEY_FILE;
+        if (!fs.existsSync(file)) fs.writeFileSync(file, require('node:crypto').randomBytes(32).toString('base64url'), {mode: 0o400});
+        fs.chownSync(file, 65532, 65532);" &&
+        if [ -f dist/ForkConvertMfaSecretsEntrypoint.js ]; then exec node dist/ForkConvertMfaSecretsEntrypoint.js;
+        else exec ./node_modules/.bin/tsx src/ForkConvertMfaSecretsEntrypoint.ts; fi
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     <<: *e2e-service
     image: fluxer-e2e/fluxer-api:local
     environment:
       <<: *e2e-env
       FLUXER_PORT: "8080"
+      FLUXER_MFA_SECRETS_KEY_FILE: /run/mfa-secrets/key
+    volumes:
+      - mfa-secrets:/run/mfa-secrets:ro
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8080/_health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 2s
@@ -344,6 +371,7 @@ services:
       retries: 30
       start_period: 10s
     depends_on:
+      mfa-secrets: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       nats: { condition: service_healthy }
       valkey: { condition: service_healthy }
@@ -357,6 +385,9 @@ services:
     command: ["sh", "-c", "if [ -f dist/WorkerEntrypoint.js ]; then exec node dist/WorkerEntrypoint.js; else exec ./node_modules/.bin/tsx src/WorkerEntrypoint.ts; fi"]
     environment:
       <<: *e2e-env
+      FLUXER_MFA_SECRETS_KEY_FILE: /run/mfa-secrets/key
+    volumes:
+      - mfa-secrets:/run/mfa-secrets:ro
     depends_on:
       api: { condition: service_healthy }
 
@@ -426,3 +457,6 @@ services:
 networks:
   e2e-net:
     name: fluxer-e2e-network
+
+volumes:
+  mfa-secrets:

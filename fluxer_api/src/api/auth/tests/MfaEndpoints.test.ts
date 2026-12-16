@@ -41,15 +41,17 @@ describe('Auth MFA endpoints', () => {
 			.body({secret, code: totpCodeNow(secret), password: account.password})
 			.execute();
 		expect(enableData.backup_codes.length).toBeGreaterThan(0);
-		const fetched = await createBuilder<BackupCodesResponse>(harness, account.token)
+		// Fork: codes are shown only when issued; asking to see them again is refused.
+		await createBuilder(harness, account.token)
 			.post('/users/@me/mfa/backup-codes')
 			.body({
 				mfa_method: 'totp',
 				mfa_code: totpCodeNow(secret),
 				regenerate: false,
 			})
+			// Fork: existing codes cannot be shown again, only replaced.
+			.expect(400, 'BACKUP_CODES_NOT_VIEWABLE')
 			.execute();
-		expect(fetched.backup_codes.length).toBe(enableData.backup_codes.length);
 		const login = await createBuilderWithoutAuth<{
 			mfa: boolean;
 			ticket: string;

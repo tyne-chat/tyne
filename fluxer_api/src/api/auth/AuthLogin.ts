@@ -54,6 +54,10 @@ import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
 import type {AuthenticationResponseJSON} from '@simplewebauthn/server';
 import {ms, seconds} from 'itty-time';
 
+// Fork imports.
+
+import {openStoredTotpSecret} from '@app/api/auth/ForkMfaSecrets';
+
 type LoginMethod = 'password' | 'email_code' | 'passkey' | 'other';
 
 const DUMMY_ARGON2_HASH =
@@ -576,7 +580,7 @@ export async function loginMfaTotp(
 	await consumeMfaAttempt(ctx, {userId: user.id.toString(), ticket, field: 'code'});
 	const isValid = await AuthMfa.verifyMfaCode(ctx, {
 		userId: user.id,
-		mfaSecret: hasTotp ? user.totpSecret : null,
+		mfaSecret: hasTotp ? openStoredTotpSecret(user.id, user.totpSecret, code) : null,
 		code,
 		allowBackup: true,
 	});
