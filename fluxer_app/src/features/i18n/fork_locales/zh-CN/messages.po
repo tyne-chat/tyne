@@ -689,6 +689,14 @@ msgstr "来自你的文件"
 msgid "Full script guide"
 msgstr "完整脚本指南"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "生成新的备份码"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "生成新的备份码"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "获取 Android 版 Tyne"
@@ -713,6 +721,10 @@ msgstr "获取 iPhone 版 Tyne"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "在 TestFlight 中获取 Tyne"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "获取一组新的备份码，用于找回账号。旧的备份码将失效。"
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "仍要运行"
 msgid "Sample input"
 msgstr "示例输入"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "请立即保存这些备份码。之后将无法再次查看，只能换成一组新的备份码。"
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "正在保存人格..."
@@ -2068,6 +2084,10 @@ msgstr "你已于 {date} 在 {productName} 中删除了 {name}。要恢复 {name
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "你已在 {productName} 中删除了 {name}。要恢复 {name} 吗？"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "在新设备上登录时，你需要使用其中一个通行密钥。如果所有通行密钥都丢失，你可能再也无法登录自己的账号。你会获得一组新的备份码，请保存好，让你仍有办法登录。你之前的所有备份码都将失效。"
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

@@ -689,6 +689,14 @@ msgstr "No jūsu faila"
 msgid "Full script guide"
 msgstr "Pilna skriptu rokasgrāmata"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Ģenerēt jaunus rezerves kodus"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Ģenerēt jaunus kodus"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Iegūstiet Tyne Android ierīcei"
@@ -713,6 +721,10 @@ msgstr "Iegūstiet Tyne iPhone tālrunim"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Iegūt Tyne lietotnē TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Saņem jaunu rezerves kodu kopu konta atkopšanai. Vecie kodi vairs nedarbosies."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Tomēr palaist"
 msgid "Sample input"
 msgstr "Ievades piemērs"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Saglabā šos kodus tagad. Tu tos vairs nevarēsi apskatīt, tikai aizstāt ar jaunu kopu."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Notiek personu saglabāšana..."
@@ -2068,6 +2084,10 @@ msgstr "Jūs dzēsāt {name} lietotnē {productName} ({date}). Atgriezt {name}?"
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Jūs dzēsāt {name} lietotnē {productName}. Atgriezt {name}?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "Lai pierakstītos jaunā ierīcē, tev būs vajadzīga kāda no tavām piekļuves atslēgām. Ja pazaudēsi visas piekļuves atslēgas, vari zaudēt piekļuvi kontam. Tu saņemsi jaunu rezerves kodu kopu, ko saglabāt, lai tev joprojām būtu veids, kā piekļūt. Visi iepriekšējie rezerves kodi vairs nedarbosies."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

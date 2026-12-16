@@ -5,7 +5,6 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {VerifyEmailButton} from '@app/features/app/components/dialogs/components/EmailVerificationAlert';
 import {SettingsTabSection} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {BackupCodesModal} from '@app/features/auth/components/modals/BackupCodesModal';
-import {BackupCodesViewModal} from '@app/features/auth/components/modals/BackupCodesViewModal';
 import {MfaTotpDisableModal} from '@app/features/auth/components/modals/MfaTotpDisableModal';
 import {MfaTotpEnableModal} from '@app/features/auth/components/modals/MfaTotpEnableModal';
 import {PasskeyNameModal} from '@app/features/auth/components/modals/PasskeyNameModal';
@@ -50,6 +49,10 @@ import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
+// Fork imports.
+
+import {BackupCodesRegenerateModal} from '@app/features/auth/components/modals/BackupCodesRegenerateModal';
+
 const DELETE_PASSKEY_DESCRIPTOR = msg({
 	message: 'Delete passkey',
 	comment:
@@ -65,7 +68,7 @@ const PASSKEY_TWO_FACTOR_ENABLE_TITLE_DESCRIPTOR = msg({
 });
 const PASSKEY_TWO_FACTOR_ENABLE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in.",
+		"You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working.",
 	comment: 'Security settings: confirmation modal body for turning on passkey-based two-factor authentication.',
 });
 const PASSKEY_TWO_FACTOR_ENABLE_CHECK_DESCRIPTOR = msg({
@@ -452,7 +455,11 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 					{hasAnyMfa && (
 						<AccountSecurityRow
 							label={<Trans>Backup codes</Trans>}
-							description={<Trans>View and manage your backup codes for account recovery</Trans>}
+							description={
+								<Trans comment="Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.">
+									Get a new set of backup codes for account recovery. Your old codes stop working.
+								</Trans>
+							}
 							data-flx="user.account-security-tab.security-tab.backup-codes-row"
 						>
 							<Button
@@ -461,16 +468,18 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 								onClick={() =>
 									ModalCommands.push(
 										modal(() => (
-											<BackupCodesViewModal
+											<BackupCodesRegenerateModal
 												user={user}
-												data-flx="user.account-security-tab.security-tab.security-tab-content.backup-codes-view-modal"
+												data-flx="user.account-security-tab.security-tab.security-tab-content.backup-codes-regenerate-modal"
 											/>
 										)),
 									)
 								}
 								data-flx="user.account-security-tab.security-tab.security-tab-content.button.push--3"
 							>
-								<Trans>View codes</Trans>
+								<Trans comment="Security settings: button that replaces the account's backup codes with a new set and shows them once.">
+									Generate new codes
+								</Trans>
 							</Button>
 						</AccountSecurityRow>
 					)}
