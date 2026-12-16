@@ -731,8 +731,8 @@
 			"enclosing": "Nagbar.initPersistence",
 			"symbol": "NagbarDismissals.premiumTrialExpiring",
 			"target": "NagbarDismissalsSchema",
-			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing.",
-			"hash": "21cee6ff20fa64f1"
+			"reason": "Checked in source (tyne-chat/tyne#1009): no client sets or reads premium_trial_expiring (web, desktop and tyne-mobile, whose proto copies are unused), so a web save that drops it loses nothing. Re-checked 2026-12-16 after tyne-chat/tyne#1251 changed this function: still so, and the API's withRetiredNagbarsDismissed sets only guild_membership_cta.",
+			"hash": "f0563c6ac8fb224f"
 		},
 		{
 			"linter": "web-safety",
@@ -741,8 +741,8 @@
 			"enclosing": "Nagbar.initPersistence",
 			"symbol": "NagbarDismissals.guildMembershipCta",
 			"target": "NagbarDismissalsSchema",
-			"reason": "Checked in source (tyne-chat/tyne#1196): upstream took the Fluxer HQ invite banner out of the web (fluxerapp/fluxer#4597). tyne-mobile still reads and writes guild_membership_cta, but shows that banner only when the instance is not self-hosted (nagbar_providers.dart, guild_membership_cta_visibility_provider.dart), which no Tyne server is (tyne-chat/tyne#1186), so nobody can dismiss it and a web save that drops it loses nothing.",
-			"hash": "21cee6ff20fa64f1"
+			"reason": "Carried by the fork since tyne-chat/tyne#1251: ForkRetiredNagbarDismissals.ts spreads guildMembershipCta: true, as the API stores it (withRetiredNagbarsDismissed), first into this toMessage; the lint does not follow that spread. The entry of tyne-chat/tyne#1196 said a save that drops the field loses nothing; it made every echo of a save differ from the store, which saved again without end (tyne-chat/tyne#1251).",
+			"hash": "f0563c6ac8fb224f"
 		},
 		{
 			"linter": "web-safety",
