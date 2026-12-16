@@ -689,6 +689,14 @@ msgstr "A fájlodból"
 msgid "Full script guide"
 msgstr "Teljes szkriptútmutató"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Új biztonsági kódok generálása"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Új kódok generálása"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne Androidra"
@@ -713,6 +721,10 @@ msgstr "Tyne iPhone-ra"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tyne a TestFlightban"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Kérj új biztonsági kódokat a fiók helyreállításához. A régi kódjaid ezután nem működnek."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Futtatás mindenképp"
 msgid "Sample input"
 msgstr "Mintabevitel"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Mentsd el most ezeket a kódokat. Később nem tudod újra megnézni őket, csak újakra cserélni."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Personák mentése..."
@@ -2068,6 +2084,10 @@ msgstr "Törölted a(z) {name} personát a {productName}-ban ({date}). Visszaál
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Törölted a(z) {name} personát a {productName}-ban. Visszaállítod a(z) {name} personát?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "Új eszközön való bejelentkezéshez szükséged lesz az egyik jelszókulcsodra. Ha az összes jelszókulcsodat elveszíted, kizárhatod magad a fiókodból. Új biztonsági kódokat kapsz, amelyeket el kell mentened, így akkor is be tudsz majd jutni. A korábbi biztonsági kódjaid ezután nem működnek."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
