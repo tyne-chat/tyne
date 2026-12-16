@@ -689,6 +689,14 @@ msgstr "Uit je bestand"
 msgid "Full script guide"
 msgstr "Volledige scriptgids"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Nieuwe back-upcodes genereren"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Nieuwe codes genereren"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne voor Android"
@@ -713,6 +721,10 @@ msgstr "Tyne voor iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tyne in TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Krijg een nieuwe set back-upcodes voor accountherstel. Je oude codes werken dan niet meer."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Toch uitvoeren"
 msgid "Sample input"
 msgstr "Voorbeeldinvoer"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Sla deze codes nu op. Je kunt ze niet meer bekijken, alleen vervangen door een nieuwe set."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Persona's opslaan..."
@@ -1616,6 +1632,10 @@ msgstr "Handtekening-emoji is al in gebruik door persona \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Handtekening-emoji's"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Als je inlogt met je wachtwoord of een code per e-mail, heb je ook een passkey of een back-upcode nodig. Ben je al je passkeys en back-upcodes kwijt, dan kun je niet meer inloggen en kan support niet altijd je toegang herstellen. Je krijgt een nieuwe set back-upcodes om op te slaan. Back-upcodes die je eerder had, werken dan niet meer."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

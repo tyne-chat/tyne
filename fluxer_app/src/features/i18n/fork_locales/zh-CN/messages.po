@@ -689,6 +689,14 @@ msgstr "来自你的文件"
 msgid "Full script guide"
 msgstr "完整脚本指南"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "生成新的备份码"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "生成新的备份码"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "获取 Android 版 Tyne"
@@ -713,6 +721,10 @@ msgstr "获取 iPhone 版 Tyne"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "在 TestFlight 中获取 Tyne"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "获取一组新的备份码，用于找回账号。旧的备份码将失效。"
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "仍要运行"
 msgid "Sample input"
 msgstr "示例输入"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "请立即保存这些备份码。之后将无法再次查看，只能换成一组新的备份码。"
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "正在保存人格..."
@@ -1616,6 +1632,10 @@ msgstr "专属表情符号已被角色“{name}”使用"
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "专属表情符号"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "使用密码或邮件验证码登录时，也需要通行密钥或备份码。如果丢失了所有通行密钥和备份码，你将无法登录，客服也不一定能帮你恢复访问。你会获得一组新的备份码，请保存好。你之前的所有备份码都将失效。"
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

@@ -689,6 +689,14 @@ msgstr "Từ tệp của bạn"
 msgid "Full script guide"
 msgstr "Hướng dẫn đầy đủ về tập lệnh"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Tạo mã dự phòng mới"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Tạo mã mới"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tải Tyne cho Android"
@@ -713,6 +721,10 @@ msgstr "Tải Tyne cho iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tải Tyne trong TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Nhận bộ mã dự phòng mới để khôi phục tài khoản. Các mã cũ của bạn sẽ ngừng hoạt động."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Vẫn chạy"
 msgid "Sample input"
 msgstr "Nội dung mẫu"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Hãy lưu các mã này ngay bây giờ. Bạn sẽ không thể xem lại chúng, chỉ có thể thay bằng một bộ mới."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Đang lưu persona..."
@@ -1616,6 +1632,10 @@ msgstr "Biểu tượng cảm xúc đặc trưng đã được nhân cách \"{na
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Biểu tượng cảm xúc đặc trưng"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Khi đăng nhập bằng mật khẩu hoặc mã gửi qua email, bạn cũng sẽ cần khóa truy cập hoặc mã dự phòng. Nếu mất mọi khóa truy cập và mã dự phòng, bạn sẽ bị khóa khỏi tài khoản, và bộ phận hỗ trợ không phải lúc nào cũng khôi phục được quyền truy cập. Bạn sẽ nhận được một bộ mã dự phòng mới để lưu. Mọi mã dự phòng bạn có trước đây sẽ ngừng hoạt động."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

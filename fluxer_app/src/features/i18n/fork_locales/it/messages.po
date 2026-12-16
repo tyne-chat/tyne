@@ -689,6 +689,14 @@ msgstr "Dal tuo file"
 msgid "Full script guide"
 msgstr "Guida completa agli script"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Genera nuovi codici di backup"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Genera nuovi codici"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Ottieni Tyne per Android"
@@ -713,6 +721,10 @@ msgstr "Ottieni Tyne per iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Ottieni Tyne su TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Ottieni un nuovo set di codici di backup per recuperare l'account. I vecchi codici smetteranno di funzionare."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Esegui comunque"
 msgid "Sample input"
 msgstr "Testo di esempio"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Salva questi codici ora. Non potrai più vederli, solo sostituirli con un nuovo set."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Salvataggio delle persona..."
@@ -1616,6 +1632,10 @@ msgstr "Emoji distintiva già in uso dalla persona \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Emoji distintive"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Per accedere con la password o con un codice via email ti servirà anche una passkey o un codice di backup. Se perdi tutte le passkey e i codici di backup, non potrai più accedere e l'assistenza non sempre può ripristinare l'accesso. Riceverai un nuovo set di codici di backup da salvare. Tutti i codici di backup che avevi prima smetteranno di funzionare."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

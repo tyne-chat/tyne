@@ -689,6 +689,14 @@ msgstr "Tiedostostasi"
 msgid "Full script guide"
 msgstr "Täydellinen skriptiopas"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Luo uudet varakoodit"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Luo uudet koodit"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne Androidille"
@@ -713,6 +721,10 @@ msgstr "Tyne iPhonelle"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Hanki Tyne TestFlightista"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Hanki uudet varakoodit tilin palauttamista varten. Vanhat koodisi lakkaavat toimimasta."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Suorita silti"
 msgid "Sample input"
 msgstr "Esimerkkisyöte"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Tallenna nämä koodit nyt. Et näe niitä enää uudelleen, voit vain korvata ne uusilla."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Tallennetaan persoonia..."
@@ -1616,6 +1632,10 @@ msgstr "Nimikkoemoji on jo käytössä persoonalla \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Nimikkoemojit"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Kirjautuminen salasanalla tai sähköpostiin lähetetyllä koodilla vaatii myös pääsyavaimen tai varakoodin. Jos menetät kaikki pääsyavaimesi ja varakoodisi, et pääse tilillesi, eikä tuki aina pysty palauttamaan pääsyä. Saat uudet varakoodit tallennettavaksi. Aiemmat varakoodisi lakkaavat toimimasta."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

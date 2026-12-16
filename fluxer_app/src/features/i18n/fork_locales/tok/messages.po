@@ -689,6 +689,14 @@ msgstr "tan lipu sina"
 msgid "Full script guide"
 msgstr "lipu sona ale pi toki ilo"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "o pali e nanpa awen sin"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "o pali e nanpa sin"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "ilo Tyne tawa ilo Android"
@@ -713,6 +721,10 @@ msgstr "ilo Tyne tawa ilo iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "o kama jo e ilo Tyne lon TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "o kama jo e kulupu sin pi nanpa awen. ona li ken pana sin e lipu jan sina tawa sina. nanpa awen sina pi tenpo pini li pali ala."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Run anyway"
 msgid "Sample input"
 msgstr "sitelen lukin"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "o awen e nanpa ni lon tenpo ni. sina ken ala lukin sin e ona. sina ken taso ante e ona kepeken kulupu sin."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "jan insa li awen..."
@@ -1616,6 +1632,10 @@ msgstr "jan insa \"{name}\" li kepeken sitelen pilin nimi ni"
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "sitelen pilin nimi"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "sina kama lon lipu jan sina kepeken nimi open sina anu nanpa pi toki linja la, sina wile kin e ilo open sina anu nanpa awen. sina weka e ilo open ale e nanpa awen ale la, sina ken ala kama lon lipu jan sina. jan pi pana pona li ken ala pana sin e ona lon tenpo ale. sina kama jo e kulupu sin pi nanpa awen. o awen e ona. nanpa awen ale sina pi tenpo pini li pali ala."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"
