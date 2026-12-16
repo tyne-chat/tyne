@@ -689,6 +689,14 @@ msgstr "Από το αρχείο σας"
 msgid "Full script guide"
 msgstr "Πλήρης οδηγός σεναρίων"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Δημιουργία νέων εφεδρικών κωδικών"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Δημιουργία νέων κωδικών"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne για Android"
@@ -713,6 +721,10 @@ msgstr "Tyne για iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Λήψη του Tyne στο TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Λάβετε ένα νέο σύνολο εφεδρικών κωδικών για την ανάκτηση του λογαριασμού. Οι παλιοί κωδικοί σας παύουν να λειτουργούν."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Εκτέλεση οπωσδήποτε"
 msgid "Sample input"
 msgstr "Δείγμα κειμένου"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Αποθηκεύστε αυτούς τους κωδικούς τώρα. Δεν θα μπορείτε να τους δείτε ξανά, μόνο να τους αντικαταστήσετε με ένα νέο σύνολο."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Αποθήκευση persona..."
@@ -1616,6 +1632,10 @@ msgstr "Το χαρακτηριστικό emoji χρησιμοποιείται �
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Χαρακτηριστικά emoji"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Η σύνδεση με κωδικό πρόσβασης ή κωδικό μέσω email θα απαιτεί επίσης κλειδί πρόσβασης ή εφεδρικό κωδικό. Αν χάσετε όλα τα κλειδιά πρόσβασης και τους εφεδρικούς κωδικούς σας, θα χάσετε την πρόσβαση στον λογαριασμό σας και η υποστήριξη δεν μπορεί πάντα να την επαναφέρει. Θα λάβετε ένα νέο σύνολο εφεδρικών κωδικών για να τους αποθηκεύσετε. Όσοι εφεδρικοί κωδικοί είχατε πριν παύουν να λειτουργούν."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

@@ -689,6 +689,14 @@ msgstr "Из вашего файла"
 msgid "Full script guide"
 msgstr "Полное руководство по скриптам"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Создать новые резервные коды"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Создать новые коды"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne для Android"
@@ -713,6 +721,10 @@ msgstr "Tyne для iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Получить Tyne в TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Получите новый набор резервных кодов для восстановления аккаунта. Старые коды перестанут работать."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Выполнить в любом случае"
 msgid "Sample input"
 msgstr "Пример ввода"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Сохраните эти коды сейчас. Посмотреть их снова будет нельзя, можно будет только заменить их новым набором."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Сохранение персон..."
@@ -1616,6 +1632,10 @@ msgstr "Фирменный эмодзи уже используется перс
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Фирменные эмодзи"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Для входа по паролю или по коду из письма также потребуется ключ доступа или резервный код. Если вы потеряете все ключи доступа и резервные коды, то не сможете войти, а поддержка не всегда может восстановить доступ. Вы получите новый набор резервных кодов, которые нужно сохранить. Все прежние резервные коды перестанут работать."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

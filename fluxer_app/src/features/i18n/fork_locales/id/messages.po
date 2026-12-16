@@ -689,6 +689,14 @@ msgstr "Dari filemu"
 msgid "Full script guide"
 msgstr "Panduan lengkap skrip"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Buat kode cadangan baru"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Buat kode baru"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Dapatkan Tyne untuk Android"
@@ -713,6 +721,10 @@ msgstr "Dapatkan Tyne untuk iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Dapatkan Tyne di TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Dapatkan set kode cadangan baru untuk pemulihan akun. Kode lamamu tidak akan berfungsi lagi."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Tetap jalankan"
 msgid "Sample input"
 msgstr "Contoh masukan"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Simpan kode ini sekarang. Kamu tidak akan bisa melihatnya lagi, hanya menggantinya dengan set baru."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Menyimpan persona..."
@@ -1616,6 +1632,10 @@ msgstr "Emoji tanda tangan sudah digunakan oleh persona \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Emoji tanda tangan"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Masuk dengan kata sandi atau kode lewat email juga akan memerlukan kunci sandi atau kode cadangan. Kalau semua kunci sandi dan kode cadanganmu hilang, kamu tidak bisa masuk ke akunmu, dan dukungan tidak selalu bisa memulihkan akses. Kamu akan mendapat set kode cadangan baru untuk disimpan. Semua kode cadangan yang kamu miliki sebelumnya tidak akan berfungsi lagi."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"
