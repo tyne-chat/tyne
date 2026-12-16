@@ -364,6 +364,14 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   (`api/config/ForkSelfHostedMode.ts`, tyne-chat/tyne#1186). Code gated on "not self-hosted" therefore
   runs only on Fluxer's own instance, which the mobile app can reach, and the fork-lint catalogues
   review such findings as benign.
+- Two-factor secrets: backup codes are stored only as argon2id hashes with a pepper, and TOTP secrets
+  encrypted with AES-256-GCM, both keyed from one master key outside the database
+  (`api/auth/ForkMfaSecrets.ts`; production reads it only from `FLUXER_MFA_SECRETS_KEY_FILE`, other
+  environments fall back to a committed development key). Codes are shown once, when issued; every
+  issuance replaces the set; the email routes to the codes are removed (`ForkBackupCodes.ts`). In
+  production the API and worker refuse to start until the one-off conversion
+  (`fluxer_api/src/ForkConvertMfaSecretsEntrypoint.ts`, run with both stopped) has recorded the key's
+  check value and finished (`ForkMfaStartupCheck.ts`).
 - Branding, the end-to-end suite in `e2e/`, and data migrations in `fluxer_api/scripts/migrate_*.ts`.
 
 ## Building, testing and running

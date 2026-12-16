@@ -521,7 +521,7 @@ export type DisableTotpRequest = z.infer<typeof DisableTotpRequest>;
 
 export const MfaBackupCodesRequest = z
 	.object({
-		regenerate: z.boolean().describe('Whether to regenerate backup codes'),
+		regenerate: z.boolean().describe('Must be true: existing backup codes cannot be shown again, only replaced'),
 		password: PasswordType.optional().describe('Account password for verification'),
 	})
 	.extend(SudoVerificationSchema.shape);
