@@ -14,24 +14,9 @@ Fluxer accepts six-digit HMAC-SHA-1 codes with a 30-second time step and one ste
 
 ## Backup codes
 
-An account gets 10 backup codes when it enables TOTP, and when it turns on passkeys as a second factor while it has no unused codes. Each code works once, and Fluxer ignores case, spaces and hyphens when it compares them. You can send a backup code wherever a TOTP code is accepted, except in [Enable TOTP MFA](#enable-totp-mfa). Fluxer deletes every code when the account is left with no second factor.
+An account gets 10 new backup codes whenever it enables TOTP or turns on passkeys as a second factor, and they replace any codes it had. Fluxer stores only a hash of each code, so the codes appear once, in the response that creates them, and can't be listed again. Each code works once, and Fluxer ignores case, spaces and hyphens when it compares them. You can send a backup code wherever a TOTP code is accepted, except in [Enable TOTP MFA](#enable-totp-mfa). Fluxer deletes every code when the account is left with no second factor.
 
-A user who lost both their codes and their authenticator can get the codes back by email without sudo mode:
-
-1. [Start MFA backup codes challenge](#start-mfa-backup-codes-challenge) emails a code to the account and returns a ticket that stays valid for 30 minutes.
-2. [Verify MFA backup codes challenge code](#verify-mfa-backup-codes-challenge-code) trades the code, which lasts 10 minutes, for the current codes and a proof.
-3. [Regenerate MFA backup codes](#regenerate-mfa-backup-codes) uses the proof to replace the set.
-
-The account needs a verified email address and a second factor turned on. On an instance where people sign in with a username these routes return 400 `EMAIL_UNAVAILABLE_ON_INSTANCE`, and on an instance that sends no email they return 400 `EMAIL_CODES_UNAVAILABLE`. Ticket, code and proof errors come back as `INVALID_FORM_BODY` [validation errors](/http-api/#validation-error-object).
-
-Each step also has a limit of its own, on top of its route bucket.
-
-| Step | Limit |
-| --- | --- |
-| Start | 3 emails per 15 minutes for each account |
-| Resend | 3 emails per 15 minutes for each account, and 30 seconds between emails on a ticket |
-| Verify | 5 attempts per 15 minutes for each ticket |
-| Regenerate | 5 attempts per 15 minutes for each ticket |
+The email challenge that used to return the codes is removed: its four routes answer 404 `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED`. Someone who lost both their codes and their authenticator asks the instance's operators for help.
 
 ## Sudo mode
 
@@ -110,7 +95,7 @@ Operations that need [sudo mode](#sudo-mode) accept these fields in their JSON b
 
 | Field | Type | Description |
 | --- | --- | --- |
-| backup_codes | array[[MFA backup code](#mfa-backup-code-object) object] | The account's current backup codes |
+| backup_codes | array[[MFA backup code](#mfa-backup-code-object) object] | The 10 new backup codes, shown only in this response |
 
 ### Example
 
@@ -118,7 +103,7 @@ Operations that need [sudo mode](#sudo-mode) accept these fields in their JSON b
 {
   "backup_codes": [
     {"code": "a3f2-9kd7", "consumed": false},
-    {"code": "b81c-4nq0", "consumed": true}
+    {"code": "b81c-4nq0", "consumed": false}
   ]
 }
 ```
@@ -130,26 +115,7 @@ Operations that need [sudo mode](#sudo-mode) accept these fields in their JSON b
 | Field | Type | Description |
 | --- | --- | --- |
 | code | string | The code, two groups of four lowercase letters and digits |
-| consumed | boolean | Whether the code has been used |
-
-## MFA backup codes challenge object
-
-### Structure
-
-| Field | Type | Description |
-| --- | --- | --- |
-| ticket | string | The ticket to send in later steps |
-| code_expires_at | ISO8601 timestamp | When the emailed code expires |
-| resend_available_at | ISO8601 timestamp | When you can ask for another code |
-
-## MFA backup codes verification object
-
-### Structure
-
-| Field | Type | Description |
-| --- | --- | --- |
-| backup_codes | array[[MFA backup code](#mfa-backup-code-object) object] | The account's current backup codes |
-| verification_proof | string | The proof for [Regenerate MFA backup codes](#regenerate-mfa-backup-codes) |
+| consumed | boolean | Whether the code has been used; always false, since codes are shown only when they are created |
 
 ## WebAuthn credential object
 
@@ -359,13 +325,13 @@ The options to pass to `navigator.credentials.create()`.
 | Field | Type | Description |
 | --- | --- | --- |
 | user | [user](/http-api/users/#user-object) object | The updated account |
-| backup_codes | ?array[[MFA backup code](#mfa-backup-code-object) object] | The 10 new codes, or null when the call created none |
+| backup_codes | ?array[[MFA backup code](#mfa-backup-code-object) object] | The 10 new codes when the call turned passkeys on, or null |
 
 ## Enable TOTP MFA
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/totp/enable" mfa />
 
-Enables TOTP and returns 10 new backup codes. You need [sudo mode](#sudo-mode) and a [verified account](/http-api/users/#account-tiers). Sends a [User Update](/gateway/events/#user-update) Gateway event.
+Enables TOTP and returns 10 new backup codes, which replace any the account had. You need [sudo mode](#sudo-mode) and a [verified account](/http-api/users/#account-tiers). Sends a [User Update](/gateway/events/#user-update) Gateway event.
 
 ### JSON body
 
@@ -416,7 +382,7 @@ The rate limit is 10 requests per minute, on the `user:mfa:totp:disable` bucket.
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/backup-codes" mfa />
 
-Returns the account's backup codes, and replaces them with 10 new codes first when `regenerate` is true. You need [sudo mode](#sudo-mode), and replacing the codes also needs a [verified account](/http-api/users/#account-tiers).
+Replaces the account's backup codes with 10 new codes and returns them. `regenerate` must be true, since Fluxer can't show existing codes again. You need [sudo mode](#sudo-mode) and a [verified account](/http-api/users/#account-tiers). An account with no password and no second factor, which proves sudo mode with an email code, can't make codes.
 
 ### JSON body
 
@@ -424,14 +390,16 @@ The body extends the [sudo verification object](#sudo-verification-object) with 
 
 | Field | Type | Description |
 | --- | --- | --- |
-| regenerate | boolean | Whether to delete the current codes and create 10 new ones |
+| regenerate | boolean | Must be true: delete the current codes and create 10 new ones |
 
 ### Response
 
 | Status | Body | Condition |
 | --- | --- | --- |
-| 200 | [MFA backup codes](#mfa-backup-codes-object) object | The current or new codes were returned |
-| 403 | [error response](/http-api/#error-response) | `MFA_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_VERIFICATION_REQUIRED` when `regenerate` is true and the account isn't verified |
+| 200 | [MFA backup codes](#mfa-backup-codes-object) object | The new codes were returned |
+| 400 | [error response](/http-api/#error-response) | `BACKUP_CODES_NOT_VIEWABLE` when `regenerate` is false, before sudo mode is checked |
+| 403 | [error response](/http-api/#error-response) | `BACKUP_CODES_REQUIRE_TWO_FACTOR` when the account has no password and no second factor, before sudo mode is checked |
+| 403 | [error response](/http-api/#error-response) | `MFA_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_VERIFICATION_REQUIRED` when the account isn't verified |
 
 The rate limit is 6 requests per minute, on the `user:mfa:backup_codes` bucket.
 
@@ -439,83 +407,25 @@ The rate limit is 6 requests per minute, on the `user:mfa:backup_codes` bucket.
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/backup-codes/challenge" />
 
-Emails a verification code to the account and returns a ticket. The body is empty or `{}`.
-
-### Response
-
-| Status | Body | Condition |
-| --- | --- | --- |
-| 200 | [MFA backup codes challenge](#mfa-backup-codes-challenge-object) object | The code was sent |
-| 400 | [error response](/http-api/#error-response) | `TWO_FACTOR_REQUIRED` when the account has no second factor turned on |
-| 400 | [error response](/http-api/#error-response) | `EMAIL_CODES_UNAVAILABLE` when the instance doesn't send email |
-| 403 | [error response](/http-api/#error-response) | `MFA_EMAIL_VERIFICATION_REQUIRED` when the email address is unverified |
-
-The `user:mfa:backup_codes_challenge:start` bucket allows 6 requests per minute.
+Removed: answers 404 `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` (see [Backup codes](#backup-codes)).
 
 ## Resend MFA backup codes challenge code
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/backup-codes/challenge/resend" />
 
-Emails a new code for the ticket and returns 204. The old code and any proof already issued for the ticket stop working.
-
-### JSON body
-
-| Field | Type | Description |
-| --- | --- | --- |
-| ticket | string | Ticket from [Start MFA backup codes challenge](#start-mfa-backup-codes-challenge) (1-256 characters) |
-
-### Response
-
-| Status | Body | Condition |
-| --- | --- | --- |
-| 204 | empty | A new code was sent |
-| 400 | [error response](/http-api/#error-response) | `INVALID_OR_EXPIRED_TICKET` when the ticket is unknown or expired |
-
-The `user:mfa:backup_codes_challenge:resend` bucket allows 6 requests per minute.
+Removed: answers 404 `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` (see [Backup codes](#backup-codes)).
 
 ## Verify MFA backup codes challenge code
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/backup-codes/challenge/verify" />
 
-Checks the emailed code, which works only once, and returns the account's backup codes and a proof of the check.
-
-### JSON body
-
-| Field | Type | Description |
-| --- | --- | --- |
-| ticket | string | Ticket from [Start MFA backup codes challenge](#start-mfa-backup-codes-challenge) (1-256 characters) |
-| code | string | The code from the email (1-256 characters) |
-
-### Response
-
-| Status | Body | Condition |
-| --- | --- | --- |
-| 200 | [MFA backup codes verification](#mfa-backup-codes-verification-object) object | The code was accepted |
-| 400 | [error response](/http-api/#error-response) | `INVALID_VERIFICATION_CODE`, `VERIFICATION_CODE_EXPIRED` or `VERIFICATION_CODE_NOT_ISSUED` |
-
-The `user:mfa:backup_codes_challenge:verify` bucket allows 20 requests per minute.
+Removed: answers 404 `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` (see [Backup codes](#backup-codes)).
 
 ## Regenerate MFA backup codes
 
 <RouteHeader method="POST" path="/v1/users/@me/mfa/backup-codes/challenge/regenerate" />
 
-Replaces the account's backup codes with 10 new ones. The ticket and proof can be used again until the ticket expires.
-
-### JSON body
-
-| Field | Type | Description |
-| --- | --- | --- |
-| ticket | string | Ticket from [Start MFA backup codes challenge](#start-mfa-backup-codes-challenge) (1-256 characters) |
-| verification_proof | string | Proof from [Verify MFA backup codes challenge code](#verify-mfa-backup-codes-challenge-code) (1-256 characters) |
-
-### Response
-
-| Status | Body | Condition |
-| --- | --- | --- |
-| 200 | [MFA backup codes](#mfa-backup-codes-object) object | The codes were replaced |
-| 400 | [error response](/http-api/#error-response) | `INVALID_PROOF_TOKEN`, `INVALID_OR_EXPIRED_TICKET` or `TWO_FACTOR_REQUIRED` |
-
-The `user:mfa:backup_codes_challenge:regenerate` bucket allows 6 requests per minute.
+Removed: answers 404 `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` (see [Backup codes](#backup-codes)).
 
 ## List WebAuthn credentials
 
@@ -622,7 +532,7 @@ The rate limit is 10 requests per minute, on the `mfa:webauthn:delete` bucket.
 
 <RouteHeader method="PUT" path="/v1/users/@me/mfa/webauthn/two-factor" mfa />
 
-Turns passkeys on or off as a second factor at password login. Turning it off needs [sudo mode](#sudo-mode). Turning it on needs a [verified account](/http-api/users/#account-tiers) and a passkey check in the same request: `mfa_method` set to `webauthn` with a `webauthn_response` and `webauthn_challenge` from [Create sudo WebAuthn authentication options](#create-sudo-webauthn-authentication-options). A sudo token or password alone is not enough to turn it on. Turning it on creates 10 backup codes when the account has no unused codes, and turning it off without TOTP deletes every backup code. Sends a [User Update](/gateway/events/#user-update) Gateway event when the setting changes.
+Turns passkeys on or off as a second factor at password login. Turning it off needs [sudo mode](#sudo-mode). Turning it on needs a [verified account](/http-api/users/#account-tiers) and a passkey check in the same request: `mfa_method` set to `webauthn` with a `webauthn_response` and `webauthn_challenge` from [Create sudo WebAuthn authentication options](#create-sudo-webauthn-authentication-options). A sudo token or password alone is not enough to turn it on. Turning it on creates 10 new backup codes, which replace any the account had, and turning it off without TOTP deletes every backup code. Sends a [User Update](/gateway/events/#user-update) Gateway event when the setting changes.
 
 ### JSON body
 
