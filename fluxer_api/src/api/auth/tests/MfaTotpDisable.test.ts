@@ -150,9 +150,10 @@ describe('MFA TOTP disable', () => {
 		await enableTotp(harness, account, secret);
 		await withTotpReplayProtection(async () => {
 			const code = totpCodeNow(secret);
+			// Fork: codes cannot be viewed again, so the other sudo proof regenerates them.
 			await createBuilder(harness, account.token)
 				.post('/users/@me/mfa/backup-codes')
-				.body({regenerate: false, mfa_method: 'totp', mfa_code: code})
+				.body({regenerate: true, mfa_method: 'totp', mfa_code: code})
 				.expect(HTTP_STATUS.OK)
 				.execute();
 			const error = await createBuilder<ValidationErrorBody>(harness, account.token)
@@ -169,14 +170,16 @@ describe('MFA TOTP disable', () => {
 	it('checks code when a sudo token proves sudo mode', async () => {
 		const account = await createTestAccount(harness);
 		const secret = createTotpSecret();
-		const backupCodes = await enableTotp(harness, account, secret);
+		await enableTotp(harness, account, secret);
 		await withTotpReplayProtection(async () => {
 			const code = totpCodeNow(secret);
-			const {response} = await createBuilder(harness, account.token)
+			// Fork: codes cannot be viewed again, so the sudo proof regenerates them and the test uses the new sheet.
+			const {response, json} = await createBuilder<BackupCodesResponse>(harness, account.token)
 				.post('/users/@me/mfa/backup-codes')
-				.body({regenerate: false, mfa_method: 'totp', mfa_code: code})
+				.body({regenerate: true, mfa_method: 'totp', mfa_code: code})
 				.expect(HTTP_STATUS.OK)
 				.executeWithResponse();
+			const backupCodes = json.backup_codes.map((backupCode) => backupCode.code);
 			const sudoToken = response.headers.get(SUDO_MODE_HEADER);
 			expect(sudoToken).toBeTruthy();
 			for (const rejected of [wrongCodeFor(code), code]) {

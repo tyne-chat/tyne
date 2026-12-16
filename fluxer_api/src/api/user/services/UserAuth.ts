@@ -15,6 +15,10 @@ import {MfaNotDisabledError} from '@fluxer/errors/src/domains/auth/MfaNotDisable
 import {MfaNotEnabledError} from '@fluxer/errors/src/domains/auth/MfaNotEnabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 
+// Fork imports.
+
+import {openStoredTotpSecret, sealTotpSecret} from '@app/api/auth/ForkMfaSecrets';
+
 const RETIRED_AUTHENTICATOR_TYPE = 1;
 
 interface EnableMfaTotpParams {
@@ -80,7 +84,7 @@ export async function enableMfaTotp(
 	const updatedUser = await users.patchUpsert(
 		userId,
 		{
-			totp_secret: secret,
+			totp_secret: sealTotpSecret(userId, secret),
 			authenticator_types: authenticatorTypes,
 		},
 		user.toRow(),
@@ -101,7 +105,7 @@ export async function disableMfaTotp(ctx: ApiContext, {user, code, sudoContext}:
 		sudoContext.method !== 'mfa' &&
 		!(await AuthMfa.verifyMfaCode(ctx, {
 			userId: user.id,
-			mfaSecret: user.totpSecret,
+			mfaSecret: openStoredTotpSecret(user.id, user.totpSecret, code),
 			code,
 			allowBackup: true,
 		}))

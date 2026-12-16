@@ -16,6 +16,10 @@ import {UserAuthenticatorTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
+// Fork imports.
+
+import {readStoredBackupCodes} from '@app/api/auth/tests/ForkMfaTestUtils';
+
 interface PrivateUserResponse {
 	id: string;
 	mfa_enabled: boolean;
@@ -44,11 +48,6 @@ interface SudoModeRequiredResponse {
 interface ValidationErrorBody {
 	code: string;
 	errors: Array<{path: string; code: string}>;
-}
-
-interface BackupCode {
-	code: string;
-	consumed: boolean;
 }
 
 async function withTotpReplayProtection<T>(run: () => Promise<T>): Promise<T> {
@@ -147,12 +146,15 @@ describe('Sudo mode recovery for passkey two-factor accounts without TOTP', () =
 		const {account, backupCodes} = await createPasskeyOnlyTwoFactorAccount(harness);
 		const spent = backupCodes[0]!;
 		await withTotpReplayProtection(async () => {
-			const stored = await createBuilder<{backup_codes: Array<BackupCode>}>(harness, account.token)
-				.post('/users/@me/mfa/backup-codes')
-				.body({regenerate: false, mfa_method: 'totp', mfa_code: spent})
-				.expect(HTTP_STATUS.OK)
+			// Fork: codes cannot be viewed again, so the code proves sudo for an operation that leaves the codes
+			// alone, and the test reads the stored rows (ForkMfaTestUtils.ts).
+			await createBuilder(harness, account.token)
+				.delete('/users/@me/authorized-ips')
+				.body({mfa_method: 'totp', mfa_code: spent})
+				.expect(HTTP_STATUS.NO_CONTENT)
 				.execute();
-			expect(stored.backup_codes.find((backupCode) => backupCode.code === spent)?.consumed).toBe(true);
+			const stored = await readStoredBackupCodes(account.userId, backupCodes);
+			expect(stored.find((backupCode) => backupCode.code === spent)?.consumed).toBe(true);
 			const error = await createBuilder<ValidationErrorBody>(harness, account.token)
 				.put('/users/@me/mfa/webauthn/two-factor')
 				.body({enabled: false, mfa_method: 'totp', mfa_code: spent})
