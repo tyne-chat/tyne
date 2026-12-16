@@ -689,6 +689,14 @@ msgstr "Z vašeho souboru"
 msgid "Full script guide"
 msgstr "Úplný průvodce skripty"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Vygenerovat nové záložní kódy"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Vygenerovat nové kódy"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne pro Android"
@@ -713,6 +721,10 @@ msgstr "Tyne pro iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Získat Tyne v TestFlightu"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Získejte novou sadu záložních kódů pro obnovení účtu. Staré kódy přestanou fungovat."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Přesto spustit"
 msgid "Sample input"
 msgstr "Ukázkový vstup"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Uložte si tyto kódy hned. Znovu je už neuvidíte, můžete je jen nahradit novou sadou."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Ukládání person..."
@@ -2068,6 +2084,10 @@ msgstr "Personu {name} jste v {productName} smazali dne {date}. Vrátit {name} z
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Personu {name} jste v {productName} smazali. Vrátit {name} zpět?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "K přihlášení na novém zařízení budete potřebovat jeden ze svých přístupových klíčů. Pokud přijdete o všechny přístupové klíče, můžete nenávratně ztratit přístup ke svému účtu. Dostanete novou sadu záložních kódů k uložení, abyste se do svého účtu stále mohli dostat. Všechny dřívější záložní kódy přestanou fungovat."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

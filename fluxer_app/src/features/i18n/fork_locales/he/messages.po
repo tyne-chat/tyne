@@ -689,6 +689,14 @@ msgstr "מהקובץ שלכם"
 msgid "Full script guide"
 msgstr "המדריך המלא לסקריפטים"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "יצירת קודי גיבוי חדשים"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "יצירת קודים חדשים"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne ל-Android"
@@ -713,6 +721,10 @@ msgstr "Tyne ל-iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "קבלת Tyne ב-TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "קבלת סט חדש של קודי גיבוי לשחזור החשבון. הקודים הישנים יפסיקו לעבוד."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "הפעל בכל זאת"
 msgid "Sample input"
 msgstr "קלט לדוגמה"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "כדאי לשמור את הקודים האלה עכשיו. לא יהיה אפשר לראות אותם שוב, רק להחליף אותם בסט חדש."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "שומר פרסונות..."
@@ -2068,6 +2084,10 @@ msgstr "מחקתם את {name} ב-{productName} בתאריך {date}. להחזי�
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "מחקתם את {name} ב-{productName}. להחזיר את {name}?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "כדי להתחבר ממכשיר חדש נדרש אחד ממפתחות הגישה שלך. אם כל מפתחות הגישה יאבדו, הגישה לחשבון עלולה להיחסם. יתקבל סט חדש של קודי גיבוי לשמירה, כך שתמיד תהיה לך דרך להיכנס. כל קודי הגיבוי הקודמים יפסיקו לעבוד."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

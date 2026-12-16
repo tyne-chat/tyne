@@ -689,6 +689,14 @@ msgstr "Dosyandan"
 msgid "Full script guide"
 msgstr "Tam betik kılavuzu"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Yeni yedek kodlar oluştur"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Yeni kodlar oluştur"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Android için Tyne'ı edinin"
@@ -713,6 +721,10 @@ msgstr "iPhone için Tyne'ı edinin"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Tyne'ı TestFlight'ta edinin"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Hesap kurtarma için yeni bir yedek kod seti al. Eski kodların artık çalışmaz."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Yine de çalıştır"
 msgid "Sample input"
 msgstr "Örnek girdi"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Bu kodları şimdi kaydet. Onları bir daha göremezsin, yalnızca yeni bir setle değiştirebilirsin."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Personalar kaydediliyor..."
@@ -2068,6 +2084,10 @@ msgstr "{name} adlı personayı {date} tarihinde {productName}’da sildin. {nam
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "{name} adlı personayı {productName}’da sildin. {name} geri getirilsin mi?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
+msgstr "Yeni bir cihazda giriş yapmak için geçiş anahtarlarından birine ihtiyacın olacak. Tüm geçiş anahtarlarını kaybedersen hesabına erişimini kaybedebilirsin. Kaydetmen için yeni bir yedek kod seti alacaksın, böylece hesabına girmenin bir yolu kalacak. Daha önceki tüm yedek kodların artık çalışmaz."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
