@@ -1722,6 +1722,10 @@ msgstr "টাস্কবার"
 msgid "Tell us about this persona..."
 msgstr "এই পারসোনা সম্পর্কে কিছু বলুন…"
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "ফাইলটি পড়া যাচ্ছে না। Tyne-এর ফেভারিট আর্কাইভ (.zip) বা লিংকের তালিকা (.txt) বেছে নিন।"
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "সেই ব্যক্তির নাম"
@@ -1813,6 +1817,10 @@ msgstr "এই .zip ফাইলটি পড়া যায়নি।"
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "এই .zip ফাইলটি {productName} থেকে এক্সপোর্ট করা পারসোনা ফাইল নয়।"
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "এই আর্কাইভটি Tyne-এর নতুন সংস্করণে তৈরি। অ্যাপ আপডেট করে আবার চেষ্টা করুন।"
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "এটি পূর্বাবস্থায় ফেরানো যাবে না। এটি দিয়ে তৈরি মেসেজে তবুও দেখা যাবে কোন কমান্ড সেগুলো তৈরি করেছে।"
@@ -1878,9 +1886,21 @@ msgstr "{name}-এর জন্য বন্ধ করুন"
 msgid "Turn on signal bar"
 msgstr "সিগন্যাল বার চালু করুন"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Tyne ফোল্ডারটি খুঁজে পাচ্ছে না। ড্রাইভটি আবার যুক্ত করুন বা অন্য ফোল্ডার বেছে নিন।"
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "এই ফোল্ডারে লেখার অনুমতি Tyne-এর নেই। অন্য ফোল্ডার বেছে নিন বা এর অনুমতি বদলান।"
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Tyne নিজে থেকেই খুলবে। সাইন ইন করলেই কাজ শেষ।"
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Tyne প্রতিটি ফেভারিট আপনার বেছে নেওয়া একটি ফোল্ডারে ফাইল হিসেবে সেভ করে, আর আপনি ফেভারিট যোগ বা সরালে ফোল্ডারটি আপডেট করে। কোনো ফেভারিটের মূল ফাইল আর পাওয়া না গেলে আপনি এই কপি থেকে সেটি ফিরিয়ে আনতে পারেন।"
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."

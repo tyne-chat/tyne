@@ -1722,6 +1722,10 @@ msgstr "Barra de tareas"
 msgid "Tell us about this persona..."
 msgstr "Cuéntanos algo sobre esta persona..."
 
+#. Toast when the chosen import file is not a favorites archive.
+msgid "That file can't be read. Choose a Tyne favorites archive (.zip) or a list of links (.txt)."
+msgstr "No se puede leer ese archivo. Elige un archivo comprimido de favoritos de Tyne (.zip) o una lista de enlaces (.txt)."
+
 #. Help for a command script variable.
 msgid "That person’s name"
 msgstr "El nombre de esa persona"
@@ -1813,6 +1817,10 @@ msgstr "No se pudo leer este archivo .zip."
 msgid "This .zip file is not a persona export from {productName}."
 msgstr "Este archivo .zip no es una exportación de personas de {productName}."
 
+#. Toast when the favorites archive has a newer format version.
+msgid "This archive was made by a newer version of Tyne. Update the app and try again."
+msgstr "Este archivo comprimido se creó con una versión más reciente de Tyne. Actualiza la aplicación e inténtalo de nuevo."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "No se puede deshacer. Los mensajes hechos con él siguen mostrando qué comando los hizo."
@@ -1878,9 +1886,21 @@ msgstr "Desactivar {name}"
 msgid "Turn on signal bar"
 msgstr "Activar barra de señales"
 
+#. Error when the folder for copies of favorites is gone, for example an unplugged drive.
+msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
+msgstr "Tyne no encuentra la carpeta. Vuelve a conectar la unidad o elige otra carpeta."
+
+#. Error when the folder for copies of favorites cannot be written to.
+msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
+msgstr "Tyne no tiene permiso para escribir en esta carpeta. Elige otra carpeta o cambia sus permisos."
+
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
 msgstr "Tyne se abre solo. Inicia sesión y listo."
+
+#. Description of the switch that keeps copies of favorites on this computer.
+msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr "Tyne guarda cada favorito como un archivo en la carpeta que elijas y la actualiza cuando añades o quitas favoritos. Si el archivo original de un favorito ya no está disponible, puedes restaurarlo desde esta copia."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
