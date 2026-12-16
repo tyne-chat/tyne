@@ -56,7 +56,8 @@ export const BackupCodesRegenerateModal = observer(({user, challenge}: BackupCod
 		try {
 			const result = await regenerateBackupCodes(challenge);
 			ModalCommands.pop();
-			ModalCommands.update('backup-codes', () =>
+			// Fork: push when no backup codes modal is open; the settings row opens this modal directly.
+			ModalCommands.pushWithKey(
 				modal(() => (
 					<BackupCodesModal
 						backupCodes={result.backupCodes}
@@ -65,6 +66,7 @@ export const BackupCodesRegenerateModal = observer(({user, challenge}: BackupCod
 						data-flx="auth.backup-codes-regenerate-modal.handle-confirm.backup-codes-modal"
 					/>
 				)),
+				'backup-codes',
 			);
 			ToastCommands.createToast({
 				type: 'success',

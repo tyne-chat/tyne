@@ -689,6 +689,14 @@ msgstr "Iz vaše datoteke"
 msgid "Full script guide"
 msgstr "Potpuni priručnik za skripte"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Generiraj nove rezervne kodove"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Generiraj nove kodove"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Nabavi Tyne za Android"
@@ -713,6 +721,10 @@ msgstr "Nabavi Tyne za iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Nabavi Tyne u TestFlightu"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Dobijte novi skup rezervnih kodova za oporavak računa. Stari kodovi prestat će raditi."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Svejedno pokreni"
 msgid "Sample input"
 msgstr "Primjer unosa"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Spremite ove kodove sada. Nećete ih moći ponovno vidjeti, samo zamijeniti novim skupom."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Spremanje persona..."
@@ -1616,6 +1632,10 @@ msgstr "Prepoznatljivi emoji već koristi persona \"{name}\""
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Prepoznatljivi emojiji"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Za prijavu lozinkom ili kodom iz e-pošte trebat će i pristupni ključ ili rezervni kod. Ako izgubite sve pristupne ključeve i rezervne kodove, ostat ćete bez pristupa, a podrška ga ne može uvijek vratiti. Dobit ćete novi skup rezervnih kodova za spremanje. Svi raniji rezervni kodovi prestat će raditi."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

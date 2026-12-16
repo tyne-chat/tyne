@@ -689,6 +689,14 @@ msgstr "З вашага файла"
 msgid "Full script guide"
 msgstr "Поўны даведнік па скрыптах"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "Стварыць новыя рэзервовыя коды"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "Стварыць новыя коды"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Tyne для Android"
@@ -713,6 +721,10 @@ msgstr "Tyne для iPhone"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "Атрымаць Tyne у TestFlight"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "Атрымайце новы набор рэзервовых кодаў для аднаўлення ўліковага запісу. Старыя коды перастануць працаваць."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "Усё роўна запусціць"
 msgid "Sample input"
 msgstr "Прыклад уводу"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "Захавайце гэтыя коды зараз. Паглядзець іх зноў не атрымаецца, можна будзе толькі замяніць іх новым наборам."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "Захаванне персон…"
@@ -1616,6 +1632,10 @@ msgstr "Гэтае адметнае эмодзі ўжо выкарыстоўва
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "Адметныя эмодзі"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "Для ўваходу па паролі або па кодзе з ліста таксама спатрэбіцца ключ доступу або рэзервовы код. Калі вы страціце ўсе ключы доступу і рэзервовыя коды, то не зможаце ўвайсці, а падтрымка не заўсёды можа аднавіць доступ. Вы атрымаеце новы набор рэзервовых кодаў, які трэба захаваць. Усе рэзервовыя коды, што былі ў вас раней, перастануць працаваць."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"

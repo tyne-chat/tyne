@@ -689,6 +689,14 @@ msgstr "내 파일에서"
 msgid "Full script guide"
 msgstr "스크립트 전체 가이드"
 
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+msgid "Generate new backup codes"
+msgstr "새 백업 코드 생성"
+
+#. Security settings: button that replaces the account's backup codes with a new set and shows them once.
+msgid "Generate new codes"
+msgstr "새 코드 생성"
+
 #. Heading of the download page for Android.
 msgid "Get Tyne for Android"
 msgstr "Android용 Tyne 받기"
@@ -713,6 +721,10 @@ msgstr "iPhone용 Tyne 받기"
 #. Button that opens the Tyne beta in Apple's TestFlight app.
 msgid "Get Tyne in TestFlight"
 msgstr "TestFlight에서 Tyne 받기"
+
+#. Security settings: description of the backup codes row. Saved codes cannot be shown again, only replaced by a new set.
+msgid "Get a new set of backup codes for account recovery. Your old codes stop working."
+msgstr "계정 복구용 백업 코드를 새로 받습니다. 이전 코드는 더 이상 작동하지 않습니다."
 
 #. Heading of the download page when the visitor's platform is not known.
 #. Heading of the panel (and title of the dialog) that offers the Tyne desktop and phone apps.
@@ -1486,6 +1498,10 @@ msgstr "실행"
 msgid "Sample input"
 msgstr "입력 예시"
 
+#. Backup codes modal: codes are shown only once, when made. Saved codes can be replaced later, never shown again.
+msgid "Save these codes now. You won't be able to see them again, only replace them with a new set."
+msgstr "지금 이 코드를 저장하세요. 다시 볼 수 없으며, 새 코드로 교체만 할 수 있습니다."
+
 #. Progress status when saving personas
 msgid "Saving personas..."
 msgstr "페르소나 저장 중..."
@@ -1616,6 +1632,10 @@ msgstr "시그니처 이모지가 이미 \"{name}\" 페르소나에서 사용 �
 #. Row heading in the table comparing a persona with the import file
 msgid "Signature emojis"
 msgstr "시그니처 이모지"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access. You'll get a new set of backup codes to save. Any backup codes you had before stop working."
+msgstr "비밀번호나 이메일 코드로 로그인할 때도 패스키나 백업 코드가 필요해집니다. 패스키와 백업 코드를 모두 잃어버리면 계정에 접근할 수 없게 되며, 지원팀도 항상 접근 권한을 복구할 수 있는 것은 아닙니다. 저장해 둘 새 백업 코드가 발급됩니다. 이전에 받은 백업 코드는 모두 더 이상 작동하지 않습니다."
 
 #. Option of the switch for a member whose tag is already taken: do not import it
 msgctxt "persona-import-switch"
