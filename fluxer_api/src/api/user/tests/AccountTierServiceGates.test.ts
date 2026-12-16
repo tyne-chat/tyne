@@ -32,6 +32,10 @@ import {MfaBackupCodesResponse} from '@fluxer/schema/src/domains/auth/AuthSchema
 import {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
+// Fork imports.
+
+import {openStoredTotpSecretForTest} from '@app/api/auth/tests/ForkMfaTestUtils';
+
 function createUser(overrides: Partial<UserRow> = {}): User {
 	return new User({
 		...EMPTY_USER_ROW,
@@ -139,7 +143,8 @@ describe('account tier service wiring', () => {
 		);
 		expect(codes.backup_codes).toHaveLength(10);
 		const stored = await getUserRepository().findUnique(verified.user.id);
-		expect(stored?.totpSecret).toBe(secret);
+		// Fork: the stored TOTP secret is sealed (ForkMfaSecrets.ts).
+		expect(openStoredTotpSecretForTest(verified.user.id, stored?.totpSecret)).toBe(secret);
 		expect(stored?.authenticatorTypes.has(UserAuthenticatorTypes.TOTP)).toBe(true);
 	});
 
