@@ -1906,6 +1906,14 @@ msgstr "Aktivizo shiritin e sinjaleve"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne nuk e gjen dosjen. Lidhe sërish diskun ose zgjidh një dosje tjetër."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne nuk e gjen këtë dosje. Do t'i ngarkojë sërish temat kur dosja të jetë përsëri aty."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne nuk e hap dot këtë dosje. Importoje sërish që të vazhdojë ta ndjekë."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne nuk arriti ta hapte këtë lidhje."
