@@ -99,12 +99,13 @@ on your profile.
 Create and manage your personas: their names, avatars and tags, and how Tyne picks the persona you
 write as. See [Personas](personas.md).
 
-<!-- checked: fluxer_app/src/features/user/components/modals/tabs/AppearanceTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/ScalingTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx, fluxer_app/src/features/user/components/settings_utils/AppZoomLevelUtils.ts, fluxer_app/src/features/accessibility/state/Accessibility.ts, fluxer_app/src/features/input/state/InputKeybind.ts -->
+<!-- checked: fluxer_app/src/features/user/components/modals/tabs/AppearanceTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/ScalingTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/AppFontTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx, fluxer_app/src/features/user/components/modals/tabs/appearance_tab/StreamerModeTab.tsx, fluxer_app/src/features/user/components/settings_utils/AppZoomLevelUtils.ts, fluxer_app/src/features/accessibility/state/Accessibility.ts, fluxer_app/src/features/input/state/InputKeybind.ts -->
 ### Appearance
 
 - **Theme:** links to **Themes**, where the theme is chosen.
 - **App zoom level** (desktop app only): makes the whole app larger or smaller, from 50% to 200%.
   In a web browser, use the browser's own zoom instead.
+- **App font:** **Use system font** shows the app in your device's own font.
 - **Messages:** **Comfy** or **Dense** layout, the space between message groups, and **Hide user
   avatars**.
 - **Chat font scaling:** the **Chat font size** of messages.
