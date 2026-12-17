@@ -169,11 +169,13 @@ const WATCHING_FOLDER_DESCRIPTOR = msg({
 		'Shown for a watched theme folder in Settings > Themes on the desktop app. {path} is the full path of the folder. New, changed, renamed and deleted CSS files in it update the themes.',
 });
 const FOLDER_MISSING_DESCRIPTOR = msg({
-	message: "Fluxer can't find this folder. It will load the themes again when the folder is back.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1265).
+	message: "Tyne can't find this folder. It will load the themes again when the folder is back.",
 	comment: 'Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.',
 });
 const FOLDER_NOT_ALLOWED_DESCRIPTOR = msg({
-	message: "Fluxer can't open this folder. Import it again to keep watching it.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1265).
+	message: "Tyne can't open this folder. Import it again to keep watching it.",
 	comment:
 		'Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.',
 });
