@@ -1906,6 +1906,14 @@ msgstr "Jelzősáv bekapcsolása"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "A Tyne nem találja a mappát. Csatlakoztasd újra a meghajtót, vagy válassz másik mappát."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "A Tyne nem találja ezt a mappát. Újra betölti a témákat, ha a mappa visszakerül."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "A Tyne nem tudja megnyitni ezt a mappát. Importáld újra, hogy továbbra is figyelhesse."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "A Tyne nem tudta megnyitni ezt a linket."
