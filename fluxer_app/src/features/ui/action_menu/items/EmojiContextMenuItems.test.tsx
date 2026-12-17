@@ -268,7 +268,7 @@ describe('EmojiContextMenuItems', () => {
 	describe('with a stale expression picker channel (EM-1)', () => {
 		beforeEach(() => {
 			runInAction(() => {
-				ExpressionPicker.open('c-picker');
+				ExpressionPicker.open('c-picker', 'emojis');
 				ExpressionPicker.close();
 			});
 			Messages.handleLoadMessagesSuccess({
