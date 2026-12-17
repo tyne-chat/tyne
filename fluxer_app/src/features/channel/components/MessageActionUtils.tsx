@@ -803,3 +803,10 @@ export function requestToggleSuppressEmbeds(message: Message, i18n: I18n): void 
 export function requestSpeakMessage(message: Message): void {
 	TtsUtils.speakMessage(getEffectiveContent(message), Channels.getChannel(message.channelId)?.guildId ?? null);
 }
+
+// Fork: why a closed or locked thread refuses "Change persona", as `editBlock` says it for Edit. Asked of the
+// thread, as `editBlock` is null for a forward, whose persona can change (tyne-chat/tyne#1264).
+export function getPersonaChangeBlock(channel: Channel): MessageEditBlock | null {
+	const denial = threadEditDenial(channel);
+	return isMessageEditBlock(denial) ? denial : null;
+}
