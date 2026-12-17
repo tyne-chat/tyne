@@ -13,7 +13,10 @@ import {
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import {toReactionEmoji, useEmojiURL} from '@app/features/messaging/utils/ReactionUtils';
+import {PERSONA_EDIT_DRAFTS_STORAGE_KEY} from '@app/features/platform/state/ForkPersistentStorageKeys';
+import {onBeforeAppStorageScopeChange} from '@app/features/platform/state/PersistentStorage';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {awaitHydration, flushPendingPersistWrites} from '@app/features/platform/utils/MobXPersistence';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import * as ColorUtils from '@app/features/theme/utils/ColorUtils';
@@ -43,6 +46,7 @@ import {ProfileCardUserInfo} from '@app/features/user/components/profile/profile
 import {PROFILE_POPOUT_GEOMETRY_STYLE} from '@app/features/user/constants/UserProfileSurfaceGeometry';
 import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
+import {getRelativeDateString} from '@app/features/user/utils/DateFormatting';
 import {
 	MAX_SIGNATURE_EMOJIS_PER_PERSONA,
 	type PersonaVisibility,
@@ -65,13 +69,15 @@ import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import * as PersonaCommands from '../../commands/PersonaCommands';
 import * as PersonaGroupCommands from '../../commands/PersonaGroupCommands';
+import {PersonaEditDrafts} from '../../state/PersonaEditDrafts';
 import {PersonaGroups} from '../../state/PersonaGroups';
 import {type Persona, PersonaStore} from '../../state/PersonaStore';
 import {pasteLinkOverSelection} from '../../utils/PersonaBioLinkPaste';
 import {duplicatePersonaName} from '../../utils/PersonaDuplicate';
+import {mergeEditDraft, sameValue} from '../../utils/PersonaEditDraftMerge';
 import {groupEditChanges, hasGroupEdits, type PersonaGroupEdits, shownGroupIds} from '../../utils/PersonaGroupEdits';
 import {GROUPS_CHANGE_FAILED_DESCRIPTOR} from '../../utils/PersonaGroupMessages';
 import {PersonaTag} from '../PersonaTag';
@@ -280,6 +286,19 @@ const SIGNATURE_EMOJI_IN_USE_DESCRIPTOR = msg({
 const DUPLICATE_SIGNATURE_EMOJI_DESCRIPTOR = msg({
 	message: 'This emoji is already added as a signature emoji',
 	comment: 'Validation error when signature emoji is duplicated within the same persona',
+});
+/** Unsaved edits are written to this device's storage this long after the last change. */
+const PERSONA_DRAFT_SAVE_DELAY_MS = 400;
+
+const RESTORED_DRAFT_DESCRIPTOR = msg({
+	message: 'Restored unsaved changes ({time}).',
+	comment:
+		"Persona editor's bar after it brought back edits that were not saved before the editor closed. {time} says when they were last edited, such as 'Today at 3:12 PM'.",
+});
+const RESTORED_DRAFT_WITHOUT_PICTURES_DESCRIPTOR = msg({
+	message: 'Restored unsaved changes ({time}), without the new pictures.',
+	comment:
+		"Persona editor's bar after it brought back edits that were not saved, except newly picked avatar or banner pictures, which are not kept. {time} says when they were last edited, such as 'Today at 3:12 PM'.",
 });
 const SIGNATURE_EMOJIS_LIMIT_DESCRIPTOR = msg({
 	message: 'Maximum {max} signature emojis allowed per persona',
@@ -491,6 +510,13 @@ function fieldsDifferFrom(formData: PersonaFormState, initial: PersonaFormState)
 	return false;
 }
 
+/** Which draft an editor keeps (tyne-chat/tyne#1267): a persona's, a copy of a persona's, or a new persona's. */
+function personaDraftKey(persona: Persona | null | undefined, copyOf: Persona | null | undefined): string {
+	if (copyOf) return `copy:${copyOf.id}`;
+	if (persona) return `persona:${persona.id}`;
+	return 'new';
+}
+
 export interface PersonaEditModalProps {
 	persona?: Persona | null;
 	/** Start a new persona as a copy of this one (`openPersonaDuplicateModal`). */
@@ -646,17 +672,116 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 
 	// Reset, and Cancel on a copy someone has changed, ask first (tyne-chat/tyne#1258).
 	const handleResetForm = useCallback(() => {
-		confirmDiscardChanges(() => setFormData(initialFormStateRef.current));
-	}, []);
-	const handleCancelCopy = useCallback(() => {
+		confirmDiscardChanges(() => {
+			setFormData(initialFormStateRef.current);
+			PersonaEditDrafts.remove(Users.currentUser?.id, personaDraftKey(persona, copyOf));
+		});
+	}, [persona, copyOf]);
+	const copyChanged = useMemo(() => {
+		if (!isCopy) return false;
 		const initial = initialFormStateRef.current;
 		const groupsShown = (edits: PersonaGroupEdits) => shownGroupIds(PersonaGroups.groups, undefined, edits).join();
-		if (fieldsDifferFrom(formData, initial) || groupsShown(formData.groupEdits) !== groupsShown(initial.groupEdits)) {
-			confirmDiscardChanges(onClose);
+		return fieldsDifferFrom(formData, initial) || groupsShown(formData.groupEdits) !== groupsShown(initial.groupEdits);
+	}, [isCopy, formData]);
+
+	// Unsaved edits are kept on this device until saved, discarded or deleted, and brought back when
+	// the same editor opens again (tyne-chat/tyne#1267): the backstop for closes nobody chose (the
+	// window closing, the session ending).
+	const accountId = currentUser?.id ?? null;
+	const draftKey = personaDraftKey(persona, copyOf);
+	const changedSinceOpened = isCopy ? copyChanged : hasUnsavedChanges;
+	const latestFormRef = useRef({formData, changedSinceOpened});
+	useLayoutEffect(() => {
+		latestFormRef.current = {formData, changedSinceOpened};
+	});
+	const draftDoneRef = useRef(false);
+	const writeDraft = useCallback(() => {
+		if (draftDoneRef.current || !PersonaEditDrafts.hydrated) return;
+		const {formData: form, changedSinceOpened: changed} = latestFormRef.current;
+		const kept = {...form, pendingAvatar: null, pendingBanner: null};
+		const base = {...initialFormStateRef.current, pendingAvatar: null, pendingBanner: null};
+		if (!changed || sameValue(kept, base)) {
+			PersonaEditDrafts.remove(accountId, draftKey);
+			return;
+		}
+		PersonaEditDrafts.save(accountId, draftKey, {
+			form: kept,
+			base,
+			droppedPictures: form.pendingAvatar != null || form.pendingBanner != null,
+		});
+	}, [accountId, draftKey]);
+	/** Saved, deleted or discarded on purpose: the draft goes, and nothing writes it again. */
+	const finishDraft = useCallback(() => {
+		draftDoneRef.current = true;
+		PersonaEditDrafts.remove(accountId, draftKey);
+	}, [accountId, draftKey]);
+	useEffect(() => {
+		const timer = window.setTimeout(writeDraft, PERSONA_DRAFT_SAVE_DELAY_MS);
+		return () => window.clearTimeout(timer);
+	}, [formData, writeDraft]);
+	// As composer drafts do: write it now, and the store's own writes too, before the page goes, the
+	// account switches or the editor closes.
+	useEffect(() => {
+		const writeDraftNow = () => {
+			writeDraft();
+			flushPendingPersistWrites();
+		};
+		const stopScopeChange = onBeforeAppStorageScopeChange(writeDraftNow);
+		window.addEventListener('pagehide', writeDraftNow);
+		window.addEventListener('beforeunload', writeDraftNow);
+		return () => {
+			stopScopeChange();
+			window.removeEventListener('pagehide', writeDraftNow);
+			window.removeEventListener('beforeunload', writeDraftNow);
+			writeDraftNow();
+		};
+	}, [writeDraft]);
+
+	const [restoredDraft, setRestoredDraft] = useState<{savedAt: number; droppedPictures: boolean} | null>(null);
+	const restoredFormRef = useRef<PersonaFormState | null>(null);
+	useLayoutEffect(() => {
+		let cancelled = false;
+		const restore = () => {
+			// Only into the form as it opened: never over something typed meanwhile.
+			if (cancelled || latestFormRef.current.formData !== initialFormStateRef.current) return;
+			const draft = PersonaEditDrafts.get(accountId, draftKey);
+			if (draft == null) return;
+			const merged = mergeEditDraft(draft.form, draft.base, initialFormStateRef.current);
+			if (sameValue(merged, initialFormStateRef.current)) {
+				PersonaEditDrafts.remove(accountId, draftKey);
+				return;
+			}
+			restoredFormRef.current = merged;
+			setFormData(merged);
+			setRestoredDraft({savedAt: draft.savedAt, droppedPictures: draft.droppedPictures});
+		};
+		if (PersonaEditDrafts.hydrated) restore();
+		else void awaitHydration(PERSONA_EDIT_DRAFTS_STORAGE_KEY).then(restore);
+		return () => {
+			cancelled = true;
+		};
+	}, [accountId, draftKey]);
+	// The notice stays until the next edit.
+	useEffect(() => {
+		if (restoredDraft != null && formData !== restoredFormRef.current) setRestoredDraft(null);
+	}, [formData, restoredDraft]);
+	const restoredNotice =
+		restoredDraft == null
+			? null
+			: i18n._(restoredDraft.droppedPictures ? RESTORED_DRAFT_WITHOUT_PICTURES_DESCRIPTOR : RESTORED_DRAFT_DESCRIPTOR, {
+					time: getRelativeDateString(restoredDraft.savedAt, i18n),
+				});
+
+	const handleCancelCopy = useCallback(() => {
+		if (copyChanged) {
+			confirmDiscardChanges(() => {
+				finishDraft();
+				onClose();
+			});
 			return;
 		}
 		onClose();
-	}, [formData, onClose]);
+	}, [copyChanged, finishDraft, onClose]);
 
 	// Duplicate starts from the persona as saved: with edits pending, the bar flashes, as closing does.
 	const handleDuplicate = useCallback(() => {
@@ -980,7 +1105,10 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 				if (!(await saveGroups(groupChanges))) {
 					// The persona's own fields are saved and the editor closes; with only the groups
 					// changed it stays open, so Save can try again.
-					if (personaFieldsChanged) onClose();
+					if (personaFieldsChanged) {
+						finishDraft();
+						onClose();
+					}
 					return;
 				}
 				ToastCommands.createToast({
@@ -1005,6 +1133,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 				});
 				// The persona exists now, so the editor closes either way: Save again would make another.
 				if (!(await saveGroups(groupEditChanges(PersonaGroups.groups, created.id, formData.groupEdits)))) {
+					finishDraft();
 					onClose();
 					return;
 				}
@@ -1014,6 +1143,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 				});
 			}
 
+			finishDraft();
 			onClose();
 		} catch (err: unknown) {
 			const message = PersonaCommands.personaErrorMessage(err, i18n._(FAILED_TO_SAVE_PERSONA_DESCRIPTOR));
@@ -1052,6 +1182,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 								type: 'success',
 								children: i18n._(PERSONA_DELETED_DESCRIPTOR),
 							});
+							finishDraft();
 							ModalCommands.popWithKey(PERSONA_EDIT_MODAL_KEY);
 						} catch (err: unknown) {
 							ToastCommands.createToast({
@@ -1072,7 +1203,8 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 	const modalTitle = copyOf ? i18n._(COPY_OF_PERSONA_DESCRIPTOR, {name: copyOf.name}) : editTitle;
 	// A copy keeps its bar up until Create or Cancel: it is unsaved from the start.
 	const showBanner = isCopy || hasUnsavedChanges;
-	const isCopyBannerTextOverflowing = useTextOverflow(copyBannerTextRef, {content: isCopy ? modalTitle : null});
+	const copyBannerText = restoredNotice ?? modalTitle;
+	const isCopyBannerTextOverflowing = useTextOverflow(copyBannerTextRef, {content: isCopy ? copyBannerText : null});
 
 	const visibilityTabs = useMemo(() => getVisibilityTabs(i18n), [i18n]);
 	const visibilityDescriptions = useMemo(() => getVisibilityDescriptions(i18n), [i18n]);
@@ -1115,7 +1247,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 								data-flx="persona.persona-edit-modal.copy-banner-text-container"
 							>
 								<Tooltip
-									text={isCopyBannerTextOverflowing ? modalTitle : ''}
+									text={isCopyBannerTextOverflowing ? copyBannerText : ''}
 									data-flx="persona.persona-edit-modal.copy-banner-text-tooltip"
 								>
 									<div
@@ -1123,7 +1255,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 										className={clsx(styles.bannerText, styles.copyBannerText, flashBanner && styles.bannerTextFlash)}
 										data-flx="persona.persona-edit-modal.copy-banner-text"
 									>
-										{modalTitle}
+										{copyBannerText}
 									</div>
 								</Tooltip>
 							</div>
@@ -1165,7 +1297,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 										className={clsx(styles.bannerText, flashBanner && styles.bannerTextFlash)}
 										data-flx="persona.persona-edit-modal.banner-text"
 									>
-										<Trans>You have unsaved changes.</Trans>
+										{restoredNotice ?? <Trans>You have unsaved changes.</Trans>}
 									</div>
 								</div>
 								<div className={styles.bannerActions} data-flx="persona.persona-edit-modal.banner-actions">
