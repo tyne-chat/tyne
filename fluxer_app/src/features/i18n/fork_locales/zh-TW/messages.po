@@ -1906,6 +1906,14 @@ msgstr "開啟訊號列"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne 找不到資料夾。請重新連接磁碟機或選擇其他資料夾。"
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne 找不到這個資料夾。資料夾恢復後，Tyne 會重新載入主題。"
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne 無法開啟這個資料夾。請重新匯入以繼續監控。"
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne 無法開啟這個連結。"
