@@ -138,6 +138,17 @@ import Modal from '@app/features/ui/state/Modal';
 import {forkTopModalRefusesPop} from '@app/features/ui/unsaved_changes/ForkModalCloseGuards';
 import {ModalStackContext, UNSTACKED_MODAL_CONTEXT} from '@app/features/ui/utils/ModalStackContext';
 
+/** Answers the discard question that the last Reset or Cancel asked with "Discard changes" (tyne-chat/tyne#1258). */
+async function confirmDiscard(): Promise<void> {
+	const pushed = vi.mocked(ModalCommands.push).mock.results.at(-1)?.value as
+		| React.ReactElement<{onDiscard?: () => void}>
+		| undefined;
+	expect(pushed?.props.onDiscard).toBeTypeOf('function');
+	await act(async () => {
+		pushed?.props.onDiscard?.();
+	});
+}
+
 describe('PersonaEditModal Component', () => {
 	let container: HTMLDivElement;
 	let root: Root;
@@ -378,6 +389,10 @@ describe('PersonaEditModal Component', () => {
 			resetBtn?.click();
 		});
 
+		// Reset asks first; the edit stays until the question is answered with Discard.
+		expect(ModalCommands.push).toHaveBeenCalledTimes(1);
+		expect(pronounsInput.value).toBe('he/him');
+		await confirmDiscard();
 		expect(pronounsInput.value).toBe('they/them');
 	});
 
@@ -557,6 +572,7 @@ describe('PersonaEditModal Component', () => {
 
 			await click('persona.persona-edit-modal-test.pick-banner');
 			await click('persona.persona-edit-modal.button.reset');
+			await confirmDiscard();
 
 			expect(document.body.querySelector('[data-flx="persona.persona-edit-modal.button.reset"]')).toBeNull();
 			expect(PersonaCommands.uploadPersonaImage).not.toHaveBeenCalled();
@@ -745,6 +761,22 @@ describe('PersonaEditModal Component', () => {
 
 			await click('persona.persona-edit-modal.button.cancel-copy');
 
+			expect(onClose).toHaveBeenCalledTimes(1);
+			expect(PersonaCommands.createPersona).not.toHaveBeenCalled();
+		});
+
+		it('Cancel on a changed copy asks first, and closes only on Discard (tyne-chat/tyne#1258)', async () => {
+			const onClose = await renderCopy();
+			const nameInput = query('persona.persona-edit-modal.input.name') as HTMLInputElement;
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set?.call(nameInput, 'Lyra Two');
+				nameInput.dispatchEvent(new Event('input', {bubbles: true}));
+			});
+
+			await click('persona.persona-edit-modal.button.cancel-copy');
+			expect(onClose).not.toHaveBeenCalled();
+
+			await confirmDiscard();
 			expect(onClose).toHaveBeenCalledTimes(1);
 			expect(PersonaCommands.createPersona).not.toHaveBeenCalled();
 		});
