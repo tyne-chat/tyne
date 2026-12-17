@@ -453,6 +453,14 @@ msgstr "{date}에 삭제됨"
 msgid "Detected System Name / Tag"
 msgstr "감지된 시스템 이름 / 태그"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "변경 사항 버리기"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "저장되지 않은 변경 사항을 버릴까요?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "표시 태그"
@@ -855,6 +863,10 @@ msgstr "스크립트에 문제가 있습니다."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "둘 다 유지"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "계속 편집"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "{productName}에서 {name}을(를) 삭제했어요. {name}을(를) 복�
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "새 기기에서 로그인하려면 등록된 패스키 중 하나가 필요합니다. 패스키를 모두 잃어버리면 계정에 접근하지 못할 수 있습니다. 저장해 둘 새 백업 코드가 발급되므로 계정에 들어갈 방법은 남아 있습니다. 이전에 받은 백업 코드는 모두 더 이상 작동하지 않습니다."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "변경 사항이 저장되지 않았습니다. 버린 변경 사항은 되돌릴 수 없습니다."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
