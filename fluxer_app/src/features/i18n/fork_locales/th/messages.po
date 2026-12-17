@@ -1488,6 +1488,14 @@ msgstr "กู้คืนสัญญาณของคุณหรือไม
 msgid "Restored"
 msgstr "กู้คืนแล้ว"
 
+#. Persona editor's bar after it brought back edits that were not saved, except newly picked avatar or banner pictures, which are not kept. {time} says when they were last edited, such as 'Today at 3:12 PM'.
+msgid "Restored unsaved changes ({time}), without the new pictures."
+msgstr "กู้คืนการเปลี่ยนแปลงที่ยังไม่ได้บันทึกแล้ว ({time}) ยกเว้นรูปภาพใหม่"
+
+#. Persona editor's bar after it brought back edits that were not saved before the editor closed. {time} says when they were last edited, such as 'Today at 3:12 PM'.
+msgid "Restored unsaved changes ({time})."
+msgstr "กู้คืนการเปลี่ยนแปลงที่ยังไม่ได้บันทึกแล้ว ({time})"
+
 #. Button in the signals-everywhere panel that opens a confirmation showing how your last change everywhere would be undone. Keep the ellipsis.
 msgid "Restore…"
 msgstr "กู้คืน…"
