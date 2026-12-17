@@ -5,6 +5,10 @@ import type {TabData} from '@app/features/ui/state/UnsavedChanges';
 import {Trans} from '@lingui/react/macro';
 import type React from 'react';
 
+// Fork imports.
+
+import {forkConfirmedReset} from '@app/features/ui/unsaved_changes/ForkDiscardChangesModal';
+
 interface UnsavedChangesBannerDataFlx {
 	textContainer?: string;
 	text: string;
@@ -30,6 +34,8 @@ export const UnsavedChangesBannerContent: React.FC<UnsavedChangesBannerContentPr
 	textContainerClassName,
 	defaultSaveLabel,
 }) => {
+	// Fork: Reset asks before throwing the changes away (tyne-chat/tyne#1258).
+	const forkOnReset = forkConfirmedReset(tabData);
 	const text = (
 		<div className={textClassName} data-flx={dataFlx.text}>
 			{tabData.bannerText ?? <Trans>You have unsaved changes.</Trans>}
@@ -45,7 +51,7 @@ export const UnsavedChangesBannerContent: React.FC<UnsavedChangesBannerContentPr
 				text
 			)}
 			<div className={actionsClassName} data-flx={dataFlx.actions}>
-				<Button variant="secondary" small onClick={tabData.onReset} data-flx={dataFlx.resetButton}>
+				<Button variant="secondary" small onClick={forkOnReset} data-flx={dataFlx.resetButton}>
 					{tabData.resetLabel ?? <Trans>Reset</Trans>}
 				</Button>
 				<Button
