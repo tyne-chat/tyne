@@ -224,6 +224,8 @@ With no persona selected, a backslash is just text.
 
 On your own message, open its menu and choose **Change persona** (**Change Persona** on phones).
 This works on forwards too, even though their content cannot be edited.
+On the web and in the desktop app it is greyed out in a closed or locked post or thread that does not
+take edits, and the reason shows when you point at it.
 
 While editing a message's text you can also:
 
