@@ -453,6 +453,14 @@ msgstr "{date}에 삭제됨"
 msgid "Detected System Name / Tag"
 msgstr "감지된 시스템 이름 / 태그"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "변경 사항 버리기"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "저장되지 않은 변경 사항을 버릴까요?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "표시 태그"
@@ -855,6 +863,10 @@ msgstr "스크립트에 문제가 있습니다."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "둘 다 유지"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "계속 편집"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "{date}에 {productName}에서 {name}을(를) 삭제했어요. {name}을(
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "{productName}에서 {name}을(를) 삭제했어요. {name}을(를) 복원할까요?"
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "변경 사항이 저장되지 않았습니다. 버린 변경 사항은 되돌릴 수 없습니다."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
