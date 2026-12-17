@@ -1906,6 +1906,10 @@ msgstr "Ligar barra de sinais"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "O Tyne não encontra a pasta. Volta a ligar a unidade ou escolhe outra pasta."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "O Tyne não conseguiu abrir esta ligação."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "O Tyne não tem permissão para escrever nesta pasta. Escolhe outra pasta ou altera as permissões dela."
