@@ -20,7 +20,7 @@ In a narrow window, the settings show either the list of sections or the open se
 The list is grouped into **Your account**, **Billing** (only if the server offers paid features),
 **App settings** and **Developer**. **Sign out** is at the bottom.
 
-<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx -->
+<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, tyne-mobile: lib/features/ui/settings/fluxer_save_bar.dart, tyne-mobile: lib/features/ui/settings/fluxer_unsaved_changes_banner.dart, tyne-mobile: lib/features/ui/settings/fork_discard_changes_sheet.dart -->
 ### Unsaved changes
 
 When a section has changes you have not saved, a bar shows **Reset** and **Save changes**.
@@ -28,6 +28,10 @@ When a section has changes you have not saved, a bar shows **Reset** and **Save 
 **Discard changes** throws them away. **Keep editing** is the one selected, so pressing Space or
 Enter again keeps your changes, and **Discard changes** does nothing for the first moment after
 the question opens, so a double click on **Reset** cannot reach it. Escape also keeps your changes.
+
+The Android and iPhone apps ask the same question when you tap **Reset** in a settings page's bar.
+**Keep editing** is at the bottom of the sheet, and **Discard changes** ignores taps for the first
+moment there too.
 
 <!-- checked: fluxer_app/src/features/user/components/modals/tabs/MyProfileTab.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/ProfileTypeSelector.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/TimezoneProfileSettings.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx -->
 ### Profile
