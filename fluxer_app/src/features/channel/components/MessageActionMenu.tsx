@@ -78,6 +78,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 
 // Fork imports.
 
+import {getPersonaChangeBlock} from '@app/features/channel/components/MessageActionUtils';
 import {CHANGE_PERSONA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Drafts from '@app/features/messaging/state/MessagingDrafts';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
@@ -364,11 +365,15 @@ export const useMessageActionMenuData = (
 			}
 			// Fork: also for a forward, whose sender is the one thing about it that can change (tyne-chat/tyne#817).
 			if (message.isCurrentUserAuthor() && message.isUserMessage() && supportsInteractiveActions && hasPersonas) {
+				const personaBlock = permissions ? getPersonaChangeBlock(permissions.channel) : null;
 				interactionActions.push({
 					id: messageActionMenuItemIds.changePersona,
 					icon: <ChangePersonasIcon size={20} data-flx="channel.message-action-menu.groups.change-personas-icon" />,
 					label: i18n._(CHANGE_PERSONA_DESCRIPTOR),
 					onClick: handlers.handleChangePersona,
+					disabled: personaBlock !== null,
+					subtext:
+						permissions && personaBlock ? getMessageEditBlockText(i18n, permissions.channel, personaBlock) : undefined,
 					//shortcut: <KeybindHint action="message_change_persona" data-flx="channel.message-action-menu.groups.keybind-hint--change-persona" />
 				});
 			}
