@@ -1488,6 +1488,14 @@ msgstr "Îți restaurezi semnalele?"
 msgid "Restored"
 msgstr "Restaurate"
 
+#. Persona editor's bar after it brought back edits that were not saved, except newly picked avatar or banner pictures, which are not kept. {time} says when they were last edited, such as 'Today at 3:12 PM'.
+msgid "Restored unsaved changes ({time}), without the new pictures."
+msgstr "Modificările nesalvate au fost restaurate ({time}), fără imaginile noi."
+
+#. Persona editor's bar after it brought back edits that were not saved before the editor closed. {time} says when they were last edited, such as 'Today at 3:12 PM'.
+msgid "Restored unsaved changes ({time})."
+msgstr "Modificările nesalvate au fost restaurate ({time})."
+
 #. Button in the signals-everywhere panel that opens a confirmation showing how your last change everywhere would be undone. Keep the ellipsis.
 msgid "Restore…"
 msgstr "Restaurează…"
