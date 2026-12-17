@@ -10,6 +10,10 @@ import Modal from '@app/features/ui/state/Modal';
 import type {ModalRender, ModalType} from '@app/features/ui/state/ModalRender';
 import type React from 'react';
 
+// Fork imports.
+
+import {forkTopModalRefusesPop} from '@app/features/ui/unsaved_changes/ForkModalCloseGuards';
+
 const logger = new Logger('Modal');
 
 let modalUniqueIdCounter = 0;
@@ -105,6 +109,8 @@ export function update(key: string, updater: (currentModal: ModalRender) => Moda
 }
 
 export function pop(): void {
+	// Fork: a dialog on top with unsaved edits is asked first, not closed (tyne-chat/tyne#1259).
+	if (forkTopModalRefusesPop(getCommandOwnerDocument())) return;
 	logger.debug('Popping most recent modal');
 	Modal.pop(undefined, getCommandOwnerDocument());
 }
