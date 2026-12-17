@@ -139,6 +139,9 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 - **No silent loss of edits** (tyne-chat/tyne#1258, #1259): Reset, and Cancel on a changed copy,
   ask through `confirmDiscardChanges` (`features/ui/unsaved_changes/`); with edits the editor
   refuses any close but `popWithKey` (Escape, an unkeyed `pop()`) and flashes (`useModalCloseGuard`).
+- **Drafts** (tyne-chat/tyne#1267, `state/PersonaEditDrafts.ts`): unsaved edits are kept on the device
+  (no pictures) and merged back on open by field (`utils/PersonaEditDraftMerge.ts`); call `finishDraft`
+  before any close that saves, deletes or discards, or the unmount flush writes the draft again.
 - **A persona's colour** has one rule, `personaColor` in `utils/PersonaColor.ts` (the mobile app's
   `persona_color.dart` repeats it): the accent colour, else the colour of the persona's own avatar,
   else none. Mentions, typing names and the profile card all use it; only the settings list shows
