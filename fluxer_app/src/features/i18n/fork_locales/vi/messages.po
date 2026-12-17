@@ -1906,6 +1906,10 @@ msgstr "Bật thanh tín hiệu"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne không tìm thấy thư mục. Hãy kết nối lại ổ đĩa hoặc chọn thư mục khác."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne không thể mở liên kết này."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne không có quyền ghi vào thư mục này. Hãy chọn thư mục khác hoặc thay đổi quyền của nó."

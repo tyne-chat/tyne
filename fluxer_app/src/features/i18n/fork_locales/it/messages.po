@@ -1906,6 +1906,10 @@ msgstr "Attiva barra dei segnali"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne non trova la cartella. Ricollega l'unità o scegli un'altra cartella."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne non è riuscito ad aprire questo link."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne non ha il permesso di scrivere in questa cartella. Scegli un'altra cartella o cambiane i permessi."

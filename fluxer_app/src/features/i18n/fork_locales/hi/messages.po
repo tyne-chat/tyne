@@ -1906,6 +1906,10 @@ msgstr "सिग्नल बार चालू करें"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne को फ़ोल्डर नहीं मिल रहा। ड्राइव फिर से जोड़ें या कोई दूसरा फ़ोल्डर चुनें।"
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne इस लिंक को नहीं खोल सका।"
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne को इस फ़ोल्डर में लिखने की अनुमति नहीं है। कोई दूसरा फ़ोल्डर चुनें या इसकी अनुमतियाँ बदलें।"

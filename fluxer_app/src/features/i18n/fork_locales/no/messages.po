@@ -1906,6 +1906,10 @@ msgstr "Slå på signallinje"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne finner ikke mappen. Koble til disken igjen eller velg en annen mappe."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne kunne ikke åpne denne lenken."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne har ikke lov til å skrive til denne mappen. Velg en annen mappe eller endre tillatelsene."

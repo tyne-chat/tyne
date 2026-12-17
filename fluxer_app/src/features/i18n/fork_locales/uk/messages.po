@@ -1906,6 +1906,10 @@ msgstr "Увімкнути панель сигналів"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne не може знайти теку. Знову під'єднайте диск або виберіть іншу теку."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne не вдалося відкрити це посилання."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne не має дозволу записувати в цю теку. Виберіть іншу теку або змініть її дозволи."

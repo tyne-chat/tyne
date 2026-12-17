@@ -1906,6 +1906,10 @@ msgstr "Pornește bara de semnale"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne nu găsește dosarul. Reconectează unitatea sau alege alt dosar."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne nu a putut deschide acest link."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne nu are permisiunea de a scrie în acest dosar. Alege alt dosar sau modifică-i permisiunile."
