@@ -134,6 +134,9 @@ import {PersonaEditModal} from '@app/features/persona/components/modals/PersonaE
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import Modal from '@app/features/ui/state/Modal';
+import {forkTopModalRefusesPop} from '@app/features/ui/unsaved_changes/ForkModalCloseGuards';
+import {ModalStackContext, UNSTACKED_MODAL_CONTEXT} from '@app/features/ui/utils/ModalStackContext';
 
 describe('PersonaEditModal Component', () => {
 	let container: HTMLDivElement;
@@ -907,6 +910,53 @@ describe('PersonaEditModal Component', () => {
 		} finally {
 			setTimeoutSpy.mockRestore();
 			clearTimeoutSpy.mockRestore();
+		}
+	});
+
+	// The settings window's own close pops "the dialog on top"; with the editor on top, that closed it
+	// without asking (tyne-chat/tyne#1259).
+	it('refuses to be closed as the dialog on top while it has edits, and flashes', async () => {
+		const onClose = vi.fn();
+		const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
+		Modal.push(
+			Object.assign(() => <div data-flx="persona.persona-edit-modal-test.div--stacked" />, {modalType: undefined}),
+			'persona-edit-modal',
+		);
+		try {
+			await act(async () => {
+				root.render(
+					<ModalStackContext.Provider value={{...UNSTACKED_MODAL_CONTEXT, stackIndex: 0}}>
+						<PersonaEditModal
+							persona={{id: '100000000000000077', name: 'Mercy', pronouns: 'she/her'} as any}
+							onClose={onClose}
+							data-flx="persona.persona-edit-modal-test.persona-edit-modal--close-guard"
+						/>
+					</ModalStackContext.Provider>,
+				);
+			});
+			expect(forkTopModalRefusesPop(document)).toBe(false);
+
+			const pronounsInput = document.body.querySelector(
+				'[data-flx="persona.persona-edit-modal.input.pronouns"]',
+			) as HTMLInputElement;
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set?.call(
+					pronounsInput,
+					'they/them',
+				);
+				pronounsInput.dispatchEvent(new Event('input', {bubbles: true}));
+			});
+			setTimeoutSpy.mockClear();
+			let refused = false;
+			await act(async () => {
+				refused = forkTopModalRefusesPop(document);
+			});
+			expect(refused).toBe(true);
+			expect(setTimeoutSpy.mock.calls.some((call) => call[1] === 300)).toBe(true);
+			expect(onClose).not.toHaveBeenCalled();
+		} finally {
+			setTimeoutSpy.mockRestore();
+			Modal.popAll();
 		}
 	});
 });
