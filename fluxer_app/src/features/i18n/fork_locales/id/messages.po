@@ -1906,6 +1906,14 @@ msgstr "Nyalakan bilah sinyal"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne tidak dapat menemukan folder. Sambungkan kembali drive atau pilih folder lain."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne tidak menemukan folder ini. Tema akan dimuat ulang saat folder kembali."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne tidak bisa membuka folder ini. Impor lagi untuk terus memantau."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne tidak dapat membuka tautan ini."
