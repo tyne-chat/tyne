@@ -1906,6 +1906,10 @@ msgstr "Ενεργοποίηση γραμμής σημάτων"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Το Tyne δεν βρίσκει τον φάκελο. Συνδέστε ξανά τη μονάδα ή επιλέξτε άλλο φάκελο."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Το Tyne δεν μπόρεσε να ανοίξει αυτόν τον σύνδεσμο."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Το Tyne δεν επιτρέπεται να γράψει σε αυτόν τον φάκελο. Επιλέξτε άλλο φάκελο ή αλλάξτε τα δικαιώματά του."

@@ -1906,6 +1906,10 @@ msgstr "Vklopi vrstico signalov"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne ne najde mape. Znova priklopite pogon ali izberite drugo mapo."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Aplikacija Tyne ni mogla odpreti te povezave."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne nima dovoljenja za pisanje v to mapo. Izberite drugo mapo ali spremenite njena dovoljenja."
