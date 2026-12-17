@@ -35,6 +35,13 @@ import {
 } from '@app/features/platform/state/PrebootMirror';
 import {countTelemetryEvent, TelemetryEvent} from '@app/features/platform/utils/AppTelemetry';
 
+// Fork imports.
+
+import {
+	FORK_RAW_MIRRORED_APP_STORAGE_KEYS,
+	FORK_RESET_KEPT_STORAGE_KEYS,
+} from '@app/features/platform/state/ForkPersistentStorageKeys';
+
 type StorageChangeSource = 'local' | 'external';
 
 export interface StorageChangeEvent {
@@ -105,6 +112,7 @@ const PRE_HYDRATION_APP_STORAGE_KEYS: ReadonlyArray<string> = [
 ];
 
 const RAW_MIRRORED_APP_STORAGE_KEYS: ReadonlySet<string> = new Set([
+	...FORK_RAW_MIRRORED_APP_STORAGE_KEYS,
 	...PREBOOT_MIRROR_KEYS,
 	...PRE_HYDRATION_APP_STORAGE_KEYS,
 	AppStorageKey.ACCESSIBILITY_LEGACY_STORE,
@@ -997,6 +1005,6 @@ const AppStorage = createStorage();
 
 export default AppStorage;
 
-export const PRESERVED_RESET_STORAGE_KEYS = [AppStorageKey.MESSAGING_DRAFTS] as const;
+export const PRESERVED_RESET_STORAGE_KEYS = [...FORK_RESET_KEPT_STORAGE_KEYS, AppStorageKey.MESSAGING_DRAFTS] as const;
 
 export const PRESERVED_RESET_STORAGE_KEY_PREFIXES = DOMAIN_MIGRATION_STORAGE_KEY_PREFIXES;
