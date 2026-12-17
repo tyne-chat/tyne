@@ -453,6 +453,14 @@ msgstr "Ištrinta {date}"
 msgid "Detected System Name / Tag"
 msgstr "Aptiktas sistemos pavadinimas / žyma"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Atmesti pakeitimus"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Atmesti neišsaugotus pakeitimus?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Rodoma žyma"
@@ -855,6 +863,10 @@ msgstr "Jos scenarijuje yra problema."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Palikti abi"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Toliau redaguoti"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Ištrynėte „{productName}“ personą {name}. Atkurti {name}?"
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "Kad prisijungtumėte naujame įrenginyje, jums reikės vieno iš prieigos raktų. Jei prarasite visus prieigos raktus, galite netekti prieigos prie paskyros. Gausite naują atsarginių kodų rinkinį, kurį reikės išsaugoti, kad vis tiek galėtumėte prisijungti. Visi ankstesni atsarginiai kodai nustos veikti."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Jūsų pakeitimai neišsaugoti. Atmetus jų nebebus galima susigrąžinti."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
