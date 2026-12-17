@@ -453,6 +453,14 @@ msgstr "weka lon {date}"
 msgid "Detected System Name / Tag"
 msgstr "nimi kulupu / nimi poka (tan lipu)"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "o weka e ante"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "sina wile ala wile weka e ante pi awen ala?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "nimi poka"
@@ -855,6 +863,10 @@ msgstr "toki ilo ona li jo e pakala."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "o awen e ona tu"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "o awen ante"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "sina weka e {name} lon ilo {productName}. sina wile ala wile kama sin e 
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "sina wile e ilo open sina wan tawa ni: sina kama lon lipu jan sina kepeken ilo sin. sina weka e ilo open ale la, ken la sina ken ala kama lon lipu jan sina. sina kama jo e kulupu sin pi nanpa awen. o awen e ona. ni la, nasin kama li awen lon. nanpa awen ale sina pi tenpo pini li pali ala."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "ante sina li awen ala. sina weka e ona la, ona li ken ala kama sin."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
