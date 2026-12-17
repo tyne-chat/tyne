@@ -23,17 +23,30 @@ fn coerce(value: Dynamic) -> Pid
 
 pub fn reset() -> Bool {
   let _ = background_caller() |> result.map(sys_resume)
+  // Fork: the stage channels config calls the API too (tyne-chat/tyne#1249).
+  let _ = stage_channels_caller() |> result.map(sys_resume)
   http.reset_breaker()
   http.is_closed()
 }
 
 pub fn hold_background_callers() -> Nil {
   let _ = background_caller() |> result.map(sys_suspend)
+  // Fork: the stage channels config calls the API too (tyne-chat/tyne#1249).
+  let _ = stage_channels_caller() |> result.map(sys_suspend)
   Nil
 }
 
 fn background_caller() -> Result(Pid, Nil) {
   let found = whereis(atom.create("fluxer_gateway@config@rollout"))
+  case is_pid(found) {
+    True -> Ok(coerce(found))
+    False -> Error(Nil)
+  }
+}
+
+// Fork: its fetch takes one of the half-open breaker's four probes (tyne-chat/tyne#1249).
+fn stage_channels_caller() -> Result(Pid, Nil) {
+  let found = whereis(atom.create("fluxer_gateway@config@stage_channels"))
   case is_pid(found) {
     True -> Ok(coerce(found))
     False -> Error(Nil)
