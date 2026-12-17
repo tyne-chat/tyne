@@ -52,7 +52,7 @@ The new persona is **Unlisted** until you change its visibility (see
 
 ## What you can set on a persona
 
-<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/state/PersonaEditDrafts.ts, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/BannerUploader.tsx, fluxer_app/src/features/persona/utils/PersonaColor.ts, tyne-mobile/lib/features/profile/presentation/sheets/edit_persona_sheet.dart, tyne-mobile/l10n_fork/fork_en.arb, fluxer_api/src/api/persona/AGENTS.md -->
+<!-- checked: fluxer_app/src/features/persona/components/modals/PersonaEditModal.tsx, fluxer_app/src/features/persona/state/PersonaEditDrafts.ts, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx, fluxer_app/src/features/user/components/modals/tabs/my_profile_tab/BannerUploader.tsx, fluxer_app/src/features/persona/utils/PersonaColor.ts, tyne-mobile/lib/features/profile/presentation/sheets/edit_persona_sheet.dart, tyne-mobile/lib/features/profile/data/persona_edit_drafts.dart, tyne-mobile/lib/features/ui/settings/fork_discard_changes_sheet.dart, tyne-mobile/lib/features/ui/bottom_sheet/fork_unsaved_sheets.dart, tyne-mobile/l10n_fork/fork_en.arb, fluxer_api/src/api/persona/AGENTS.md -->
 
 To edit a persona: in persona settings, click (tap) the persona in the list. The editor has these
 fields (labels from the web app; the phone app's are close, shown in
@@ -81,18 +81,19 @@ brackets where they differ):
 
 At the bottom of an existing persona's editor are **Duplicate Persona** and **Delete Persona**.
 
-On the web, new pictures wait for **Save changes**, like the rest of the form. **Reset** asks
-before it drops unsaved changes, as everywhere in settings (see
-[Unsaved changes](settings.md#unsaved-changes)); so does **Cancel** on a copy you have changed.
-While the editor has unsaved changes, closing it, Escape or closing the settings window does not
-close it: its bar flashes instead.
+New pictures wait for **Save changes**, like the rest of the form. **Reset** asks before it drops
+unsaved changes, as everywhere in settings (see [Unsaved changes](settings.md#unsaved-changes)); so
+does **Cancel** on a copy you have changed. On the web, while the editor has unsaved changes,
+closing it, Escape or closing the settings window does not close it: its bar flashes instead. In the
+phone app, losing the connection does not close an editor with unsaved changes: the **Reconnecting**
+screen waits until you have saved or discarded them.
 
-If the editor closes before you save anyway (the app or window closes, or reloads to update), the
-web and desktop app keep your changes on this device for 30 days. Open the same persona again (or
-**Add Persona**, or **Duplicate Persona** on the same persona) and they come back, with **Restored
-unsaved changes** and when you made them in the bar. Only the fields you changed come back:
-anything saved since on another device stays. New pictures are not kept; pick them again. Signing
-out removes the kept changes.
+If the editor closes before you save anyway (the app or window closes, the web app reloads to
+update, or the phone stops the app in the background), Tyne keeps your changes on this device for 30
+days. Open the same persona again (or **Add Persona**, or **Duplicate Persona** on the same persona)
+and they come back, with **Restored unsaved changes** and when you made them in the bar. Only the
+fields you changed come back: anything saved since on another device stays. New pictures are not
+kept; pick them again. Signing out removes the kept changes.
 
 ## Set a display tag
 
