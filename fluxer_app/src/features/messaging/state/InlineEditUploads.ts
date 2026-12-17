@@ -234,7 +234,7 @@ class InlineEditUploads {
 			}
 		} catch (error) {
 			if (!isAbortError(error)) {
-				MessageCommands.showEditWithFilesFailure(error);
+				MessageCommands.showEditWithFilesFailure(error, channelId);
 			}
 		} finally {
 			stopWatchingBox();

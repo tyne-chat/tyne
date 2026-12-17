@@ -1375,11 +1375,11 @@ export async function editWithFiles(
 		if (signal.aborted) {
 			return false;
 		}
-		showEditFailureModal(error);
+		showEditFailureModal(error, channelId);
 		return false;
 	}
 }
 
-export function showEditWithFilesFailure(error: unknown): void {
-	showEditFailureModal(error);
+export function showEditWithFilesFailure(error: unknown, channelId: string): void {
+	showEditFailureModal(error, channelId);
 }
