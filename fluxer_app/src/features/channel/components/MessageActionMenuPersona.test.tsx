@@ -45,6 +45,8 @@ const STABLE_PERMISSIONS = {
 	isPreviewing: false,
 };
 
+const personaChange = vi.hoisted(() => ({block: null as string | null}));
+
 const STABLE_HANDLERS = {
 	handleEmojiSelect: vi.fn(),
 	handleCopyMessageId: vi.fn(),
@@ -68,6 +70,8 @@ vi.mock('@app/features/channel/components/MessageActionUtils', () => ({
 	canReportMessage: () => false,
 	createMessageActionHandlers: () => STABLE_HANDLERS,
 	getEffectiveContent: () => 'hello',
+	getMessageEditBlockText: (_i18n: unknown, _channel: unknown, block: string) => `blocked: ${block}`,
+	getPersonaChangeBlock: () => personaChange.block,
 	isClientSystemMessage: () => false,
 	isEmbedsSuppressed: () => false,
 	requestSpeakMessage: vi.fn(),
@@ -114,6 +118,7 @@ describe('useMessageActionMenuData persona reactivity (tyne-chat/tyne#937)', () 
 
 	beforeEach(() => {
 		PersonaStore.reset();
+		personaChange.block = null;
 		container = document.createElement('div');
 		document.body.appendChild(container);
 		root = createRoot(container);
@@ -162,5 +167,42 @@ describe('useMessageActionMenuData persona reactivity (tyne-chat/tyne#937)', () 
 			PersonaStore.setPersonas([]);
 		});
 		expect(latestItemIds).not.toContain(messageActionMenuItemIds.changePersona);
+	});
+
+	// The message is a forward: Edit is not offered for it, and "Change persona" still follows the thread.
+	it.each([
+		{name: 'stays enabled while the thread takes edits', block: null, disabled: false, subtext: undefined},
+		{
+			name: 'is greyed out with the reason in a closed thread (tyne-chat/tyne#1264)',
+			block: 'THREAD_ARCHIVED',
+			disabled: true,
+			subtext: 'blocked: THREAD_ARCHIVED',
+		},
+	])('$name', ({block, disabled, subtext}) => {
+		personaChange.block = block;
+		addTestPersona(PersonaStore, {name: 'Alice'});
+		const message = {
+			id: 'msg-2',
+			channelId: 'ch-1',
+			state: MessageStates.SENT,
+			messageSnapshots: [{}],
+			isCurrentUserAuthor: () => true,
+			isUserMessage: () => true,
+		} as unknown as Parameters<typeof useMessageActionMenuData>[0];
+		let item: {disabled?: boolean; subtext?: string} | undefined;
+		const Probe = observer(() => {
+			const {groups} = useMessageActionMenuData(message);
+			item = groups
+				.flatMap((group) => group.items)
+				.find(
+					(candidate) => 'id' in candidate && candidate.id === messageActionMenuItemIds.changePersona,
+				) as typeof item;
+			return null;
+		});
+		act(() => {
+			root.render(createElement(Probe));
+		});
+		expect(item).toMatchObject({disabled});
+		expect(item?.subtext).toBe(subtext);
 	});
 });
