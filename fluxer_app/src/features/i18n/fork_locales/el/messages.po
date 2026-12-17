@@ -453,6 +453,14 @@ msgstr "Διαγράφηκε στις {date}"
 msgid "Detected System Name / Tag"
 msgstr "Εντοπισμένο όνομα / ετικέτα συστήματος"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Απόρριψη αλλαγών"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Απόρριψη των μη αποθηκευμένων αλλαγών;"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Ετικέτα εμφάνισης"
@@ -855,6 +863,10 @@ msgstr "Το σενάριό της έχει πρόβλημα."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Κράτησε και τις δύο"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Συνέχεια επεξεργασίας"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Διαγράψατε την {name} στο {productName}. Επαναφο�
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "Θα χρειαστείτε ένα από τα κλειδιά πρόσβασής σας για να συνδεθείτε σε μια νέα συσκευή. Αν χάσετε όλα τα κλειδιά πρόσβασης, μπορεί να χάσετε οριστικά την πρόσβαση στον λογαριασμό σας. Θα λάβετε ένα νέο σύνολο εφεδρικών κωδικών για να τους αποθηκεύσετε, ώστε να έχετε πάντα έναν τρόπο να συνδεθείτε. Όσοι εφεδρικοί κωδικοί είχατε πριν παύουν να λειτουργούν."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Οι αλλαγές σας δεν έχουν αποθηκευτεί. Μετά την απόρριψη δεν μπορούν να ανακτηθούν."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
