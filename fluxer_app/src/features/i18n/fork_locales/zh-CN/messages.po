@@ -453,6 +453,14 @@ msgstr "删除于 {date}"
 msgid "Detected System Name / Tag"
 msgstr "检测到的系统名称 / 标签"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "放弃更改"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "放弃未保存的更改？"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "显示标签"
@@ -855,6 +863,10 @@ msgstr "它的脚本有问题。"
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "两个都保留"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "继续编辑"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "你已于 {date} 在 {productName} 中删除了 {name}。要恢复 {name
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "你已在 {productName} 中删除了 {name}。要恢复 {name} 吗？"
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "你的更改尚未保存。放弃后将无法恢复。"
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

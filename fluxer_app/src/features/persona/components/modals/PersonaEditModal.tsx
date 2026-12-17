@@ -29,6 +29,7 @@ import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {confirmDiscardChanges} from '@app/features/ui/unsaved_changes/ForkDiscardChangesModal';
 import {useModalCloseGuard} from '@app/features/ui/unsaved_changes/useModalCloseGuard';
 import {AccentColorPicker} from '@app/features/user/components/modals/tabs/my_profile_tab/AccentColorPicker';
 import {AvatarUploader} from '@app/features/user/components/modals/tabs/my_profile_tab/AvatarUploader';
@@ -464,6 +465,32 @@ function formatTagDisplay(tag: {prefix: string; suffix: string}, text: string): 
 	return '';
 }
 
+/** Whether the persona's own fields differ from where the editor started: the saved persona, or a copy as it opened. */
+function fieldsDifferFrom(formData: PersonaFormState, initial: PersonaFormState): boolean {
+	if (formData.name.trim() !== initial.name.trim()) return true;
+	if (!sameAliases(formData.aliases, initial.aliases)) return true;
+	if (formData.pronouns.trim() !== initial.pronouns.trim()) return true;
+	if (formData.avatarHash !== initial.avatarHash) return true;
+	if (formData.bannerHash !== initial.bannerHash) return true;
+	if (formData.pendingAvatar !== null || formData.pendingBanner !== null) return true;
+	if (formData.accentColor !== initial.accentColor) return true;
+	if (formData.bio.trim() !== initial.bio.trim()) return true;
+	if (formData.visibility !== initial.visibility) return true;
+	if (formData.mentionableBy !== initial.mentionableBy) return true;
+	if (formData.autoTagDisabled !== initial.autoTagDisabled) return true;
+	if (!signatureEmojisEqual(formData.signatureEmojis, initial.signatureEmojis)) return true;
+
+	const formTags = formData.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
+	const initTags = initial.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
+	if (formTags.length !== initTags.length) return true;
+	for (let i = 0; i < formTags.length; i++) {
+		if (formTags[i].prefix !== initTags[i].prefix || formTags[i].suffix !== initTags[i].suffix) {
+			return true;
+		}
+	}
+	return false;
+}
+
 export interface PersonaEditModalProps {
 	persona?: Persona | null;
 	/** Start a new persona as a copy of this one (`openPersonaDuplicateModal`). */
@@ -590,28 +617,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 				formData.signatureEmojis.length > 0
 			);
 		}
-		if (formData.name.trim() !== initial.name.trim()) return true;
-		if (!sameAliases(formData.aliases, initial.aliases)) return true;
-		if (formData.pronouns.trim() !== initial.pronouns.trim()) return true;
-		if (formData.avatarHash !== initial.avatarHash) return true;
-		if (formData.bannerHash !== initial.bannerHash) return true;
-		if (formData.pendingAvatar !== null || formData.pendingBanner !== null) return true;
-		if (formData.accentColor !== initial.accentColor) return true;
-		if (formData.bio.trim() !== initial.bio.trim()) return true;
-		if (formData.visibility !== initial.visibility) return true;
-		if (formData.mentionableBy !== initial.mentionableBy) return true;
-		if (formData.autoTagDisabled !== initial.autoTagDisabled) return true;
-		if (!signatureEmojisEqual(formData.signatureEmojis, initial.signatureEmojis)) return true;
-
-		const formTags = formData.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
-		const initTags = initial.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
-		if (formTags.length !== initTags.length) return true;
-		for (let i = 0; i < formTags.length; i++) {
-			if (formTags[i].prefix !== initTags[i].prefix || formTags[i].suffix !== initTags[i].suffix) {
-				return true;
-			}
-		}
-		return false;
+		return fieldsDifferFrom(formData, initial);
 	}, [formData]);
 	const groupsChanged = hasGroupEdits(PersonaGroups.groups, formData.id, formData.groupEdits);
 	const hasUnsavedChanges = personaFieldsChanged || groupsChanged;
@@ -638,9 +644,19 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 		return true;
 	});
 
+	// Reset, and Cancel on a copy someone has changed, ask first (tyne-chat/tyne#1258).
 	const handleResetForm = useCallback(() => {
-		setFormData(initialFormStateRef.current);
+		confirmDiscardChanges(() => setFormData(initialFormStateRef.current));
 	}, []);
+	const handleCancelCopy = useCallback(() => {
+		const initial = initialFormStateRef.current;
+		const groupsShown = (edits: PersonaGroupEdits) => shownGroupIds(PersonaGroups.groups, undefined, edits).join();
+		if (fieldsDifferFrom(formData, initial) || groupsShown(formData.groupEdits) !== groupsShown(initial.groupEdits)) {
+			confirmDiscardChanges(onClose);
+			return;
+		}
+		onClose();
+	}, [formData, onClose]);
 
 	// Duplicate starts from the persona as saved: with edits pending, the bar flashes, as closing does.
 	const handleDuplicate = useCallback(() => {
@@ -1115,7 +1131,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 								<Button
 									variant="secondary"
 									small
-									onClick={onClose}
+									onClick={handleCancelCopy}
 									disabled={isSubmitting}
 									data-flx="persona.persona-edit-modal.button.cancel-copy"
 								>

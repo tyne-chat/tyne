@@ -453,6 +453,14 @@ msgstr "Изтрита на {date}"
 msgid "Detected System Name / Tag"
 msgstr "Открито име / таг на системата"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Отхвърли промените"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Да се отхвърлят ли незапазените промени?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Таг за показване"
@@ -855,6 +863,10 @@ msgstr "Скриптът ѝ има проблем."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Запази и двете"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Продължи редактирането"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Изтрихте {name} в {productName} на {date}. Да се върн
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Изтрихте {name} в {productName}. Да се върне ли {name}?"
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Промените ти не са запазени. След като ги отхвърлиш, не могат да бъдат върнати."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
