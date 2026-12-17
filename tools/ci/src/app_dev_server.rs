@@ -282,13 +282,12 @@ impl AppDevServer {
     }
 
     fn start_css_type_watcher(&self) -> Result<Child> {
-        let tcm = self.project_root.join("node_modules/.bin/tcm");
-        println!(
-            "+ {} src --pattern '**/*.module.css' --watch --silent",
-            tcm.display()
-        );
-        Command::new(tcm)
-            .args(["src", "--pattern", "**/*.module.css", "--watch", "--silent"])
+        // Fork: the fork's generator. tcm types the classes as the stylesheet spells them, not under the
+        // names the build exports (tyne-chat/tyne#1266). One node process, so that killing it ends it.
+        let args = ["--import", "tsx", "scripts/GenerateCssTypes.ts", "--watch"];
+        println!("+ {}", display_command("node", &args));
+        Command::new("node")
+            .args(args)
             .current_dir(&self.project_root)
             .stdin(Stdio::null())
             .stdout(Stdio::inherit())
