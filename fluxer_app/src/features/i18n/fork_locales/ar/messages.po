@@ -453,6 +453,14 @@ msgstr "حُذفت في {date}"
 msgid "Detected System Name / Tag"
 msgstr "اسم / علامة النظام المكتشفة"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "تجاهل التغييرات"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "تجاهل التغييرات غير المحفوظة؟"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "علامة العرض"
@@ -855,6 +863,10 @@ msgstr "هناك مشكلة في نصه البرمجي."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "الإبقاء على الاثنتين"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "متابعة التعديل"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "حذفت {name} في {productName}. هل تريد إعادة {name}؟"
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "ستحتاج إلى أحد مفاتيح المرور لديك لتسجيل الدخول على جهاز جديد. إذا فقدت جميع مفاتيح المرور، فقد تفقد الوصول إلى حسابك. ستحصل على مجموعة جديدة من الرموز الاحتياطية لتحفظها، حتى تبقى لديك طريقة للدخول. وستتوقف أي رموز احتياطية كانت لديك من قبل عن العمل."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "لم تُحفظ تغييراتك. بعد تجاهلها لا يمكن استعادتها."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

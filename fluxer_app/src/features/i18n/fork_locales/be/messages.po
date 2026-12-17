@@ -453,6 +453,14 @@ msgstr "Выдалена {date}"
 msgid "Detected System Name / Tag"
 msgstr "Знойдзеная назва / тэг сістэмы"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Адкінуць змены"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Адкінуць незахаваныя змены?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Бачны тэг"
@@ -855,6 +863,10 @@ msgstr "У яе скрыпце ёсць памылка."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Пакінуць абедзве"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Працягнуць рэдагаванне"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Вы выдалілі {name} у {productName}. Вярнуць {name}?"
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "Каб увайсці на новай прыладзе, спатрэбіцца адзін з вашых ключоў доступу. Калі страціце ўсе ключы доступу, можаце страціць доступ да ўліковага запісу. Вы атрымаеце новы набор рэзервовых кодаў, які трэба захаваць, каб у вас заставаўся спосаб увайсці. Усе рэзервовыя коды, што былі ў вас раней, перастануць працаваць."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Вашы змены не захаваны. Калі іх адкінуць, вярнуць іх будзе немагчыма."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

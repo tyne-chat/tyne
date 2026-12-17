@@ -453,6 +453,14 @@ msgstr "Dihapus {date}"
 msgid "Detected System Name / Tag"
 msgstr "Nama / Tag Sistem Terdeteksi"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Buang perubahan"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Buang perubahan yang belum disimpan?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Tag Tampilan"
@@ -855,6 +863,10 @@ msgstr "Skripnya bermasalah."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Simpan keduanya"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Lanjutkan mengedit"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Kamu menghapus {name} di {productName}. Pulihkan {name}?"
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "Kamu perlu salah satu kunci sandimu untuk masuk di perangkat baru. Jika kamu kehilangan semua kunci sandi, kamu bisa terkunci dari akunmu. Kamu akan mendapat set kode cadangan baru untuk disimpan supaya kamu tetap punya cara untuk masuk. Semua kode cadangan yang kamu miliki sebelumnya tidak akan berfungsi lagi."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Perubahanmu belum disimpan. Setelah dibuang, perubahan tidak bisa dikembalikan."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."

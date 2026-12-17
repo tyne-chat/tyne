@@ -453,6 +453,14 @@ msgstr "Ștearsă pe {date}"
 msgid "Detected System Name / Tag"
 msgstr "Nume / etichetă de sistem detectate"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "Renunță la modificări"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "Renunți la modificările nesalvate?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Etichetă de afișare"
@@ -855,6 +863,10 @@ msgstr "Scriptul ei are o problemă."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Păstrează-le pe amândouă"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Continuă editarea"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Ai șters {name} din {productName}. Vrei să readuci persona {name}?"
 #. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
 msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. You'll get a new set of backup codes to save, so you still have a way in. Any backup codes you had before stop working."
 msgstr "Vei avea nevoie de una dintre cheile tale de acces pentru a te conecta pe un dispozitiv nou. Dacă pierzi toate cheile de acces, poți rămâne definitiv fără acces la contul tău. Vei primi un set nou de coduri de rezervă de salvat, ca să ai în continuare o cale de acces. Codurile de rezervă pe care le aveai înainte nu vor mai funcționa."
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Modificările tale nu au fost salvate. După ce renunți la ele, nu mai pot fi recuperate."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
