@@ -1906,6 +1906,10 @@ msgstr "Aktivizo shiritin e sinjaleve"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne nuk e gjen dosjen. Lidhe sërish diskun ose zgjidh një dosje tjetër."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Tyne nuk arriti ta hapte këtë lidhje."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne nuk ka leje të shkruajë në këtë dosje. Zgjidh një dosje tjetër ose ndrysho lejet e saj."
