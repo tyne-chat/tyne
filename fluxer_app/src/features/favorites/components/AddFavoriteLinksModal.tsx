@@ -62,7 +62,8 @@ const REASON_INVALID_DESCRIPTOR = msg({
 	comment: 'Reason under a link that could not be added to Favorites because the address is not valid.',
 });
 const REASON_UNSUPPORTED_DESCRIPTOR = msg({
-	message: "Fluxer couldn't open this link.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1263).
+	message: "Tyne couldn't open this link.",
 	comment: 'Reason under a link that could not be added to Favorites because the media behind it could not be loaded.',
 });
 const REASON_BLOCKED_DESCRIPTOR = msg({
