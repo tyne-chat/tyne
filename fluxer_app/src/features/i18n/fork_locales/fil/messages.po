@@ -453,6 +453,14 @@ msgstr "Na-delete noong {date}"
 msgid "Detected System Name / Tag"
 msgstr "Natukoy na Pangalan / Tag ng System"
 
+#. Red button in the discard confirmation that throws the unsaved changes away.
+msgid "Discard changes"
+msgstr "I-discard ang mga pagbabago"
+
+#. Title of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Discard unsaved changes?"
+msgstr "I-discard ang mga hindi na-save na pagbabago?"
+
 #. Title of the display tag setting on the personas settings page
 msgid "Display tag"
 msgstr "Ipinapakitang tag"
@@ -855,6 +863,10 @@ msgstr "May problema ang script nito."
 #. Option of the three-way switch for a persona that differs from the import file: the file's version is added as another persona
 msgid "Keep both"
 msgstr "Panatilihin ang dalawa"
+
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+msgid "Keep editing"
+msgstr "Ituloy ang pag-edit"
 
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
@@ -2100,6 +2112,10 @@ msgstr "Na-delete mo si {name} sa {productName} noong {date}. Ibalik si {name}?"
 #. Question in the import review for a persona that was deleted. {name} is its name, {productName} the app name
 msgid "You deleted {name} in {productName}. Bring {name} back?"
 msgstr "Na-delete mo si {name} sa {productName}. Ibalik si {name}?"
+
+#. Body of the confirmation shown when someone presses Reset on settings or a persona with unsaved changes.
+msgid "Your changes haven't been saved. Once discarded, they can't be brought back."
+msgstr "Hindi pa na-save ang mga pagbabago mo. Kapag na-discard, hindi na ito maibabalik."
 
 #. Text of the confirmation when the persona import review is closed before importing
 msgid "Your choices for these members will be lost, and nothing is imported."
