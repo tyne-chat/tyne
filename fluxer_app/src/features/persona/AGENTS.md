@@ -89,7 +89,8 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   setting on where the device stored no choice (`forkReadKeepAttachmentsOnEmptyMessageEdit` in
   `user/state/AdvancedSettings.ts`).
   "Change persona" on one's own message edits only the persona, also on a forward, whose content
-  cannot be edited (the API's `isPersonaOnlyEdit`). The inline edit's selector
+  cannot be edited (the API's `isPersonaOnlyEdit`). A closed or locked thread refuses it as it does Edit, so
+  the menu greys it out with Edit's reason (`getPersonaChangeBlock`, tyne-chat/tyne#1264). The inline edit's selector
   (`channel/components/InlineEditControls.tsx`) keeps its pick in `MessageChangePersona` until Save;
   a typed tag or `\` wins over it (`resolveEditSubprofile`), and the selector shows that as you type.
 
