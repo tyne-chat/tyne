@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 await vi.hoisted(async () => {
 	const {installVoiceMenuTestBootstrap} = await import(
@@ -131,7 +131,10 @@ vi.mock('@app/features/messaging/components/markdown', () => ({
 
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import {PersonaEditModal} from '@app/features/persona/components/modals/PersonaEditModal';
+import {PersonaEditDrafts} from '@app/features/persona/state/PersonaEditDrafts';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
+import {PERSONA_EDIT_DRAFTS_STORAGE_KEY} from '@app/features/platform/state/ForkPersistentStorageKeys';
+import {awaitHydration} from '@app/features/platform/utils/MobXPersistence';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Modal from '@app/features/ui/state/Modal';
@@ -153,6 +156,11 @@ describe('PersonaEditModal Component', () => {
 	let container: HTMLDivElement;
 	let root: Root;
 
+	beforeAll(async () => {
+		await awaitHydration(PERSONA_EDIT_DRAFTS_STORAGE_KEY);
+		await vi.waitFor(() => expect(PersonaEditDrafts.hydrated).toBe(true));
+	});
+
 	beforeEach(() => {
 		container = document.createElement('div');
 		document.body.appendChild(container);
@@ -161,6 +169,8 @@ describe('PersonaEditModal Component', () => {
 		runInAction(() => {
 			PersonaStore.reset();
 		});
+		// Every test types into an editor and unmounts it, which keeps a draft (tyne-chat/tyne#1267).
+		PersonaEditDrafts.clear();
 	});
 
 	afterEach(() => {
@@ -990,5 +1000,150 @@ describe('PersonaEditModal Component', () => {
 			setTimeoutSpy.mockRestore();
 			Modal.popAll();
 		}
+	});
+
+	// Unsaved edits stay on this device when something closes the editor anyway, and come back when it
+	// opens again (tyne-chat/tyne#1267).
+	describe('drafts kept on this device', () => {
+		const ACCOUNT = '100000000000000001';
+		const mercy = {id: '100000000000000066', name: 'Mercy', pronouns: 'she/her', bio: 'Old bio'} as any;
+		const query = (flx: string) => document.body.querySelector(`[data-flx="${flx}"]`) as HTMLElement | null;
+		const setValue = async (flx: string, value: string) => {
+			const field = query(flx) as HTMLInputElement | HTMLTextAreaElement;
+			const prototype =
+				field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(field, value);
+				field.dispatchEvent(new Event('input', {bubbles: true}));
+			});
+		};
+		const value = (flx: string) => (query(flx) as HTMLInputElement | HTMLTextAreaElement).value;
+		const open = async (props: Record<string, unknown> = {persona: mercy}) => {
+			const onClose = vi.fn();
+			await act(async () => {
+				root.render(
+					<PersonaEditModal
+						onClose={onClose}
+						{...props}
+						data-flx="persona.persona-edit-modal-test.persona-edit-modal--drafts"
+					/>,
+				);
+			});
+			return onClose;
+		};
+		/** As a closed window or an ended session closes it: no Save, no Reset. */
+		const closeAnyway = () => {
+			act(() => {
+				root.unmount();
+			});
+			root = createRoot(container);
+		};
+		const bannerText = () => query('persona.persona-edit-modal.banner-text')?.textContent ?? '';
+		const BIO = 'persona.persona-edit-modal.textarea.bio';
+		const PRONOUNS = 'persona.persona-edit-modal.input.pronouns';
+
+		afterAll(() => {
+			PersonaEditDrafts.clear();
+		});
+
+		it('keeps the edits when the editor closes anyway, and brings them back when it opens again', async () => {
+			await open();
+			await setValue(BIO, 'A long bio, typed and never saved');
+			closeAnyway();
+			expect(PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`)?.form).toMatchObject({
+				bio: 'A long bio, typed and never saved',
+			});
+
+			await open();
+			expect(value(BIO)).toBe('A long bio, typed and never saved');
+			expect(bannerText()).toMatch(/^Restored unsaved changes \(.+\)\.$/);
+
+			// The notice gives way to the usual text at the next edit.
+			await setValue(PRONOUNS, 'she/they');
+			expect(bannerText()).toBe('You have unsaved changes.');
+		});
+
+		it('brings back only what was changed here, over what was saved elsewhere since', async () => {
+			await open();
+			await setValue(BIO, 'Typed here');
+			closeAnyway();
+
+			await open({persona: {...mercy, pronouns: 'they/them'}});
+			expect(value(BIO)).toBe('Typed here');
+			expect(value(PRONOUNS)).toBe('they/them');
+		});
+
+		it('drops the draft when the persona is saved', async () => {
+			await open();
+			await setValue(BIO, 'Saved now');
+			await act(async () => {
+				(query('persona.persona-edit-modal.button.save') as HTMLButtonElement).click();
+			});
+			expect(PersonaCommands.updatePersona).toHaveBeenCalled();
+			closeAnyway();
+			expect(PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`)).toBeNull();
+		});
+
+		it('drops the draft when the changes are discarded with Reset', async () => {
+			await open();
+			await setValue(BIO, 'Not wanted');
+			await act(async () => {
+				(query('persona.persona-edit-modal.button.reset') as HTMLButtonElement).click();
+			});
+			await confirmDiscard();
+			closeAnyway();
+			expect(PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`)).toBeNull();
+		});
+
+		it('keeps a draft of a new persona, and of a copy, apart from the persona', async () => {
+			await open({});
+			await setValue('persona.persona-edit-modal.input.name', 'Brand new');
+			closeAnyway();
+			expect(PersonaEditDrafts.get(ACCOUNT, 'new')?.form).toMatchObject({name: 'Brand new'});
+			expect(PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`)).toBeNull();
+
+			await open({});
+			expect(value('persona.persona-edit-modal.input.name')).toBe('Brand new');
+		});
+
+		it('does not keep picked pictures, and says so when it brings the rest back', async () => {
+			await open();
+			await act(async () => {
+				(query('persona.persona-edit-modal-test.pick-avatar') as HTMLButtonElement).click();
+			});
+			closeAnyway();
+			// A picture alone leaves nothing to bring back.
+			expect(PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`)).toBeNull();
+
+			await open();
+			await act(async () => {
+				(query('persona.persona-edit-modal-test.pick-avatar') as HTMLButtonElement).click();
+			});
+			await setValue(BIO, 'With a picture');
+			closeAnyway();
+			const draft = PersonaEditDrafts.get(ACCOUNT, `persona:${mercy.id}`);
+			expect(draft?.droppedPictures).toBe(true);
+			expect(JSON.stringify(draft)).not.toContain('base64');
+
+			await open();
+			expect(value(BIO)).toBe('With a picture');
+			expect(bannerText()).toMatch(/without the new pictures\.$/);
+		});
+
+		it('drops the draft of a copy when its changes are discarded with Cancel', async () => {
+			const lyra = {id: '100000000000000077', name: 'Lyra', pronouns: 'she/her'} as any;
+			runInAction(() => {
+				PersonaStore.setPersonas([lyra]);
+			});
+			const onClose = await open({copyOf: lyra});
+			await setValue(PRONOUNS, 'they/them');
+			await act(async () => {
+				(query('persona.persona-edit-modal.button.cancel-copy') as HTMLButtonElement).click();
+			});
+			await confirmDiscard();
+			expect(onClose).toHaveBeenCalledTimes(1);
+			closeAnyway();
+			expect(PersonaEditDrafts.get(ACCOUNT, `copy:${lyra.id}`)).toBeNull();
+		});
 	});
 });
