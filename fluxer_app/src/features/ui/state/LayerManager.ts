@@ -5,6 +5,10 @@ import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {getActivePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import type {PopoutKey} from '@app/features/ui/popover';
 
+// Fork imports.
+
+import {forkNoteRemovedLayerPlace, forkPlaceReAddedLayer} from '@app/features/ui/unsaved_changes/ForkLayerOrder';
+
 export const LayerType = Object.freeze({
 	CONTEXT_MENU: 'contextmenu',
 	MODAL: 'modal',
@@ -64,6 +68,8 @@ class LayerManager {
 		onClose?: () => void,
 		ownerDocument: Document = getActivePortalHost()?.ownerDocument ?? document,
 	) {
+		// Fork: a re-render that adds the layer again keeps its place, so Escape stays with the dialog on top (tyne-chat/tyne#1259).
+		if (forkPlaceReAddedLayer(this.layers, {type, key, onClose, ownerDocument})) return;
 		this.removeLayer(type, key);
 		this.layers.push({
 			type,
@@ -74,6 +80,8 @@ class LayerManager {
 	}
 
 	removeLayer(type: LayerType, key: string | PopoutKey) {
+		// Fork: remembers the layer's place for a re-render that adds it again (tyne-chat/tyne#1259).
+		forkNoteRemovedLayerPlace(this.layers, {type, key});
 		this.layers = this.layers.filter((layer) => !(layer.type === type && layer.key === key));
 	}
 
