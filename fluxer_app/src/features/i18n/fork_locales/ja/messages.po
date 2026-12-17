@@ -1906,6 +1906,14 @@ msgstr "シグナルバーをオンにする"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne がフォルダーを見つけられません。ドライブを接続し直すか、別のフォルダーを選択してください。"
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne はこのフォルダーを見つけられません。フォルダーが戻ればテーマを再読み込みします。"
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne はこのフォルダーを開けません。もう一度インポートして監視を続けてください。"
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne はこのリンクを開けませんでした。"

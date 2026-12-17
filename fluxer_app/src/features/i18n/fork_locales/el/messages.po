@@ -1906,6 +1906,14 @@ msgstr "Ενεργοποίηση γραμμής σημάτων"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Το Tyne δεν βρίσκει τον φάκελο. Συνδέστε ξανά τη μονάδα ή επιλέξτε άλλο φάκελο."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Το Tyne δεν βρίσκει αυτόν τον φάκελο. Θα φορτώσει ξανά τα θέματα όταν ο φάκελος επιστρέψει."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Το Tyne δεν μπορεί να ανοίξει αυτόν τον φάκελο. Εισάγετέ τον ξανά για να συνεχίσετε την παρακολούθηση."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Το Tyne δεν μπόρεσε να ανοίξει αυτόν τον σύνδεσμο."
