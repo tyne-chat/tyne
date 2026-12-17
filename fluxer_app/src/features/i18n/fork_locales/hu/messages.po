@@ -1906,6 +1906,10 @@ msgstr "Jelzősáv bekapcsolása"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "A Tyne nem találja a mappát. Csatlakoztasd újra a meghajtót, vagy válassz másik mappát."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "A Tyne nem tudta megnyitni ezt a linket."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "A Tyne nem írhat ebbe a mappába. Válassz másik mappát, vagy módosítsd az engedélyeit."
