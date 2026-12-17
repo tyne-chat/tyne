@@ -1906,6 +1906,14 @@ msgstr "시그널 바 켜기"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne이 폴더를 찾을 수 없습니다. 드라이브를 다시 연결하거나 다른 폴더를 선택하세요."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne에서 이 폴더를 찾을 수 없습니다. 폴더가 다시 생기면 테마를 다시 불러옵니다."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne에서 이 폴더를 열 수 없습니다. 계속 감시하려면 다시 가져오세요."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne에서 이 링크를 열지 못했습니다."
