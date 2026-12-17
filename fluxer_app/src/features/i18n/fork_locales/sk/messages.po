@@ -1906,6 +1906,10 @@ msgstr "Zapnúť lištu signálov"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne nemôže nájsť priečinok. Znova pripojte disk alebo vyberte iný priečinok."
 
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+msgid "Tyne couldn't open this link."
+msgstr "Aplikácii Tyne sa nepodarilo otvoriť tento odkaz."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne nemá povolenie zapisovať do tohto priečinka. Vyberte iný priečinok alebo zmeňte jeho povolenia."
