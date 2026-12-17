@@ -29,6 +29,7 @@ import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {useModalCloseGuard} from '@app/features/ui/unsaved_changes/useModalCloseGuard';
 import {AccentColorPicker} from '@app/features/user/components/modals/tabs/my_profile_tab/AccentColorPicker';
 import {AvatarUploader} from '@app/features/user/components/modals/tabs/my_profile_tab/AvatarUploader';
 import {BannerUploader} from '@app/features/user/components/modals/tabs/my_profile_tab/BannerUploader';
@@ -628,6 +629,14 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 		}
 		onClose();
 	}, [isCopy, hasUnsavedChanges, triggerFlash, onClose]);
+
+	// Anything closing "the dialog on top" asks first: the settings window's own close used to pop this
+	// editor, edits and all, when Escape reached it (tyne-chat/tyne#1259).
+	useModalCloseGuard(() => {
+		if (!isCopy && !hasUnsavedChanges) return false;
+		triggerFlash();
+		return true;
+	});
 
 	const handleResetForm = useCallback(() => {
 		setFormData(initialFormStateRef.current);
