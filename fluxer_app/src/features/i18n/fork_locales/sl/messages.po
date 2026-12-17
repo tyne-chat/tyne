@@ -1906,6 +1906,14 @@ msgstr "Vklopi vrstico signalov"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne ne najde mape. Znova priklopite pogon ali izberite drugo mapo."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne ne najde te mape. Teme bo znova naložil, ko bo mapa spet na voljo."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne ne more odpreti te mape. Znova jo uvozite, da jo bo še naprej spremljal."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Aplikacija Tyne ni mogla odpreti te povezave."

@@ -1906,6 +1906,14 @@ msgstr "开启信号栏"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne 找不到该文件夹。请重新连接驱动器或选择其他文件夹。"
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne 找不到此文件夹。文件夹恢复后会重新加载主题。"
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne 无法打开此文件夹。请重新导入以继续监视。"
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne 无法打开此链接。"

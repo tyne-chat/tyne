@@ -1906,6 +1906,14 @@ msgstr "Signalleiste einschalten"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne findet den Ordner nicht. Schließe das Laufwerk wieder an oder wähle einen anderen Ordner."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne kann diesen Ordner nicht finden. Die Themes werden wieder geladen, sobald der Ordner wieder da ist."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne kann diesen Ordner nicht öffnen. Importiere ihn erneut, um ihn weiter zu überwachen."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne konnte diesen Link nicht öffnen."

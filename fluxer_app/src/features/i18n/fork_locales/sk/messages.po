@@ -1906,6 +1906,14 @@ msgstr "Zapnúť lištu signálov"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne nemôže nájsť priečinok. Znova pripojte disk alebo vyberte iný priečinok."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne nemôže nájsť tento priečinok. Keď sa priečinok vráti, motívy znova načíta."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne nemôže otvoriť tento priečinok. Ak ho chcete ďalej sledovať, importujte ho znova."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Aplikácii Tyne sa nepodarilo otvoriť tento odkaz."

@@ -1906,6 +1906,14 @@ msgstr "Включване на лентата със сигнали"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne не може да намери папката. Свържи отново диска или избери друга папка."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne не може да намери тази папка. Темите ще се заредят отново, когато папката се върне."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne не може да отвори тази папка. Импортирай я отново, за да продължиш да я наблюдаваш."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne не успя да отвори този линк."

@@ -1906,6 +1906,14 @@ msgstr "Activa la barra de senyals"
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Tyne no troba la carpeta. Torna a connectar la unitat o tria una altra carpeta."
 
+#. Shown for a watched theme folder in Settings > Themes when the folder was moved, deleted or disconnected.
+msgid "Tyne can't find this folder. It will load the themes again when the folder is back."
+msgstr "Tyne no troba aquesta carpeta. Tornarà a carregar els temes quan la carpeta torni a ser-hi."
+
+#. Shown for a watched theme folder in Settings > Themes when the desktop app no longer has permission to read it.
+msgid "Tyne can't open this folder. Import it again to keep watching it."
+msgstr "Tyne no pot obrir aquesta carpeta. Torna-la a importar per continuar seguint-la."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Tyne no ha pogut obrir aquest enllaç."
