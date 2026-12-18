@@ -98,6 +98,10 @@ import {
 } from '@pkgs/media_proxy_utils/src/AttachmentUrlSignature';
 import mime from 'mime';
 
+// Fork imports.
+
+import {forkCopyStoredExtras, forkDeleteStoredExtras} from '@app/api/channel/services/message/ForkAudioExtras';
+
 const EVENT_BATCH = 100;
 const RESYNC_THRESHOLD = 200;
 const LIST_SCAN_LIMIT = 5000;
@@ -653,6 +657,8 @@ export class FavoritesService {
 			await this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
 			throw metadata === null ? new MediaMetadataError('URL') : new ContentBlockedError();
 		}
+		// Fork: an audio file's cover and waveform go with its copy (tyne-chat/tyne#873).
+		if (sourceKey) await forkCopyStoredExtras(this.deps.storage, sourceKey, key);
 		return this.attachStoredFile(user.id, row.item_id, {attachmentId, filename, key, metadata});
 	}
 
@@ -905,6 +911,8 @@ export class FavoritesService {
 		await this.deps.storage.deleteObject(Config.s3.buckets.cdn, key).catch((error) => {
 			Logger.warn({error, itemId: row.item_id.toString()}, 'Failed to delete the stored file of a favorite');
 		});
+		// Fork: with its cover and waveform (tyne-chat/tyne#873).
+		await forkDeleteStoredExtras(this.deps.storage, key);
 		await this.deps.purgeQueue.addUrls([`${Config.endpoints.media}/${key}`]);
 	}
 
