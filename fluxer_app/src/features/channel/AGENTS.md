@@ -100,8 +100,8 @@ The rules are in `persona/AGENTS.md`; this is where each part is drawn:
   clears the editor, `value`, `wireValue` and segments. The persona is picked in `sendMessage`, not
   here (`messaging/AGENTS.md`). The @everyone confirmation passes the real `hasAttachments` (fork;
   upstream passes `false`), so a tag alone with files can go out.
-- **Stickers, GIFs, memes:** `useTextareaExpressionHandlers` gets the fork's `clearComposer`, used
-  only when the text was used up (a tag or escape alone; tyne-chat/tyne#122).
+- **Stickers, GIFs, favourites:** `useTextareaExpressionHandlers` gets the fork's `clearComposer`,
+  used only when the text was used up (a tag or escape alone; tyne-chat/tyne#122).
 - **Shift-drop:** `UploadManager` builds its own optimistic message and calls `MessageCommands.send`
   itself, sent as the channel's selection (`getActiveSubprofile`) and without `reserveSend`.
 - **Fork additions:** `PersonaComposerPill` after the plus button, given `wireValue` and
