@@ -329,10 +329,12 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   `fluxer_common/js/fluxer-constants/src/ForkAttachmentConstants.ts`). `cover=1` on the attachment's signed URL
   serves the cover. The waveform is also stored as an object, for pasted links to the file: a link
   embed's audio gets the same flags (`infrastructure/ForkLinkedAudioExtras.ts`) and the apps load
-  the waveform once with `waveform=1`. Saved media sent again gets both, as an upload does, and
-  saved audio in the Media tab shows its cover or else its waveform
-  (`pickers/memes/ForkSavedAudioTile.tsx`; tyne-chat/tyne#879). The strip retries without the cover
-  when the container cannot hold one (WAV, AAC, Ogg). Files:
+  the waveform once with `waveform=1`. A favourite keeps both: a stored copy gets them copied
+  with the file and loses them with it (hooks in `FavoritesService`), and a favourite sent again
+  gets them, as an upload does (`processFavoriteItem`). An audio favourite in the Favorites grid
+  shows its cover or else its waveform (`favorites/components/ForkFavoriteAudioTile.tsx`;
+  tyne-chat/tyne#879). The strip retries without the cover when the container cannot hold one (WAV,
+  AAC, Ogg). Files:
   `fluxer_api/src/api/channel/services/message/ForkAudioExtras.ts`,
   `fluxer_media_proxy/src/media_process/fork_audio_extras.rs`, web
   `features/channel/components/embeds/media/fork_audio/`, phone `attachment_audio_card_fork.dart`;
