@@ -11,7 +11,9 @@ import {
 import {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import {MessageInteractionRepository} from '@app/api/channel/repositories/MessageInteractionRepository';
 import {MessageRepository} from '@app/api/channel/repositories/MessageRepository';
+import {upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {FavoriteMemes} from '@app/api/Tables';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {UserHarvest} from '@app/api/user/UserHarvestModel';
@@ -147,15 +149,31 @@ describe('lists shown newest first', () => {
 	test('favorite memes', async () => {
 		const repository = new FavoriteMemeRepository();
 		for (let i = 0; i < 3; i++) {
-			await repository.create({
-				user_id: USER,
-				meme_id: createMemeID(FIRST_ID + BigInt(i)),
-				name: `meme ${i}`,
-				attachment_id: createAttachmentID(FIRST_ID + BigInt(i)),
-				filename: `meme-${i}.png`,
-				content_type: 'image/png',
-				size: 1n,
-			});
+			// Upstream's favourites (fluxerapp/fluxer#4771) removed the repository's create: write the legacy row directly.
+			await upsertOne(
+				FavoriteMemes.upsertAll({
+					user_id: USER,
+					meme_id: createMemeID(FIRST_ID + BigInt(i)),
+					name: `meme ${i}`,
+					alt_text: null,
+					tags: [],
+					attachment_id: createAttachmentID(FIRST_ID + BigInt(i)),
+					filename: `meme-${i}.png`,
+					content_type: 'image/png',
+					content_hash: null,
+					size: 1n,
+					width: null,
+					height: null,
+					duration: null,
+					is_gifv: false,
+					klipy_slug: null,
+					tenor_id_str: null,
+					media_formats: null,
+					placeholder: null,
+					nsfw: null,
+					version: 1,
+				}),
+			);
 		}
 
 		const memes = await repository.findByUserId(USER);
