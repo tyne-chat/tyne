@@ -6,6 +6,7 @@ import {createNewDm, markNewDmRead, type NewDmDeps, type PlanNewDm} from '@app/a
 import {Channel} from '@app/api/models/Channel';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {ContentWarningLevel} from '@fluxer/constants/src/GuildConstants';
+import {MAX_GROUP_DM_RECIPIENTS} from '@fluxer/constants/src/LimitConstants';
 import {describe, expect, it} from 'vitest';
 
 const SERAPHIM = 1523146531119562752n as UserID;
@@ -186,10 +187,13 @@ describe('createNewDm for a group DM', () => {
 	});
 
 	it('keeps to Tyne’s limits: its size, and each person’s open group DMs', async () => {
-		const big = {...group, members: Array.from({length: 51}, (_, i) => String(9000n + BigInt(i)))};
+		const tooMany = MAX_GROUP_DM_RECIPIENTS + 1;
+		const big = {...group, members: Array.from({length: tooMany}, (_, i) => String(9000n + BigInt(i)))};
 		big.group = {owner_id: big.members[0], name: null};
 		const {deps} = fakes({exists: big.members.map((m) => BigInt(m) as UserID)});
-		await expect(createNewDm(big, deps, false)).rejects.toThrow(/at most 50 people/);
+		await expect(createNewDm(big, deps, false)).rejects.toThrow(
+			`a group DM holds at most ${MAX_GROUP_DM_RECIPIENTS} people, not ${tooMany}`,
+		);
 		const full = fakes({...everyone, openGroupDms: 150});
 		await expect(createNewDm(group, full.deps, true)).rejects.toThrow(/as many open group DMs as Tyne allows/);
 		expect(full.calls).toEqual([]);
