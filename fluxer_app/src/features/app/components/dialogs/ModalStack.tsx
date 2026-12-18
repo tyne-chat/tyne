@@ -8,13 +8,18 @@ import {AnimatePresence} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import {useContext} from 'react';
 
+// Fork imports.
+
+import {forkShowModalUnderQuestion} from '@app/features/ui/unsaved_changes/ForkModalStackVisibility';
+
 interface ModalStackProps {
 	ownerDocument?: Document;
 }
 
 export const ModalStack = observer(({ownerDocument = document}: ModalStackProps) => {
 	useContext(LinguiContext);
-	const orderedModals = Modal.getOrderedModals(ownerDocument);
+	// Fork: the dialog under "Discard unsaved changes?" stays in view (tyne-chat/tyne#1258).
+	const orderedModals = forkShowModalUnderQuestion(Modal.getOrderedModals(ownerDocument));
 	return (
 		<AnimatePresence data-flx="app.modal-stack.animate-presence">
 			{orderedModals.map(
