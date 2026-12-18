@@ -137,8 +137,11 @@ test.describe('Nothing overflows a narrow window', () => {
 		await expectInsideWindow(page, page.locator('[data-flx="channel.channel-page-header-title.header-label"]'));
 		await expectNoSidewaysScroll(page);
 
+		// On a computer, /bookmarks opens the inbox on its Bookmarks tab since upstream's favourites
+		// (fluxerapp/fluxer#4771); phones keep the page.
 		await page.goto('/bookmarks');
-		await expectInsideWindow(page, page.locator('[data-flx="messaging.message-list-page.title"]'));
+		await expect(page.locator('[data-flx="messaging.inbox-popout.inbox-panel-bookmarks"]')).toBeVisible();
+		await expectInsideWindow(page, page.locator('[data-flx="messaging.inbox-popout.container"]'));
 		await expectNoSidewaysScroll(page);
 
 		await page.goto('/channels/@explore');
