@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "e56754a982484f42"
+			"hash": "3e928616ec700152"
 		},
 		{
 			"linter": "web-safety",
@@ -19,7 +19,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "5812c45a078ea5c0"
+			"hash": "33d36ef520eae1bc"
 		},
 		{
 			"linter": "web-safety",
@@ -140,7 +140,7 @@
 			"target": "JSX text",
 			"symbol": "GIF",
 			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
-			"hash": "fd5c90039ea04754"
+			"hash": "03cbfe1dffac0f12"
 		},
 		{
 			"linter": "string",
@@ -151,26 +151,6 @@
 			"symbol": "GIF",
 			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
 			"hash": "dddc30ea3226c5ac"
-		},
-		{
-			"linter": "string",
-			"rule": "string-lint",
-			"file": "fluxer_app/src/features/channel/components/MobileMemesPicker.tsx",
-			"enclosing": "GifIndicator",
-			"target": "JSX text",
-			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
-			"hash": "9ec74f812c51d2bf"
-		},
-		{
-			"linter": "string",
-			"rule": "string-lint",
-			"file": "fluxer_app/src/features/channel/components/pickers/memes/MemeGridItem.tsx",
-			"enclosing": "GifIndicator",
-			"target": "JSX text",
-			"symbol": "GIF",
-			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
-			"hash": "4ca30c31a48312cc"
 		},
 		{
 			"linter": "string",
@@ -550,7 +530,7 @@
 			"symbol": "subscribe()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "8e94cfe141f03332"
+			"hash": "58c1c6707b2b61e7"
 		},
 		{
 			"linter": "web-safety",
@@ -1333,7 +1313,7 @@
 			"file": "fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "fbeaf45ba65d505d"
+			"hash": "4eb9b829559cedb4"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1458,8 +1438,9 @@
 			"enclosing": "useFavoritesRemote",
 			"symbol": "setState()",
 			"target": "useEffect",
-			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4, favorites behind an experiment that is off on Tyne): the cleanup aborts the request, and RestTransport rejects an aborted request with an AbortError DOMException, which the catch returns on before the write; the write only clears the pending flag of the current state.",
-			"hash": "ece0f91598b515d3"
+			"count": 2,
+			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4; re-checked 2026-12-18 at 795013fc34, where Favorites is always on, fluxerapp/fluxer#4771): the cleanup aborts the request; the then-branch returns when controller.signal is aborted, and the catch returns on the AbortError DOMException RestTransport rejects an aborted request with; the catch's write only clears the pending flag of the current state.",
+			"hash": "18338470a5d88ccc"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1480,6 +1461,27 @@
 			"target": "fluxer_app/src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.module.css",
 			"reason": "Checked in source (2026-12-13, tyne-chat/tyne#1215): GuildAuditLogTab.module.css defines no target_ class under any spelling (no targetX either), so upstream's styles[targetClassKey] has always been undefined and clsx drops it; nothing is lost on screen. Its sibling type_${…} lost the action colours and is fixed through ForkGuildAuditLogEntryTone.",
 			"hash": "d4ef2198ef34d4c4"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/channel/components/pickers/gif/GifPickerGrid.tsx",
+			"enclosing": "GifPickerGrid",
+			"symbol": "FavoritesPickerSettings.gifPickerItems",
+			"target": "useMemo",
+			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): gifPickerItems reads the store's gifsProviderOnly; the observer reads it in its render and the dependency array holds it as the local providerOnly, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
+			"hash": "45ff8faf0ae26828"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/favorites/components/FavoritesCollection.tsx",
+			"enclosing": "FavoritesPicker",
+			"symbol": "FavoritesPickerSettings.collectionItems",
+			"target": "useMemo",
+			"count": 2,
+			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): both memos (allItems, items) call collectionItems, which reads the store's showProviderGifs; the observer reads it in its render and both dependency arrays hold it as the local showProviderGifs, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
+			"hash": "0d81bf682de3ae1b"
 		}
 	]
 }
