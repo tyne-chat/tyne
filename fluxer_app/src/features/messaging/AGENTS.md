@@ -167,7 +167,7 @@ Fork-owned: `state/MessageChangePersona.ts`, `state/InlineEditUploads.ts`,
 
 | File | Fork change |
 |---|---|
-| `components/popouts/SavedMessagesContent.tsx`, `components/pages/SavedMessagesPage.tsx` | the × (and a missing bookmark's remove) call `requestRemoveBookmark`: removing a bookmark asks first, as the pins list's × does, and Shift skips the question (tyne-chat/tyne#742). The message menu, the shortcut and the phone layout's bookmarks sheet do the same (`channel/AGENTS.md`) |
+| `favorites/components/BookmarkCard.tsx` (the bookmarks list of the inbox, the bookmarks page and the phone layout's bookmarks sheet, since fluxerapp/fluxer#4771) | `runBookmarkAction`'s remove (the ×, the card's menu, a missing bookmark's remove) calls `requestRemoveBookmarkItem`: removing a bookmark asks first, as the pins list's × does (tyne-chat/tyne#742). The card does not pass on the click, so Shift does not skip the question there; the message menu and the shortcut keep the Shift skip (`channel/AGENTS.md`) |
 | `useMessageSubmission.tsx`, `useTextareaSubmit.ts`, `useTextareaExpressionHandlers.ts` | persona blocks in both send callbacks; `matchEditMessage` around the edit calls; the draft kept on expression sends |
 | `MessageCommands.tsx` | `subprofile` on `SendMessageParams`; `SignalBarStore.affirmPersona` in `send`; `forward`'s `forwardAs` and its persona per send (tyne-chat/tyne#817); `edit`'s last parameter and response block; the page-fit check in `fetchMessages`; `editWithFiles` appended |
 | `MessageRequestUtils.ts`, `MessageSubmitUtils.ts`, `MessageRetryUtils.ts`, `MessageQueue.tsx` | `persona_id` in requests; `subprofile` carried through |
