@@ -655,6 +655,10 @@ msgstr "Изображението на банера не можа да бъде
 msgid "Failed to upload icon to server"
 msgstr "Иконата не можа да бъде качена на сървъра"
 
+#. Emoji context menu action that adds the emoji to favorites.
+msgid "Favorite emoji"
+msgstr "Добавяне на емоджито в любими"
+
 #. Under the .rpm download button: the Linux distributions that use .rpm packages.
 msgid "Fedora, openSUSE"
 msgstr "Fedora, openSUSE"
@@ -1973,6 +1977,10 @@ msgstr "Отблокиране на персона"
 #. Body of the confirmation modal for unblocking a persona. {personaName} is the persona.
 msgid "Unblock {personaName}?"
 msgstr "Да отблокираш {personaName}?"
+
+#. Emoji context menu action that removes the emoji from favorites.
+msgid "Unfavorite emoji"
+msgstr "Премахване на емоджито от любими"
 
 #. Badge on one’s own persona in the Personas list: others do not see it in the list.
 #. Chip above the persona list: unlisted personas.
