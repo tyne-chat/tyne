@@ -839,8 +839,9 @@ export function useLexicalAutocomplete({
 				return;
 			}
 			if (isMeme(option)) {
-				handle.clear();
+				// Fork: sent before the clear, as a GIF or sticker is, so the send reads the persona tag (tyne-chat/tyne#122).
 				FavoritesCopies.sendItem(option.meme, {shiftKey: false});
+				handle.clear();
 				return;
 			}
 			if (isGif(option)) {
