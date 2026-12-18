@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {BookmarkItem} from '@app/features/favorites/state/Bookmarks';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import type {I18n} from '@lingui/core';
 import type React from 'react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-const {mockRemove, mockPush, mockRunAfterBottomSheetClose} = vi.hoisted(() => ({
+const {mockRemove, mockPush, mockRunAfterBottomSheetClose, mockRemoveItem, mockToastError} = vi.hoisted(() => ({
 	mockRemove: vi.fn(),
 	mockPush: vi.fn(),
 	mockRunAfterBottomSheetClose: vi.fn(),
+	mockRemoveItem: vi.fn(),
+	mockToastError: vi.fn(),
 }));
 
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
@@ -22,8 +25,13 @@ vi.mock('@app/features/ui/commands/ModalCommands', () => ({
 	runAfterBottomSheetClose: mockRunAfterBottomSheetClose,
 }));
 vi.mock('@app/features/app/components/dialogs/ConfirmModal', () => ({ConfirmModal: () => null}));
+vi.mock('@app/features/favorites/commands/BookmarkCommands', () => ({remove: mockRemoveItem}));
+vi.mock('@app/features/favorites/components/BookmarkMessages', () => ({
+	COULD_NOT_CHANGE_BOOKMARK_DESCRIPTOR: {message: 'Could not change the bookmark'},
+}));
+vi.mock('@app/features/ui/commands/ToastCommands', () => ({error: mockToastError}));
 
-const {requestRemoveBookmark, requestRemoveBookmarkFromMessage} = await import(
+const {requestRemoveBookmark, requestRemoveBookmarkFromMessage, requestRemoveBookmarkItem} = await import(
 	'@app/features/messaging/commands/ForkBookmarkRemoval'
 );
 
@@ -51,6 +59,8 @@ beforeEach(() => {
 	mockRemove.mockReset();
 	mockPush.mockReset();
 	mockRunAfterBottomSheetClose.mockReset();
+	mockRemoveItem.mockReset();
+	mockToastError.mockReset();
 });
 
 describe('requestRemoveBookmark (the bookmarks list, like the pins list)', () => {
@@ -123,5 +133,40 @@ describe('requestRemoveBookmarkFromMessage (the message menu and shortcut, like 
 		expect(mockRunAfterBottomSheetClose).not.toHaveBeenCalled();
 		expect(pushedConfirmation().showShiftBypassConfirmationTip).toBe(true);
 		expect(mockRemove).not.toHaveBeenCalled();
+	});
+});
+
+describe("requestRemoveBookmarkItem (Favorites' bookmarks list, since fluxerapp/fluxer#4771)", () => {
+	const item = {id: '1569810913161117697'} as unknown as BookmarkItem;
+
+	it('asks first, and removes through Favorites only when the confirmation is accepted', async () => {
+		mockRemoveItem.mockResolvedValue(undefined);
+		expect(requestRemoveBookmarkItem(i18n, item, message)).toBe(true);
+
+		expect(mockRemoveItem).not.toHaveBeenCalled();
+		const confirmation = pushedConfirmation();
+		expect(confirmation).toMatchObject({
+			title: 'Remove bookmark',
+			description: 'Remove this bookmark?',
+			primaryText: 'Remove bookmark',
+			message,
+		});
+
+		confirmation.onPrimary();
+		expect(mockRemoveItem).toHaveBeenCalledTimes(1);
+		expect(mockRemoveItem).toHaveBeenCalledWith(item);
+		await vi.waitFor(() => expect(mockRemoveItem.mock.results[0]?.type).toBe('return'));
+		expect(mockToastError).not.toHaveBeenCalled();
+		expect(mockRemove).not.toHaveBeenCalled();
+	});
+
+	it("shows upstream's error toast when the removal fails", async () => {
+		mockRemoveItem.mockRejectedValue(new Error('offline'));
+		requestRemoveBookmarkItem(i18n, item, null);
+		const confirmation = pushedConfirmation();
+		expect(confirmation.message).toBeUndefined();
+
+		confirmation.onPrimary();
+		await vi.waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Could not change the bookmark'));
 	});
 });

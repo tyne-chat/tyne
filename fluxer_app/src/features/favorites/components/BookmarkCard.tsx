@@ -66,6 +66,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useMemo, useState} from 'react';
 
+// Fork imports.
+
+import {requestRemoveBookmarkItem} from '@app/features/messaging/commands/ForkBookmarkRemoval';
+
 const POPOUT_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 256, maxHeight: 160};
 const PAGE_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 320, maxHeight: 200};
 const MOBILE_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 550, maxHeight: 160};
@@ -199,6 +203,8 @@ export function runBookmarkAction(
 			return;
 		}
 		case 'remove':
+			// Fork: asks first, as the pins list's × does (tyne-chat/tyne#742).
+			if (requestRemoveBookmarkItem(i18n, item, snapshotMessage(item))) return;
 			BookmarkCommands.remove(item).catch(() => ToastCommands.error(i18n._(COULD_NOT_CHANGE_BOOKMARK_DESCRIPTOR)));
 			return;
 	}
