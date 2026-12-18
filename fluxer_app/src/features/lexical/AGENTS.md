@@ -90,11 +90,12 @@ under `composer/` unless stated.
 ## Stickers, saved media and GIFs in the autocomplete (fork)
 
 Picking one sends it at once as a message of its own, and upstream then empties the composer. So
-`AutocompleteMediaDraftGate.ts` lists them (after `:`, `/sticker`, `/saved`, `/gif`) only while the
-text outside the query is blank or a lone persona tag the send uses up (messaging's
+`AutocompleteMediaDraftGate.ts` lists them (after `:`, `/sticker`, `/saved` or `/favorites`, `/gif`)
+only while the text outside the query is blank or a lone persona tag the send uses up (messaging's
 `isDraftUsedUpByExpression`, tyne-chat/tyne#122), and `handleSelect` checks again, because the menu
 is rebuilt only when the text up to the caret changes: a pick after text was added does nothing
-(tyne-chat/tyne#770). Emoji are untouched; `LexicalRichInput` lists no media at all.
+(tyne-chat/tyne#770). A favourite is sent before the composer is cleared, as a GIF or sticker is, so
+the send still reads the tag (upstream clears first; tyne-chat/tyne#122). Emoji are untouched; `LexicalRichInput` lists no media at all.
 
 ## Timestamps, caret anchors, shortcuts (fork)
 
