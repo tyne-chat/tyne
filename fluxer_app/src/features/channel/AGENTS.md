@@ -185,8 +185,8 @@ search like that ✕, at every width, and moves focus to the message box.
   fork hook), `MessageReactions.tsx`, `MessageActionBar.tsx`, `MessageActionMenu.tsx`,
   `MessageActionUtils.tsx` (removing a bookmark from the menu or the shortcut asks first, like
   "Unpin": `handleSaveMessage` and `requestToggleBookmark` call messaging's `ForkBookmarkRemoval`,
-  tyne-chat/tyne#742), `modals/BookmarksBottomSheet.tsx` (the same for the phone layout's
-  bookmarks), `UserMessage.tsx` (the inline edit runs `matchEditMessage`, and hands
+  tyne-chat/tyne#742; the bookmarks lists, the phone layout's sheet included, are Favorites'
+  `BookmarkCard` since fluxerapp/fluxer#4771, see `messaging/AGENTS.md`), `UserMessage.tsx` (the inline edit runs `matchEditMessage`, and hands
   edits with files to `InlineEditUploads`), `EditingMessageInput.tsx` (its controls and files),
   `AutocompleteMention.tsx` (`renderPersona`), `Autocomplete.tsx` (the `size()` middleware passes the
   space above as `--fork-autocomplete-space`), `EmojiRenderer.tsx` (drag-and-drop in upstream's
