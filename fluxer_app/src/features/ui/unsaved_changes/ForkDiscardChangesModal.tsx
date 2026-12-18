@@ -19,6 +19,7 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import type {TabData} from '@app/features/ui/state/UnsavedChanges';
+import {forkQuestionAboutModalBelowKey} from '@app/features/ui/unsaved_changes/ForkModalStackVisibility';
 import {usePopOwningModal} from '@app/features/ui/utils/ModalUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -119,13 +120,14 @@ export function ForkDiscardChangesModal({onDiscard}: ForkDiscardChangesModalProp
 
 /** Asks whether to throw unsaved changes away; `onDiscard` runs only on a deliberate "Discard changes". */
 export function confirmDiscardChanges(onDiscard: () => void): void {
-	ModalCommands.push(
+	ModalCommands.pushWithKey(
 		modal(() => (
 			<ForkDiscardChangesModal
 				onDiscard={onDiscard}
 				data-flx="ui.unsaved-changes.fork-discard-changes-modal.confirm-discard-changes.fork-discard-changes-modal"
 			/>
 		)),
+		forkQuestionAboutModalBelowKey(),
 	);
 }
 

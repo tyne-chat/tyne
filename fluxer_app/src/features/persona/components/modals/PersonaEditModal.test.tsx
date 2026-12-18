@@ -139,13 +139,14 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Modal from '@app/features/ui/state/Modal';
 import {forkTopModalRefusesPop} from '@app/features/ui/unsaved_changes/ForkModalCloseGuards';
+import {forkIsQuestionAboutModalBelow} from '@app/features/ui/unsaved_changes/ForkModalStackVisibility';
 import {ModalStackContext, UNSTACKED_MODAL_CONTEXT} from '@app/features/ui/utils/ModalStackContext';
 
 /** Answers the discard question that the last Reset or Cancel asked with "Discard changes" (tyne-chat/tyne#1258). */
 async function confirmDiscard(): Promise<void> {
-	const pushed = vi.mocked(ModalCommands.push).mock.results.at(-1)?.value as
-		| React.ReactElement<{onDiscard?: () => void}>
-		| undefined;
+	const [render] =
+		vi.mocked(ModalCommands.pushWithKey).mock.calls.findLast(([, key]) => forkIsQuestionAboutModalBelow(key)) ?? [];
+	const pushed = (render as unknown as (() => React.ReactElement<{onDiscard?: () => void}>) | undefined)?.();
 	expect(pushed?.props.onDiscard).toBeTypeOf('function');
 	await act(async () => {
 		pushed?.props.onDiscard?.();
@@ -400,7 +401,7 @@ describe('PersonaEditModal Component', () => {
 		});
 
 		// Reset asks first; the edit stays until the question is answered with Discard.
-		expect(ModalCommands.push).toHaveBeenCalledTimes(1);
+		expect(ModalCommands.pushWithKey).toHaveBeenCalledTimes(1);
 		expect(pronounsInput.value).toBe('he/him');
 		await confirmDiscard();
 		expect(pronounsInput.value).toBe('they/them');
