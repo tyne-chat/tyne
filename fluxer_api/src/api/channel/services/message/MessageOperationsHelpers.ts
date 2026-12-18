@@ -350,6 +350,8 @@ export class MessageOperationsHelpers {
 			flags |= MessageAttachmentFlags.IS_ANIMATED;
 		}
 		if (item.nsfw === true || metadata?.nsfw === true) flags |= MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA;
+		// Fork: a saved audio file's cover and waveform come with it (tyne-chat/tyne#873).
+		if (sourceKey) flags |= await forkCopyStoredExtras(this.deps.storageService, sourceKey, destKey);
 		void favorites.recordUse(user.id, item);
 		return {
 			attachment_id: attachmentId,
