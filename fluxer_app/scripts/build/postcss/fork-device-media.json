@@ -1045,7 +1045,7 @@
 				"selector": ".grid",
 				"kind": "device",
 				"on": "mobile",
-				"why": "Tighter grid gap in MobileMemesPicker (only user of .grid).",
+				"why": "Tighter grid gap on phones. Unused since upstream removed MobileMemesPicker, its only user (fluxerapp/fluxer#4771).",
 				"hash": "9d92a42552797a64"
 			},
 			{
@@ -1053,7 +1053,7 @@
 				"selector": ".column",
 				"kind": "device",
 				"on": "mobile",
-				"why": "Two columns sized to half the phone screen (50svw) in MobileMemesPicker (only user of .column).",
+				"why": "Two columns sized to half the phone screen (50svw). Unused since upstream removed MobileMemesPicker, its only user (fluxerapp/fluxer#4771).",
 				"hash": "10f0ece0a178b67e"
 			},
 			{
@@ -1099,24 +1099,6 @@
 				"on": "desktop",
 				"why": "Member list as a fixed-width desktop sidebar instead of the full-screen-width (100svw) phone panel; desktop windows under 768px get a 100svw member list today.",
 				"hash": "560a2876ca5e3243"
-			}
-		],
-		"src/features/channel/components/MemesPicker.module.css": [
-			{
-				"media": "(max-width: 768px)",
-				"selector": ".scrollerFull",
-				"kind": "device",
-				"on": "mobile",
-				"why": "Hides the scrollbar on phones (touch); .scrollerFull is used only by MobileMemesPicker.",
-				"hash": "c20b70a5fc1c8fbf"
-			},
-			{
-				"media": "(max-width: 768px)",
-				"selector": ".scrollerFull::-webkit-scrollbar",
-				"kind": "device",
-				"on": "mobile",
-				"why": "Hides the WebKit scrollbar on phones; MobileMemesPicker only.",
-				"hash": "6642b109fb2054c7"
 			}
 		],
 		"src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css": [
