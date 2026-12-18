@@ -86,7 +86,9 @@ unsaved changes, as everywhere in settings (see [Unsaved changes](settings.md#un
 does **Cancel** on a copy you have changed. On the web, while the editor has unsaved changes,
 closing it, Escape or closing the settings window does not close it: its bar flashes instead. In the
 phone app, losing the connection does not close an editor with unsaved changes: the **Reconnecting**
-screen waits until you have saved or discarded them.
+screen waits until you have saved or discarded them. A notification, a link or a call that would
+take you elsewhere asks first (**Discard unsaved changes?**): **Keep editing** stays in the editor,
+**Discard changes** throws the changes away and goes on.
 
 If the editor closes before you save anyway (the app or window closes, the web app reloads to
 update, or the phone stops the app in the background), Tyne keeps your changes on this device for 30
