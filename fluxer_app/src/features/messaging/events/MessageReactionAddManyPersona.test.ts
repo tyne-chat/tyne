@@ -22,7 +22,6 @@ vi.mock('@app/features/messaging/state/MessageReactions', () => ({
 	},
 }));
 vi.mock('@app/features/messaging/state/MessagingMessages', () => ({default: {handleReaction: () => {}}}));
-vi.mock('@app/features/messaging/state/SavedMessages', () => ({default: {handleMessageReactionChange: () => {}}}));
 vi.mock('@app/features/notification/state/MentionFeed', () => ({default: {handleMessageReactionChange: () => {}}}));
 vi.mock('@app/features/persona/state/PersonaStore', () => ({
 	PersonaStore: {recordKnownPersona: (...args: Array<unknown>) => calls.knownPersonas.push(args)},

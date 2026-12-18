@@ -48,7 +48,6 @@ vi.mock('@app/features/channel/state/Channels', () => ({default: recorder.store(
 vi.mock('@app/features/connection/state/UserConnection', () => ({default: recorder.store('UserConnection')}));
 vi.mock('@app/features/emoji/state/Emoji', () => ({default: recorder.store('Emoji')}));
 vi.mock('@app/features/emoji/state/EmojiSticker', () => ({default: recorder.store('Sticker')}));
-vi.mock('@app/features/expressions/state/FavoriteMemes', () => ({default: recorder.store('FavoriteMemes')}));
 vi.mock('@app/features/forum/state/ForumPosts', () => ({default: recorder.store('ForumPosts')}));
 vi.mock('@app/features/forum/state/ForumReadState', () => ({default: recorder.store('ForumReadState')}));
 vi.mock('@app/features/gateway/events/AccountReadyWork', () => ({
@@ -66,7 +65,6 @@ vi.mock('@app/features/member/state/MemberSearch', () => ({default: recorder.sto
 vi.mock('@app/features/member/state/MemberSidebar', () => ({default: recorder.store('MemberSidebar')}));
 vi.mock('@app/features/messaging/state/MessageReactions', () => ({default: recorder.store('MessageReactions')}));
 vi.mock('@app/features/messaging/state/MessagingMessages', () => ({default: recorder.store('Messages')}));
-vi.mock('@app/features/messaging/state/SavedMessages', () => ({default: recorder.store('SavedMessages')}));
 vi.mock('@app/features/navigation/state/NavigationSideEffects', () => ({
 	default: recorder.store('NavigationSideEffects'),
 }));
