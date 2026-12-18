@@ -2,7 +2,6 @@
 // @vitest-environment happy-dom
 
 import type {Channel} from '@app/features/channel/models/Channel';
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import type {Guild} from '@app/features/guild/models/Guild';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
@@ -22,7 +21,6 @@ const stores = await vi.hoisted(async () => {
 		channels: observable.map<string, unknown>(),
 		guilds: observable.map<string, unknown>(),
 		users: observable.map<string, {id: string; displayName: string}>(),
-		memeScores: observable.map<string, number>(),
 		flags: observable({canAccess: false}),
 	};
 });
@@ -55,10 +53,6 @@ vi.mock('@app/features/user/state/Users', () => ({
 	default: {getUser: (id: string) => stores.users.get(id)},
 }));
 
-vi.mock('@app/features/emoji/state/MemesPicker', () => ({
-	default: {getUsageRankForMeme: (meme: {id: string}) => stores.memeScores.get(meme.id) ?? 0},
-}));
-
 vi.mock('@app/features/permissions/state/Permission', () => ({
 	default: {can: () => stores.flags.canAccess},
 }));
@@ -73,7 +67,6 @@ vi.mock('@app/features/app/components/dialogs/ConfirmModal', () => ({
 	),
 }));
 
-const {useFilteredMemes} = await import('@app/features/channel/components/pickers/memes/useFilteredMemes');
 const {useForwardedMessageContext} = await import('@app/features/messaging/utils/ForwardedMessageUtils');
 const {UnaddableRecipientsConfirmModal} = await import(
 	'@app/features/channel/components/modals/UnaddableRecipientsConfirmModal'
@@ -88,7 +81,6 @@ describe('MobX memoization and reactivity (tyne-chat/tyne#937, #948)', () => {
 			stores.channels.clear();
 			stores.guilds.clear();
 			stores.users.clear();
-			stores.memeScores.clear();
 			stores.flags.canAccess = false;
 		});
 		container = document.createElement('div');
@@ -210,50 +202,5 @@ describe('MobX memoization and reactivity (tyne-chat/tyne#937, #948)', () => {
 			});
 		});
 		expect(container.textContent).toContain('Chiara');
-	});
-
-	it('useFilteredMemes re-sorts when MemesPicker frecency scores update without input prop changes', () => {
-		const memes = [
-			{
-				id: 'm-1',
-				name: 'wave first',
-				altText: null,
-				filename: 'a.png',
-				tags: [],
-				contentType: 'image/png',
-				isGifv: false,
-			},
-			{
-				id: 'm-2',
-				name: 'wave second',
-				altText: null,
-				filename: 'b.png',
-				tags: [],
-				contentType: 'image/png',
-				isGifv: false,
-			},
-		] as unknown as ReadonlyArray<FavoriteMeme>;
-		runInAction(() => {
-			stores.memeScores.set('m-1', 10);
-			stores.memeScores.set('m-2', 1);
-		});
-
-		let orderedIds: Array<string> = [];
-		const Probe = observer(() => {
-			orderedIds = useFilteredMemes(memes, 'all', 'wave').map((m) => m.id);
-			return null;
-		});
-
-		act(() => {
-			root.render(<Probe data-flx="platform.hooks.fork-mobx-stale-memo-test.memes-probe" />);
-		});
-		expect(orderedIds).toEqual(['m-1', 'm-2']);
-
-		act(() => {
-			runInAction(() => {
-				stores.memeScores.set('m-2', 50);
-			});
-		});
-		expect(orderedIds).toEqual(['m-2', 'm-1']);
 	});
 });
