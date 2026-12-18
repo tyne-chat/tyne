@@ -59,6 +59,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {ForkFavoriteAudioTile} from '@app/features/favorites/components/ForkFavoriteAudioTile';
+
 export type PickerView = 'all' | 'recent' | FavoriteKind;
 
 const POPOVER_WIDTH_PX = 272;
@@ -216,6 +220,16 @@ const TileMedia = observer(
 				</div>
 			);
 		}
+		// Fork: an audio favourite shows its cover or its waveform, not the music note below (tyne-chat/tyne#879).
+		if (isAudio)
+			return (
+				<ForkFavoriteAudioTile
+					item={item}
+					fileUrl={freshUrl(item.url)}
+					className={styles.tileMedia}
+					data-flx="favorites.favorites-grid.tile-media.fork-audio-tile"
+				/>
+			);
 		if (isAudio) {
 			return (
 				<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.audio">
