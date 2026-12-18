@@ -1,14 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-/* Fork (tyne-chat/tyne#879): a saved audio file's cover with its details on top, or its waveform. */
+/*
+ * Fork (tyne-chat/tyne#879): an audio favourite's cover with its details on top, or its waveform in
+ * upstream's glyph card (FavoritesPicker.module.css). The tile itself is upstream's `.tileMedia`.
+ */
 
 .coverTile {
-	position: relative;
-	height: 100%;
-	width: 100%;
-	overflow: hidden;
-	border-radius: 0.5rem;
-	background-color: var(--brand-primary);
+	background-color: var(--background-tertiary);
 }
 
 .cover {
@@ -65,11 +63,13 @@
 
 .waveform {
 	display: flex;
+	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
 	gap: 0.125rem;
-	height: 3rem;
+	height: 2rem;
 	width: 100%;
+	max-width: 8rem;
 }
 
 .bar {
@@ -77,12 +77,33 @@
 	max-width: 0.25rem;
 	min-height: 0.125rem;
 	border-radius: 0.125rem;
-	background-color: var(--brand-primary-fill);
+	background-color: currentColor;
 }
 
 .line {
 	height: 0.125rem;
 	width: 100%;
 	border-radius: 0.0625rem;
-	background-color: color-mix(in srgb, var(--brand-primary-fill) 80%, transparent);
+	background-color: currentColor;
+	opacity: 0.8;
+}
+
+.meta {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.duration {
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+}
+
+.badge {
+	padding: 0.0625rem 0.375rem;
+	border-radius: 0.375rem;
+	background-color: var(--background-modifier-accent);
+	font-weight: 700;
+	font-size: 0.6875rem;
+	color: var(--text-primary);
 }
