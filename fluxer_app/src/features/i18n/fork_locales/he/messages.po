@@ -655,6 +655,10 @@ msgstr "העלאת תמונת הבאנר לשרת נכשלה"
 msgid "Failed to upload icon to server"
 msgstr "העלאת הסמל לשרת נכשלה"
 
+#. Emoji context menu action that adds the emoji to favorites.
+msgid "Favorite emoji"
+msgstr "הוספת אימוג'י למועדפים"
+
 #. Under the .rpm download button: the Linux distributions that use .rpm packages.
 msgid "Fedora, openSUSE"
 msgstr "Fedora, openSUSE"
@@ -1973,6 +1977,10 @@ msgstr "ביטול חסימת פרסונה"
 #. Body of the confirmation modal for unblocking a persona. {personaName} is the persona.
 msgid "Unblock {personaName}?"
 msgstr "לבטל את החסימה של {personaName}?"
+
+#. Emoji context menu action that removes the emoji from favorites.
+msgid "Unfavorite emoji"
+msgstr "הסרת אימוג'י מהמועדפים"
 
 #. Badge on one’s own persona in the Personas list: others do not see it in the list.
 #. Chip above the persona list: unlisted personas.
