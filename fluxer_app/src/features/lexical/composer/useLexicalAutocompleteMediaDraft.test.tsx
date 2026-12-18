@@ -151,7 +151,7 @@ describe('useLexicalAutocomplete media entries and the rest of the composer (tyn
 				});
 			}
 			const mediaDispatches = dispatch.mock.calls.filter(([event]) =>
-				['STICKER_SELECT', 'FAVORITE_MEME_SELECT', 'GIF_SELECT'].includes(event as string),
+				['STICKER_SELECT', 'FAVORITE_ITEM_SELECT', 'GIF_SELECT'].includes(event as string),
 			);
 			expect(mediaDispatches).toEqual([]);
 			expect(handle.clear).not.toHaveBeenCalled();
@@ -169,6 +169,23 @@ describe('useLexicalAutocomplete media entries and the rest of the composer (tyn
 			});
 			expect(dispatch).toHaveBeenCalledWith('STICKER_SELECT', {sticker: STICKER.sticker});
 			expect(handle.clear).toHaveBeenCalledTimes(1);
+		} finally {
+			dispatch.mockRestore();
+		}
+	});
+
+	it('sends a favourite picked after a persona tag before it clears the composer, so the send reads the tag', async () => {
+		const dispatch = vi.spyOn(ComponentBus, 'dispatch').mockImplementation(() => {});
+		try {
+			const result = await render('a: :stic');
+			act(() => {
+				result.current!.handleSelect(MEME as any);
+			});
+			const sends = dispatch.mock.calls.flatMap(([event], index) => (event === 'FAVORITE_ITEM_SELECT' ? [index] : []));
+			expect(sends).toHaveLength(1);
+			expect(dispatch.mock.calls[sends[0]!]![1]).toMatchObject({item: MEME.meme});
+			expect(handle.clear).toHaveBeenCalledTimes(1);
+			expect(dispatch.mock.invocationCallOrder[sends[0]!]).toBeLessThan(handle.clear.mock.invocationCallOrder[0]!);
 		} finally {
 			dispatch.mockRestore();
 		}
