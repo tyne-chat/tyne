@@ -84,14 +84,11 @@ vi.mock('@app/features/channel/state/QuickReactionStore', () => ({
 
 vi.mock('@app/features/messaging/commands/SavedMessageCommands', () => ({
 	ensureAllLoaded: vi.fn(() => Promise.resolve()),
+	refreshSavedStateIfStale: vi.fn(),
 }));
 
 vi.mock('@app/features/messaging/hooks/useMessageReactionStore', () => ({
 	useMessageReactions: () => [],
-}));
-
-vi.mock('@app/features/messaging/state/SavedMessages', () => ({
-	default: {isSaved: () => false},
 }));
 
 vi.mock('@app/features/permissions/state/Permission', () => ({
