@@ -35,6 +35,7 @@ vi.mock('@lingui/react/macro', () => ({
 vi.mock('@app/features/ui/commands/ModalCommands', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	push: vi.fn(),
+	pushWithKey: vi.fn(),
 	pop: vi.fn(),
 	popWithKey: vi.fn(),
 }));
@@ -46,6 +47,7 @@ import {
 	ForkDiscardChangesModal,
 	forkConfirmedReset,
 } from '@app/features/ui/unsaved_changes/ForkDiscardChangesModal';
+import {forkShowModalUnderQuestion} from '@app/features/ui/unsaved_changes/ForkModalStackVisibility';
 import type React from 'react';
 import {act} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
@@ -157,12 +159,22 @@ describe('forkConfirmedReset', () => {
 		const onReset = vi.fn();
 		forkConfirmedReset({onReset})?.();
 		expect(onReset).not.toHaveBeenCalled();
-		expect(ModalCommands.push).toHaveBeenCalledTimes(1);
-		const render = vi.mocked(ModalCommands.push).mock.calls[0]![0] as unknown as () => React.ReactElement<{
+		expect(ModalCommands.pushWithKey).toHaveBeenCalledTimes(1);
+		const render = vi.mocked(ModalCommands.pushWithKey).mock.calls[0]![0] as unknown as () => React.ReactElement<{
 			onDiscard: () => void;
 		}>;
 		render().props.onDiscard();
 		expect(onReset).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the dialog under the question in view', () => {
+		forkConfirmedReset({onReset: vi.fn()})?.();
+		const key = vi.mocked(ModalCommands.pushWithKey).mock.calls[0]![1];
+		const result = forkShowModalUnderQuestion([
+			{key: 'editor', isBackground: false, isVisible: false, needsBackdrop: false},
+			{key, isBackground: false, isVisible: true, needsBackdrop: true},
+		]);
+		expect(result.map((entry) => entry.isVisible)).toEqual([true, true]);
 	});
 
 	it('leaves a bar that renames Reset alone (Authorized apps clears a selection)', () => {
