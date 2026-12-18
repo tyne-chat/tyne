@@ -276,6 +276,36 @@ describe('Audio attachments get a cover and a waveform (tyne-chat/tyne#873)', ()
 		expect(await storedWaveform(channelId, attachment!.id)).toBe(WAVEFORM);
 	});
 
+	it('gives audio sent from Favorites its cover, copied from the message it was favourited from', async () => {
+		let calls = 0;
+		recordExtras(() => (calls++ === 0 ? extrasResponse() : extrasWithoutCover()));
+		const {json, channelId, account} = await send('Spell.wav', AUDIO);
+		const item = await createBuilder<{id: string}>(harness, account.token)
+			.post('/users/@me/favorites')
+			.body({
+				source: {
+					type: 'attachment',
+					channel_id: channelId,
+					message_id: json.id,
+					attachment_id: json.attachments![0]!.id,
+				},
+			})
+			.expect(HTTP_STATUS.CREATED)
+			.execute();
+
+		const sent = await createBuilder<MessageResponse>(harness, account.token)
+			.post(`/channels/${channelId}/messages`)
+			.body({favorite_item_id: item.id})
+			.expect(HTTP_STATUS.OK)
+			.execute();
+
+		const [attachment] = sent.attachments!;
+		expect(attachment!.id).not.toBe(json.attachments![0]!.id);
+		expect(attachment!.flags! & ForkMessageAttachmentFlags.HAS_COVER).not.toBe(0);
+		expect(await storedCover(channelId, attachment!.id)).toEqual(COVER);
+		expect(await storedWaveform(channelId, attachment!.id)).toBe(WAVEFORM);
+	});
+
 	it("deletes a saved audio file's cover and waveform with it", async () => {
 		const {account, meme, savedCoverKey, savedWaveformKey} = await saveToSavedMedia();
 		expect(await storedObject(savedCoverKey)).not.toBeNull();
