@@ -119,16 +119,24 @@ export const useTextareaExpressionHandlers = ({
 			if (!enabled || (channelId != null && !ActiveComposer.accepts(channelId))) return;
 			const {item, autoSend} = (payload ?? {}) as {item?: FavoriteItem; autoSend?: boolean};
 			if (!item) return;
+			// Fork: the text typed before picking (a persona tag) chooses who sends it. It is read before the
+			// link is refreshed, as the ":" autocomplete clears the composer meanwhile, and cleared after the
+			// send if it was only a tag and nothing was typed since (tyne-chat/tyne#122).
+			const currentDraft = previousValueRef.current || '';
+			const draftUsedUp = isDraftUsedUpByExpression(channelId ?? null, currentDraft);
 			const link = markFavoriteLink(await AttachmentUrlRefresher.refresh(favoriteItemLink(item)));
 			if (channelId != null && !ActiveComposer.accepts(channelId)) return;
 			if (!item.optimistic) FavoriteItemCommands.recordUse(item);
-			if (autoSend) sendOptimisticMessage({content: link}, {hasAttachments: false});
-			else appendText(link);
+			if (autoSend) {
+				sendOptimisticMessage({content: link}, {hasAttachments: false, draftOverride: currentDraft});
+				const unchanged = previousValueRef.current === currentDraft;
+				clearComposerAfterExpression(draftUsedUp && unchanged, clearComposer, setValue);
+			} else appendText(link);
 		};
 		return ComponentBus.subscribe('FAVORITE_ITEM_SELECT', (payload) => {
 			void handleFavoriteItemSelect(payload);
 		});
-	}, [appendText, sendOptimisticMessage, enabled, channelId]);
+	}, [appendText, sendOptimisticMessage, setValue, clearComposer, enabled, previousValueRef, channelId]);
 	useEffect(() => {
 		const handleInsertMention = (payload?: unknown) => {
 			if (!enabled || (channelId != null && !ActiveComposer.accepts(channelId))) return;
