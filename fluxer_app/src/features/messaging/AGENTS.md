@@ -82,8 +82,10 @@ relative to this folder; other features are named from `fluxer_app/src/features/
    `sendImmediately`, outside the queue. The request carries only `persona_id`.
 6. The HTTP response (applied in `send`) and `MESSAGE_CREATE` both reach `applyIncomingMessage`.
 
-Stickers, auto-sent GIFs and memes use `sendOptimisticMessage`, which matches the draft for the
+Stickers, auto-sent GIFs and favourites use `sendOptimisticMessage`, which matches the draft for the
 persona and clears the draft only when it was nothing but a tag (`utils/ExpressionDraftPersona.ts`).
+A favourite's handler reads the draft before it refreshes the link, since the `:` autocomplete clears
+the composer meanwhile (tyne-chat/tyne#122).
 Callers that skip `reserveSend` (voice messages, `UploadManager`, share menus) are counted in
 `send` itself.
 
@@ -168,7 +170,7 @@ Fork-owned: `state/MessageChangePersona.ts`, `state/InlineEditUploads.ts`,
 | File | Fork change |
 |---|---|
 | `favorites/components/BookmarkCard.tsx` (the bookmarks list of the inbox, the bookmarks page and the phone layout's bookmarks sheet, since fluxerapp/fluxer#4771) | `runBookmarkAction`'s remove (the ×, the card's menu, a missing bookmark's remove) calls `requestRemoveBookmarkItem`: removing a bookmark asks first, as the pins list's × does (tyne-chat/tyne#742). The card does not pass on the click, so Shift does not skip the question there; the message menu and the shortcut keep the Shift skip (`channel/AGENTS.md`) |
-| `useMessageSubmission.tsx`, `useTextareaSubmit.ts`, `useTextareaExpressionHandlers.ts` | persona blocks in both send callbacks; `matchEditMessage` around the edit calls; the draft kept on expression sends |
+| `useMessageSubmission.tsx`, `useTextareaSubmit.ts`, `useTextareaExpressionHandlers.ts` | persona blocks in both send callbacks; `matchEditMessage` around the edit calls; the draft kept on expression sends (a favourite's read before its link is refreshed) |
 | `MessageCommands.tsx` | `subprofile` on `SendMessageParams`; `SignalBarStore.affirmPersona` in `send`; `forward`'s `forwardAs` and its persona per send (tyne-chat/tyne#817); `edit`'s last parameter and response block; the page-fit check in `fetchMessages`; `editWithFiles` appended |
 | `MessageRequestUtils.ts`, `MessageSubmitUtils.ts`, `MessageRetryUtils.ts`, `MessageQueue.tsx` | `persona_id` in requests; `subprofile` carried through |
 | `MessagingMessage.ts`, `ChannelMessages.ts` | `subprofile` in constructor, `withUpdates`, `equals`, `toJSON`; `mention_personas` → `PersonaStore.recordKnownPersona`; `skipReactionHydration` |
