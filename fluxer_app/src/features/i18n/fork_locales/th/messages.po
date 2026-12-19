@@ -868,10 +868,6 @@ msgstr "สคริปต์ของคำสั่งนี้มีปัญ
 msgid "Keep both"
 msgstr "เก็บไว้ทั้งคู่"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "แก้ไขต่อ"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "ตรวจสอบต่อ"
