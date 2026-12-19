@@ -4,15 +4,27 @@ import type {ForkAppWindowAPI} from '@fluxer/desktop_ipc/src/ForkAppWindowContra
 import type React from 'react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-const state = vi.hoisted(() => ({appWindows: null as ForkAppWindowAPI | null}));
+const state = vi.hoisted(() => ({
+	appWindows: null as ForkAppWindowAPI | null,
+	accountTabs: false,
+	placeTabs: false,
+}));
 
 vi.mock('@app/features/ui/utils/NativeUtils', () => ({
 	getElectronAPI: () => (state.appWindows == null ? null : {appWindows: state.appWindows}),
 }));
 
-const {claimNotificationAcrossWindows, openRouteInNewWindow, openRouteInNewWindowOnMiddleClick} = await import(
-	'@app/features/platform/utils/ForkAppWindows'
-);
+vi.mock('@app/features/desktop_tabs/state/DesktopTabsMode', () => ({
+	isDesktopTabsView: () => state.accountTabs,
+	isLocationTabsActive: () => state.placeTabs,
+}));
+
+const {
+	canOpenRouteInNewWindow,
+	claimNotificationAcrossWindows,
+	openRouteInNewWindow,
+	openRouteInNewWindowOnMiddleClick,
+} = await import('@app/features/platform/utils/ForkAppWindows');
 
 function desktopAPI(overrides: Partial<ForkAppWindowAPI> = {}): ForkAppWindowAPI {
 	return {
@@ -71,6 +83,32 @@ describe('opening a route in another window', () => {
 		expect(middle.preventDefault).toHaveBeenCalled();
 		expect(middle.stopPropagation).toHaveBeenCalled();
 	});
+});
+
+describe('offering another window', () => {
+	afterEach(() => {
+		state.appWindows = null;
+		state.accountTabs = false;
+		state.placeTabs = false;
+	});
+
+	test('it is offered without tabs', () => {
+		expect(canOpenRouteInNewWindow()).toBe(true);
+	});
+
+	test.each(['accountTabs', 'placeTabs'] as const)(
+		'with %s on it is not, and a middle click is left to the tabs',
+		(kind) => {
+			state.appWindows = desktopAPI();
+			state[kind] = true;
+			expect(canOpenRouteInNewWindow()).toBe(false);
+			const middle = mouseEvent(1);
+			openRouteInNewWindowOnMiddleClick(middle, '/channels/1/2');
+			expect(state.appWindows.open).not.toHaveBeenCalled();
+			expect(middle.preventDefault).not.toHaveBeenCalled();
+			expect(middle.stopPropagation).not.toHaveBeenCalled();
+		},
+	);
 });
 
 describe('claiming a notification across windows', () => {
