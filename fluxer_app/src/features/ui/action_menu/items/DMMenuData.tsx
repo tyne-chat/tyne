@@ -153,7 +153,7 @@ import {useCallback, useMemo} from 'react';
 
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
 import {
-	buildOpenInNewWindowMenuItem,
+	buildOpenInNewWindowMenuItems,
 	channelWindowRoute,
 } from '@app/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
@@ -560,7 +560,7 @@ export function useDMMenuData(
 			});
 		}
 		const groupActionsItems: Array<MenuItemType> = [
-			buildOpenInNewWindowMenuItem(i18n, channelWindowRoute(channel), onClose),
+			...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose),
 		];
 		if (isGroupDM) {
 			groupActionsItems.push({
