@@ -15,7 +15,7 @@ import type {AvailabilityCheck} from '@app/features/expressions/utils/Expression
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 
 import {observer} from 'mobx-react-lite';
-import React from 'react';
+import type React from 'react';
 
 export type VirtualRow =
 	| {type: 'header'; category: string; name: string; guildId?: string; index: number}
