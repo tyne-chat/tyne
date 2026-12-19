@@ -482,7 +482,12 @@ describe('Persona Account Deletion Compliance', () => {
 					wallService: {forgetForDeletion: vi.fn().mockResolvedValue(undefined)},
 				},
 				adminRepository: {removeDecisionIpBans: vi.fn().mockResolvedValue([])},
-				cacheService: {publish: vi.fn().mockResolvedValue(undefined)},
+				cacheService: {
+					publish: vi.fn().mockResolvedValue(undefined),
+					acquireLock: vi.fn().mockResolvedValue('lock-token'),
+					extendLock: vi.fn().mockResolvedValue(true),
+					releaseLock: vi.fn().mockResolvedValue(true),
+				},
 			};
 
 			await processUserDeletion(userId, scheduledAt, 1, deps);
