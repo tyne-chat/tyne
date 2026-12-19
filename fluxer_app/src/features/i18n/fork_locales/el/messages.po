@@ -868,10 +868,6 @@ msgstr "Το σενάριό της έχει πρόβλημα."
 msgid "Keep both"
 msgstr "Κράτησε και τις δύο"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Συνέχεια επεξεργασίας"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Συνέχεια ελέγχου"
