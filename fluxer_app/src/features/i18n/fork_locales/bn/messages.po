@@ -868,10 +868,6 @@ msgstr "এর স্ক্রিপ্টে সমস্যা আছে।"
 msgid "Keep both"
 msgstr "দুটোই রাখুন"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "সম্পাদনা চালিয়ে যান"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "পর্যালোচনা চালিয়ে যান"

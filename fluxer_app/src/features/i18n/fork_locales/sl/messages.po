@@ -868,10 +868,6 @@ msgstr "Njegov skript vsebuje napako."
 msgid "Keep both"
 msgstr "Obdrži obe"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Nadaljuj z urejanjem"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Nadaljuj pregled"

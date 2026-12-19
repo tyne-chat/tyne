@@ -868,10 +868,6 @@ msgstr "Jos scenarijuje yra problema."
 msgid "Keep both"
 msgstr "Palikti abi"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Toliau redaguoti"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Tęsti peržiūrą"

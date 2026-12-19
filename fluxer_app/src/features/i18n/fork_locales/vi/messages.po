@@ -868,10 +868,6 @@ msgstr "Tập lệnh có vấn đề."
 msgid "Keep both"
 msgstr "Giữ cả hai"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Tiếp tục chỉnh sửa"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Tiếp tục xem lại"

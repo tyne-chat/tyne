@@ -868,10 +868,6 @@ msgstr "Sein Skript hat ein Problem."
 msgid "Keep both"
 msgstr "Beide behalten"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Weiter bearbeiten"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Weiter prüfen"
