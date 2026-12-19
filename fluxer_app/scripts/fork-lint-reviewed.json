@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "d0fbfbd8604b4a53"
+			"hash": "bdae4a2e1cfb5d84"
 		},
 		{
 			"linter": "web-safety",
@@ -19,7 +19,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "7a747ecb31e323f4"
+			"hash": "fa574f008392d4be"
 		},
 		{
 			"linter": "web-safety",
@@ -29,7 +29,7 @@
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "3b61f938148f0611"
+			"hash": "38b6387775e82915"
 		},
 		{
 			"linter": "web-safety",
@@ -39,7 +39,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "3b61f938148f0611"
+			"hash": "38b6387775e82915"
 		},
 		{
 			"linter": "web-safety",
@@ -530,7 +530,7 @@
 			"symbol": "subscribe()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "58c1c6707b2b61e7"
+			"hash": "cb97f3b091dd7d4e"
 		},
 		{
 			"linter": "web-safety",
@@ -1506,9 +1506,9 @@
 			"rule": "desktop-ipc-sender",
 			"file": "fluxer_desktop/src/main/DesktopTabsIpc.ts",
 			"enclosing": "registerDesktopTabsIpc",
-			"count": 14,
-			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): getMode and getEnabledSetting only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
-			"hash": "c140ae2d2c71447c"
+			"count": 16,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at fc1d0d6d50): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
+			"hash": "386d344545cb766e"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1567,6 +1567,22 @@
 			"count": 5,
 			"reason": "Reviewed in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): translator comments in msg(), never shown; {host} is the account's own instance at run time.",
 			"hash": ["05e158c0324060fe", "5b3106145ba12d75", "5ebf477726cb2455", "87a7a3cecc1fa7cd", "ff9376a2fe428d84"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx",
+			"symbol": "fluxer.app",
+			"reason": "Reviewed in source (upstream 089e10f37a): a translator comment in msg(), never shown.",
+			"hash": "5d8e0bc8b3a60cf6"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts",
+			"symbol": "fluxer.app",
+			"reason": "Reviewed in source (upstream 089e10f37a): a translator comment in msg(), never shown.",
+			"hash": "50ee427df3d12179"
 		}
 	]
 }
