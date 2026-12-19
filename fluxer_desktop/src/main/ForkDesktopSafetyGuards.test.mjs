@@ -162,29 +162,26 @@ describe('fork desktop safety guards', () => {
 		const openBody = extractFunctionBody(windowSrc, 'export function openAppWindow(');
 		const trackBody = extractFunctionBody(windowSrc, 'function trackForkAppWindow(');
 
-		// A child window's listeners (popouts, the Quick CSS editor) are set in the shared `onDidCreateWindow`
-		// handler, which the extra app windows attach as well, so they have parity by construction (upstream's
-		// #4458 DevTools shortcut, tyne-chat/tyne#1134). Its body is left out, but only while the extra windows
-		// really get that handler.
+		// Upstream's attachAppContentsHandlers sets the page's own listeners and its child windows' (popouts,
+		// the Quick CSS editor; since fluxerapp/fluxer#4794). The extra app windows get them from the same
+		// call, so those have parity by construction (tyne-chat/tyne#1134), as long as both really make it.
 		assert.match(
 			createBody,
-			/attachForkAppWindows\(mainWindow, \{onDidCreateWindow\b/,
-			'createWindow no longer hands its did-create-window handler to the extra app windows',
+			/\battachAppContentsHandlers\(webContents\)/,
+			'createWindow no longer sets its page listeners through attachAppContentsHandlers',
 		);
 		assert.match(
-			windowSrc,
-			/contents\.on\('did-create-window', handlers\.onDidCreateWindow\)/,
-			'the extra app windows no longer attach the shared did-create-window handler',
+			openBody,
+			/\battachAppContentsHandlers\(contents\)/,
+			'the extra app windows no longer get the page listeners of attachAppContentsHandlers',
 		);
-		const childHandlerBody = extractFunctionBody(createBody, 'const onDidCreateWindow = (');
-		const createOwnBody = createBody.replace(childHandlerBody, '{}');
 
-		const createWinEvents = extractEventListeners(createOwnBody, /\b(?:createdWindow|mainWindow)\b/);
+		const createWinEvents = extractEventListeners(createBody, /\b(?:createdWindow|mainWindow)\b/);
 		const extraWinEvents = new Set([
 			...extractEventListeners(openBody, /\bwindow\b/),
 			...extractEventListeners(trackBody, /\bwindow\b/),
 		]);
-		const createContentsEvents = extractEventListeners(createOwnBody, /\bwebContents\b/);
+		const createContentsEvents = extractEventListeners(createBody, /\bwebContents\b/);
 		const extraContentsEvents = new Set([
 			...extractEventListeners(openBody, /\bcontents\b/),
 			...extractEventListeners(trackBody, /\bwindow\.webContents\b/),
@@ -200,12 +197,7 @@ describe('fork desktop safety guards', () => {
 			'restore',
 			'hide',
 		]);
-		const ALLOWED_CREATE_ONLY_CONTENTS_EVENTS = new Set([
-			'console-message', // tyne-chat/tyne#337
-			'unresponsive', // tyne-chat/tyne#337
-			'responsive', // tyne-chat/tyne#337
-			'did-finish-load',
-		]);
+		const ALLOWED_CREATE_ONLY_CONTENTS_EVENTS = new Set(['did-finish-load']);
 
 		for (const ev of createWinEvents) {
 			assert.ok(

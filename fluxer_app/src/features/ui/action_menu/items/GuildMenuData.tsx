@@ -100,7 +100,7 @@ import {useMemo} from 'react';
 // Fork imports.
 
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
-import {buildOpenInNewWindowMenuItem} from '@app/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem';
+import {buildOpenInNewWindowMenuItems} from '@app/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem';
 
 const COMMUNITY_DEBUG_DESCRIPTOR = msg({
 	message: 'Community debug',
@@ -372,7 +372,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		}
 		const menuGroups: Array<MenuGroupType> = [];
 		const quickActions: Array<MenuItemType | MenuSubmenuItemType> = [
-			buildOpenInNewWindowMenuItem(i18n, Routes.guildChannel(guild.id), onClose),
+			...buildOpenInNewWindowMenuItems(i18n, Routes.guildChannel(guild.id), onClose),
 		];
 		if (hasGuildUnread) {
 			quickActions.push({

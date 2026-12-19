@@ -5,11 +5,18 @@
 // browser, and in a desktop build without the feature, each one falls back to what a single
 // window would do.
 
+import {isDesktopTabsView, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import type React from 'react';
 
 const logger = new Logger('ForkAppWindows');
+
+// Whether to offer another window. With desktop tabs on, for accounts or for places, the app has one
+// window for now (tyne-chat/tyne#792).
+export function canOpenRouteInNewWindow(): boolean {
+	return !isDesktopTabsView() && !isLocationTabsActive();
+}
 
 // Opens an in-app route such as Routes.guildChannel(...) in another window (a new tab on the web).
 export function openRouteInNewWindow(route: string): void {
@@ -23,9 +30,10 @@ export function openRouteInNewWindow(route: string): void {
 	});
 }
 
-// For onAuxClick: a middle click opens the route in another window.
+// For onAuxClick: a middle click opens the route in another window. With tabs on it does nothing, as
+// upstream's own handlers open the route in a background tab (OpenInLocationTab.ts).
 export function openRouteInNewWindowOnMiddleClick(event: React.MouseEvent, route: string): void {
-	if (event.button !== 1) return;
+	if (event.button !== 1 || !canOpenRouteInNewWindow()) return;
 	event.preventDefault();
 	event.stopPropagation();
 	openRouteInNewWindow(route);
