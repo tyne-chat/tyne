@@ -65,6 +65,7 @@ import log from 'electron-log';
 // Fork: the imports below are used only by the extra app windows block at the end of this file.
 
 import {DESKTOP_APP_LANDING_URL, DESKTOP_APP_URL} from '@electron/common/Constants';
+import {getTabsFeaturesSetting} from '@electron/common/DesktopConfig';
 import {recordDesktopLastRoute} from '@electron/main/DesktopLastRoute';
 import {
 	ForkNotificationClaims,
@@ -1986,6 +1987,12 @@ function restoreForkWindowSession(): void {
 	}
 }
 
+// With upstream's tabs on, for accounts or for places, the app has one window for now
+// (tyne-chat/tyne#792): nothing offers another, and the saved layout is neither restored nor changed.
+export function offersExtraAppWindows(): boolean {
+	return getTabsViewLookup() === null && !getTabsFeaturesSetting().locationTabs;
+}
+
 // Called once createWindow has set up the main window.
 function attachForkAppWindows(window: BrowserWindow): void {
 	const firstMainWindow = !forkMainWindowAttached;
@@ -2003,7 +2010,7 @@ function attachForkAppWindows(window: BrowserWindow): void {
 		restoreForkWindowSessionWhenReady();
 		applyForkRestoredWindowStack();
 	});
-	if (firstMainWindow) forkWindowSessionRestorePending = true;
+	if (firstMainWindow && offersExtraAppWindows()) forkWindowSessionRestorePending = true;
 }
 
 // Opens another app window. Returns null if the route is not one a window may open on, or if
