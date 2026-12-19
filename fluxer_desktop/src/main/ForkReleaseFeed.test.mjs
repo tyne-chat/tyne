@@ -34,6 +34,7 @@ function load({repository = REPOSITORY, platform = 'linux', arch = 'x64'} = {}) 
 		'@electron/common/BuildChannel': {BUILD_CHANNEL: 'stable'},
 		'@electron/common/Constants': {DOWNLOAD_PAGE_URLS: {stable: 'https://fluxer.app/download'}},
 		'@electron/common/DesktopIdentity': {DESKTOP_ARTIFACT_PRODUCT_NAME: 'Fluxer'},
+		'@electron/common/UserDataPath': {isPortableMode: () => false},
 	};
 	function evaluate({path, code}) {
 		const module = {exports: {}};
