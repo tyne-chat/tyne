@@ -59,7 +59,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {Routes} from '@app/app/Routes';
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
-import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+import {openRouteOnMiddleClick} from '@app/features/platform/utils/ForkMiddleClickRoute';
 import {DmThreadsMark} from '@app/features/threads/fork/ForkThreadNewsMarks';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 
@@ -511,7 +511,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 				ref={setDesktopRef}
 				className={clsx(itemClassName, isMuted && styles.dmItemMuted, contextMenuOpen && styles.contextMenuActive)}
 				onClick={handleNavigate}
-				onAuxClick={(event) => openRouteInNewWindowOnMiddleClick(event, Routes.dmChannel(channel.id))}
+				onAuxClick={(event) => openRouteOnMiddleClick(event, Routes.dmChannel(channel.id))}
 				onContextMenu={handleContextMenu}
 				onMouseEnter={scheduleChannelPreload}
 				onMouseLeave={cancelChannelPreload}

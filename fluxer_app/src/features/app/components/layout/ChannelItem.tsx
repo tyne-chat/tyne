@@ -95,7 +95,7 @@ import {getEmptyImage} from 'react-dnd-html5-backend';
 // Fork imports.
 
 import {Routes} from '@app/app/Routes';
-import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+import {openRouteOnMiddleClick} from '@app/features/platform/utils/ForkMiddleClickRoute';
 
 const CATEGORY_DESCRIPTOR = msg({
 	message: 'category',
@@ -466,7 +466,7 @@ export const ChannelItem = observer(
 		const handleAuxClick = useCallback(
 			(event: React.MouseEvent) => {
 				if (channelIsCategory) return;
-				openRouteInNewWindowOnMiddleClick(event, Routes.guildChannel(guild.id, channel.id));
+				openRouteOnMiddleClick(event, Routes.guildChannel(guild.id, channel.id));
 			},
 			[channelIsCategory, guild.id, channel.id],
 		);

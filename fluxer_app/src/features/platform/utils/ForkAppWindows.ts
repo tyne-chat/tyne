@@ -5,11 +5,17 @@
 // browser, and in a desktop build without the feature, each one falls back to what a single
 // window would do.
 
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
-import type React from 'react';
 
 const logger = new Logger('ForkAppWindows');
+
+// Whether to offer "Open in new window". With desktop tabs on, the app has one window for now
+// (tyne-chat/tyne#792).
+export function canOpenRouteInNewWindow(): boolean {
+	return !isDesktopTabsView();
+}
 
 // Opens an in-app route such as Routes.guildChannel(...) in another window (a new tab on the web).
 export function openRouteInNewWindow(route: string): void {
@@ -21,14 +27,6 @@ export function openRouteInNewWindow(route: string): void {
 	appWindows.open(route).catch((error: unknown) => {
 		logger.warn('Failed to open another app window', error);
 	});
-}
-
-// For onAuxClick: a middle click opens the route in another window.
-export function openRouteInNewWindowOnMiddleClick(event: React.MouseEvent, route: string): void {
-	if (event.button !== 1) return;
-	event.preventDefault();
-	event.stopPropagation();
-	openRouteInNewWindow(route);
 }
 
 // Every open window hears about the same new message. Resolves true in the one window that

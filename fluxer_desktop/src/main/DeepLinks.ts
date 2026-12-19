@@ -233,8 +233,9 @@ export function handleSecondInstance(argv: Array<string>): void {
 	if (argv.some(isSquirrelOrSyntheticArg)) {
 		return;
 	}
-	// Fork: a second launch with --new-window opens another app window in the running app.
-	if (argv.includes('--new-window')) {
+	// Fork: a second launch with --new-window opens another app window in the running app. With tabs
+	// on the app has one window for now (tyne-chat/tyne#792), so it comes to the front instead.
+	if (argv.includes('--new-window') && getTabsViewLookup() === null) {
 		openAppWindowLike(null);
 		return;
 	}

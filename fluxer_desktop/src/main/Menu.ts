@@ -28,8 +28,10 @@ import {openAppWindowLike} from '@electron/main/Window';
 
 const MACOS_HELP_MENU_TITLE_AUTODETECT_OPT_OUT = '\u200C';
 
-// Fork: File > New window opens another app window on the route of the focused one.
+// Fork: File > New window opens another app window on the route of the focused one. With tabs on
+// the app has one window for now (tyne-chat/tyne#792), so the entry is left out.
 function buildNewWindowMenuItems(): Array<MenuItemConstructorOptions> {
+	if (isTabsModeActive()) return [];
 	return [
 		{
 			label: t('desktop.appMenu.newWindow'),

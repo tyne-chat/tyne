@@ -20,7 +20,7 @@ import {useEffect, useRef, useState} from 'react';
 // Fork imports.
 
 import {Routes} from '@app/app/Routes';
-import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+import {openRouteOnMiddleClick} from '@app/features/platform/utils/ForkMiddleClickRoute';
 
 interface GuildListItemContentProps extends GuildListItemProps {
 	readonly isDesktopLayout: boolean;
@@ -140,7 +140,7 @@ export const GuildListItemContent = observer((props: GuildListItemContentProps) 
 						surfaceRef={surfaceRef}
 						dragAndDrop={props.dragAndDrop}
 						onClick={interaction.handleSelect}
-						onAuxClick={(event) => openRouteInNewWindowOnMiddleClick(event, Routes.guildChannel(props.guild.id))}
+						onAuxClick={(event) => openRouteOnMiddleClick(event, Routes.guildChannel(props.guild.id))}
 						onContextMenu={interaction.handleContextMenu}
 						onKeyDown={interaction.handleKeyDown}
 						onLongPress={interaction.handleLongPress}
