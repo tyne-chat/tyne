@@ -868,10 +868,6 @@ msgstr "Jeho skript má problém."
 msgid "Keep both"
 msgstr "Ponechat obě"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Pokračovat v úpravách"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Pokračovat v kontrole"
