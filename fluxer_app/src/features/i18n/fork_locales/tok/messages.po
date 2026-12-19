@@ -868,6 +868,11 @@ msgstr "toki ilo ona li jo e pakala."
 msgid "Keep both"
 msgstr "o awen e ona tu"
 
+#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
+#. Button that closes the discard dialog and returns to the self-assignable role editor.
+msgid "Keep editing"
+msgstr "o awen ante"
+
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "o awen lukin"
@@ -1423,6 +1428,16 @@ msgstr "tenpo poka"
 msgid "Recent Personas"
 msgstr "jan insa pi tenpo poka"
 
+#. Sort choice in community emoji settings: the newest uploaded emojis first.
+#. Sort option for favorites, newest first.
+msgid "Recently added"
+msgstr "sin lon tenpo poka"
+
+#. Filter and sort option for favorites, the ones sent most recently first.
+#. Sort order of one’s own Personas list: the personas used most recently first.
+msgid "Recently used"
+msgstr "kepeken lon tenpo poka"
+
 #. Accessible name of the button that removes one alias of a persona in the persona editor.
 msgid "Remove alias"
 msgstr "o weka e nimi ante"
@@ -1475,6 +1490,13 @@ msgstr "o pini e suno ni tawa jan ale"
 #. Confirmation before resetting a community command counter. Preserve {name}.
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "sina wile ala wile open sin e nanpa pi {name}? sina ken ala weka e ante ni."
+
+#. Button and menu item on a favorite whose original file is no longer available. It uploads the copy on this computer again.
+#. Button that brings back a deleted persona
+#. Confirm button of the restore confirmation for signals everywhere. Keep it short.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+msgid "Restore"
+msgstr "o kama sin e ona"
 
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."

@@ -6,7 +6,8 @@
 //       Extract every string from source, keep the ones upstream's en-US catalogue does not have,
 //       and rewrite the fork catalogues: new strings get an empty msgstr, strings no longer in
 //       source (or since adopted by upstream) are removed. --seed-from fills empty translations
-//       from <dir>/<locale>/messages.po.
+//       from <dir>/<locale>/messages.po. A translation of a string upstream has too stays in the
+//       languages where upstream's own is still empty (fork-i18n-adopted.mjs).
 //   node scripts/fork-i18n.mjs check [--upstream <git ref>]
 //       Fail when a source string resolves in neither catalogue, the fork catalogue is out of sync,
 //       a translation is empty, an untranslated English copy, or has mismatched placeholders.
@@ -18,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import forkConfig from '../lingui.fork.config.js';
+import {keptTranslations} from './fork-i18n-adopted.mjs';
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const UPSTREAM_DIR = path.join(APP_DIR, 'src/features/i18n/locales');
@@ -122,21 +124,26 @@ function extractSourceStrings() {
 	}
 }
 
-function forkOnlyStrings() {
-	const extracted = extractSourceStrings();
+function sourceStrings() {
+	const used = extractSourceStrings();
 	const upstream = readPo(path.join(UPSTREAM_DIR, SOURCE_LOCALE, 'messages.po'));
 	const forkOnly = new Map();
-	for (const [key, entry] of extracted) {
+	for (const [key, entry] of used) {
 		if (!upstream.has(key)) {
 			forkOnly.set(key, entry);
 		}
 	}
-	return forkOnly;
+	return {used, forkOnly};
+}
+
+function readUpstreamPo(locale) {
+	return readPo(path.join(UPSTREAM_DIR, locale, 'messages.po'));
 }
 
 function sync(seedDir) {
-	const forkOnly = forkOnlyStrings();
+	const {used, forkOnly} = sourceStrings();
 	let untranslated = 0;
+	let keptCount = 0;
 	for (const locale of LOCALES) {
 		const existing = readPo(forkPoPath(locale));
 		const seed = seedDir ? readPo(path.join(seedDir, locale, 'messages.po')) : new Map();
@@ -151,11 +158,19 @@ function sync(seedDir) {
 			}
 			entries.set(key, {...source, msgstr});
 		}
+		if (locale !== SOURCE_LOCALE) {
+			const fork = new Map([...seed, ...existing]);
+			for (const [key, entry] of keptTranslations({used, fork, upstream: readUpstreamPo(locale)})) {
+				entries.set(key, entry);
+				keptCount += 1;
+			}
+		}
 		fs.mkdirSync(path.dirname(forkPoPath(locale)), {recursive: true});
 		fs.writeFileSync(forkPoPath(locale), serialisePo(locale, entries));
 	}
 	console.log(
-		`fork-i18n: ${forkOnly.size} fork-only strings in ${LOCALES.length} locales, ${untranslated} untranslated.`,
+		`fork-i18n: ${forkOnly.size} fork-only strings in ${LOCALES.length} locales, ${untranslated} untranslated; ` +
+			`${keptCount} translation(s) kept of strings upstream has not translated.`,
 	);
 }
 
@@ -212,13 +227,14 @@ function messageShape(message) {
 function check(upstreamRef) {
 	const problems = [];
 	const report = (locale, entry, text) => problems.push(`[${locale}] ${JSON.stringify(entry.msgid)}: ${text}`);
-	const forkOnly = forkOnlyStrings();
+	const {used, forkOnly} = sourceStrings();
 	const reviewed = JSON.parse(fs.readFileSync(REVIEWED_UNCHANGED_PATH, 'utf8'));
 	for (const locale of LOCALES) {
 		const reviewedUnchanged = new Set([...reviewed.msgids, ...(reviewed.locales[locale] ?? [])]);
 		const catalogue = readPo(forkPoPath(locale));
-		const upstream = readPo(path.join(UPSTREAM_DIR, locale, 'messages.po'));
-		for (const [key, source] of forkOnly) {
+		const upstream = readUpstreamPo(locale);
+		const kept = locale === SOURCE_LOCALE ? new Map() : keptTranslations({used, fork: catalogue, upstream});
+		for (const [key, source] of [...forkOnly, ...kept]) {
 			const entry = catalogue.get(key);
 			if (!entry) {
 				report(
@@ -244,7 +260,7 @@ function check(upstreamRef) {
 			}
 		}
 		for (const [key, entry] of catalogue) {
-			if (!forkOnly.has(key)) {
+			if (!forkOnly.has(key) && !kept.has(key)) {
 				const reason = upstream.has(key) ? 'now provided by upstream' : 'no longer used in source';
 				report(locale, entry, `${reason}; run \`node scripts/fork-i18n.mjs sync\``);
 			}
