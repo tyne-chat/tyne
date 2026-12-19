@@ -94,7 +94,6 @@ import {getEmptyImage} from 'react-dnd-html5-backend';
 
 // Fork imports.
 
-import {Routes} from '@app/app/Routes';
 import {openRouteOnMiddleClick} from '@app/features/platform/utils/ForkMiddleClickRoute';
 
 const CATEGORY_DESCRIPTOR = msg({

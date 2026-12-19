@@ -55,7 +55,6 @@ describe('opening a route in another window', () => {
 		expect(() => openRouteInNewWindow('/channels/1/2')).not.toThrow();
 		await Promise.resolve();
 	});
-
 });
 
 describe('offering another window', () => {
