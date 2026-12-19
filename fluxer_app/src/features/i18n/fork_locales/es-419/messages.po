@@ -868,10 +868,6 @@ msgstr "El script del comando tiene un problema."
 msgid "Keep both"
 msgstr "Conservar las dos"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Seguir editando"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "Seguir revisando"

@@ -868,10 +868,6 @@ msgstr "스크립트에 문제가 있습니다."
 msgid "Keep both"
 msgstr "둘 다 유지"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "계속 편집"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "계속 검토하기"
