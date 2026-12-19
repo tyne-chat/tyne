@@ -10,6 +10,10 @@ import {isFlatpakRuntime} from '@electron/main/LinuxSandbox';
 import {type PortableTarget, resolvePortableTarget} from '@electron/main/PortableUpdate';
 import {app} from 'electron';
 
+// Fork imports.
+
+import {forkReleaseRepository} from '@electron/main/ShellDownloadFormats';
+
 export const ShellUpdateCapability = Object.freeze({
 	SELF_UPDATE: 'self-update',
 	MANUAL_DOWNLOAD: 'manual-download',
@@ -127,6 +131,9 @@ export function resolveShellUpdatePlan(): ShellUpdatePlan {
 		portableTarget: portable ? resolvePortableTarget() : null,
 		installWritable: process.platform !== 'linux' || isInstallDirectoryWritable(),
 		platform: process.platform,
+		// Fork: upstream's portable updater takes its checksum from an unsigned document, while Tyne installs only
+		// what the release's signed list names (ForkReleaseSignature.ts), so a portable copy is updated by hand.
+		...(forkReleaseRepository() === null ? {} : {portableTarget: null}),
 	});
 }
 
