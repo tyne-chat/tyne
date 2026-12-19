@@ -1042,22 +1042,6 @@
 			},
 			{
 				"media": "(max-width: 768px)",
-				"selector": ".grid",
-				"kind": "device",
-				"on": "mobile",
-				"why": "Tighter grid gap on phones. Unused since upstream removed MobileMemesPicker, its only user (fluxerapp/fluxer#4771).",
-				"hash": "9d92a42552797a64"
-			},
-			{
-				"media": "(max-width: 768px)",
-				"selector": ".column",
-				"kind": "device",
-				"on": "mobile",
-				"why": "Two columns sized to half the phone screen (50svw). Unused since upstream removed MobileMemesPicker, its only user (fluxerapp/fluxer#4771).",
-				"hash": "10f0ece0a178b67e"
-			},
-			{
-				"media": "(max-width: 768px)",
 				"selector": ".gridItem",
 				"kind": "device",
 				"on": "mobile",
@@ -1153,6 +1137,38 @@
 				"kind": "window",
 				"why": "Keeps the row button from shrinking in the wide row layout.",
 				"hash": "1532ac0bbe32d9f3"
+			}
+		],
+		"src/features/channel/components/modals/channel_tabs/ChannelPermissionsTabRedesign.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".rightScroller",
+				"kind": "device",
+				"on": "desktop",
+				"why": "Slightly more top padding on desktop (cosmetic, 0.25rem), as in ChannelPermissionsTab.",
+				"hash": "556099ba90a06e96"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow",
+				"kind": "window",
+				"why": "Section header and its button in a row only when there is room.",
+				"hash": "0eb0a9cc3e373444"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".sectionRow > button,\n\t.sectionRow > :last-child:not(.sectionHeader)",
+				"kind": "window",
+				"why": "Keeps the row button from shrinking in the wide row layout.",
+				"hash": "1532ac0bbe32d9f3"
+			},
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".pageHeader",
+				"kind": "device",
+				"on": "desktop",
+				"why": "No top padding on desktop, where the settings dialog has its own; 1rem under the phone page's bar (cosmetic).",
+				"hash": "2cfe9aca77d836f9"
 			}
 		],
 		"src/features/channel/components/modals/EditGroupModal.module.css": [
@@ -1399,6 +1415,16 @@
 				"kind": "window",
 				"why": "Display fields go side by side only when there is room; stacked below 640px.",
 				"hash": "b56a2761b8d80725"
+			}
+		],
+		"src/features/guild/components/modals/guild_tabs/GuildRolesTabRedesign.module.css": [
+			{
+				"media": "(min-width: 640px)",
+				"selector": ".rightScroller",
+				"kind": "device",
+				"on": "desktop",
+				"why": "No top padding on desktop, where the settings dialog has its own; 1rem under the phone page's bar (cosmetic).",
+				"hash": "df6b30fe14c2c17a"
 			}
 		],
 		"src/features/guild/components/modals/guild_tabs/MemberListStyles.module.css": [
