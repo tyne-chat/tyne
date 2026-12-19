@@ -111,7 +111,7 @@ import {useMemo} from 'react';
 // Fork imports.
 
 import {
-	buildOpenInNewWindowMenuItem,
+	buildOpenInNewWindowMenuItems,
 	channelWindowRoute,
 } from '@app/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem';
 
@@ -503,7 +503,7 @@ export function useChannelMenuData(
 			}
 			const inviteItems: Array<MenuItemType> = [];
 			if (!state.isLinkChannel && !channel.isThread()) {
-				inviteItems.push(buildOpenInNewWindowMenuItem(i18n, channelWindowRoute(channel), onClose));
+				inviteItems.push(...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose));
 			}
 			if (state.canInvite) {
 				inviteItems.push({
