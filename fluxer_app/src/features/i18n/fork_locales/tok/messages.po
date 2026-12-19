@@ -868,10 +868,6 @@ msgstr "toki ilo ona li jo e pakala."
 msgid "Keep both"
 msgstr "o awen e ona tu"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "o awen ante"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "o awen lukin"
