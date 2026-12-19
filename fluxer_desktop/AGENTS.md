@@ -100,6 +100,12 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
   `features/platform/utils/ForkAppWindows.ts`), File > New window or `--new-window` on a second
   launch: at most 12, on routes that pass `isForkAppWindowRoute`. Each is a full app document with
   its own gateway connection.
+- **With upstream's desktop tabs on there is one app window for now** (account tabs, `tabs_enabled`,
+  or place tabs, `location_tabs_enabled`; fluxerapp/fluxer#4794 and #4817; the switches show only in
+  canary builds, and Tyne's are `stable`). The entries above are left out, a middle click is
+  upstream's and opens a background tab, and the saved layout is neither restored nor changed
+  (`offersExtraAppWindows`, web `canOpenRouteInNewWindow`). Several windows with tabs in each:
+  tyne-chat/tyne#792.
 - They load one at a time (`ForkWindowLoadQueue`, 8 s at most each): upstream's runtime activation
   fails when two documents overlap. An account change in one window reloads the others. For each
   new message one window announces it (`claimNotification`), none when the focused window shows
@@ -109,10 +115,10 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
   links, notification clicks, `updater-event`, badges and the tray go to it. For a new caller,
   choose between the main window and the one that asked (`BrowserWindow.fromWebContents`).
 - **`openAppWindow` copies `createWindow`'s per-window setup**, so a listener upstream adds there
-  does not reach extra windows. Missing today: `unresponsive` logging, console forwarding, the
-  Windows badge overlay, and the screen-share clean-up on navigation or crash
-  (`drainPendingDisplayMediaRequests`; tyne-chat/tyne#337). After a rebase that changes `createWindow`, compare the
-  two, and keep its window-open handlers as the named functions both share.
+  does not reach extra windows; one added in `attachAppContentsHandlers` does, as both call it.
+  Missing today: the Windows badge overlay, and the screen-share clean-up on navigation or crash
+  (`drainPendingDisplayMediaRequests`; tyne-chat/tyne#337). After a rebase that changes
+  `createWindow`, compare the two.
 - **Extra windows do not use upstream's account engine.** It serves one renderer, the one
   `getMainWindow()` returns, so `index.ts` answers an extra window's `account-engine:is-available`
   with no (`isForkExtraAppWindowContents`) and each extra window keeps its own gateway session.
