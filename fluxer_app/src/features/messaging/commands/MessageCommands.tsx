@@ -101,6 +101,7 @@ import {
 	dropMessagePageThatNoLongerFits,
 	messageLoadGeneration,
 } from '@app/features/messaging/commands/ForkMessagePageFit';
+import {forkHandleEditAnswer, forkHandleSendAnswer} from '@app/features/messaging/state/ForkLateAnswers';
 import type {MessageEditPayload, MessageEditRequest} from '@app/features/messaging/utils/MessageRequestUtils';
 import {
 	type ForwardAs,
@@ -793,7 +794,8 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 		MessageQueue.enqueue(payload, (result, error) => {
 			if (result?.body) {
 				logger.debug(`Message sent successfully in channel ${channelId}`);
-				Messages.handleIncomingMessage({channelId, message: result.body});
+				// Fork: a late answer keeps the gateway's copy, or its deletion (tyne-chat/tyne#1285, #1287).
+				forkHandleSendAnswer(channelId, result.body);
 				resolve(result.body);
 			} else {
 				if (error) {
@@ -941,7 +943,8 @@ export async function edit(
 				subprofile !== undefined && response.body.subprofile === undefined
 					? {...response.body, subprofile}
 					: response.body;
-			Messages.handleMessageUpdate({message: body});
+			// Fork: a late answer keeps the gateway's copy of the same edit (tyne-chat/tyne#1286).
+			forkHandleEditAnswer(body);
 		}
 		return response.body ?? null;
 	} catch (error) {
@@ -1368,7 +1371,8 @@ export async function editWithFiles(
 				subprofile !== undefined && response.body.subprofile === undefined
 					? {...response.body, subprofile}
 					: response.body;
-			Messages.handleMessageUpdate({message});
+			// A late answer keeps the gateway's copy of the same edit (tyne-chat/tyne#1286).
+			forkHandleEditAnswer(message);
 		}
 		return true;
 	} catch (error) {
