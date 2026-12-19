@@ -53,9 +53,9 @@ pnpm --filter fluxer_app test
 # `fork-i18n.mjs` must also pass `node scripts/fork-lint.mjs --all --check-reviewed` (default `--all`
 # keeps `px` fork-only; pass `--linter px --all` for full px) and their Vitest/`__fixtures__` tests.
 (cd fluxer_app && node scripts/fork-i18n.mjs check --upstream upstream/main && node scripts/fork-lint.mjs --upstream upstream/main) && pnpm --filter fluxer_app lingui:compile
-# Upstream's lint job (Biome, ESLint with no warnings, data-flx attributes), plus Biome warnings on
-# files the fork added, committed or not.
-pnpm exec biome ci . && pnpm exec eslint . --max-warnings 0 && pnpm --filter fluxer_app theming:data-flx:check && pnpm exec biome ci --error-on-warnings --files-ignore-unknown=true --no-errors-on-unmatched $(git diff --name-only --no-renames --diff-filter=A $(git merge-base upstream/main HEAD)) $(git ls-files --others --exclude-standard)
+# Upstream's lint job (Biome, ESLint with no warnings, data-flx attributes), plus Biome warnings in
+# files the fork added or changed, committed or not (a fork change can leave one on upstream's line).
+pnpm exec biome ci . && pnpm exec eslint . --max-warnings 0 && pnpm --filter fluxer_app theming:data-flx:check && pnpm exec biome ci --error-on-warnings --files-ignore-unknown=true --no-errors-on-unmatched $(git diff --name-only --no-renames --diff-filter=AM $(git merge-base upstream/main HEAD)) $(git ls-files --others --exclude-standard)
 # Rust formatting and Clippy, as upstream's CI runs them. The desktop crates are members of the root
 # workspace; their check also lints the Windows add-ons for x86_64-pc-windows-msvc, as upstream's CI
 # does: needs `rustup target add x86_64-pc-windows-msvc` once.
