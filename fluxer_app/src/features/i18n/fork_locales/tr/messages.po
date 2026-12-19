@@ -868,10 +868,6 @@ msgstr "Betiğinde bir sorun var."
 msgid "Keep both"
 msgstr "İkisini de tut"
 
-#. Button in the discard confirmation that closes it and keeps the unsaved changes. It has the focus.
-msgid "Keep editing"
-msgstr "Düzenlemeye devam et"
-
 #. Button that goes back to the persona import review
 msgid "Keep reviewing"
 msgstr "İncelemeye devam et"
