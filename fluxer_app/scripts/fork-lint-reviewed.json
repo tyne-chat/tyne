@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "3e928616ec700152"
+			"hash": "d0fbfbd8604b4a53"
 		},
 		{
 			"linter": "web-safety",
@@ -19,7 +19,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "33d36ef520eae1bc"
+			"hash": "7a747ecb31e323f4"
 		},
 		{
 			"linter": "web-safety",
@@ -29,7 +29,7 @@
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "59e4c839dff99380"
+			"hash": "3b61f938148f0611"
 		},
 		{
 			"linter": "web-safety",
@@ -39,7 +39,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "59e4c839dff99380"
+			"hash": "3b61f938148f0611"
 		},
 		{
 			"linter": "web-safety",
@@ -170,7 +170,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.resolve",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.resolve(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -180,7 +180,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.cancelResolution",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to resolutions.cancel(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -190,7 +190,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.prepare",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.prepare(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -200,7 +200,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.commit",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.commit(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -210,7 +210,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.abort",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.abort(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -220,7 +220,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.finalize",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.finalize(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -230,7 +230,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.rollback",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.rollback(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -240,7 +240,7 @@
 			"target": "DESKTOP_RUNTIME_CONFIG_CHANNELS.deactivate",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): handler delegates immediately to transactions.deactivate(event, request) backed by createPrivilegedRendererDocumentOwners('DesktopRuntimeConfig').",
-			"hash": "169feff099f8695e"
+			"hash": "484b30190ff35928"
 		},
 		{
 			"linter": "backend-desktop",
@@ -249,8 +249,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-minimize'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -259,8 +259,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-maximize'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -269,8 +269,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-close'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -279,8 +279,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-is-maximized'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of BrowserWindow.fromWebContents(event.sender).",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -289,8 +289,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'window-is-shown'",
 			"count": 1,
-			"reason": "Checked in source (2026-11-30): reads only whether BrowserWindow.fromWebContents(event.sender) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight).",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (2026-11-30): reads only whether the window that shows the sender (windowForAppContents(event.sender)) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -299,8 +299,8 @@
 			"enclosing": "registerIpcHandlers",
 			"target": "'set-zoom-factor'",
 			"count": 1,
-			"reason": "Checked in source (tyne-chat/tyne#955): operates only on BrowserWindow.fromWebContents(event.sender) for the calling renderer window.",
-			"hash": "74631e20c28384f6"
+			"reason": "Checked in source (tyne-chat/tyne#955): sets only the sender's own zoom (with tabs, upstream 8941d2e6b5) or that of BrowserWindow.fromWebContents(event.sender).",
+			"hash": "80d467872bb5b877"
 		},
 		{
 			"linter": "backend-desktop",
@@ -440,7 +440,7 @@
 			"symbol": "guildRepository.upsertMember()",
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990): one member row per guild of one user, at most MAX_GUILDS_PREMIUM (200).",
-			"hash": "51931aca141bccb2"
+			"hash": "aba24ed67252bf04"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1313,7 +1313,7 @@
 			"file": "fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "4eb9b829559cedb4"
+			"hash": "a49595cf4ddf73af"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1482,6 +1482,91 @@
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): both memos (allItems, items) call collectionItems, which reads the store's showProviderGifs; the observer reads it in its render and both dependency arrays hold it as the local showProviderGifs, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
 			"hash": "0d81bf682de3ae1b"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/AccountRail.ts",
+			"enclosing": "AccountRail.constructor",
+			"count": 6,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): every handler is a field of the same class and returns at once unless isRailSender(event): the rail's own WebContents, main frame.",
+			"hash": "a53ba6d51c8952ba"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/AccountViewRegistry.ts",
+			"enclosing": "AccountViewRegistry.install",
+			"count": 2,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): onFirstContentPainted acts only for a main frame whose WebContents is the active account view, onFlushDone only for the WebContents a flush is waiting on, with its id. Registered only with tabs on.",
+			"hash": "de3eb874168881c6"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopTabsIpc.ts",
+			"enclosing": "registerDesktopTabsIpc",
+			"count": 14,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): getMode and getEnabledSetting only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
+			"hash": "c140ae2d2c71447c"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DesktopTabsSearch.ts",
+			"enclosing": "receiveAnswers",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): an answer counts only from the WebContents the pending request was sent to (waiting.contentsId), on the channel it was asked on.",
+			"hash": "637ab56e4015b2ca"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/DisplayMedia.ts",
+			"enclosing": "registerDisplayMediaHandlers",
+			"target": "'select-display-media-source'",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): ignores a selection unless event.sender is the WebContents that made the pending request (pending.senderId).",
+			"hash": "30335506cad23189"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/LegacyHarvestIpc.ts",
+			"enclosing": "registerLegacyHarvestHandlers",
+			"target": "DESKTOP_LEGACY_HARVEST_CHANNELS.readRawSync",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): answers null unless isPrivilegedRendererDocumentSender(event); the rule does not follow the check inside the && expression.",
+			"hash": "c3926b1843da48bd"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/app/components/dialogs/shared/AddOverrideMenu.tsx",
+			"enclosing": "useAddOverrideOptions",
+			"symbol": "GuildMembers.getMembers",
+			"target": "useMemo",
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 7dd1705834): while a name is typed, the search worker runs the query again when members arrive (MemberSearchWorker applyUserUpdates) and serverMemberIds, a dependency, gets a new array. With no name typed the menu lists the members known when it opened, as AddOverridePopout did.",
+			"hash": "870731c71a1f9a1b"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "mobx-stale-memo",
+			"file": "fluxer_app/src/features/guild/components/modals/GuildSettingsModal.tsx",
+			"enclosing": "GuildSettingsModal",
+			"symbol": "MobileLayout.enabled",
+			"target": "useMemo",
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 7dd1705834): initialMobileTab only seeds useMobileNavigation's reducer on the first render; a later change of layout must not move the open page.",
+			"hash": "c56ae60898e91237"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/features/platform/utils/DesktopLocaleBridge.ts",
+			"symbol": "fluxer.com",
+			"count": 5,
+			"reason": "Reviewed in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): translator comments in msg(), never shown; {host} is the account's own instance at run time.",
+			"hash": ["05e158c0324060fe", "5b3106145ba12d75", "5ebf477726cb2455", "87a7a3cecc1fa7cd", "ff9376a2fe428d84"]
 		}
 	]
 }
