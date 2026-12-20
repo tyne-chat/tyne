@@ -130,6 +130,28 @@ describe('fork device media', () => {
 		expect(squash(flattened.css)).not.toContain('@media');
 	});
 
+	it('reads a container query on the window (app-viewport) as a media query, and leaves other containers', async () => {
+		// Upstream asks for the window's size in rem on the root's container since fluxerapp/fluxer#4835.
+		const css = `@container app-viewport (max-width: 47.9375rem) {
+	.a { color: red; }
+	.b { color: blue; }
+}
+@container sidebar (max-width: 20rem) { .c { color: green; } }
+.d { padding: 1rem; @container app-viewport (max-width: 40rem) { padding: 0.5rem; } }`;
+		const out = await run(css, [
+			{media: 'app-viewport (max-width: 47.9375rem)', selector: '.a', kind: 'device', on: 'mobile'},
+			{media: 'app-viewport  (max-width: 47.9375rem)', selector: '.b', kind: 'window'},
+			{media: 'sidebar (max-width: 20rem)', selector: '.c', kind: 'device', on: 'mobile'},
+			{media: 'app-viewport (max-width: 40rem)', selector: '.d', kind: 'device', on: 'mobile'},
+		]);
+		expect(squash(out.css)).toBe(
+			squash(`:where(:root:global(.mobile-layout)) .a { color: red; }
+@container app-viewport (max-width: 47.9375rem) { .b { color: blue; } }
+@container sidebar (max-width: 20rem) { .c { color: green; } }
+.d { padding: 1rem; :where(:root:global(.mobile-layout)) & { padding: 0.5rem; } }`),
+		);
+	});
+
 	it('leaves a global stylesheet without :global()', async () => {
 		const out = await run(
 			'@media (max-width: 768px) { .x { color: red; } }',
