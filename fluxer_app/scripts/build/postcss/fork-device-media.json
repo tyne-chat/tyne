@@ -1546,10 +1546,17 @@
 		"src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.module.css": [
 			{
 				"media": "app-viewport (max-width: 45rem)",
+				"selector": ".search",
+				"kind": "window",
+				"why": "Tighter padding around the search field on narrow widths; the safe-area top padding (on .sections before fluxerapp/fluxer#4836) is 0 on desktop, so keeping it width-based is harmless (modal opens from a keybind, mostly desktop).",
+				"hash": "9688b19ec9936682"
+			},
+			{
+				"media": "app-viewport (max-width: 45rem)",
 				"selector": ".sections",
 				"kind": "window",
-				"why": "One column of shortcut sections on narrow widths; the safe-area top padding is 0 on desktop, so keeping it width-based is harmless (modal opens from a keybind, mostly desktop).",
-				"hash": "8f8fb1087746095f"
+				"why": "One column of shortcut sections on narrow widths.",
+				"hash": "477398ec105600f4"
 			},
 			{
 				"media": "app-viewport (max-width: 45rem)",
