@@ -579,7 +579,7 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 									data-flx="persona.settings.persona-settings-tab.visibility-icon"
 								>
 									<GlobeSimple
-										size={14}
+										size={remFromPx(14)}
 										weight="bold"
 										className={styles.iconPublic}
 										data-flx="persona.settings.persona-settings-tab.icon-public"
@@ -600,7 +600,7 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 									data-flx="persona.settings.persona-settings-tab.visibility-icon--2"
 								>
 									<LockSimple
-										size={14}
+										size={remFromPx(14)}
 										weight="bold"
 										className={styles.iconPrivate}
 										data-flx="persona.settings.persona-settings-tab.icon-private"
@@ -641,12 +641,15 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 							leftIcon={
 								isThisActive ? (
 									<LockSimple
-										size={14}
+										size={remFromPx(14)}
 										color="var(--brand-primary)"
 										data-flx="persona.settings.persona-settings-tab.lock-simple"
 									/>
 								) : (
-									<LockSimpleOpen size={14} data-flx="persona.settings.persona-settings-tab.lock-simple-open" />
+									<LockSimpleOpen
+										size={remFromPx(14)}
+										data-flx="persona.settings.persona-settings-tab.lock-simple-open"
+									/>
 								)
 							}
 							aria-label={
@@ -666,7 +669,11 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 							aria-label={i18n._(EDIT_PERSONA_ARIA_DESCRIPTOR)}
 							data-flx="persona.settings.persona-settings-tab.chevron-button.start-edit"
 						>
-							<CaretRight size={18} weight="bold" data-flx="persona.settings.persona-settings-tab.caret-right" />
+							<CaretRight
+								size={remFromPx(18)}
+								weight="bold"
+								data-flx="persona.settings.persona-settings-tab.caret-right"
+							/>
 						</button>
 					</FocusRing>
 				</div>
@@ -924,7 +931,9 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 							>
 								<Button
 									variant="secondary"
-									leftIcon={<UploadSimple size={16} data-flx="persona.settings.persona-settings-tab.upload-simple" />}
+									leftIcon={
+										<UploadSimple size={remFromPx(16)} data-flx="persona.settings.persona-settings-tab.upload-simple" />
+									}
 									onClick={openPluralKitImportModal}
 									data-flx="persona.settings.persona-settings-tab.button.open-plural-kit-import-modal"
 								>
@@ -933,7 +942,10 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 								<Button
 									variant="secondary"
 									leftIcon={
-										<DownloadSimple size={16} data-flx="persona.settings.persona-settings-tab.download-simple" />
+										<DownloadSimple
+											size={remFromPx(16)}
+											data-flx="persona.settings.persona-settings-tab.download-simple"
+										/>
 									}
 									onClick={() => void handleExport()}
 									submitting={isExporting}
@@ -943,7 +955,9 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 								</Button>
 								<Button
 									variant="secondary"
-									leftIcon={<FolderPlus size={16} data-flx="persona.settings.persona-settings-tab.folder-plus" />}
+									leftIcon={
+										<FolderPlus size={remFromPx(16)} data-flx="persona.settings.persona-settings-tab.folder-plus" />
+									}
 									onClick={() => openNewPersonaGroupModal()}
 									data-flx="persona.settings.persona-settings-tab.button.new-group"
 								>
@@ -951,7 +965,7 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 								</Button>
 								<Button
 									variant="primary"
-									leftIcon={<Plus size={16} data-flx="persona.settings.persona-settings-tab.plus" />}
+									leftIcon={<Plus size={remFromPx(16)} data-flx="persona.settings.persona-settings-tab.plus" />}
 									onClick={handleStartAdd}
 									data-flx="persona.settings.persona-settings-tab.button.start-add"
 								>
@@ -970,7 +984,7 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 									onChange={(e) => setSearchQuery(e.target.value)}
 									leftIcon={
 										<MagnifyingGlass
-											size={16}
+											size={remFromPx(16)}
 											weight="bold"
 											className={styles.searchIcon}
 											data-flx="persona.settings.persona-settings-tab.search-icon"
@@ -985,7 +999,7 @@ export const PersonaSettingsTab: React.FC<PersonaSettingsTabProps> = observer(({
 												aria-label={i18n._(CLEAR_SEARCH_DESCRIPTOR)}
 												data-flx="persona.settings.persona-settings-tab.clear-search-button.set-search-query"
 											>
-												<X size={14} weight="bold" data-flx="persona.settings.persona-settings-tab.x" />
+												<X size={remFromPx(14)} weight="bold" data-flx="persona.settings.persona-settings-tab.x" />
 											</button>
 										) : undefined
 									}
