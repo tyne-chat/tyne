@@ -1,0 +1,19 @@
+/* Reduced from AuthGetAppPanel.module.css and TimestampModal.module.css before tyne-chat/tyne#1298. */
+
+.panel {
+	margin-top: 2rem;
+}
+
+/* The card has two columns only from this width (AuthBrandPanel.module.css's `.split`). */
+@media not all and (min-width: 55rem) { /* finding */
+	.panel {
+		display: none;
+	}
+}
+
+/* Phones: 16px inputs, so iOS does not zoom in on focus. */
+@media (max-width: 30rem) { /* finding */
+	.nativeInput {
+		font-size: 1rem;
+	}
+}
