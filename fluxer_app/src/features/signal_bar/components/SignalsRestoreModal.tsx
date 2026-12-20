@@ -11,6 +11,7 @@ import {SignalChatIcon, SignalEmoji} from '@app/features/signal_bar/components/S
 import styles from '@app/features/signal_bar/components/SignalsRestoreModal.module.css';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import {getSignalLabel} from '@app/features/signal_bar/utils/SignalUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -191,7 +192,7 @@ export const SignalsRestorePreview = observer(({preview, i18n}: {preview: UserSi
 							</span>
 							<SignalRefs refs={row.now} data-flx="signal-bar.signals-restore-modal.now" />
 							<ArrowRightIcon
-								size={14}
+								size={remFromPx(14)}
 								weight="bold"
 								className={styles.arrow}
 								aria-hidden="true"

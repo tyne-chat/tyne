@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/components/form/SearchableTimeZonePicker.module.css';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import {
@@ -201,7 +202,7 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 							</span>
 							{isSelected && (
 								<CheckIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="bold"
 									className={styles.checkIcon}
 									data-flx="ui.form.searchable-time-zone-picker.suggested-items.check-icon"
@@ -228,7 +229,7 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 							</span>
 							{isSelected && (
 								<CheckIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="bold"
 									className={styles.checkIcon}
 									data-flx="ui.form.searchable-time-zone-picker.suggested-items.check-icon--2"
@@ -255,7 +256,7 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 							</span>
 							{isSelected && (
 								<CheckIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="bold"
 									className={styles.checkIcon}
 									data-flx="ui.form.searchable-time-zone-picker.suggested-items.check-icon--3"
@@ -282,7 +283,7 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 						</span>
 						{isSelected && (
 							<CheckIcon
-								size={16}
+								size={remFromPx(16)}
 								weight="bold"
 								className={styles.checkIcon}
 								data-flx="ui.form.searchable-time-zone-picker.all-items.check-icon"
@@ -333,11 +334,15 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 					data-flx={triggerDataFlx ?? 'ui.searchable-timezone-picker.trigger'}
 					{...getReferenceProps()}
 				>
-					<GlobeIcon size={18} className={styles.globeIcon} data-flx="ui.searchable-timezone-picker.globe-icon" />
+					<GlobeIcon
+						size={remFromPx(18)}
+						className={styles.globeIcon}
+						data-flx="ui.searchable-timezone-picker.globe-icon"
+					/>
 					<span className={styles.triggerLabel} data-flx="ui.searchable-timezone-picker.trigger-label">
 						{currentLabel}
 					</span>
-					<CaretDownIcon size={14} className={styles.caret} data-flx="ui.searchable-timezone-picker.caret" />
+					<CaretDownIcon size={remFromPx(14)} className={styles.caret} data-flx="ui.searchable-timezone-picker.caret" />
 				</button>
 				{isOpen && (
 					<FloatingPortal root={portalHost ?? undefined} data-flx="ui.form.searchable-time-zone-picker.floating-portal">
