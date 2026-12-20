@@ -90,6 +90,10 @@ screen waits until you have saved or discarded them. A notification, a link or a
 take you elsewhere asks first (**Discard unsaved changes?**): **Keep editing** stays in the editor,
 **Discard changes** throws the changes away and goes on.
 
+**Save changes** saves only the fields you changed in the editor. Anything saved on another device
+or in another window while the editor was open stays, unless you changed the same field here: then
+the save made last wins.
+
 If the editor closes before you save anyway (the app or window closes, the web app reloads to
 update, or the phone stops the app in the background), Tyne keeps your changes on this device for 30
 days. Open the same persona again (or **Add Persona**, or **Duplicate Persona** on the same persona)
@@ -106,7 +110,9 @@ name of every one of your personas on messages. Clicking it opens your account's
 
 To set it: in persona settings, under **Display tag**, fill in **Tag Text** (up to 32 characters)
 and, if you like, an icon with **Upload icon** (**Upload Icon** on phones). On the web the icon
-must be smaller than 10 MB. The preview shows how it will look.
+must be smaller than 10 MB. The preview shows how it will look. If the display tag is changed on
+another device while persona settings is open, the page shows the new tag text and icon, except a
+part you have changed there and not saved yet.
 
 If you set no display tag, your account's profile picture shows after your personas' names
 instead.
