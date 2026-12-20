@@ -59,7 +59,7 @@
 			"symbol": "Users.getCurrentUser",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): developer component-gallery static markdown preview fixture with fakeChannel and fixed tabOpenedAt timestamp.",
-			"hash": "74d5d6d4018cd299"
+			"hash": "0ac516d8aec90372"
 		},
 		{
 			"linter": "string",
@@ -93,7 +93,7 @@
 			"target": "*",
 			"count": 5,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
-			"hash": "7a94e8fca4cba50f"
+			"hash": "418333a6073fcb2e"
 		},
 		{
 			"linter": "string",
@@ -111,7 +111,7 @@
 			"target": "*",
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#953): developer-only UI component gallery preview fixture, intentionally untranslated.",
-			"hash": "74d5d6d4018cd299"
+			"hash": "0ac516d8aec90372"
 		},
 		{
 			"linter": "string",
@@ -1368,26 +1368,18 @@
 		{
 			"linter": "device-media",
 			"rule": "device-media-code",
-			"file": "fluxer_app/src/features/app/components/layout/AuthLayout.tsx",
-			"target": "matchMedia (min-width: 55rem)",
-			"reason": "Checked in source (tyne-chat/tyne#1143): the auth card splits into two columns when the window has room; desktop only (isMobileExperienceEnabled decides the device), fitting a narrow window.",
-			"hash": "acf61505c3b32cf6"
-		},
-		{
-			"linter": "device-media",
-			"rule": "device-media-code",
 			"file": "fluxer_app/src/features/app/components/skeleton/AuthShellHint.ts",
-			"target": "matchMedia (min-width: 55rem)",
-			"reason": "Checked in source (tyne-chat/tyne#1143): records whether the desktop auth card had room for the split layout, mirroring AuthLayout; the device is passed separately.",
-			"hash": "8068585227f74712"
+			"target": "getAppZoomDesignViewportSize().width >= AUTH_SPLIT_CARD_MIN_WIDTH",
+			"reason": "Checked in source (tyne-chat/tyne#1143; one check here since fluxerapp/fluxer#4835): isWideAuthViewport, asked by AuthLayout and by the loading skeleton, says whether the desktop auth card has room for its split layout (880 px at the app zoom); AuthLayout asks only when isMobileExperienceEnabled() is false and the skeleton records the device separately, so it fits a narrow window.",
+			"hash": "56867243c77f16cd"
 		},
 		{
 			"linter": "device-media",
 			"rule": "device-media-code",
 			"file": "fluxer_app/src/features/app/components/skeleton/ShellHint.ts",
 			"target": "viewportWidth >= MEMBER_LIST_FIT_MIN_WIDTH_PX",
-			"reason": "Checked in source (tyne-chat/tyne#1143): the loading skeleton hides the member list in a window under 1024px: a narrow window hiding a desktop panel (fitting). The device is decided by Platform.isMobileBrowser two lines above.",
-			"hash": "068071b2d9e7a74a"
+			"reason": "Checked in source (tyne-chat/tyne#1143; Window.designSize since fluxerapp/fluxer#4835): the loading skeleton hides the member list in a window under 1024 px at the app zoom: a narrow window hiding a desktop panel (fitting). The device is decided by Platform.isMobileBrowser (`mobile`, ANDed in the same expression).",
+			"hash": "933eb1f2cce8e2f0"
 		},
 		{
 			"linter": "device-media",
@@ -1401,17 +1393,33 @@
 			"linter": "device-media",
 			"rule": "device-media-code",
 			"file": "fluxer_app/src/features/invite/components/modals/InvitePagePreviewModal.tsx",
-			"target": "Window.windowSize.width >= ALIGNMENT_MIN_WIDTH",
-			"reason": "Checked in source (tyne-chat/tyne#1143): the splash alignment control only has an effect at 1600px or wider (AuthLayout.module.css), so it is disabled below; fitting, not phone or desktop.",
-			"hash": "0bab58ad33a0ae79"
+			"target": "Window.designSize.width >= ALIGNMENT_MIN_WIDTH",
+			"reason": "Checked in source (tyne-chat/tyne#1143; Window.designSize since fluxerapp/fluxer#4835): the splash alignment control only has an effect at 1600px or wider (AuthLayout.module.css), so it is disabled below; fitting, not phone or desktop.",
+			"hash": "dc977d1b404afd53"
 		},
 		{
 			"linter": "device-media",
 			"rule": "device-media-code",
 			"file": "fluxer_app/src/features/member/state/MemberList.ts",
-			"target": "getInitialWidth() >= 1024",
-			"reason": "Checked in source (tyne-chat/tyne#1143): first-run default of the member list before a synced value exists: open when the window has room for it. A narrow window hiding a desktop panel (fitting); phones never show it.",
-			"hash": "176c7313b62281cf"
+			"target": "Window.designSize.width >= MEMBER_LIST_FIT_MIN_WIDTH",
+			"reason": "Checked in source (tyne-chat/tyne#1143; Window.designSize since fluxerapp/fluxer#4835): first-run default of the member list before a synced value exists: open when the window has room for it. A narrow window hiding a desktop panel (fitting); phones never show it.",
+			"hash": "44463318e81ac59d"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx",
+			"target": "designWidth <= 420",
+			"reason": "Checked in source (tyne-chat/tyne#1143; seen since the lint reads Window.designSize, fluxerapp/fluxer#4835): getAdaptiveVisiblePageCount shows 3 or 5 page buttons instead of 7 when the window is narrow; fitting a narrow window, not phone or desktop design.",
+			"hash": "3aba6ef327541e9e"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx",
+			"target": "designWidth <= 640",
+			"reason": "Checked in source (tyne-chat/tyne#1143; seen since the lint reads Window.designSize, fluxerapp/fluxer#4835): getAdaptiveVisiblePageCount shows 3 or 5 page buttons instead of 7 when the window is narrow; fitting a narrow window, not phone or desktop design.",
+			"hash": "3aba6ef327541e9e"
 		},
 		{
 			"linter": "web-safety",
@@ -1429,7 +1437,7 @@
 			"enclosing": "LibraryToolbar",
 			"symbol": "FavoriteItems.presentKinds",
 			"reason": "Checked in source (2026-12-12, upstream a2f7a813e4, favorites behind an experiment that is off on Tyne): rendered only by the observer FavoritesLibrary, which reads FavoriteItems.items; presentKinds and items both derive from the observable.ref byId map, so whenever presentKinds changes the parent re-renders the toolbar.",
-			"hash": "3755381358f643d4"
+			"hash": "7523589296b75cde"
 		},
 		{
 			"linter": "web-safety",
@@ -1470,7 +1478,7 @@
 			"symbol": "FavoritesPickerSettings.gifPickerItems",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): gifPickerItems reads the store's gifsProviderOnly; the observer reads it in its render and the dependency array holds it as the local providerOnly, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
-			"hash": "45ff8faf0ae26828"
+			"hash": "6ed9924dc7afa65d"
 		},
 		{
 			"linter": "web-safety",
@@ -1481,7 +1489,7 @@
 			"target": "useMemo",
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): both memos (allItems, items) call collectionItems, which reads the store's showProviderGifs; the observer reads it in its render and both dependency arrays hold it as the local showProviderGifs, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
-			"hash": "0d81bf682de3ae1b"
+			"hash": "0b108efd7b45388f"
 		},
 		{
 			"linter": "backend-desktop",
