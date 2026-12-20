@@ -370,7 +370,7 @@ const SignatureEmojiChip: React.FC<{
 				aria-label={i18n._(REMOVE_SIGNATURE_EMOJI_ARIA)}
 				data-flx="persona.persona-edit-modal.signature-emoji-chip.signature-emoji-remove.button"
 			>
-				<X size={12} weight="bold" data-flx="persona.persona-edit-modal.signature-emoji-chip.x" />
+				<X size={remFromPx(12)} weight="bold" data-flx="persona.persona-edit-modal.signature-emoji-chip.x" />
 			</button>
 		</div>
 	);
@@ -1374,7 +1374,12 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									className={styles.closeButton}
 									data-flx="persona.persona-edit-modal.button.close"
 								>
-									<X weight="bold" width={20} height={20} data-flx="persona.persona-edit-modal.x" />
+									<X
+										weight="bold"
+										width={remFromPx(20)}
+										height={remFromPx(20)}
+										data-flx="persona.persona-edit-modal.x"
+									/>
 								</button>
 							</motion.div>
 						))}
@@ -1408,7 +1413,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									<Button
 										variant="secondary"
 										small
-										leftIcon={<Plus size={14} data-flx="persona.persona-edit-modal.aliases-plus" />}
+										leftIcon={<Plus size={remFromPx(14)} data-flx="persona.persona-edit-modal.aliases-plus" />}
 										onClick={handleAddAliasRow}
 										disabled={formData.aliases.length >= PERSONA_ALIASES_MAX}
 										data-flx="persona.persona-edit-modal.button.add-alias"
@@ -1437,7 +1442,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 												variant="danger"
 												small
 												square
-												icon={<Trash size={14} data-flx="persona.persona-edit-modal.alias-trash" />}
+												icon={<Trash size={remFromPx(14)} data-flx="persona.persona-edit-modal.alias-trash" />}
 												onClick={() => handleRemoveAliasRow(idx)}
 												aria-label={i18n._(REMOVE_ALIAS_ARIA_DESCRIPTOR)}
 												data-flx="persona.persona-edit-modal.button.remove-alias"
@@ -1518,7 +1523,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									<Button
 										variant="secondary"
 										small
-										leftIcon={<Plus size={14} data-flx="persona.persona-edit-modal.plus" />}
+										leftIcon={<Plus size={remFromPx(14)} data-flx="persona.persona-edit-modal.plus" />}
 										onClick={handleAddTagRow}
 										disabled={formData.tags.length >= 5}
 										data-flx="persona.persona-edit-modal.button.add-tag-row"
@@ -1561,7 +1566,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 														variant="danger"
 														small
 														square
-														icon={<Trash size={14} data-flx="persona.persona-edit-modal.trash" />}
+														icon={<Trash size={remFromPx(14)} data-flx="persona.persona-edit-modal.trash" />}
 														onClick={() => handleRemoveTagRow(idx)}
 														aria-label={i18n._(REMOVE_TAG_PAIR_ARIA_DESCRIPTOR)}
 														data-flx="persona.persona-edit-modal.button.remove-tag-row"
@@ -1614,7 +1619,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 										<Button
 											variant="secondary"
 											small
-											leftIcon={<Plus size={14} data-flx="persona.persona-edit-modal.plus--2" />}
+											leftIcon={<Plus size={remFromPx(14)} data-flx="persona.persona-edit-modal.plus--2" />}
 											disabled={formData.signatureEmojis.length >= MAX_SIGNATURE_EMOJIS_PER_PERSONA}
 											data-flx="persona.persona-edit-modal.add-signature-emoji-button"
 										>
@@ -1628,7 +1633,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									data-flx="persona.persona-edit-modal.mode-helper-text"
 								>
 									<Info
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										className={styles.modeHelperIcon}
 										data-flx="persona.persona-edit-modal.mode-helper-icon"
@@ -1675,7 +1680,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									data-flx="persona.persona-edit-modal.mode-helper-text--2"
 								>
 									<Info
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										className={styles.modeHelperIcon}
 										data-flx="persona.persona-edit-modal.mode-helper-icon--2"
@@ -1707,7 +1712,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									data-flx="persona.persona-edit-modal.mode-helper-text--mentions"
 								>
 									<Info
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										className={styles.modeHelperIcon}
 										data-flx="persona.persona-edit-modal.mode-helper-icon--mentions"
@@ -1758,7 +1763,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 									<Button
 										variant="danger"
 										className={styles.deleteButton}
-										leftIcon={<Trash size={14} data-flx="persona.persona-edit-modal.trash--2" />}
+										leftIcon={<Trash size={remFromPx(14)} data-flx="persona.persona-edit-modal.trash--2" />}
 										onClick={handleDeletePersona}
 										aria-label={i18n._(DELETE_PERSONA_ARIA_DESCRIPTOR)}
 										data-flx="persona.persona-edit-modal.button.delete-persona"
@@ -1788,7 +1793,7 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 												data-flx="persona.persona-edit-modal.copy-preview-badge"
 											>
 												<Plus
-													size={12}
+													size={remFromPx(12)}
 													weight="bold"
 													aria-hidden={true}
 													data-flx="persona.persona-edit-modal.copy-preview-badge-icon"
