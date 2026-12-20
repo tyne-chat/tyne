@@ -2,6 +2,7 @@
 
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import {PersonaAvatar} from '@app/features/persona/components/PersonaAvatar';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
@@ -116,7 +117,7 @@ export const PersonaPickerSheet: React.FC<PersonaPickerSheetProps> = observer(
 						<div className={styles.searchInputWrapper} data-flx="persona.persona-picker-sheet.search-input-wrapper">
 							<MagnifyingGlass
 								className={styles.searchIcon}
-								size={16}
+								size={remFromPx(16)}
 								weight="bold"
 								data-flx="persona.persona-picker-sheet.search-icon"
 							/>
@@ -187,7 +188,7 @@ export const PersonaPickerSheet: React.FC<PersonaPickerSheetProps> = observer(
 									</div>
 									{!isLatched || !activePersonaId ? (
 										<Check
-											size={16}
+											size={remFromPx(16)}
 											weight="bold"
 											className={styles.activeCheck}
 											data-flx="persona.persona-picker-sheet.active-check"
@@ -314,7 +315,7 @@ export const PersonaPickerSheet: React.FC<PersonaPickerSheetProps> = observer(
 											</div>
 											{isThisActive && (
 												<Check
-													size={16}
+													size={remFromPx(16)}
 													weight="bold"
 													className={styles.activeCheck}
 													data-flx="persona.persona-picker-sheet.active-check--2"
@@ -335,7 +336,7 @@ export const PersonaPickerSheet: React.FC<PersonaPickerSheetProps> = observer(
 								onClick={handleOpenSettings}
 								data-flx="persona.persona-picker-sheet.settings-link.open-settings.button"
 							>
-								<Gear size={14} data-flx="persona.persona-picker-sheet.gear" />
+								<Gear size={remFromPx(14)} data-flx="persona.persona-picker-sheet.gear" />
 								<span data-flx="persona.persona-picker-sheet.span--2">
 									<Trans>Manage Personas</Trans>
 								</span>
