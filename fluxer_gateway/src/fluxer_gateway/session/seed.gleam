@@ -35,6 +35,9 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set.{type Set}
 
+// Fork imports.
+import fluxer_gateway/session/fork_seed_invisible
+
 pub type Seed {
   Seed(
     id: SessionId,
@@ -245,7 +248,7 @@ pub fn from_api(
     afk: option.map(requested, fn(p) { p.afk }) |> option.unwrap(False),
     mobile: identify.mobile,
     custom_status:,
-    settings_invisible: False,
+    settings_invisible: fork_seed_invisible.stored(settings.0),
     guilds: list.append(
       in_shard,
       visits.guilds
