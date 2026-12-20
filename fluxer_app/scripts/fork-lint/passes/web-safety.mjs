@@ -22,11 +22,16 @@ import {
 import {ALL_WEB_SAFETY_RULES} from '../rules.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 import {createWebSafetyRoadmapAstPass} from './web-safety-roadmap.mjs';
+import {createWebSafetyZoomAstPass} from './web-safety-zoom.mjs';
 
 export {ALL_WEB_SAFETY_RULES};
 
 const REACTIVITY_WORD_RE = /^(?:version|versions|revision|revisions|epoch|tick|ticks)$/i;
 const CSS_MEDIA_PX_RE = /^\s*@media\b.*\b(min|max)-(width|height)\s*:\s*\d+(?:\.\d+)?px\b/i;
+// A media query's rem and em are the browser's 16px, never the root font size the desktop zoom sets, so
+// a window size in rem or em, or in px through range syntax, ignores the zoom too (tyne-chat/tyne#1298).
+const CSS_MEDIA_SIZE_LENGTH_RE = /^\s*@media\b(?=.*\b(?:width|height)\b).*\d(?:px|r?em)\b/i;
+const MEDIA_QUERY_SIZE_LENGTH_RE = /\b(?:width|height)\b.*\d(?:px|r?em)\b|\d(?:px|r?em)\b.*\b(?:width|height)\b/i;
 const STATIC_STORES = new Set(['RuntimeConfig', 'Experiments', 'DeveloperOptions', 'LayoutState']);
 const TS_VALUE_WRAPPER_TYPES = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion']);
 const OBJECT_PROTO_PROPS = new Set([
@@ -2097,6 +2102,22 @@ export function runWebSafetyCssPass({sourceUnit, rules = ALL_WEB_SAFETY_RULES, w
 	if (!rules.has('zoom-blind-viewport')) return;
 	const cssIR = sourceUnit.getCssIR();
 	for (const entry of cssIR.entries) {
+		if (!CSS_MEDIA_PX_RE.test(entry.code) && CSS_MEDIA_SIZE_LENGTH_RE.test(entry.code)) {
+			const trimmed = entry.trimmedRaw;
+			const message = `CSS @media query \`${trimmed}\` sizes the window in rem, em or a px range, which ignores desktop zoom: a media query's rem is the browser's 16px (use @container app-viewport in rem to fit the window, or .mobile-layout for phone design; tyne-chat/tyne#1298)`;
+			emit({
+				linter: 'web-safety',
+				rule: 'zoom-blind-viewport',
+				line: entry.line,
+				col: 1,
+				enclosing: '',
+				symbol: trimmed,
+				target: '@media',
+				message,
+				formatted: `${sourceUnit.displayFile}:${entry.line}:1: [zoom-blind-viewport] ${message}`,
+				ignoreKinds: ['web-safety-ignore', 'px-ok'],
+			});
+		}
 		if (CSS_MEDIA_PX_RE.test(entry.code)) {
 			const trimmed = entry.trimmedRaw;
 			const message = `CSS @media pixel query \`${trimmed}\` ignores desktop zoom (use @container in rem or mark with \`/* px-ok: <reason> */\`; tyne-chat/tyne#639)`;
@@ -2272,6 +2293,8 @@ export function createWebSafetyAstPass({
 			? createCssModuleUnknownClassCheck({tsIR, workspaceFacts, emitProblem})
 			: null;
 
+	const zoomPass = createWebSafetyZoomAstPass({tsIR, rules, emitProblem});
+
 	const roadmapPass = createWebSafetyRoadmapAstPass({
 		tsIR,
 		rules,
@@ -2378,6 +2401,14 @@ export function createWebSafetyAstPass({
 						line,
 						col,
 						`\`matchMedia(${argSrc})\` without \`getAppRemScale()\` ignores desktop zoom (tyne-chat/tyne#639)`,
+						{enclosing: tsIR.enclosingSymbol(node), target: 'matchMedia()'},
+					);
+				} else if (MEDIA_QUERY_SIZE_LENGTH_RE.test(argSrc)) {
+					emitProblem(
+						'zoom-blind-viewport',
+						line,
+						col,
+						`\`matchMedia(${argSrc})\` sizes the window in rem, em or a px range, which ignores desktop zoom: a media query's rem is the browser's 16px (compare \`Window.designSize\`; tyne-chat/tyne#1298)`,
 						{enclosing: tsIR.enclosingSymbol(node), target: 'matchMedia()'},
 					);
 				}
@@ -2583,6 +2614,7 @@ export function createWebSafetyAstPass({
 			}
 		}
 		if (checkCssModuleRead && node.type === 'MemberExpression') checkCssModuleRead(node);
+		zoomPass.enter(node);
 		roadmapPass.enter(node);
 	};
 
