@@ -42,7 +42,7 @@ pnpm --filter fluxer_app test
 # query in rem or scales its threshold with getAppRemScale(). A size computed in script is in screen px:
 # never cap a box in one unit around content capped in the other. Check UI changes at 150% zoom.
 # Phone or desktop follows the device (`device-media`, tyne-chat/tyne#1143): every rule in a size @media
-# under src/ is classified, with a hash, in `scripts/build/postcss/fork-device-media.json` (`device` rules
+# or `@container app-viewport` query under src/ is classified, with a hash, in `scripts/build/postcss/fork-device-media.json` (`device` rules
 # move under `:root.mobile-layout` at build time, `window` rules stay); `matchMedia` with a size query or
 # the window's size compared with a constant is fixed (MobileLayout.enabled) or reviewed.
 # Multi-rule inline ignores require rule scope (`*-ignore[<rule>]: <reason>`); unused/unscoped ignores fail.
