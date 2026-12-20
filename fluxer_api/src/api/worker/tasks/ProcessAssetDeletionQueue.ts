@@ -22,6 +22,10 @@ import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
+// Fork imports.
+
+import {isPersonaImageStillCurrent} from '@app/api/persona/PersonaAssetReferences';
+
 const BATCH_SIZE = 50;
 const MAX_ITEMS_PER_RUN = 500;
 
@@ -214,6 +218,8 @@ async function isQueuedAssetStillCurrent(
 		}
 		const currentHash = await getCurrentAssetHash(reference, deps);
 		if (currentHash !== null && stripAnimationPrefix(currentHash) === reference.hash) return true;
+		// Fork: personas and the display tag icon keep their pictures under the account's keys (tyne-chat/tyne#377).
+		if (await isPersonaImageStillCurrent(reference)) return true;
 	}
 	return false;
 }
