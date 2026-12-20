@@ -38,9 +38,12 @@ pnpm --filter fluxer_app test
 # it (0px, @media queries, Floating UI options, IntersectionObserver margins) or a size is about device
 # pixels (a seam strip). Mark observer margins and device-pixel sizes `px-ok: <reason>` (above a CSS
 # rule, it covers the rule).
-# @media, matchMedia and innerWidth never see the zoom: a layout that must follow it uses an @container
-# query in rem or scales its threshold with getAppRemScale(). A size computed in script is in screen px:
-# never cap a box in one unit around content capped in the other. Check UI changes at 150% zoom.
+# @media, matchMedia and innerWidth never see the zoom, in rem neither (a media query's rem is 16px): a
+# layout that must follow it uses @container app-viewport in rem or Window.designSize, phone design the
+# device class (`zoom-blind-viewport`). A size computed in script is in screen px: Floating UI options
+# take appZoomPx(n) (`zoom-blind-popover-offset`), a <canvas> gets a CSS size in rem
+# (`zoom-blind-canvas`, tyne-chat/tyne#1298); never cap a box in one unit around content capped in the
+# other. Check UI changes at 150% zoom.
 # Phone or desktop follows the device (`device-media`, tyne-chat/tyne#1143): every rule in a size @media
 # or `@container app-viewport` query under src/ is classified, with a hash, in `scripts/build/postcss/fork-device-media.json` (`device` rules
 # move under `:root.mobile-layout` at build time, `window` rules stay); `matchMedia` with a size query or
