@@ -186,8 +186,9 @@ this, except for a key known only at run time (a prop or parameter).
 ## Phone or desktop: the device decides
 
 Phones and tablets use the mobile layout and computers never do, at any window width
-(`tyne-chat/tyne#1143`). Upstream's width media queries that switch to phone or desktop design are
-moved under `:root.mobile-layout` at build time (`fluxer_app/scripts/build/postcss/fork-device-media.mjs`,
+(`tyne-chat/tyne#1143`). Upstream's width media queries, and its size queries on the `app-viewport`
+container (the window, in rem), that switch to phone or desktop design are moved under
+`:root.mobile-layout` at build time (`fluxer_app/scripts/build/postcss/fork-device-media.mjs`,
 listed in `fork-device-media.json`); those that keep a narrow window usable stay. Fork code decides
 with `MobileLayout.enabled` or `.mobile-layout`, and fits a narrow window with a container query in
 rem. `fork-lint.mjs --linter device-media` keeps every size query and breakpoint classified.
