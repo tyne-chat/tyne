@@ -9,6 +9,7 @@ import ownStyles from '@app/features/channel/components/channel_search_results/S
 import {useChannelSearchState} from '@app/features/channel/components/channel_view/useChannelSearchState';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -35,7 +36,7 @@ export function SearchResultsCloseButton({channel}: {channel: Channel}) {
 			compact
 			fitContent
 			className={ownStyles.closeButton}
-			icon={<XIcon size={18} weight="bold" data-flx="channel.search-results-close-button.icon" />}
+			icon={<XIcon size={remFromPx(18)} weight="bold" data-flx="channel.search-results-close-button.icon" />}
 			onClick={close}
 			aria-label={i18n._(CLOSE_SEARCH_DESCRIPTOR)}
 			data-flx="channel.search-results-close-button.button"

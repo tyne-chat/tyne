@@ -6,6 +6,7 @@ import {openNewPersonaGroupModal} from '@app/features/persona/components/modals/
 import {PersonaGroups} from '@app/features/persona/state/PersonaGroups';
 import type {ClientPersona} from '@app/features/persona/state/PersonaStore';
 import * as M from '@app/features/persona/utils/PersonaGroupMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {Button} from '@app/features/ui/button/Button';
@@ -33,7 +34,7 @@ export const PersonaBulkGroupButtons = observer(
 					variant="secondary"
 					small
 					fitContent
-					leftIcon={<FolderPlusIcon size={14} weight="bold" data-flx="persona.bulk.add-to-group-icon" />}
+					leftIcon={<FolderPlusIcon size={remFromPx(14)} weight="bold" data-flx="persona.bulk.add-to-group-icon" />}
 					onClick={(event: React.MouseEvent<HTMLButtonElement>) =>
 						ContextMenuCommands.openAboveElementBottomLeft(event, ({onClose}) => (
 							<AddToGroupMenu
@@ -55,7 +56,9 @@ export const PersonaBulkGroupButtons = observer(
 					small
 					fitContent
 					disabled={holding.length === 0}
-					leftIcon={<FolderMinusIcon size={14} weight="bold" data-flx="persona.bulk.remove-from-group-icon" />}
+					leftIcon={
+						<FolderMinusIcon size={remFromPx(14)} weight="bold" data-flx="persona.bulk.remove-from-group-icon" />
+					}
 					onClick={(event: React.MouseEvent<HTMLButtonElement>) =>
 						ContextMenuCommands.openAboveElementBottomLeft(event, ({onClose}) => (
 							<MenuGroup data-flx="persona.bulk.remove-from-group-menu">

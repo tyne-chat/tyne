@@ -4,6 +4,7 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import type {ClientPersona} from '@app/features/persona/state/PersonaStore';
 import * as M from '@app/features/persona/utils/PersonaBulkMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -293,7 +294,7 @@ export const PersonaBulkActionBar = observer(
 							disabled={chosen.every((p) => visibilityOf(p) === visibility)}
 							leftIcon={
 								<Icon
-									size={14}
+									size={remFromPx(14)}
 									weight="bold"
 									className={VISIBILITY_ICON_CLASSES[visibility]}
 									data-flx="persona.bulk.icon"
@@ -312,7 +313,7 @@ export const PersonaBulkActionBar = observer(
 					variant="danger"
 					small
 					fitContent
-					leftIcon={<TrashIcon size={14} weight="bold" data-flx="persona.bulk.delete-icon" />}
+					leftIcon={<TrashIcon size={remFromPx(14)} weight="bold" data-flx="persona.bulk.delete-icon" />}
 					onClick={() => requestDelete(i18n, chosen, selection.stop)}
 					data-flx="persona.bulk.delete"
 				>

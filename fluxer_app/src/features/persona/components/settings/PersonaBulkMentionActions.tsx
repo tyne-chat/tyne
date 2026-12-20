@@ -3,6 +3,7 @@
 import * as PersonaCommands from '@app/features/persona/commands/PersonaCommands';
 import type {ClientPersona} from '@app/features/persona/state/PersonaStore';
 import * as M from '@app/features/persona/utils/PersonaBulkMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
 import {Button} from '@app/features/ui/button/Button';
@@ -50,7 +51,7 @@ export const PersonaBulkMentionButton = ({
 			variant="secondary"
 			small
 			fitContent
-			leftIcon={<AtIcon size={14} weight="bold" data-flx="persona.bulk.mentions-icon" />}
+			leftIcon={<AtIcon size={remFromPx(14)} weight="bold" data-flx="persona.bulk.mentions-icon" />}
 			onClick={(event: React.MouseEvent<HTMLButtonElement>) =>
 				ContextMenuCommands.openAboveElementBottomLeft(event, ({onClose}) => (
 					<MenuGroup data-flx="persona.bulk.mentions-menu">
@@ -142,7 +143,7 @@ export const PersonaNotMentionableIcon = () => {
 				data-flx="persona.settings.not-mentionable"
 			>
 				<AtIcon
-					size={14}
+					size={remFromPx(14)}
 					weight="bold"
 					className={tabStyles.iconPrivate}
 					data-flx="persona.settings.not-mentionable-at"

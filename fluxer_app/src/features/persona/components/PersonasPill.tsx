@@ -4,6 +4,7 @@ import {PersonaTag} from '@app/features/persona/components/PersonaTag';
 import * as M from '@app/features/persona/utils/PersonaGalleryMessages';
 import {openPersonaGallery} from '@app/features/persona/utils/PersonaGalleryOpen';
 import {usePersonaDirectory} from '@app/features/persona/utils/usePersonaDirectory';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {ImportedTag} from '@app/features/user/components/ForkImportedTag';
 import sheetStyles from '@app/features/user/components/modals/UserProfileMobileSheet.module.css';
 import type {User} from '@app/features/user/models/User';
@@ -47,7 +48,12 @@ export const PersonasPill = observer(
 				}}
 				data-flx="persona.personas-pill"
 			>
-				<UsersThreeIcon size={13} weight="bold" className={styles.icon} data-flx="persona.personas-pill.icon" />
+				<UsersThreeIcon
+					size={remFromPx(13)}
+					weight="bold"
+					className={styles.icon}
+					data-flx="persona.personas-pill.icon"
+				/>
 				{i18n._(M.PERSONAS_COUNT_DESCRIPTOR, {count: directory.publicCount})}
 			</button>
 		);
