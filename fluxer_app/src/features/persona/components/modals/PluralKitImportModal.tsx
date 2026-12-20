@@ -674,7 +674,7 @@ export const PluralKitImportModal: React.FC<{onClose: () => void}> = observer(({
 								data-flx="persona.plural-kit-import-modal.dropzone.click"
 							>
 								<UploadSimple
-									size={36}
+									size={remFromPx(36)}
 									style={{color: 'var(--brand-primary)'}}
 									data-flx="persona.plural-kit-import-modal.upload-simple"
 								/>
@@ -752,7 +752,7 @@ export const PluralKitImportModal: React.FC<{onClose: () => void}> = observer(({
 
 							<div className={reviewStyles.infoLine} data-flx="persona.plural-kit-import-modal.div">
 								<ShieldCheck
-									size={20}
+									size={remFromPx(20)}
 									aria-hidden="true"
 									style={{flex: 'none', color: 'var(--brand-primary)'}}
 									data-flx="persona.plural-kit-import-modal.shield-check"
@@ -769,7 +769,7 @@ export const PluralKitImportModal: React.FC<{onClose: () => void}> = observer(({
 					{step === 'backup' && (
 						<div className={reviewStyles.infoLine} data-flx="persona.plural-kit-import-modal.backup">
 							<DownloadSimple
-								size={20}
+								size={remFromPx(20)}
 								aria-hidden="true"
 								style={{flex: 'none', color: 'var(--brand-primary)'}}
 								data-flx="persona.plural-kit-import-modal.backup-icon"
@@ -839,7 +839,7 @@ export const PluralKitImportModal: React.FC<{onClose: () => void}> = observer(({
 						<>
 							<div className={styles.successBox} data-flx="persona.plural-kit-import-modal.success-box">
 								<CheckCircle
-									size={36}
+									size={remFromPx(36)}
 									style={{color: 'var(--accent-success)', marginBottom: remFromPx(8)}}
 									data-flx="persona.plural-kit-import-modal.check-circle"
 								/>
@@ -1104,7 +1104,7 @@ function Warnings({warnings}: {warnings: ReadonlyArray<ImportWarning>}) {
 	return (
 		<div className={styles.warningBox} data-flx="persona.plural-kit-import-modal.warnings.warning-box">
 			<div className={styles.warningHeader} data-flx="persona.plural-kit-import-modal.warnings.warning-header">
-				<Warning size={18} data-flx="persona.plural-kit-import-modal.warnings.warning" />
+				<Warning size={remFromPx(18)} data-flx="persona.plural-kit-import-modal.warnings.warning" />
 				<span data-flx="persona.plural-kit-import-modal.warnings.span">
 					<Trans>{count} notice(s) during import</Trans>
 				</span>

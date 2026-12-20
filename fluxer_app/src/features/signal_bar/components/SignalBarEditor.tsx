@@ -7,6 +7,7 @@ import {getSkinTonedSurrogate} from '@app/features/expressions/utils/SkinToneUti
 import styles from '@app/features/signal_bar/components/GuildSignalBarTab.module.css';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import {getSignalImageUrl, moveSignal} from '@app/features/signal_bar/utils/SignalUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -108,7 +109,11 @@ const SignalRow = ({signal, index, onMove, onCommit, onLabel, onEverywhere, onRe
 				className={styles.handle}
 				data-flx="signal-bar.guild-signal-bar-tab.handle"
 			>
-				<DotsSixVerticalIcon size={20} weight="bold" data-flx="signal-bar.guild-signal-bar-tab.handle-icon" />
+				<DotsSixVerticalIcon
+					size={remFromPx(20)}
+					weight="bold"
+					data-flx="signal-bar.guild-signal-bar-tab.handle-icon"
+				/>
 			</span>
 			{imageUrl ? (
 				<img
