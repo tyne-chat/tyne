@@ -33,6 +33,7 @@ import * as M from '@app/features/persona/utils/PersonaGalleryMessages';
 import {openPersonaOwnerDm} from '@app/features/persona/utils/PersonaOwnerDm';
 import {usePersonaImageMenus} from '@app/features/persona/utils/usePersonaImageMenus';
 import Relationships from '@app/features/relationship/state/Relationships';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -221,7 +222,7 @@ export const PersonaGalleryDetail = observer(
 			>
 				<div className={styles.detailNav} data-flx="persona.gallery.detail.nav">
 					<button type="button" className={styles.detailBack} onClick={onBack} data-flx="persona.gallery.detail.back">
-						<CaretLeftIcon size={16} weight="bold" data-flx="persona.gallery.detail.back-icon" />
+						<CaretLeftIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.detail.back-icon" />
 						{i18n._(M.ALL_PERSONAS_DESCRIPTOR)}
 					</button>
 					{canStep && (
@@ -236,7 +237,7 @@ export const PersonaGalleryDetail = observer(
 								aria-label={i18n._(M.PREVIOUS_PERSONA_DESCRIPTOR)}
 								data-flx="persona.gallery.detail.previous"
 							>
-								<CaretLeftIcon size={16} weight="bold" data-flx="persona.gallery.detail.previous-icon" />
+								<CaretLeftIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.detail.previous-icon" />
 							</button>
 							<button
 								type="button"
@@ -245,7 +246,7 @@ export const PersonaGalleryDetail = observer(
 								aria-label={i18n._(M.NEXT_PERSONA_DESCRIPTOR)}
 								data-flx="persona.gallery.detail.next"
 							>
-								<CaretRightIcon size={16} weight="bold" data-flx="persona.gallery.detail.next-icon" />
+								<CaretRightIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.detail.next-icon" />
 							</button>
 						</>
 					)}
@@ -323,7 +324,7 @@ export const PersonaGalleryDetail = observer(
 								<Button
 									small
 									fitContent
-									leftIcon={<PencilIcon size={16} data-flx="persona.gallery.detail.edit-icon" />}
+									leftIcon={<PencilIcon size={remFromPx(16)} data-flx="persona.gallery.detail.edit-icon" />}
 									onClick={handleEdit}
 									data-flx="persona.gallery.detail.edit"
 								>
@@ -335,7 +336,7 @@ export const PersonaGalleryDetail = observer(
 									<Button
 										small
 										fitContent
-										leftIcon={<ChatTeardropIcon size={16} data-flx="persona.gallery.detail.message-icon" />}
+										leftIcon={<ChatTeardropIcon size={remFromPx(16)} data-flx="persona.gallery.detail.message-icon" />}
 										onClick={handleMessageClick}
 										data-flx="persona.gallery.detail.message"
 									>
