@@ -4,6 +4,7 @@ import styles from '@app/features/signal_bar/components/SignalBar.module.css';
 import {getKnownSignalChats} from '@app/features/signal_bar/components/SignalChatParts';
 import {SignalsEverywherePanel} from '@app/features/signal_bar/components/SignalsEverywherePanel';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {msg} from '@lingui/core/macro';
@@ -41,7 +42,7 @@ export const SignalsEverywhereButton = observer(() => {
 					aria-haspopup="dialog"
 					data-flx="signal-bar.signals-everywhere-button.button"
 				>
-					<GlobeIcon size={16} weight="bold" data-flx="signal-bar.signals-everywhere-button.icon" />
+					<GlobeIcon size={remFromPx(16)} weight="bold" data-flx="signal-bar.signals-everywhere-button.icon" />
 					{count !== null && (
 						<span
 							className={clsx(styles.globeCount, count === 0 && styles.globeCountZero)}

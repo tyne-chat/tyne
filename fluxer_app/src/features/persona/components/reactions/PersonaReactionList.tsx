@@ -20,6 +20,7 @@ import {
 	type ReactionIdentityId,
 	recentPersonaIds,
 } from '@app/features/persona/utils/PersonaReactionIdentities';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
@@ -190,7 +191,7 @@ export const PersonaReactionList = observer(
 			>
 				{!reactedNow && (
 					<PlusIcon
-						size={10}
+						size={remFromPx(10)}
 						weight="bold"
 						className={styles.pillPlus}
 						data-flx="persona.reactions.persona-reaction-list.render-pill.pill-plus"
@@ -207,7 +208,7 @@ export const PersonaReactionList = observer(
 				) : null}
 				{reactedNow && (
 					<CheckIcon
-						size={12}
+						size={remFromPx(12)}
 						weight="bold"
 						className={styles.pillCheck}
 						data-flx="persona.reactions.persona-reaction-list.render-pill.pill-check"
@@ -223,7 +224,7 @@ export const PersonaReactionList = observer(
 			<div className={clsx(styles.root, size === 'compact' && styles.compact)} data-flx="persona.reaction-list.root">
 				<div className={styles.searchWrapper} data-flx="persona.reaction-list.search-wrapper">
 					<MagnifyingGlassIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						className={styles.searchIcon}
 						aria-hidden="true"

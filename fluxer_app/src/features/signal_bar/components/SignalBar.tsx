@@ -18,6 +18,7 @@ import {
 	getSignalLabel,
 	moveSignal,
 } from '@app/features/signal_bar/utils/SignalUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import FocusRingContext from '@app/features/ui/focus_ring/FocusRingContext';
@@ -391,9 +392,9 @@ export const SignalBar = observer(({channel, attached = false}: SignalBarProps) 
 								data-flx="signal-bar.signal-bar.caret"
 							>
 								{collapsed ? (
-									<CaretUpIcon size={14} weight="bold" data-flx="signal-bar.signal-bar.caret-up-icon" />
+									<CaretUpIcon size={remFromPx(14)} weight="bold" data-flx="signal-bar.signal-bar.caret-up-icon" />
 								) : (
-									<CaretDownIcon size={14} weight="bold" data-flx="signal-bar.signal-bar.caret-down-icon" />
+									<CaretDownIcon size={remFromPx(14)} weight="bold" data-flx="signal-bar.signal-bar.caret-down-icon" />
 								)}
 							</button>
 						</FocusRing>
