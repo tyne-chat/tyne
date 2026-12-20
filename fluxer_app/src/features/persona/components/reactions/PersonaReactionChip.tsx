@@ -14,6 +14,7 @@ import {
 	opensOwnReactionsMenu,
 	type ReactionIdentityId,
 } from '@app/features/persona/utils/PersonaReactionIdentities';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -90,7 +91,7 @@ export function usePersonaReactionChip(
 				data-flx="persona.reactions.persona-reaction-chip.use-persona-reaction-chip.caret"
 			>
 				<CaretDownIcon
-					size={12}
+					size={remFromPx(12)}
 					weight="bold"
 					data-flx="persona.reactions.persona-reaction-chip.use-persona-reaction-chip.caret-down-icon"
 				/>
