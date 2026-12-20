@@ -347,7 +347,7 @@ export const PersonaProfilePopout: React.FC<PersonaProfilePopoutProps> = observe
 											</span>
 										</div>
 										<CaretRightIcon
-											size={16}
+											size={remFromPx(16)}
 											className={styles.rootAccountChevron}
 											data-flx="persona.persona-profile-popout.root-account-chevron"
 										/>

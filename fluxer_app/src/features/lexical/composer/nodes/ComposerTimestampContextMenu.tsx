@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {msg} from '@lingui/core/macro';
@@ -41,7 +42,7 @@ export function ComposerTimestampContextMenu({onClose, wire, onEdit, onDelete}: 
 			<MenuItem
 				icon={
 					<PencilSimpleIcon
-						size={16}
+						size={remFromPx(16)}
 						data-flx="lexical.composer.nodes.composer-timestamp-context-menu.pencil-simple-icon"
 					/>
 				}
@@ -54,14 +55,21 @@ export function ComposerTimestampContextMenu({onClose, wire, onEdit, onDelete}: 
 				{i18n._(EDIT_TIMESTAMP_DESCRIPTOR)}
 			</MenuItem>
 			<MenuItem
-				icon={<CopyIcon size={16} data-flx="lexical.composer.nodes.composer-timestamp-context-menu.copy-icon" />}
+				icon={
+					<CopyIcon size={remFromPx(16)} data-flx="lexical.composer.nodes.composer-timestamp-context-menu.copy-icon" />
+				}
 				onClick={handleCopy}
 				data-flx="lexical.composer.timestamp-context-menu.copy"
 			>
 				{i18n._(COPY_TIMESTAMP_DESCRIPTOR)}
 			</MenuItem>
 			<MenuItem
-				icon={<TrashIcon size={16} data-flx="lexical.composer.nodes.composer-timestamp-context-menu.trash-icon" />}
+				icon={
+					<TrashIcon
+						size={remFromPx(16)}
+						data-flx="lexical.composer.nodes.composer-timestamp-context-menu.trash-icon"
+					/>
+				}
 				danger
 				onClick={() => {
 					onClose();
