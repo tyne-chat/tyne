@@ -11,6 +11,7 @@ import {
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormatter';
 import {TimestampStyle} from '@app/features/messaging/utils/markdown/parser/Enums';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
@@ -388,7 +389,7 @@ export const TimestampModal = observer(({initialEpoch, initialFormat, onInsert, 
 					<div className={styles.content} data-flx="channel.timestamp-modal.content">
 						<div className={styles.nlpContainer} data-flx="channel.timestamp-modal.nlp-container">
 							<LightningIcon
-								size={18}
+								size={remFromPx(18)}
 								weight="fill"
 								className={styles.nlpIcon}
 								data-flx="channel.timestamp-modal.nlp-icon"
