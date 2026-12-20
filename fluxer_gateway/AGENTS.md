@@ -207,6 +207,8 @@ limit.
 | `guild/dispatch/event.gleam`, `guild/sessions/passive.gleam` | the catch-all arm of `is_channel_scoped` and of `bypasses` calls `fork/events.gleam` | one arm each |
 | `config/settings.gleam` | `limits_resume_timeout_ms: 300_000` (upstream 60,000), beyond the web client's 180 s resume window (`ResumeWindow` in `GatewaySocket.ts`; mobile 55 s); `test/.../gateway/protocol_test.gleam` expects it | one value; one expectation |
 | `session/fork_reaction_persona.gleam` | personas in the reaction buffer: `MESSAGE_REACTION_ADD_MANY` entries keep `persona_id` and `subprofile`, and a remove cancels only the buffered add of the same persona (tyne-chat/tyne#120) | fork-owned |
+| `session/fork_seed_invisible.gleam` | a session's `settings_invisible` starts from the account's stored status (`invisible` and `offline` hide every session of the user), not `False` until the next `USER_SETTINGS_UPDATE`; `test/.../session/fork_seed_invisible_test.gleam` | fork-owned |
+| `session/seed.gleam` | `from_api`'s `settings_invisible` calls `fork_seed_invisible.stored` | one value, one fork import |
 | `session/reactions.gleam`, `session/dispatch.gleam` | `reaction_json` puts the entry's persona fields first (one statement); `fork_cancel` appended (upstream's `cancel`, matching the persona too); `route` calls `fork_cancel` | one statement; appended block; one call |
 | `push/fork_message.gleam` | what the fork reads from a pushed message: the persona it was sent as (`subprofile`), the personas it mentions (`mention_personas`, at most 50), the DM thread (`fork_thread_*`) | fork-owned |
 | `push/message.gleam` | `MessageData`'s first field, `fork`, its decoder line and `empty_data` | four lines |
