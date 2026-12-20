@@ -6,6 +6,7 @@
 
 import {parseProtoMessages, TEST_FILE_RE} from '../discovery.mjs';
 import {
+	getStrictImmutableConstInit,
 	identName,
 	isCoreFunctionNode,
 	isFunctionNode,
@@ -36,6 +37,34 @@ const ALLOWED_IMAGE_SOURCE_FILES = new Set([
 	'fluxer_api/src/api/persona/PersonaImageSourceStore.ts',
 ]);
 const ALLOWED_PERSONA_SERVICE_IMAGE_METHODS = new Set(['previewImport', 'applyImport']);
+
+// Fork code that stores a picture under the account's own keys (`prepareAssetUpload` with `entityType: 'user'`), by
+// file and enclosing function. Upstream's asset deletion queue deletes such a key when the account's own picture
+// changes, unless `fluxer_api/src/api/persona/PersonaAssetReferences.ts` finds the hash where this code keeps it
+// (tyne-chat/tyne#377). A new place joins the list once that check covers it.
+const ACCOUNT_KEY_PICTURE_STORES = new Set([
+	// Persona avatars and banners: persona rows.
+	'fluxer_api/src/api/user/controllers/ForkUserAccountRoutes.ts#handlePersonaAvatarUpload',
+	'fluxer_api/src/api/user/controllers/ForkUserAccountRoutes.ts#handlePersonaBannerUpload',
+	// Pictures imported from links (PluralKit, Tyne zips): persona rows and the display tag icon.
+	'fluxer_api/src/api/persona/PersonaAvatarImporter.ts#storePersonaImage',
+	// Discord history import: placeholder accounts' own rows and persona rows.
+	'fluxer_api/src/api/discord_import/ImportPlan.ts#uploadAvatar',
+]);
+
+/** Whether an upload's options (an object, or a const naming one) say `entityType: 'user'`, directly or by a const. */
+function storesUnderAccountKeys(optionsNode, sourceCode) {
+	let options = unwrapTsExpr(optionsNode);
+	if (options?.type === 'Identifier') options = getStrictImmutableConstInit(options, sourceCode);
+	if (options?.type !== 'ObjectExpression') return false;
+	for (const prop of options.properties ?? []) {
+		if (prop.type !== 'Property' || prop.computed || identName(prop.key) !== 'entityType') continue;
+		let value = unwrapTsExpr(prop.value);
+		if (value?.type === 'Identifier') value = getStrictImmutableConstInit(value, sourceCode);
+		return value?.type === 'Literal' && value.value === 'user';
+	}
+	return false;
+}
 
 const MESSAGE_REWRITE_EXEMPT_FILES = new Set([
 	'fluxer_api/src/api/channel/repositories/MessageRepository.ts',
@@ -1330,6 +1359,25 @@ export function createBackendDesktopRoadmapAstPass({
 					'`generateSnowflake()` in `api/persona/` breaks ms-ordered PluralKit export IDs (use `PersonaIdGenerator`; `api/persona/AGENTS.md`)',
 					{enclosing: tsIR.enclosingSymbol(node), symbol: 'generateSnowflake', target: 'generateSnowflake'},
 				);
+			}
+
+			// tyne-chat/tyne#377: a fork picture under the account's keys needs the deletion queue to know of it.
+			if (!isTest && node.type === 'CallExpression' && sourceUnit.isForkLine(line)) {
+				const callee = unwrapTsExpr(node.callee);
+				const method =
+					callee?.type === 'MemberExpression' && !callee.computed ? identName(callee.property) : identName(callee);
+				if (method === 'prepareAssetUpload' && storesUnderAccountKeys(node.arguments?.[0], sourceCode)) {
+					const enclosing = tsIR.enclosingSymbol(node);
+					if (!ACCOUNT_KEY_PICTURE_STORES.has(`${file}#${enclosing}`)) {
+						emitProblem(
+							'api-persona-and-message-hygiene',
+							line,
+							col,
+							`\`prepareAssetUpload({entityType: 'user'})\` in \`${enclosing}\` stores a picture under the account's own keys: upstream's asset deletion queue deletes it when the account's picture changes unless \`persona/PersonaAssetReferences.ts\` finds where its hash is kept (tyne-chat/tyne#377; then list it in \`ACCOUNT_KEY_PICTURE_STORES\`)`,
+							{enclosing, symbol: 'prepareAssetUpload', target: 'prepareAssetUpload'},
+						);
+					}
+				}
 			}
 
 			const isPersonaImageCallee = (() => {
