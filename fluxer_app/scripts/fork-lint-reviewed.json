@@ -340,7 +340,7 @@
 			"symbol": "storageService.deleteObject()",
 			"target": "Promise.all",
 			"reason": "Checked in source (tyne-chat/tyne#990; again 2026-12-13, tyne-chat/tyne#1238): one storage delete per stored object of one message: its attachments (MAX_ATTACHMENTS_PER_MESSAGE, 10), each with at most two fork extras (cover, waveform; tyne-chat/tyne#873), and the media of its own embeds (MAX_EMBEDS_PER_MESSAGE, 10), a few dozen at most. Upstream's noteFavoriteSourcesGone after it runs once for the whole set.",
-			"hash": "9311eaa788ca8848"
+			"hash": "700777a5017277f9"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1489,7 +1489,7 @@
 			"target": "useMemo",
 			"count": 2,
 			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): both memos (allItems, items) call collectionItems, which reads the store's showProviderGifs; the observer reads it in its render and both dependency arrays hold it as the local showProviderGifs, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
-			"hash": "0b108efd7b45388f"
+			"hash": "6e88253d323c9c01"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1516,7 +1516,7 @@
 			"enclosing": "registerDesktopTabsIpc",
 			"count": 16,
 			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at fc1d0d6d50): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
-			"hash": "386d344545cb766e"
+			"hash": "8975532f67e0f484"
 		},
 		{
 			"linter": "backend-desktop",
