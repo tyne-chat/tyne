@@ -4,7 +4,8 @@
 // device, never the window width, so every place that reads the window's size is classified:
 //
 // - `device-media-css`: every rule inside a size media query (`width`, `height`, `aspect-ratio`,
-//   `orientation`) in a stylesheet under `src/` is listed in
+//   `orientation`), or a size query on upstream's `app-viewport` container (the root element), in a
+//   stylesheet under `src/` is listed in
 //   `scripts/build/postcss/fork-device-media.json` with the hash of the rule it was classified
 //   against. `device` rules are moved under the device class by the PostCSS plugin next to it;
 //   `window` rules keep a narrow window usable and stay. A rule the catalogue does not list, or one
@@ -13,13 +14,14 @@
 //   `fork-lint-reviewed.json`.
 // - `device-media-code`: code that decides by a breakpoint: `matchMedia` with a size query, or the
 //   window's size (`innerWidth`, `screen.width`, `visualViewport.width`, the root's `clientWidth`,
-//   the `Window.windowSize` store, or a local `const` holding one of them) compared with a number.
+//   the `Window.windowSize` and `Window.designSize` stores, `getAppZoomViewportSize()` and
+//   `getAppZoomDesignViewportSize()`, or a local `const` holding one of them) compared with a number.
 //   Positioning and fitting arithmetic (`innerWidth - menuWidth`) is not a comparison with a
 //   constant and is not reported. Findings in upstream code that fit a window are recorded in
 //   `fork-lint-reviewed.json` as usual.
 //
 // Known gaps (static): a window size passed to a function and compared there; a breakpoint
-// compared with a value computed at run time; inline scripts outside `src/`
+// compared with a value computed at run time; a size taken apart (`const {width} = …`); inline scripts outside `src/`
 // (`inline_scripts/boot-shell.js` decides by device since tyne-chat/tyne#1143).
 
 import postcss from 'postcss';
@@ -28,6 +30,7 @@ import {
 	deviceMediaKey,
 	FORK_DEVICE_MEDIA_CATALOGUE,
 	loadDeviceMediaCatalogue,
+	windowQueryText,
 } from '../../build/postcss/fork-device-media.mjs';
 import {contextHash} from '../context-hash.mjs';
 import {resolveScopeVariable, unwrapTsExpr} from '../ir-ts.mjs';
@@ -71,12 +74,12 @@ export function runDeviceMediaCssPass({sourceUnit, rules = ALL_DEVICE_MEDIA_RULE
 	for (const found of collectSizeMediaRules(root)) {
 		const key = deviceMediaKey(found.media, found.selector);
 		const entry = byKey.get(key);
-		const where = `@media ${found.media} { ${found.selector} }`;
+		const where = `${windowQueryText(found.media)} { ${found.selector} }`;
 		if (!entry) {
 			report(
 				found.line,
 				where,
-				`${where}: a size media query rule ${CATALOGUE_NAME} does not classify; mark it "device" (phone or desktop design: follows the device) or "window" (keeps a narrow window usable), with its hash`,
+				`${where}: a window size query rule ${CATALOGUE_NAME} does not classify; mark it "device" (phone or desktop design: follows the device) or "window" (keeps a narrow window usable), with its hash`,
 			);
 			continue;
 		}
@@ -95,7 +98,7 @@ export function runDeviceMediaCssPass({sourceUnit, rules = ALL_DEVICE_MEDIA_RULE
 		report(
 			1,
 			`stale ${key}`,
-			`${CATALOGUE_NAME} lists @media ${entry.media} { ${entry.selector} }, which this file no longer has; remove or update the entry`,
+			`${CATALOGUE_NAME} lists ${windowQueryText(entry.media)} { ${entry.selector} }, which this file no longer has; remove or update the entry`,
 		);
 	}
 
@@ -116,6 +119,10 @@ export function runDeviceMediaCssPass({sourceUnit, rules = ALL_DEVICE_MEDIA_RULE
 const WINDOW_SIZE_PROPS = new Set(['innerWidth', 'innerHeight', 'outerWidth', 'outerHeight']);
 const SCREEN_SIZE_PROPS = new Set(['width', 'height', 'availWidth', 'availHeight']);
 const ROOT_SIZE_PROPS = new Set(['clientWidth', 'clientHeight']);
+// The app's window-size store: `Window.windowSize`, and since fluxerapp/fluxer#4835 `Window.designSize`
+// and the zoom helpers, which give the same size in rem at the app zoom.
+const WINDOW_STORE_SIZE_PROPS = new Set(['windowSize', 'designSize']);
+const ZOOM_VIEWPORT_SIZE_FUNCTIONS = new Set(['getAppZoomViewportSize', 'getAppZoomDesignViewportSize']);
 const COMPARISONS = new Set(['<', '<=', '>', '>=']);
 
 function memberName(node) {
@@ -148,6 +155,15 @@ function isGlobalObjectNamed(node, name, sourceCode) {
 	const cur = unwrapTsExpr(node);
 	if (isGlobalIdent(cur, name, sourceCode)) return true;
 	return memberName(cur) === name && isWindowObject(cur.object, sourceCode);
+}
+
+/** `getAppZoomViewportSize()`, `getAppZoomDesignViewportSize(document)`, also through a namespace import. */
+function isZoomViewportSizeCall(node) {
+	const cur = unwrapTsExpr(node);
+	if (cur?.type !== 'CallExpression') return false;
+	const callee = unwrapTsExpr(cur.callee);
+	const name = callee?.type === 'Identifier' ? callee.name : memberName(callee);
+	return ZOOM_VIEWPORT_SIZE_FUNCTIONS.has(name);
 }
 
 /** `document.documentElement`, `document.body`. */
@@ -220,8 +236,10 @@ export function isWindowSizeRead(node, sourceCode, depth = 0) {
 		if (isGlobalObjectNamed(object, 'screen', sourceCode)) return true;
 		if ((name === 'width' || name === 'height') && isGlobalObjectNamed(object, 'visualViewport', sourceCode))
 			return true;
-		// The app's window-size store: `Window.windowSize.width`.
-		if ((name === 'width' || name === 'height') && memberName(object) === 'windowSize') return true;
+		// The app's window-size store: `Window.windowSize.width`, `Window.designSize.width`,
+		// `getAppZoomDesignViewportSize().width`.
+		if ((name === 'width' || name === 'height') && WINDOW_STORE_SIZE_PROPS.has(memberName(object))) return true;
+		if ((name === 'width' || name === 'height') && isZoomViewportSizeCall(object)) return true;
 	}
 	if (ROOT_SIZE_PROPS.has(name)) return isDocumentRoot(cur.object, sourceCode);
 	return false;

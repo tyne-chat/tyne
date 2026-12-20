@@ -47,7 +47,7 @@ describe('device-media-css', () => {
 	it('reports a size query rule the catalogue does not list', () => {
 		const found = lintCss(MARKUP_CSS, []);
 		expect(found).toHaveLength(1);
-		expect(found[0]).toMatch(/^3: @media \(max-width: 768px\) \{ \.markup h2 \}: a size media query rule/);
+		expect(found[0]).toMatch(/^3: @media \(max-width: 768px\) \{ \.markup h2 \}: a window size query rule/);
 	});
 
 	it('reports a rule that changed since it was classified, and an entry that matches nothing', () => {
@@ -69,13 +69,30 @@ describe('device-media-css', () => {
 			'@media (width < 40rem) { .c { color: red; } }',
 			'.d { @media (min-width: 640px) { color: red; } }',
 			'@media (min-width: 600px) { @supports (height: 1svh) { .e { height: 1svh; } } }',
+			'@container app-viewport (max-width: 32.5rem) { .f { color: red; } }',
+			'.g { @container app-viewport (min-height: 30rem) { color: red; } }',
 		].join('\n');
-		expect(lintCss(css, []).map((line) => line.replace(/: a size media query rule.*/, ''))).toEqual([
+		expect(lintCss(css, []).map((line) => line.replace(/: a window size query rule.*/, ''))).toEqual([
 			'1: @media (max-height: 600px) { .a }',
 			'2: @media (orientation: portrait) { .b }',
 			'3: @media (width < 40rem) { .c }',
 			'4: @media (min-width: 640px) { .d }',
 			'5: @media (min-width: 600px) { @supports (height: 1svh) }',
+			'6: @container app-viewport (max-width: 32.5rem) { .f }',
+			'7: @container app-viewport (min-height: 30rem) { .g }',
+		]);
+	});
+
+	it('spells a container entry as the stylesheet does (app-viewport, fluxerapp/fluxer#4835)', () => {
+		const css = '@container app-viewport (max-width: 48rem) {\n\t.a { color: red; }\n}\n';
+		const hash = deviceMediaRuleHash('\n\t.a { color: red; }');
+		expect(
+			lintCss(css, [
+				{media: 'app-viewport (max-width: 48rem)', selector: '.a', kind: 'window', hash},
+				{media: 'app-viewport (max-width: 40rem)', selector: '.gone', kind: 'window', hash},
+			]),
+		).toEqual([
+			'1: scripts/build/postcss/fork-device-media.json lists @container app-viewport (max-width: 40rem) { .gone }, which this file no longer has; remove or update the entry',
 		]);
 	});
 
@@ -85,6 +102,7 @@ describe('device-media-css', () => {
 			'@media (hover: none) and (pointer: coarse) { .b { color: red; } }',
 			'@media print { .c { color: red; } }',
 			'@container (min-width: 30rem) { .d { color: red; } }',
+			'@container sidebar (max-width: 20rem) { .e { color: red; } }',
 		].join('\n');
 		expect(lintCss(css, [])).toEqual([]);
 	});
@@ -140,6 +158,37 @@ describe('device-media-code', () => {
 			'src/Example.ts:12',
 			'src/Example.ts:14',
 			'src/Example.ts:15',
+		]);
+	});
+
+	it('flags the window size at the app zoom: Window.designSize and the zoom helpers (fluxerapp/fluxer#4835)', () => {
+		const source = [
+			"import {getAppZoomDesignViewportSize, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';",
+			"import * as AppZoom from '@app/features/ui/utils/AppZoomUtils';",
+			'export function f(Window: any) {',
+			'\tif (Window.designSize.width >= 1024) return 1;',
+			'\tconst width = Window.designSize.width;',
+			'\tif (width < 640) return 2;',
+			'\tif (getAppZoomDesignViewportSize().width >= 880) return 3;',
+			'\tif (getAppZoomViewportSize(document).height < 500) return 4;',
+			'\tif (AppZoom.getAppZoomDesignViewportSize().width > 900) return 5;',
+			'\tconst viewport = getAppZoomViewportSize();',
+			'\tif (viewport.width < 640) return 6;',
+			'\tconst {width: taken} = getAppZoomViewportSize();',
+			'\tif (taken < 640) return 7;',
+			'\tif (Window.designSize.width - viewport.width > 0) return 8;',
+			'\tif (getAppZoomDesignViewportSize().width < viewport.width) return 9;',
+			'\treturn Window.designSize.width / 2;',
+			'}',
+		].join('\n');
+		// Line 13 is the known gap (a size taken apart); lines 14 to 16 fit, compare no breakpoint.
+		expect(lintCode(source).map((problem) => problem.split(': ')[0])).toEqual([
+			'src/Example.ts:4',
+			'src/Example.ts:6',
+			'src/Example.ts:7',
+			'src/Example.ts:8',
+			'src/Example.ts:9',
+			'src/Example.ts:11',
 		]);
 	});
 
