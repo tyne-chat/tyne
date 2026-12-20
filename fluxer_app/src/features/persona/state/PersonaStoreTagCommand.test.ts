@@ -133,9 +133,8 @@ describe('PersonaStore: a persona tag sent on its own', () => {
 		expect(store.handleInChatCommand('one', 'a:').handled).toBe(true);
 
 		expect(store.activePersonaMode).toBe('last');
-		expect(http.patch).toHaveBeenCalledWith(SETTINGS, {
-			body: expect.objectContaining({active_persona_id: alice, active_persona_mode: 'last'}),
-		});
+		// The mode is left out, so the server keeps it (tyne-chat/tyne#1140).
+		expect(http.patch).toHaveBeenCalledWith(SETTINGS, {body: {active_persona_id: alice, is_latched: true}});
 	});
 
 	it('selects in that channel only when selections are kept per channel', () => {
