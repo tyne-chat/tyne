@@ -7,6 +7,7 @@ import {openRenamePersonaGroupModal} from '@app/features/persona/components/moda
 import {PersonaGroupFolds} from '@app/features/persona/state/PersonaGroupFolds';
 import * as M from '@app/features/persona/utils/PersonaGroupMessages';
 import type {PersonaGroupSection} from '@app/features/persona/utils/PersonaGroupSections';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
@@ -82,7 +83,7 @@ export const PersonaGroupSectionView = observer(
 							data-flx="persona.group-section.fold"
 						>
 							<CaretDownIcon
-								size={14}
+								size={remFromPx(14)}
 								weight="bold"
 								className={clsx(styles.caret, section.folded && styles.caretFolded)}
 								aria-hidden={true}
@@ -105,7 +106,7 @@ export const PersonaGroupSectionView = observer(
 								onClick={openMenu}
 								data-flx="persona.group-section.menu-button"
 							>
-								<DotsThreeIcon size={18} weight="bold" data-flx="persona.group-section.menu-icon" />
+								<DotsThreeIcon size={remFromPx(18)} weight="bold" data-flx="persona.group-section.menu-icon" />
 							</button>
 						</FocusRing>
 					)}
