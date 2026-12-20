@@ -49,6 +49,7 @@ import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {getRelativeDateString} from '@app/features/user/utils/DateFormatting';
 import {
 	MAX_SIGNATURE_EMOJIS_PER_PERSONA,
+	type PersonaUpdateRequest,
 	type PersonaVisibility,
 	type SignatureEmoji,
 } from '@fluxer/schema/src/domains/persona/PersonaApiSchemas';
@@ -485,29 +486,53 @@ function formatTagDisplay(tag: {prefix: string; suffix: string}, text: string): 
 }
 
 /** Whether the persona's own fields differ from where the editor started: the saved persona, or a copy as it opened. */
-function fieldsDifferFrom(formData: PersonaFormState, initial: PersonaFormState): boolean {
-	if (formData.name.trim() !== initial.name.trim()) return true;
-	if (!sameAliases(formData.aliases, initial.aliases)) return true;
-	if (formData.pronouns.trim() !== initial.pronouns.trim()) return true;
-	if (formData.avatarHash !== initial.avatarHash) return true;
-	if (formData.bannerHash !== initial.bannerHash) return true;
-	if (formData.pendingAvatar !== null || formData.pendingBanner !== null) return true;
-	if (formData.accentColor !== initial.accentColor) return true;
-	if (formData.bio.trim() !== initial.bio.trim()) return true;
-	if (formData.visibility !== initial.visibility) return true;
-	if (formData.mentionableBy !== initial.mentionableBy) return true;
-	if (formData.autoTagDisabled !== initial.autoTagDisabled) return true;
-	if (!signatureEmojisEqual(formData.signatureEmojis, initial.signatureEmojis)) return true;
+/** A persona field as the editor saves it: the avatar goes with its colour, the tags as one list. */
+type PersonaFormField =
+	| 'name'
+	| 'aliases'
+	| 'pronouns'
+	| 'avatar'
+	| 'banner'
+	| 'accentColor'
+	| 'bio'
+	| 'visibility'
+	| 'mentionableBy'
+	| 'autoTagDisabled'
+	| 'signatureEmojis'
+	| 'tags';
+
+/**
+ * The persona's fields this editor changed against the form it opened with. Save sends only these:
+ * the others may have been changed in another window or on another device since, and sending them
+ * as they were would put those changes back (tyne-chat/tyne#1268).
+ */
+function changedPersonaFields(formData: PersonaFormState, initial: PersonaFormState): Set<PersonaFormField> {
+	const changed = new Set<PersonaFormField>();
+	if (formData.name.trim() !== initial.name.trim()) changed.add('name');
+	if (!sameAliases(formData.aliases, initial.aliases)) changed.add('aliases');
+	if (formData.pronouns.trim() !== initial.pronouns.trim()) changed.add('pronouns');
+	if (formData.avatarHash !== initial.avatarHash || formData.pendingAvatar !== null) changed.add('avatar');
+	if (formData.bannerHash !== initial.bannerHash || formData.pendingBanner !== null) changed.add('banner');
+	if (formData.accentColor !== initial.accentColor) changed.add('accentColor');
+	if (formData.bio.trim() !== initial.bio.trim()) changed.add('bio');
+	if (formData.visibility !== initial.visibility) changed.add('visibility');
+	if (formData.mentionableBy !== initial.mentionableBy) changed.add('mentionableBy');
+	if (formData.autoTagDisabled !== initial.autoTagDisabled) changed.add('autoTagDisabled');
+	if (!signatureEmojisEqual(formData.signatureEmojis, initial.signatureEmojis)) changed.add('signatureEmojis');
 
 	const formTags = formData.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
 	const initTags = initial.tags.map(normalizeTag).filter((t) => t.prefix || t.suffix);
-	if (formTags.length !== initTags.length) return true;
-	for (let i = 0; i < formTags.length; i++) {
-		if (formTags[i].prefix !== initTags[i].prefix || formTags[i].suffix !== initTags[i].suffix) {
-			return true;
-		}
+	if (
+		formTags.length !== initTags.length ||
+		formTags.some((tag, i) => tag.prefix !== initTags[i].prefix || tag.suffix !== initTags[i].suffix)
+	) {
+		changed.add('tags');
 	}
-	return false;
+	return changed;
+}
+
+function fieldsDifferFrom(formData: PersonaFormState, initial: PersonaFormState): boolean {
+	return changedPersonaFields(formData, initial).size > 0;
 }
 
 /** Which draft an editor keeps (tyne-chat/tyne#1267): a persona's, a copy of a persona's, or a new persona's. */
@@ -1081,27 +1106,33 @@ export const PersonaEditModal: React.FC<PersonaEditModalProps> = observer(({pers
 
 		setIsSubmitting(true);
 		try {
+			// Read before the images are stored: a picked image is a change until then.
+			const changed = changedPersonaFields(formData, initialFormStateRef.current);
 			const stored = await storePendingImages(formData);
 			if (!stored) return;
 			if (formData.id) {
 				const groupChanges = groupEditChanges(PersonaGroups.groups, formData.id, formData.groupEdits);
-				// Only the groups changed: the persona is not sent, so nobody is told it changed.
-				if (personaFieldsChanged)
-					await PersonaCommands.updatePersona(formData.id, {
-						name: trimmedName,
-						aliases: normalizePersonaAliases(formData.aliases),
-						pronouns: formData.pronouns.trim() || null,
-						avatar_hash: stored.avatarHash.trim() || null,
-						avatar_color: stored.avatarColor ?? null,
-						banner_hash: stored.bannerHash.trim() || null,
-						color: parsedColor,
-						bio: formData.bio.trim() || null,
-						visibility: formData.visibility,
-						mentionable_by: formData.mentionableBy,
-						persona_tags: validTags,
-						auto_tag_disabled: formData.autoTagDisabled,
-						signature_emojis: formData.signatureEmojis,
-					});
+				// Only the fields changed here are sent (tyne-chat/tyne#1268). With only the groups changed,
+				// the persona is not sent, so nobody is told it changed.
+				if (personaFieldsChanged) {
+					const update: PersonaUpdateRequest = {};
+					if (changed.has('name')) update.name = trimmedName;
+					if (changed.has('aliases')) update.aliases = normalizePersonaAliases(formData.aliases);
+					if (changed.has('pronouns')) update.pronouns = formData.pronouns.trim() || null;
+					if (changed.has('avatar')) {
+						update.avatar_hash = stored.avatarHash.trim() || null;
+						update.avatar_color = stored.avatarColor ?? null;
+					}
+					if (changed.has('banner')) update.banner_hash = stored.bannerHash.trim() || null;
+					if (changed.has('accentColor')) update.color = parsedColor;
+					if (changed.has('bio')) update.bio = formData.bio.trim() || null;
+					if (changed.has('visibility')) update.visibility = formData.visibility;
+					if (changed.has('mentionableBy')) update.mentionable_by = formData.mentionableBy;
+					if (changed.has('tags')) update.persona_tags = validTags;
+					if (changed.has('autoTagDisabled')) update.auto_tag_disabled = formData.autoTagDisabled;
+					if (changed.has('signatureEmojis')) update.signature_emojis = formData.signatureEmojis;
+					await PersonaCommands.updatePersona(formData.id, update);
+				}
 				if (!(await saveGroups(groupChanges))) {
 					// The persona's own fields are saved and the editor closes; with only the groups
 					// changed it stays open, so Save can try again.
