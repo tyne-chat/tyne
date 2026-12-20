@@ -282,19 +282,65 @@ describe('PersonaEditModal Component', () => {
 			saveButton?.click();
 		});
 
-		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(
-			existingPersona.id,
-			expect.objectContaining({
-				name: 'Existing Persona',
-				pronouns: 'she/her',
-				visibility: 'public',
-			}),
-		);
+		// Only the field changed here (tyne-chat/tyne#1268).
+		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(existingPersona.id, {pronouns: 'she/her'});
 		expect(ToastCommands.createToast).toHaveBeenCalledWith(
 			expect.objectContaining({
 				type: 'success',
 			}),
 		);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	// tyne-chat/tyne#1268: Save sent every field as the editor had it when it opened, so a bio changed on
+	// another device since was put back by a pronouns change saved here.
+	it('sends only the fields changed here, so changes made elsewhere since it opened stay', async () => {
+		const onClose = vi.fn();
+		const opened = {
+			id: '100000000000000089',
+			name: 'Lyra',
+			pronouns: 'they/them',
+			bio: 'Bio as it was',
+			visibility: 'public' as const,
+			persona_tags: [{prefix: 'l:', suffix: ''}],
+			signature_emojis: [{id: null, name: '🌙', animated: null}],
+		} as any;
+		runInAction(() => {
+			PersonaStore.setPersonas([opened]);
+		});
+		const render = async (persona: any) => {
+			await act(async () => {
+				root.render(
+					<PersonaEditModal
+						persona={persona}
+						onClose={onClose}
+						data-flx="persona.persona-edit-modal-test.persona-edit-modal--elsewhere"
+					/>,
+				);
+			});
+		};
+		await render(opened);
+
+		// Changed on another device while the editor is open.
+		const elsewhere = {...opened, bio: 'Bio written on the phone', persona_tags: [{prefix: 'ly:', suffix: ''}]};
+		runInAction(() => {
+			PersonaStore.setPersonas([elsewhere]);
+		});
+		await render(elsewhere);
+
+		const pronounsInput = document.body.querySelector(
+			'[data-flx="persona.persona-edit-modal.input.pronouns"]',
+		) as HTMLInputElement;
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set?.call(pronounsInput, 'she/her');
+			pronounsInput.dispatchEvent(new Event('input', {bubbles: true}));
+		});
+		await act(async () => {
+			(document.body.querySelector('[data-flx="persona.persona-edit-modal.button.save"]') as HTMLButtonElement).click();
+		});
+
+		expect(PersonaCommands.updatePersona).toHaveBeenCalledTimes(1);
+		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(opened.id, {pronouns: 'she/her'});
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
@@ -325,10 +371,7 @@ describe('PersonaEditModal Component', () => {
 			saveButton()?.click();
 		});
 
-		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(
-			existingPersona.id,
-			expect.objectContaining({auto_tag_disabled: true}),
-		);
+		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(existingPersona.id, {auto_tag_disabled: true});
 	});
 
 	it('shows the saved value of the switch and can turn it off', async () => {
@@ -354,10 +397,7 @@ describe('PersonaEditModal Component', () => {
 			(document.body.querySelector('[data-flx="persona.persona-edit-modal.button.save"]') as HTMLButtonElement).click();
 		});
 
-		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(
-			existingPersona.id,
-			expect.objectContaining({auto_tag_disabled: false}),
-		);
+		expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(existingPersona.id, {auto_tag_disabled: false});
 	});
 
 	it('resets form data when reset button is clicked', async () => {
@@ -571,10 +611,10 @@ describe('PersonaEditModal Component', () => {
 
 			expect(PersonaCommands.uploadPersonaImage).toHaveBeenCalledTimes(1);
 			expect(PersonaCommands.uploadPersonaImage).toHaveBeenCalledWith('avatar', 'data:image/png;base64,AVATAR');
-			expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(
-				existingPersona.id,
-				expect.objectContaining({avatar_hash: 'avatarhash', avatar_color: 0x123456}),
-			);
+			expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(existingPersona.id, {
+				avatar_hash: 'avatarhash',
+				avatar_color: 0x123456,
+			});
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
 
@@ -615,10 +655,11 @@ describe('PersonaEditModal Component', () => {
 				'banner',
 			]);
 			expect(PersonaCommands.updatePersona).toHaveBeenCalledTimes(1);
-			expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(
-				existingPersona.id,
-				expect.objectContaining({avatar_hash: 'avatarhash', banner_hash: 'bannerhash'}),
-			);
+			expect(PersonaCommands.updatePersona).toHaveBeenCalledWith(existingPersona.id, {
+				avatar_hash: 'avatarhash',
+				avatar_color: null,
+				banner_hash: 'bannerhash',
+			});
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
 
