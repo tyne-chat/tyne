@@ -9,8 +9,8 @@
 	border-top: 0.0625rem solid var(--background-modifier-accent);
 }
 
-/* The card has two columns only from this width (AuthBrandPanel.module.css's `.split`). */
-@media not all and (min-width: 55rem) {
+/* The card has two columns only from this width at the app zoom (AuthBrandPanel.module.css's `.split`). */
+@container app-viewport (max-width: 54.9375rem) {
 	.panel {
 		display: none;
 	}

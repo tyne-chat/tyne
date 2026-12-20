@@ -6,13 +6,19 @@ import {observer} from 'mobx-react-lite';
 import qrCode from 'qrcode';
 import {useEffect, useRef} from 'react';
 
+// Fork imports.
+
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
+
 const logger = new Logger('QRCodeCanvas');
 export const QRCodeCanvas = observer(({data, size = 100}: {data: string; size?: number}) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	// Fork: drawn at the app zoom and sized in rem, so the code grows with the desktop zoom (tyne-chat/tyne#1298).
+	const remScale = useAppRemScale();
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		const qrSize = size;
-		const padding = 10;
+		const qrSize = size * remScale;
+		const padding = 10 * remScale;
 		const totalSize = qrSize + padding * 2;
 		if (canvas) {
 			canvas.width = totalSize;
@@ -49,11 +55,16 @@ export const QRCodeCanvas = observer(({data, size = 100}: {data: string; size?: 
 				);
 			}
 		}
-	}, [data, size]);
+	}, [data, size, remScale]);
 	return (
 		<canvas
 			ref={canvasRef}
-			style={{borderRadius: remFromPx(10), backgroundColor: 'white'}}
+			style={{
+				width: remFromPx(size + 20),
+				height: remFromPx(size + 20),
+				borderRadius: remFromPx(10),
+				backgroundColor: 'white',
+			}}
 			data-flx="ui.qr-code-canvas.canvas"
 		/>
 	);
