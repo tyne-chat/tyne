@@ -118,7 +118,7 @@
 		],
 		"src/features/app_download/components/AuthGetAppPanel.module.css": [
 			{
-				"media": "not all and (min-width: 55rem)",
+				"media": "app-viewport (max-width: 54.9375rem)",
 				"selector": ".panel",
 				"kind": "window",
 				"why": "Fork: hides \"Get the Tyne app\" below the logo unless the auth card has its two columns (55rem split).",
@@ -1185,16 +1185,6 @@
 				"kind": "window",
 				"why": "The 45rem dialog shrinks to the window width.",
 				"hash": "212f58b2b73623ce"
-			}
-		],
-		"src/features/channel/components/modals/TimestampModal.module.css": [
-			{
-				"media": "(max-width: 30rem)",
-				"selector": ".nlpInput,\n\t.nativeInput",
-				"kind": "device",
-				"on": "mobile",
-				"why": "16px inputs so iOS does not zoom on focus (phone behaviour, per its own comment).",
-				"hash": "7883cae9fab631f2"
 			}
 		],
 		"src/features/channel/components/ThemeEmbed.module.css": [

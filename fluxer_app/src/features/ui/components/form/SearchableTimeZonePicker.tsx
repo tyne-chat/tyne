@@ -9,6 +9,7 @@ import {
 	type SearchableListPopoutSection,
 } from '@app/features/ui/popover/searchable_list_popout/SearchableListPopout';
 import LayerManager from '@app/features/ui/state/LayerManager';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	autoUpdate,
 	FloatingFocusManager,
@@ -131,18 +132,22 @@ export const SearchableTimeZonePicker: React.FC<SearchableTimeZonePickerProps> =
 			placement: 'bottom-start',
 			whileElementsMounted: autoUpdate,
 			middleware: [
-				offset(4),
+				offset(({elements}) => appZoomPx(4, elements.floating.ownerDocument)),
 				flip({fallbackPlacements: ['top-start']}),
-				shift({padding: 8}),
-				size({
+				shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+				size((state) => ({
 					apply({rects, elements}) {
-						const width = Math.min(window.innerWidth - 32, Math.max(rects.reference.width, 280));
+						const ownerDocument = elements.floating.ownerDocument;
+						const width = Math.min(
+							window.innerWidth - appZoomPx(32, ownerDocument),
+							Math.max(rects.reference.width, appZoomPx(280, ownerDocument)),
+						);
 						Object.assign(elements.floating.style, {
 							width: `${width}px`,
 						});
 					},
-					padding: 8,
-				}),
+					padding: appZoomPx(8, state.elements.floating.ownerDocument),
+				})),
 			],
 		});
 
