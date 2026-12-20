@@ -30,6 +30,7 @@ import {
 	tagHolder,
 	tagInputText,
 } from '@app/features/persona/utils/PersonaImportReview';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import Users from '@app/features/user/state/Users';
 import {getPersonaAvatarURL, getPersonaBannerURL} from '@app/features/user/utils/AvatarUtils';
 import type {PersonaResponse, PersonaTag} from '@fluxer/schema/src/domains/persona/PersonaApiSchemas';
@@ -597,7 +598,7 @@ function TagFields({
 							>
 								{!empty && !holder && (
 									<CheckIcon
-										size={14}
+										size={remFromPx(14)}
 										weight="bold"
 										aria-hidden="true"
 										data-flx="persona.persona-import-review.tag-field.check"
@@ -1024,7 +1025,7 @@ function ReadyLines({
 				<div className={styles.readyLine} data-flx="persona.persona-import-review.ready.new">
 					<div className={styles.readyHead} data-flx="persona.persona-import-review.ready.new.head">
 						<PlusIcon
-							size={18}
+							size={remFromPx(18)}
 							weight="bold"
 							className={styles.readyIconAdd}
 							aria-hidden="true"
@@ -1085,7 +1086,7 @@ function ReadyLines({
 				<div className={styles.readyLine} data-flx="persona.persona-import-review.ready.matched">
 					<div className={styles.readyHead} data-flx="persona.persona-import-review.ready.matched.head">
 						<CheckIcon
-							size={18}
+							size={remFromPx(18)}
 							weight="bold"
 							className={styles.readyIcon}
 							aria-hidden="true"
@@ -1127,7 +1128,7 @@ function ReadyLines({
 				<div className={styles.readyLine} data-flx="persona.persona-import-review.ready.untouched">
 					<div className={styles.readyHead} data-flx="persona.persona-import-review.ready.untouched.head">
 						<ShieldCheckIcon
-							size={18}
+							size={remFromPx(18)}
 							weight="bold"
 							className={styles.readyIcon}
 							aria-hidden="true"
@@ -1252,7 +1253,7 @@ function DiffersItem({
 						{pill}
 					</span>
 					<CaretDownIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						className={clsx(styles.caret, expanded && styles.caretOpen)}
 						aria-hidden="true"
@@ -1541,7 +1542,7 @@ function CantTellItem({
 						{pill}
 					</span>
 					<CaretDownIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						className={clsx(styles.caret, expanded && styles.caretOpen)}
 						aria-hidden="true"
@@ -1900,7 +1901,7 @@ function TagTakenItem({
 						{keep ? i18n._(KEEPING_DESCRIPTOR) : i18n._(SKIPPING_DESCRIPTOR)}
 					</span>
 					<CaretDownIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						className={clsx(styles.caret, expanded && styles.caretOpen)}
 						aria-hidden="true"
@@ -2151,7 +2152,7 @@ function DeletedItem({
 						{pill}
 					</span>
 					<CaretDownIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						className={clsx(styles.caret, expanded && styles.caretOpen)}
 						aria-hidden="true"
