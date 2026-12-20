@@ -41,7 +41,9 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 - **Scope** (`active_persona_scope`): `global` (one selection for every channel, used when
   `is_latched`) or `channel` (a map from channel to persona; no entry means the account).
 - **Mode** (`active_persona_mode`): `manual` (the selection changes only when the person picks) or
-  `last` (a message sent with a persona's tag moves the selection to that persona).
+  `last` (a message sent with a persona's tag moves the selection to that persona). A request sends
+  the mode only when it changes it: echoing the store's mode with a pick overwrote the account's with
+  the default before the settings loaded (tyne-chat/tyne#1140; the mobile app does the same).
 - The setters change the store first and roll back if the request fails. `selectInChannel` sends
   `PUT …/personas/channel-states/:id`; `startChannelAs` makes a new thread or forum post start as the
   persona that opened it.

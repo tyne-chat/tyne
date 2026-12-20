@@ -588,11 +588,15 @@ export class PersonaStoreClass {
 
 		const newMode = mode ?? this._activePersonaMode;
 		const newLatched = Boolean(id && latch);
+		// The mode goes out only when this call changes it. Echoing the store's mode would overwrite the
+		// account's on every device with a default or stale one, as a pick before the settings load did
+		// (tyne-chat/tyne#1140).
+		const modeChanged = mode !== undefined && mode !== prevMode;
 
 		this.markSettingsChanged(
 			'active_persona_id',
 			'is_latched',
-			...(mode !== undefined ? (['active_persona_mode'] as const) : []),
+			...(modeChanged ? (['active_persona_mode'] as const) : []),
 		);
 		runInAction(() => {
 			this._activePersonaId = id;
@@ -605,7 +609,7 @@ export class PersonaStoreClass {
 				body: {
 					active_persona_id: id,
 					is_latched: newLatched,
-					active_persona_mode: newMode,
+					...(modeChanged ? {active_persona_mode: newMode} : {}),
 				},
 			});
 		} catch {
@@ -638,10 +642,10 @@ export class PersonaStoreClass {
 
 		try {
 			await http.patch(ForkEndpoints.USER_PERSONA_SETTINGS, {
+				// No mode: clearing the selection does not change it (tyne-chat/tyne#1140).
 				body: {
 					is_latched: false,
 					active_persona_id: null,
-					active_persona_mode: newMode,
 				},
 			});
 		} catch {
