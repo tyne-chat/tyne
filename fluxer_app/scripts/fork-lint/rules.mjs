@@ -50,6 +50,14 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: true,
 	}),
+	// Fork: sizes that ignore the desktop app's zoom: Floating UI offsets in screen px, a canvas with no CSS size
+	// (tyne-chat/tyne#1298, passes/web-safety-zoom.mjs).
+	'zoom-blind-popover-offset': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'zoom-blind-canvas': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
 	// Fork: a class on the fork's lines of a CSS module that nothing reads, as when upstream moves the element the
 	// fork's block styles into another component (tyne-chat/tyne#1213). Upstream's own unused classes are upstream's.
 	'css-module-orphan-class': Object.freeze({
