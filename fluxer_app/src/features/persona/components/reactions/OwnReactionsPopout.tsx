@@ -15,6 +15,7 @@ import {
 } from '@app/features/persona/components/reactions/PersonaReactionList';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {countOwnReactions, type ReactionIdentityId} from '@app/features/persona/utils/PersonaReactionIdentities';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import PopoutState from '@app/features/ui/state/Popout';
 import {msg} from '@lingui/core/macro';
@@ -80,7 +81,7 @@ export const OwnReactionsPopout = observer(
 						data-flx="persona.own-reactions-popout.close"
 					>
 						<XIcon
-							size={14}
+							size={remFromPx(14)}
 							weight="bold"
 							aria-hidden="true"
 							data-flx="persona.reactions.own-reactions-popout.x-icon"

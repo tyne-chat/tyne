@@ -610,7 +610,7 @@ const PersonaProfileMobileSheetContent: React.FC<PersonaProfileMobileSheetConten
 													</span>
 												</div>
 												<CaretRightIcon
-													size={16}
+													size={remFromPx(16)}
 													className={styles.rootAccountChevron}
 													data-flx="persona.persona-profile-mobile-sheet.persona-profile-mobile-sheet-content.root-account-chevron"
 												/>

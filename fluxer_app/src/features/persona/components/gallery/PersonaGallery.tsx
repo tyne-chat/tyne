@@ -27,6 +27,7 @@ import * as M from '@app/features/persona/utils/PersonaGalleryMessages';
 import {plainBio} from '@app/features/persona/utils/PersonaPlainBio';
 import {usePersonaDirectory} from '@app/features/persona/utils/usePersonaDirectory';
 import {usePersonaImageMenus} from '@app/features/persona/utils/usePersonaImageMenus';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -163,9 +164,9 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 				data-flx={expanded ? 'persona.gallery.collapse' : 'persona.gallery.expand'}
 			>
 				{expanded ? (
-					<ArrowsInSimpleIcon size={16} weight="bold" data-flx="persona.gallery.collapse-icon" />
+					<ArrowsInSimpleIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.collapse-icon" />
 				) : (
-					<ArrowsOutSimpleIcon size={16} weight="bold" data-flx="persona.gallery.expand-icon" />
+					<ArrowsOutSimpleIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.expand-icon" />
 				)}
 			</button>
 		</Tooltip>
@@ -255,8 +256,8 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 			variant="secondary"
 			compact
 			fitContent
-			leftIcon={<SortAscendingIcon size={15} weight="bold" data-flx="persona.gallery.sort-icon" />}
-			rightIcon={<CaretDownIcon size={12} weight="bold" data-flx="persona.gallery.sort-caret" />}
+			leftIcon={<SortAscendingIcon size={remFromPx(15)} weight="bold" data-flx="persona.gallery.sort-icon" />}
+			rightIcon={<CaretDownIcon size={remFromPx(12)} weight="bold" data-flx="persona.gallery.sort-caret" />}
 			className={clsx(forumStyles.filterPill, styles.sortButton)}
 			aria-haspopup="menu"
 			aria-label={`${i18n._(M.SORT_PERSONAS_DESCRIPTOR)}: ${sortLabel}`}
@@ -278,17 +279,17 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 				{
 					id: 'gallery',
 					label: i18n._(M.PERSONA_VIEW_GALLERY_DESCRIPTOR),
-					icon: <SquaresFourIcon size={16} weight="bold" data-flx="persona.gallery.view-gallery-icon" />,
+					icon: <SquaresFourIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.view-gallery-icon" />,
 				},
 				{
 					id: 'list',
 					label: i18n._(M.PERSONA_VIEW_LIST_DESCRIPTOR),
-					icon: <ListBulletsIcon size={16} weight="bold" data-flx="persona.gallery.view-list-icon" />,
+					icon: <ListBulletsIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.view-list-icon" />,
 				},
 				{
 					id: 'avatars',
 					label: i18n._(M.PERSONA_VIEW_AVATARS_DESCRIPTOR),
-					icon: <UserSquareIcon size={16} weight="bold" data-flx="persona.gallery.view-avatars-icon" />,
+					icon: <UserSquareIcon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.view-avatars-icon" />,
 				},
 			]}
 			data-flx="persona.gallery.view-tabs"
@@ -318,7 +319,11 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 		if (shown.length === 0) {
 			return (
 				<div className={styles.state} data-flx="persona.gallery.none-public">
-					<UsersThreeIcon size={32} className={styles.stateIcon} data-flx="persona.gallery.none-public.icon" />
+					<UsersThreeIcon
+						size={remFromPx(32)}
+						className={styles.stateIcon}
+						data-flx="persona.gallery.none-public.icon"
+					/>
 					<p data-flx="persona.gallery.none-public.text">
 						{directory.isOwn ? i18n._(M.NO_PUBLIC_PERSONAS_DESCRIPTOR) : i18n._(M.NO_PUBLIC_PERSONAS_OTHERS_DESCRIPTOR)}
 					</p>
@@ -424,7 +429,7 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 								? i18n._(M.SEARCH_OWN_PERSONAS_DESCRIPTOR)
 								: i18n._(M.SEARCH_PERSONAS_OF_DESCRIPTOR, {name: user.displayName})
 						}
-						leftIcon={<MagnifyingGlassIcon size={15} weight="bold" data-flx="persona.gallery.search-icon" />}
+						leftIcon={<MagnifyingGlassIcon size={remFromPx(15)} weight="bold" data-flx="persona.gallery.search-icon" />}
 						rightElement={
 							query ? (
 								<button
@@ -437,7 +442,7 @@ export const PersonaGallery = observer(({user, onClose, isMobile = false}: Perso
 									aria-label={i18n._(CLEAR_SEARCH_DESCRIPTOR)}
 									data-flx="persona.gallery.clear-search"
 								>
-									<XIcon size={14} weight="bold" data-flx="persona.gallery.clear-search-icon" />
+									<XIcon size={remFromPx(14)} weight="bold" data-flx="persona.gallery.clear-search-icon" />
 								</button>
 							) : undefined
 						}
@@ -533,7 +538,7 @@ const PersonaViewSwitch = ({
 						onClick={() => onChange(option)}
 						data-flx="persona.gallery.view-switch.button"
 					>
-						<Icon size={16} weight="bold" data-flx="persona.gallery.view-switch.icon" />
+						<Icon size={remFromPx(16)} weight="bold" data-flx="persona.gallery.view-switch.icon" />
 					</button>
 				</Tooltip>
 			))}
@@ -551,9 +556,9 @@ const VisibilityBadge = ({persona}: {persona: GalleryPersona}) => {
 			data-flx="persona.gallery.visibility"
 		>
 			{isPrivate ? (
-				<LockSimpleIcon size={11} weight="bold" data-flx="persona.gallery.visibility.private-icon" />
+				<LockSimpleIcon size={remFromPx(11)} weight="bold" data-flx="persona.gallery.visibility.private-icon" />
 			) : (
-				<EyeSlashIcon size={11} weight="bold" data-flx="persona.gallery.visibility.unlisted-icon" />
+				<EyeSlashIcon size={remFromPx(11)} weight="bold" data-flx="persona.gallery.visibility.unlisted-icon" />
 			)}
 			<span data-flx="persona.gallery.visibility.label">
 				{isPrivate ? i18n._(M.PERSONA_VISIBILITY_PRIVATE_DESCRIPTOR) : i18n._(M.PERSONA_VISIBILITY_UNLISTED_DESCRIPTOR)}
@@ -744,7 +749,12 @@ const PersonaRow = observer(({persona, user, isOwn, onOpen}: PersonaItemProps) =
 							/>
 						)}
 					</span>
-					<CaretRightIcon size={14} weight="bold" className={styles.rowCaret} data-flx="persona.gallery.row.caret" />
+					<CaretRightIcon
+						size={remFromPx(14)}
+						weight="bold"
+						className={styles.rowCaret}
+						data-flx="persona.gallery.row.caret"
+					/>
 				</span>
 			</button>
 		</li>
