@@ -1,0 +1,47 @@
+// Fixture corpus for tyne-chat/tyne#377 (`api-persona-and-message-hygiene`): fork code that stores a picture
+// under the account's own keys, which upstream's asset deletion queue deletes when the account's picture
+// changes unless `persona/PersonaAssetReferences.ts` knows where the hash is kept. Every line marked
+// `// reported` is reported; the rest are not. Reduced from `ForkUserAccountRoutes.ts` as it was before the fix.
+const ACCOUNT = 'user';
+const GUILD = 'guild';
+
+export function ForkGalleryRoutes(app: any): void {
+	// A new store the deletion check does not know of, shaped like the persona avatar route.
+	const handleGalleryUpload = async (ctx: any) => {
+		const user = ctx.get('user');
+		const prepared = await ctx.get('entityAssetService').prepareAssetUpload({ // reported
+			assetType: 'avatar',
+			entityType: 'user',
+			entityId: user.id,
+			previousHash: null,
+			base64Image: ctx.req.valid('json').image,
+			errorPath: 'image',
+		});
+		await ctx.get('entityAssetService').commitAssetChange({prepared});
+		return ctx.json({hash: prepared.newHash});
+	};
+	// Through a const for the entity type, and through a const options object.
+	const viaConst = async (assets: any) => assets.prepareAssetUpload({assetType: 'banner', entityType: ACCOUNT}); // reported
+	const options = {assetType: 'avatar', entityType: 'user', previousHash: null};
+	const viaOptions = async (assets: any) => assets.prepareAssetUpload(options); // reported
+	// Inside a loop and a try, and as a plain function call.
+	async function inLoop(assets: any, images: Array<string>) {
+		for (const image of images) {
+			try {
+				await assets.prepareAssetUpload({entityType: 'user', base64Image: image}); // reported
+			} catch {}
+		}
+	}
+	const bare = async () => prepareAssetUpload({entityType: 'user'} as const); // reported
+
+	// Not reported: a guild's pictures, an entity type that can change, options built elsewhere, and
+	// other methods given the same options.
+	const guildIcon = async (assets: any) => assets.prepareAssetUpload({assetType: 'icon', entityType: 'guild'});
+	const guildConst = async (assets: any) => assets.prepareAssetUpload({entityType: GUILD});
+	let changing = 'user';
+	changing = 'guild';
+	const mutable = async (assets: any) => assets.prepareAssetUpload({entityType: changing});
+	const passedIn = async (assets: any, built: any) => assets.prepareAssetUpload(built);
+	const commit = async (assets: any) => assets.commitAssetChange({entityType: 'user'});
+	app.register(handleGalleryUpload, viaConst, viaOptions, inLoop, bare, guildIcon, guildConst, mutable, passedIn, commit);
+}
