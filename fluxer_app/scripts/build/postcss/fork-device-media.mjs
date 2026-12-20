@@ -8,7 +8,10 @@
 // and tablets, and never on a computer, whatever its width (`features/ui/state/MobileLayout.ts`).
 //
 // `fork-device-media.json` lists, per CSS file, the rules inside width media queries and what each
-// is for:
+// is for. Upstream also asks for the window's size with container queries on `app-viewport`, the
+// root element (`html { container: app-viewport / size }` in `globals.css`, in rem so they follow
+// the app zoom); those count as width media queries here, and the catalogue spells them with the
+// container's name: `app-viewport (max-width: 48rem)`.
 // - `device`: phone (or desktop) design. This plugin moves the rule out of its media query and puts
 //   it under the device class instead, at the same place in the file. The selector gains no
 //   specificity (`:where`), so it wins and loses against the same rules as before.
@@ -47,8 +50,23 @@ export function deviceMediaKey(media, selector) {
 /** A media query that depends on the window's size or shape. */
 export const SIZE_MEDIA_RE = /\b(?:width|height|aspect-ratio|orientation)\b/i;
 
+/** A container query on the root element, which is the window (`app-viewport`); other containers are an element's own size. */
+export const WINDOW_CONTAINER_RE = /^app-viewport\b/i;
+
+/** An at-rule that asks for the window's size: a size media query, or a size query on the `app-viewport` container. */
+export function isWindowSizeQuery(node) {
+	if (node?.type !== 'atrule') return false;
+	if (node.name === 'media') return SIZE_MEDIA_RE.test(node.params);
+	return node.name === 'container' && WINDOW_CONTAINER_RE.test(node.params.trim()) && SIZE_MEDIA_RE.test(node.params);
+}
+
+/** A catalogue query as the stylesheet writes it: `@media (…)` or `@container app-viewport (…)`. */
+export function windowQueryText(media) {
+	return `${WINDOW_CONTAINER_RE.test(media.trim()) ? '@container' : '@media'} ${media}`;
+}
+
 /**
- * Every rule inside a size media query, as the catalogue keys it: the query, the rule's selector
+ * Every rule inside a size media query or window container query, as the catalogue keys it: the query, the rule's selector
  * (for a query nested in a rule, that rule's), and the source text the lint hashes. Children that
  * are not rules (an at-rule inside the query) come back with `selector` naming them, so the
  * catalogue has to classify them too.
@@ -57,8 +75,8 @@ export const SIZE_MEDIA_RE = /\b(?:width|height|aspect-ratio|orientation)\b/i;
  */
 export function collectSizeMediaRules(root) {
 	const out = [];
-	root.walkAtRules('media', (atRule) => {
-		if (!SIZE_MEDIA_RE.test(atRule.params)) return;
+	root.walkAtRules((atRule) => {
+		if (!isWindowSizeQuery(atRule)) return;
 		const line = (node) => node.source?.start?.line ?? 1;
 		if (atRule.parent?.type === 'rule') {
 			out.push({
@@ -71,7 +89,8 @@ export function collectSizeMediaRules(root) {
 			return;
 		}
 		for (const child of atRule.nodes ?? []) {
-			if (child.type === 'comment' || (child.type === 'atrule' && child.name === 'media')) continue;
+			if (child.type === 'comment' || (child.type === 'atrule' && (child.name === 'media' || isWindowSizeQuery(child))))
+				continue;
 			const selector =
 				child.type === 'rule' ? child.selector : `@${child.name ?? child.type} ${child.params ?? ''}`.trim();
 			out.push({media: atRule.params, selector, line: line(child), text: child.toString(), nested: false});
@@ -254,8 +273,8 @@ export function forkDeviceMedia(options = {}) {
 			if (!byKey) return;
 			const isModule = from.endsWith('.module.css');
 			const medias = [];
-			root.walkAtRules('media', (atRule) => {
-				medias.push(atRule);
+			root.walkAtRules((atRule) => {
+				if (atRule.name === 'media' || isWindowSizeQuery(atRule)) medias.push(atRule);
 			});
 			for (const atRule of medias) {
 				if (atRule.parent?.type === 'rule') {
