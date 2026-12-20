@@ -31,10 +31,12 @@ import {
 } from '@app/features/channel/components/embeds/media/fork_audio/ForkLinkedWaveform';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
+	REMOVE_FROM_FAVORITES_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import {
 	DOWNLOAD_DESCRIPTOR,
 	PAUSE_DESCRIPTOR,
 	PLAY_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {resolveDesktopCrossOriginMediaURL} from '@app/features/messaging/utils/DesktopResourceUrl';
