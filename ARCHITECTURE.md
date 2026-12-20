@@ -185,7 +185,8 @@ So a small window is not a phone here: to test mobile layout, use a phone user a
 (`MobileLayout`'s constructor, and `inline_scripts/boot-shell.js` for the loading skeleton). Upstream's
 CSS switches to phone styles by window width in places; the fork's PostCSS plugin
 (`scripts/build/postcss/fork-device-media.mjs`) moves each such rule under that class at build time,
-from a catalogue that classifies every rule in a size media query as phone or desktop design
+from a catalogue that classifies every rule in a size media query (or a size query on upstream's
+`app-viewport` container, the window in rem) as phone or desktop design
 (`device`) or fitting a narrow window (`window`), and the `device-media` lint keeps it complete
 (tyne-chat/tyne#1143). Mobile layout is a different code path, not a narrower page: a
 message is edited in the channel composer, not an inline box.
