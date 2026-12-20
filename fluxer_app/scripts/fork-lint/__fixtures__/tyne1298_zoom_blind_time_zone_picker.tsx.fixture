@@ -1,0 +1,25 @@
+// Reduced from SearchableTimeZonePicker.tsx before tyne-chat/tyne#1298: Floating UI sizes in screen px.
+import {autoUpdate, flip, offset, shift, size, useFloating} from '@floating-ui/react';
+
+export function usePickerFloating(isOpen: boolean, setIsOpen: (open: boolean) => void) {
+	return useFloating({
+		open: isOpen,
+		onOpenChange: setIsOpen,
+		placement: 'bottom-start',
+		whileElementsMounted: autoUpdate,
+		middleware: [
+			offset(4), // finding
+			flip({fallbackPlacements: ['top-start']}),
+			shift({padding: 8}), // finding
+			size({
+				apply({rects, elements}) {
+					const width = Math.min(window.innerWidth - 32, Math.max(rects.reference.width, 280)); // finding x2
+					Object.assign(elements.floating.style, {
+						width: `${width}px`,
+					});
+				},
+				padding: 8, // finding
+			}),
+		],
+	});
+}
