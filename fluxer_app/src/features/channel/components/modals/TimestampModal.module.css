@@ -71,12 +71,10 @@
 	grid-template-columns: 1fr;
 }
 
-/* Phones: 16px inputs, so iOS does not zoom in on focus. */
-@media (max-width: 30rem) {
-	.nlpInput,
-	.nativeInput {
-		font-size: 1rem;
-	}
+/* Phones and tablets: 16px inputs, so iOS does not zoom in on focus. */
+:global(html.mobile-layout) .nlpInput,
+:global(html.mobile-layout) .nativeInput {
+	font-size: 1rem;
 }
 
 .pickerField {
