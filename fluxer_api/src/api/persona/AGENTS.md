@@ -22,6 +22,7 @@ and follow the placement rules in the root `AGENTS.md`.
 | Who is typing as whom | `TypingPersona.ts` |
 | Image import from links | `PersonaAvatarImporter.ts`; the upload and link routes are in `user/controllers/UserAccountController.ts` |
 | Deleting the images with the account | `PersonaImageDeletion.ts`, called from `UserDeletionService` |
+| Keeping the images when the account's own picture changes | `PersonaAssetReferences.ts`, asked by upstream's `worker/tasks/ProcessAssetDeletionQueue.ts` |
 | Export zip | `PersonaExportService.ts`, with the PluralKit mapping in `fluxer_common/js/fluxer-schema/src/domains/persona/PluralKitFormat.ts` |
 | Reviewed import: classifying a file's members | `PersonaImportPlanner.ts` (pure), called by `PersonaService.previewImport`; `applyImport` writes the actions |
 | How tags compare | `PersonaTagKeys.ts` (trimmed, case-sensitive), shared by the service and the planner |
@@ -115,6 +116,14 @@ and follow the placement rules in the root `AGENTS.md`.
   schemas declare the pattern, so dev and tests fail on a response that breaks it. The clients
   turn a hash into an address only through helpers that refuse anything else. A link stored and
   shown would tell its server who reads the account's messages.
+- **A picture under the account's keys survives only if the deletion queue knows of it.** When the
+  account's own avatar or banner changes, upstream's asset deletion queue deletes the old key after
+  checking only the account's row. `PersonaAssetReferences.ts` (one call in upstream's check)
+  keeps it while a persona, deleted ones included, or the display tag icon uses it
+  (tyne-chat/tyne#377). New code that stores pictures there (a gallery, say) teaches that file
+  where it keeps the hash, then lists itself in `ACCOUNT_KEY_PICTURE_STORES`
+  (`fluxer_app/scripts/fork-lint/passes/backend-desktop-roadmap.mjs`): `api-persona-and-message-hygiene`
+  reports a fork `prepareAssetUpload({entityType: 'user'})` outside that list.
 - **Aliases are for finding, never for showing** (tyne-chat/tyne#707). `aliases` (a JSON list in
   the row, up to 10, stored trimmed and without repeats) come with the owner's, the public and the
   persona-mention shapes, and the mention route's `q` matches them (`PersonaNameSearch.ts`), but
@@ -295,7 +304,7 @@ every persona row, setting and fork-table row.
 - Wiring: `app/ControllerRegistry.ts`, `api/Tables.ts`, `ServiceMiddleware.ts`,
   `ServiceSingletons.ts`, `GuildStackServiceFactory.ts`, `WorkerDependencies.ts`, `HonoEnv.ts`.
 - One-line hand-overs: `MessageRepository.upsertMessage`, `UserAccountSettingsService`,
-  `ThreadRepository`, `MessageReadStateService`.
+  `ThreadRepository`, `MessageReadStateService`, `ProcessAssetDeletionQueue.isQueuedAssetStillCurrent`.
 - Inside upstream lists, without a marker: the event names in `constants/Gateway.ts`, error codes in
   `ApiErrorCodes.ts` and `ErrorCodeMappings.ts`, one entry in `UserRateLimitConfig.ts`, the scopes in
   `OAuth2Constants.ts`.
@@ -309,7 +318,8 @@ every persona row, setting and fork-table row.
   search): no network needed. `PersonaService.test.ts`, `PersonaErrors.test.ts` and
   `MessagePersonaMentions.test.ts` are unit tests with mocks.
 - `PersonaTagIcon.test.ts` covers the tag icon rule (route, rows holding a link, messages) and
-  `PersonaImageDeletion.test.ts` the image deletion. `PersonaImportAtomic.test.ts` covers the
+  `PersonaImageDeletion.test.ts` the image deletion, and `worker/tests/ProcessAssetDeletionQueuePersona.test.ts`
+  the images kept when the account's picture changes. `PersonaImportAtomic.test.ts` covers the
   all-or-nothing import, with a failing batch injected; the in-memory database does not roll back,
   so it proves that nothing is written outside the batch, not the transaction itself.
 - Elsewhere: `user/tests/PersonaAvatarUpload.test.ts` and `PersonaAccountDeletionCompliance.test.ts`,
