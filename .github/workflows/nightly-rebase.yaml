@@ -30,7 +30,7 @@ on:
         default: false
         type: boolean
       agent:
-        description: 'The agent that resolves conflicts and repairs failed gates: claude (Claude Opus 5.5 through Claude Code, with a review of its conflict resolution) or gemini (Gemini 3.8 Flash). The next repository is started with the same one.'
+        description: 'The agent that resolves conflicts and repairs failed gates: claude (Claude Opus through Claude Code, with a review of its conflict resolution) or gemini (Gemini 3.8 Flash). The next repository is started with the same one.'
         required: false
         default: 'claude'
         type: choice
@@ -133,7 +133,7 @@ jobs:
       - name: Install Claude Code
         if: ${{ inputs.agent == 'claude' }}
         run: |
-          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/claude-code" @anthropic-ai/claude-code@2.1.310
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/claude-code" @anthropic-ai/claude-code@2.1.354
           echo "$RUNNER_TEMP/claude-code/node_modules/.bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" --version
 
