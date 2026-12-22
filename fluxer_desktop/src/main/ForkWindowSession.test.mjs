@@ -16,6 +16,7 @@ const {
 	parseForkWindowSession,
 	planForkWindowRestore,
 	serializeForkWindowSession,
+	tornForkWindowBounds,
 } = await import('./ForkWindowSession.ts');
 
 const APP_URL = 'fluxer-app://app/';
@@ -81,6 +82,16 @@ describe('the saved window layout', () => {
 			entry({route: '/channels/9/8', isMaximized: true, isFocused: true}),
 		];
 		assert.deepEqual(parseForkWindowSession(serializeForkWindowSession(windows)), windows);
+	});
+
+	test("a window's tabs are saved with it, and damaged ones cost the tabs but not the window", () => {
+		const tabs = {account: 'instance:1', count: 2, state: '{"tabs":[]}'};
+		const [saved, damaged] = parseForkWindowSession(
+			serializeForkWindowSession([entry({tabs}), entry({tabs: {account: 'instance:1', count: 2}})]),
+		);
+		assert.deepEqual(saved.tabs, tabs);
+		assert.equal(damaged.route, '/channels/1/2');
+		assert.equal('tabs' in damaged, false);
 	});
 
 	test('a damaged file gives no windows instead of throwing', () => {
@@ -202,5 +213,26 @@ describe('placing windows', () => {
 		const next = cascadeForkWindowBounds(nearEdge, display);
 		assert.ok(next.x + next.width <= display.x + display.width);
 		assert.ok(next.y + next.height <= display.y + display.height);
+	});
+
+	test('a window made from a tab opens with its title bar under the pointer', () => {
+		const area = {x: 0, y: 0, width: 1920, height: 1080};
+		const reference = {x: 0, y: 0, width: 900, height: 700};
+		const torn = tornForkWindowBounds(reference, {x: 700, y: 300}, area);
+		assert.deepEqual({width: torn.width, height: torn.height}, {width: 900, height: 700});
+		assert.ok(torn.x < 700 && 700 < torn.x + torn.width);
+		assert.ok(torn.y < 300 && 300 < torn.y + 32);
+	});
+
+	test('it stays whole on the display the pointer is on, also a display to the left', () => {
+		const area = {x: -1280, y: 100, width: 1280, height: 700};
+		for (const pointer of [
+			{x: -1, y: 799},
+			{x: -1280, y: 100},
+		]) {
+			const torn = tornForkWindowBounds({x: 50, y: 50, width: 1000, height: 900}, pointer, area);
+			assert.ok(torn.x >= area.x && torn.x + torn.width <= area.x + area.width, JSON.stringify(torn));
+			assert.ok(torn.y >= area.y && torn.y + torn.height <= area.y + area.height, JSON.stringify(torn));
+		}
 	});
 });

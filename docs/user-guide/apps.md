@@ -132,25 +132,74 @@ In a browser, use the browser's own zoom with the same keys.
 
 ### Opening a conversation in its own window
 
-<!-- checked: fluxer_app/src/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem.tsx, fluxer_app/src/features/platform/utils/ForkAppWindows.ts, fluxer_app/src/features/platform/utils/ForkAppWindowMessageDescriptors.ts, fluxer_desktop/src/main/Menu.ts, fluxer_desktop/src/main/ForkWindowSession.ts, fluxer_desktop/src/main/Window.ts -->
+<!-- checked: fluxer_app/src/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem.tsx, fluxer_app/src/features/platform/utils/ForkAppWindows.ts, fluxer_app/src/features/platform/utils/ForkAppWindowMessageDescriptors.ts, fluxer_app/src/features/desktop_tabs/utils/OpenInLocationTab.ts, fluxer_desktop/src/main/Menu.ts, fluxer_desktop/src/main/ForkWindowSession.ts, fluxer_desktop/src/main/Window.ts -->
 
 The desktop app can show a channel, a DM or a community in a window of its own, so you can keep
 several conversations open side by side.
 
 - Right-click a channel, a DM, a group DM, a favourite or a community icon and choose **Open in new
   window**.
-- Or middle-click the channel, DM or community icon.
+- Or hold <kbd>Shift</kbd> and click the channel, DM or community icon. (A thread or a forum post
+  opens in full view instead.)
+- Or middle-click it, unless you have [tabs](#tabs) on: then a middle click opens a tab.
 - On a Mac, <kbd>⌘</kbd>+<kbd>N</kbd> (**File** > **New window**) opens another window showing
   what the current one shows.
 
 You can have up to 12 extra windows. Each window keeps its own place and its own side panels.
 When a message arrives, only one window notifies you.
 
-**Windows come back when Tyne starts again**: the same extra windows reopen, where they were, once
-the main window is open and signed in. This needs **Remember window size and position** (on by
-default) in **User settings** > **Windows app** (or **macOS app**, **Linux app**).
+**Windows come back when Tyne starts again**: the same extra windows reopen, where they were and
+with their tabs, once the main window is open and signed in. This needs **Remember window size and
+position** (on by default) in **User settings** > **Windows app** (or **macOS app**, **Linux app**).
 
 In a browser, **Open in new window** opens a new tab instead.
+
+### Tabs
+
+<!-- checked: fluxer_app/src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts, fluxer_app/src/features/desktop_tabs/state/DesktopTabsMode.ts, fluxer_app/src/features/desktop_tabs/state/ForkWindowTabs.ts, fluxer_app/src/features/desktop_tabs/components/ForkTabTear.ts, fluxer_app/src/features/desktop_tabs/components/LocationTabContextMenu.tsx, fluxer_app/src/features/desktop_tabs/components/TabStripMessages.ts, fluxer_app/src/features/desktop_tabs/utils/OpenInLocationTab.ts, fluxer_app/src/features/desktop_tabs/model/ForkTabOrder.ts, fluxer_app/src/features/desktop_tabs/model/ForkSplitNeighbour.ts, fluxer_app/src/features/desktop_tabs/state/ForkTabFocus.ts, fluxer_app/src/features/desktop_tabs/components/ForkSplitTabMenuItem.tsx, fluxer_app/src/features/desktop_tabs/components/LocationSplitLayout.module.css, fluxer_app/src/features/input/state/InputKeybind.ts, fluxer_common/js/fluxer-desktop-ipc/src/DesktopTabsContract.ts -->
+
+The desktop app can also keep conversations in tabs in the title bar, like a web browser. This is
+experimental and off by default: turn on **Tabs** in **User settings** > **Advanced**.
+
+To open a channel, a DM or a community:
+
+| Click | Opens |
+|---|---|
+| Middle click, or <kbd>Ctrl</kbd> and click (<kbd>⌘</kbd> on a Mac) | a tab in the background |
+| The same with <kbd>Shift</kbd> | a tab, and shows it |
+| <kbd>Shift</kbd> and click | a new window |
+
+Or right-click it and choose **Open in new tab** or **Open in new window**. A tab opens to the right
+of the current one, and several opened in the background in a row stand in the order you opened them.
+
+<kbd>Ctrl</kbd>+<kbd>T</kbd> opens a new tab and <kbd>Ctrl</kbd>+<kbd>W</kbd> closes the current one
+(<kbd>⌘</kbd> on a Mac). <kbd>Ctrl</kbd>+<kbd>Tab</kbd> goes to the next tab. When you change tabs,
+you can type in the new conversation at once.
+
+Every window has its own tabs, up to 9. To move a tab to another window:
+
+- Drag it off the tab bar and let go in the middle of the page or outside the window: it opens in a
+  new window. (The left and right sides of the page are for [split view](#split-view).)
+- Drop it on the tab bar of another Tyne window to add it there. (On Linux with Wayland, a tab
+  dragged out always opens a new window.)
+- Or right-click it and choose **Move to new window**. This works for a group of tabs too.
+
+Closing the last tab of an extra window with the keyboard closes the window.
+
+#### Split view
+
+Split view shows two tabs side by side in one window, each with its own message box. You need at
+least two tabs open. To start it:
+
+- Drag a tab from the tab bar onto the left or right side of the page. The half it will take lights
+  up; let go there. If you drag the tab you are looking at, the tab next to it fills the other half.
+- Or right-click a tab and choose **Open in split view**.
+- Or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\</kbd> (<kbd>⌘</kbd> on a Mac) to show the current
+  tab beside the one next to it. Press it again to leave split view.
+
+Drag the line between the halves to change their width. Right-click either tab for **Reverse views**
+and **Exit split view**. Both halves show only when the window is wide enough, about 1,100 pixels at
+100% zoom; in a narrower one you see one half at a time.
 
 ### Closing the window, the tray and running in the background
 
