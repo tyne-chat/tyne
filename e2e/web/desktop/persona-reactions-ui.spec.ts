@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {pointAt} from '../support/mouse.js';
 
 test.describe('In-App Persona Reactions UI & Context Menu Flow', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';
@@ -123,10 +124,11 @@ test.describe('In-App Persona Reactions UI & Context Menu Flow', () => {
 		await expect(reactionButton).toBeVisible({timeout: 10_000});
 
 		// 12. Hover over the reaction button to verify tooltip attributes Bob-Alpha
-		await reactionButton.hover();
-		await expect(
+		await pointAt(
+			page,
+			reactionButton,
 			page.locator('[data-flx*="emoji-tooltip-content"]').filter({hasText: bobAlpha.name}).first(),
-		).toBeVisible({timeout: 10_000});
+		);
 
 		// 13. React as Bob-Beta using second quick reaction button
 		await page.mouse.move(0, 0);
@@ -156,10 +158,11 @@ test.describe('In-App Persona Reactions UI & Context Menu Flow', () => {
 
 		// 15. Verify second reaction's tooltip attributes Bob-Beta
 		const secondReaction = allReactionButtons.nth(1);
-		await secondReaction.hover();
-		await expect(
+		await pointAt(
+			page,
+			secondReaction,
 			page.locator('[data-flx*="emoji-tooltip-content"]').filter({hasText: bobBeta.name}).first(),
-		).toBeVisible({timeout: 10_000});
+		);
 
 		// 16. Bob-Alpha is one of Bob's personas, so a click on the first chip opens "Your reactions"
 		// instead of reacting (tyne-chat/tyne#86).
