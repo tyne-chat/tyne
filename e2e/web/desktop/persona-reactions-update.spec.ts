@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {pointAt} from '../support/mouse.js';
 
 test.describe('Real-Time Persona Reaction Updates on Rename', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';
@@ -83,12 +84,12 @@ test.describe('Real-Time Persona Reaction Updates on Rename', () => {
 		await expect(reactionButton).toBeVisible({timeout: 10_000});
 
 		// 8. Hover over the reaction button to display the tooltip
-		await reactionButton.hover();
-
-		// Tooltip should display the original persona name: "Astra Starlight"
 		const tooltipTextContainer = page.locator(
 			'[data-flx="ui.emoji-tooltip-content.emoji-tooltip-content.text-container--2"]',
 		);
+		await pointAt(page, reactionButton, tooltipTextContainer);
+
+		// Tooltip should display the original persona name: "Astra Starlight"
 		await expect(tooltipTextContainer).toContainText('Astra Starlight', {timeout: 10_000});
 
 		// Click tooltip to open MessageReactionsModal. (ReactionTooltip's own data-flx is not passed on
@@ -116,7 +117,7 @@ test.describe('Real-Time Persona Reaction Updates on Rename', () => {
 		// Move mouse away and hover back to re-trigger tooltip
 		await page.mouse.move(0, 0);
 		await expect(tooltipTextContainer).toBeHidden();
-		await reactionButton.hover();
+		await pointAt(page, reactionButton, tooltipTextContainer);
 
 		// The tooltip MUST now show "Astra" and NOT "Astra Starlight"
 		await expect(tooltipTextContainer).toContainText('Astra', {timeout: 15_000});
@@ -184,10 +185,10 @@ test.describe('Real-Time Persona Reaction Updates on Rename', () => {
 		await expect(reactionButton).toBeVisible({timeout: 10_000});
 
 		// 6. Hover over reaction
-		await reactionButton.hover();
 		const tooltipTextContainer = page.locator(
 			'[data-flx="ui.emoji-tooltip-content.emoji-tooltip-content.text-container--2"]',
 		);
+		await pointAt(page, reactionButton, tooltipTextContainer);
 		await expect(tooltipTextContainer).toContainText('Zephyr Windwalker', {timeout: 10_000});
 
 		// 7. Bob updates persona via API (simulating USER_PERSONA_UPDATE gateway dispatch)
@@ -198,7 +199,7 @@ test.describe('Real-Time Persona Reaction Updates on Rename', () => {
 		// 8. Re-hover and verify instant update without page refresh
 		await page.mouse.move(0, 0);
 		await expect(tooltipTextContainer).toBeHidden();
-		await reactionButton.hover();
+		await pointAt(page, reactionButton, tooltipTextContainer);
 
 		await expect(tooltipTextContainer).toContainText('Zephyr', {timeout: 15_000});
 		await expect(tooltipTextContainer).not.toContainText('Windwalker');
