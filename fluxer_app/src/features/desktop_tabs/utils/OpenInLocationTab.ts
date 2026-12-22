@@ -4,6 +4,14 @@ import {openRouteInLocationTab} from '@app/features/desktop_tabs/state/DesktopTa
 import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import type React from 'react';
 
+// Fork imports.
+
+import {
+	newWindowLinkProps,
+	openRouteInNewWindowOnShiftClick,
+	preventShiftSelection,
+} from '@app/features/platform/utils/ForkAppWindows';
+
 interface PointerIntent {
 	readonly button: number;
 	readonly metaKey: boolean;
@@ -18,10 +26,13 @@ export function openInLocationTabFromEvent(
 	event: React.MouseEvent | MouseEvent,
 	route: string | null | undefined,
 ): boolean {
+	// Fork: the clicks of Chrome and Firefox. Shift opens a window, and with a click that opens a tab
+	// it brings the tab to the front.
+	if (openRouteInNewWindowOnShiftClick(event, route)) return true;
 	if (route == null || !isLocationTabsActive() || !wantsLocationTab(event)) return false;
 	event.preventDefault();
 	event.stopPropagation();
-	openRouteInLocationTab(route, {background: true});
+	openRouteInLocationTab(route, {background: !event.shiftKey});
 	return true;
 }
 
@@ -37,6 +48,8 @@ interface LocationTabLinkProps {
 }
 
 export function locationTabLinkProps(route: string | null | undefined): LocationTabLinkProps {
+	// Fork: Shift+click opens a window with tabs off, too.
+	if (route != null && !isLocationTabsActive()) return newWindowLinkProps(route);
 	if (route == null || !isLocationTabsActive()) return {};
 	const open = (event: React.MouseEvent) => {
 		openInLocationTabFromEvent(event, route);
@@ -46,6 +59,7 @@ export function locationTabLinkProps(route: string | null | undefined): Location
 		onAuxClickCapture: open,
 		onMouseDownCapture: (event) => {
 			if (event.button === 1) event.preventDefault();
+			preventShiftSelection(event);
 		},
 	};
 }

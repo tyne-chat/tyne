@@ -11,6 +11,13 @@ import {
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {msg} from '@lingui/core/macro';
 
+// Fork imports.
+
+import {
+	canToggleForkDesktopTabsFeature,
+	canToggleForkMultipleAccounts,
+} from '@app/features/desktop_tabs/state/ForkDesktopTabsOffer';
+
 const MULTIPLE_ACCOUNTS_DESCRIPTOR = msg({
 	message: 'Multiple accounts',
 	comment: 'Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.',
@@ -274,3 +281,12 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		badges: ['experimental'],
 	},
 ];
+
+// Fork: Tyne offers "Tabs" with its icons, and not the other switches upstream shows in stable builds
+// since fluxerapp/fluxer#5036 (tyne-chat/tyne#1311, ForkDesktopTabsOffer.ts).
+for (const item of advancedSettingsIndex) {
+	if (item.id === 'advanced-desktop-tabs') item.isVisible = canToggleForkMultipleAccounts;
+	if (item.id === 'advanced-global-tabs')
+		item.isVisible = () => canToggleGlobalTabs() && canToggleForkDesktopTabsFeature('globalTabs');
+	if (item.id === 'advanced-navigation-bar') item.isVisible = () => canToggleForkDesktopTabsFeature('navigationBar');
+}

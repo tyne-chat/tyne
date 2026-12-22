@@ -488,6 +488,10 @@ export function useChannelMenuData(
 			}
 			const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
 			if (newTabItem !== null) metaItems.push(newTabItem);
+			// Fork: another app window.
+			if (!state.isLinkChannel && !channel.isThread()) {
+				metaItems.push(...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose));
+			}
 			const previewing = guild?.visiting === true;
 			if (Accessibility.showFavorites && !previewing && !channel.isThread() && !channel.isThreadOnly()) {
 				metaItems.push({
@@ -502,9 +506,6 @@ export function useChannelMenuData(
 				menuGroups.push({items: metaItems});
 			}
 			const inviteItems: Array<MenuItemType> = [];
-			if (!state.isLinkChannel && !channel.isThread()) {
-				inviteItems.push(...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose));
-			}
 			if (state.canInvite) {
 				inviteItems.push({
 					icon: <InviteIcon size={20} data-flx="ui.action-menu.items.channel-menu-data.groups.invite-icon" />,
