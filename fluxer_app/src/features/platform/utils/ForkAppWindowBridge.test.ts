@@ -67,6 +67,11 @@ beforeEach(async () => {
 		claimNotification: vi.fn(async () => true),
 		reportViewedChannel,
 		reportAccount,
+		isExtraWindow: false,
+		startTabs: vi.fn(async () => null),
+		reportTabs: vi.fn(),
+		moveTabs: vi.fn(async () => 'refused' as const),
+		onReceiveTabs: vi.fn(() => () => undefined),
 	};
 	const {startForkAppWindowBridge} = await import('@app/features/platform/utils/ForkAppWindowBridge');
 	startForkAppWindowBridge({
