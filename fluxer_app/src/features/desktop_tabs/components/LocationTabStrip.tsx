@@ -79,6 +79,11 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {forkHearPointerOffStrip} from '@app/features/desktop_tabs/components/ForkStripPointer';
+import {FORK_TAB_TEAR_RULES} from '@app/features/desktop_tabs/components/ForkTabTear';
+
 const VOICE_TICK_MS = 1000;
 const MAX_MENTION_COUNT = 99;
 const MAX_CORNER_MENTION_COUNT = 9;
@@ -93,6 +98,8 @@ const TAB_OPTIONS_DESCRIPTOR = msg({
 const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-tab-group-chip]';
 
 const DRAG_RULES: TabStripDragRules = {
+	// Fork: a tab can be dragged into another window.
+	...FORK_TAB_TEAR_RULES,
 	slotsFor: (id) => {
 		const groupId = groupIdOfStripItem(id);
 		return groupId === null ? LocationTabs.slotsFor(id) : LocationTabs.groupSlotsFor(groupId);
@@ -608,7 +615,8 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 		if (activeId !== null) revealTab(tablist.querySelector(`[data-location-tab-id="${CSS.escape(activeId)}"]`));
 		setFade(readOverflowFade(tablist));
 	}, [activeId, layout]);
-	const motion = useTabStripMotion(tabsRef, orderKey, DRAG_RULES);
+	// Fork: hears a quick drag off the strip, too.
+	const motion = forkHearPointerOffStrip(tabsRef, useTabStripMotion(tabsRef, orderKey, DRAG_RULES));
 	const atCap = LocationTabs.atCap;
 	const labelled = labelledWithPartner(tabs, anchorId, partnerId, layout, labelledTabIds);
 	const newTabButton = (

@@ -12,10 +12,13 @@ import {
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DESKTOP_TABS_MAX_LOCATION_TABS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {reaction} from 'mobx';
+
+// Fork imports.
+
+import {makeWindowTabsPersistent} from '@app/features/desktop_tabs/state/ForkWindowTabs';
 
 const logger = new Logger('LocationTabs');
 
@@ -81,9 +84,15 @@ export async function startLocationTabs(): Promise<void> {
 	if (started || !isTitlebarStripActive() || isGlobalStripView()) return;
 	started = true;
 	const bootPath = RouterUtils.getCurrentPath();
-	await makePersistent(LocationTabs, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget', 'split'], {
-		onRehydrated: adoptHydratedState,
-	});
+	// Fork: each app window has tabs of its own; upstream calls makePersistent here.
+	await makeWindowTabsPersistent(
+		LocationTabs,
+		'DesktopLocationTabs',
+		['tabs', 'groups', 'activeId', 'newTabTarget', 'split'],
+		{
+			onRehydrated: adoptHydratedState,
+		},
+	);
 	adoptHydratedState();
 	window.addEventListener('popstate', notePop, {capture: true});
 	reaction(() => {

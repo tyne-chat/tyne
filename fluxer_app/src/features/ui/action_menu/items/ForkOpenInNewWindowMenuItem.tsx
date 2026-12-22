@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Fork: the "Open in new window" entry this fork adds to the community, channel and conversation
-// menus. On desktop it opens another app window, on the web a new tab. With desktop tabs on it is
-// left out.
+// menus. On desktop it opens another app window, on the web a new tab. With upstream's account tabs on
+// it is left out, as the app then has one window.
 
 import {Routes} from '@app/app/Routes';
 import type {Channel} from '@app/features/channel/models/Channel';
