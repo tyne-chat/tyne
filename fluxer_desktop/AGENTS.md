@@ -12,7 +12,7 @@ launch. `native/` is upstream's and unchanged.
 | Concern | File |
 |---|---|
 | Entry, start-up | `src/main/Bootstrap.ts`, then `src/main/index.ts` (`MainApp`) |
-| Windows (the fork's at the end) | `src/main/Window.ts`, `ForkWindowSession.ts`, `ForkWindowCoordination.ts` |
+| Windows (the fork's at the end) | `src/main/Window.ts`, `ForkWindowSession.ts`, `ForkWindowCoordination.ts`, `ForkWindowTabs.ts` |
 | The bridge | `src/preload/index.ts`, typed by `ElectronAPI` in `src/common/Types.ts` |
 | IPC | contracts in `fluxer_common/js/fluxer-desktop-ipc/src/`; handlers in `IpcHandlers.ts` and `*Ipc.ts` |
 | Serving the web app, API proxy | `LocalAppProtocol.ts`, `LocalAppRequestHandler.ts` |
@@ -99,13 +99,23 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
 - **Extra app windows** open from "Open in new window" (`fork-app-window:open`; web side
   `features/platform/utils/ForkAppWindows.ts`), File > New window or `--new-window` on a second
   launch: at most 12, on routes that pass `isForkAppWindowRoute`. Each is a full app document with
-  its own gateway connection.
-- **With upstream's desktop tabs on there is one app window for now** (account tabs, `tabs_enabled`,
-  or place tabs, `location_tabs_enabled`; fluxerapp/fluxer#4794 and #4817; the switches show only in
-  canary builds, and Tyne's are `stable`). The entries above are left out, a middle click is
-  upstream's and opens a background tab, and the saved layout is neither restored nor changed
-  (`offersExtraAppWindows`, web `canOpenRouteInNewWindow`). Several windows with tabs in each:
-  tyne-chat/tyne#792.
+  its own gateway connection. All windows share the app's storage, so what is stored about where the
+  app is belongs to the main window: a store that keeps such a thing asks `isForkExtraAppWindow()`
+  (web, `ForkExtraAppWindow.ts`), as `Location.ts` does.
+- **Every window has its own place tabs** (upstream's "Tabs" switch, `location_tabs_enabled`, which
+  the fork offers in stable builds: `FORK_OFFERED_FEATURES` in the web app's `DesktopTabsMode.ts`;
+  tyne-chat/tyne#1311). Upstream keeps the tabs in the app's storage, which all windows share, so
+  only the main window does that. An extra window reports its tabs to the main process
+  (`ForkWindowTabs.ts`; web side `features/desktop_tabs/state/ForkWindowTabs.ts`), which gives them
+  back when the document reloads, saves them with the window's entry in `window-session.json`, and
+  carries a tab to another window. The window a tab leaves closes it only once told that another has
+  it. What upstream sends to the main window about tabs, extra windows need too
+  (`sendToForkExtraAppWindows`). On Wayland an app knows neither the pointer's nor its windows'
+  places, so a tab dragged out always gets a new window there.
+- **With upstream's account tabs on ("Multiple accounts", `tabs_enabled`) there is one app window**,
+  as account views belong to one: the entries above are left out, and the saved layout is neither
+  restored nor changed (`offersExtraAppWindows`, web `canOpenRouteInNewWindow`). That switch shows
+  only in canary builds, and Tyne's are `stable`; everyone here has one account and personas.
 - They load one at a time (`ForkWindowLoadQueue`, 8 s at most each): upstream's runtime activation
   fails when two documents overlap. An account change in one window reloads the others. For each
   new message one window announces it (`claimNotification`), none when the focused window shows

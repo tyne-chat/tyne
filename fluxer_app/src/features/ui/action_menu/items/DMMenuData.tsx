@@ -502,6 +502,8 @@ export function useDMMenuData(
 		}
 		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
 		if (newTabItem !== null) openItems.push(newTabItem);
+		// Fork: another app window.
+		openItems.push(...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose));
 		if (openItems.length > 0) menuGroups.push({items: openItems});
 		if (showFavorites) {
 			menuGroups.push({
@@ -559,9 +561,7 @@ export function useDMMenuData(
 				],
 			});
 		}
-		const groupActionsItems: Array<MenuItemType> = [
-			...buildOpenInNewWindowMenuItems(i18n, channelWindowRoute(channel), onClose),
-		];
+		const groupActionsItems: Array<MenuItemType> = [];
 		if (isGroupDM) {
 			groupActionsItems.push({
 				icon: <EditGroupIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.edit-group-icon" />,

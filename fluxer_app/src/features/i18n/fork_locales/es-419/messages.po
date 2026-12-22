@@ -1004,6 +1004,10 @@ msgstr "Más información"
 msgid "Most used"
 msgstr "Más usadas"
 
+#. Context menu action on a tab, or on a group of tabs, in the desktop app. Takes the tab out of this window and opens it in a window of its own.
+msgid "Move to new window"
+msgstr "Mover a una ventana nueva"
+
 #. Sort choice in community emoji settings: emojis in alphabetical order.
 #. Sort order of the Personas list: alphabetical by name.
 msgid "Name (A–Z)"

@@ -65,7 +65,6 @@ import log from 'electron-log';
 // Fork: the imports below are used only by the extra app windows block at the end of this file.
 
 import {DESKTOP_APP_LANDING_URL, DESKTOP_APP_URL} from '@electron/common/Constants';
-import {getTabsFeaturesSetting} from '@electron/common/DesktopConfig';
 import {recordDesktopLastRoute} from '@electron/main/DesktopLastRoute';
 import {
 	ForkNotificationClaims,
@@ -86,8 +85,17 @@ import {
 	parseForkWindowSession,
 	planForkWindowRestore,
 	serializeForkWindowSession,
+	tornForkWindowBounds,
 } from '@electron/main/ForkWindowSession';
-import {FORK_APP_WINDOW_CHANNELS} from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
+import {ForkWindowTabs, forkTabDropTarget, readForkTabMove} from '@electron/main/ForkWindowTabs';
+import {isWaylandSession} from '@electron/main/LinuxSession';
+import {DESKTOP_TABS_CHANNELS, DesktopTabsNotice} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {
+	FORK_APP_WINDOW_CHANNELS,
+	FORK_EXTRA_APP_WINDOW_ARG,
+	type ForkTabMoveOutcome,
+	type ForkWindowTabSet,
+} from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
 
 const logger = createChildLogger('Window');
 const runtimeSecurity = new DesktopRuntimeSecurity({
@@ -1683,6 +1691,8 @@ interface OpenAppWindowOptions {
 	readonly bounds?: ForkWindowBounds;
 	readonly isMaximized?: boolean;
 	readonly focus?: boolean;
+	// The place tabs the window starts with.
+	readonly tabs?: ForkWindowTabSet;
 }
 
 interface ForkRestoredWindowStack {
@@ -1700,6 +1710,7 @@ const forkWindowLoadQueue = new ForkWindowLoadQueue();
 const forkNotificationClaims = new ForkNotificationClaims();
 const forkWindowAccountSync = new ForkWindowAccountSync();
 const forkWindowRestingBounds = new ForkWindowRestingBounds();
+const forkWindowTabs = new ForkWindowTabs();
 let forkMainWindowAttached = false;
 let forkWindowSessionSaveTimer: NodeJS.Timeout | null = null;
 let forkWindowSessionReady = false;
@@ -1781,7 +1792,9 @@ function forkWindowSessionEntry(
 	// A window that is minimized, in the tray, or restored but not shown yet is not maximized
 	// right now, so go by what it was (or is about to be).
 	const onScreen = window.isVisible() && !window.isMinimized();
+	const tabs = window === mainWindow ? null : forkWindowTabs.tabsOf(window.webContents.id);
 	return {
+		...(tabs === null ? {} : {tabs}),
 		route,
 		bounds: {x, y, width, height},
 		isMaximized: onScreen ? window.isMaximized() : Boolean(wasMaximized),
@@ -1899,8 +1912,10 @@ function trackForkAppWindow(window: BrowserWindow): void {
 		scheduleForkWindowSessionSave();
 	});
 	window.webContents.on('did-start-navigation', (_event, _url, isSameDocument, isMainFrame) => {
-		// A fresh document has not told us which account it is on yet.
-		if (isMainFrame && !isSameDocument) forkWindowAccountSync.forget(contentsId);
+		// A fresh document has not told us which account it is on yet, or what tabs it shows.
+		if (!isMainFrame || isSameDocument) return;
+		forkWindowAccountSync.forget(contentsId);
+		forkWindowTabs.forgetDocument(contentsId);
 	});
 	window.once('closed', () => {
 		const index = forkWindowStack.indexOf(window);
@@ -1909,6 +1924,7 @@ function trackForkAppWindow(window: BrowserWindow): void {
 		forkNotificationClaims.releaseWindow(contentsId);
 		forkWindowAccountSync.releaseWindow(contentsId);
 		forkWindowRestingBounds.releaseWindow(contentsId);
+		forkWindowTabs.releaseWindow(contentsId);
 		scheduleForkWindowSessionSave();
 	});
 }
@@ -1947,17 +1963,20 @@ function markAppWindowSignedIn(window: BrowserWindow): void {
 	restoreForkWindowSessionWhenReady();
 }
 
-function restoreForkWindowSession(): void {
+function readForkWindowSession(): Array<ForkWindowSessionEntry> {
+	if (shouldIgnoreWindowStateForLaunch(process.argv)) return [];
+	if (!getDesktopWindowBehaviorSettings().rememberWindowState) return [];
 	try {
-		if (shouldIgnoreWindowStateForLaunch(process.argv)) return;
-		if (!getDesktopWindowBehaviorSettings().rememberWindowState) return;
-		let raw: string;
-		try {
-			raw = fs.readFileSync(forkWindowSessionFilePath(), 'utf8');
-		} catch {
-			return;
-		}
-		const plan = planForkWindowRestore(parseForkWindowSession(raw));
+		return parseForkWindowSession(fs.readFileSync(forkWindowSessionFilePath(), 'utf8'));
+	} catch {
+		return [];
+	}
+}
+
+function restoreForkWindowSession(): void {
+	const entries = readForkWindowSession();
+	try {
+		const plan = planForkWindowRestore(entries);
 		if (plan.extraWindows.length === 0) return;
 		const workAreas = screen.getAllDisplays().map((display) => display.workArea);
 		const created = plan.extraWindows.map((entry, index) =>
@@ -1966,6 +1985,7 @@ function restoreForkWindowSession(): void {
 				bounds: fitForkWindowBounds(entry.bounds, workAreas),
 				isMaximized: entry.isMaximized,
 				focus: plan.focused === index,
+				tabs: entry.tabs,
 			}),
 		);
 		const windowAt = (position: number | 'main'): BrowserWindow | null =>
@@ -1984,13 +2004,16 @@ function restoreForkWindowSession(): void {
 		// Nothing is saved before this point, so a launch that never gets as far as restoring the
 		// layout (the user is signed out, say) leaves it on disk for the next one.
 		forkWindowSessionReady = true;
+		// The main window has taken the tabs the layout had for it, which must not come back again.
+		if (entries.some((entry) => entry.isMainWindow && entry.tabs !== undefined)) scheduleForkWindowSessionSave();
 	}
 }
 
-// With upstream's tabs on, for accounts or for places, the app has one window for now
-// (tyne-chat/tyne#792): nothing offers another, and the saved layout is neither restored nor changed.
+// With upstream's account tabs on ("Multiple accounts") the app has one window, because upstream's
+// account views belong to one: nothing offers another, and the saved layout is neither restored nor
+// changed. Place tabs ("Desktop tabs") work in every window.
 export function offersExtraAppWindows(): boolean {
-	return getTabsViewLookup() === null && !getTabsFeaturesSetting().locationTabs;
+	return getTabsViewLookup() === null;
 }
 
 // Called once createWindow has set up the main window.
@@ -2010,7 +2033,11 @@ function attachForkAppWindows(window: BrowserWindow): void {
 		restoreForkWindowSessionWhenReady();
 		applyForkRestoredWindowStack();
 	});
-	if (firstMainWindow && offersExtraAppWindows()) forkWindowSessionRestorePending = true;
+	if (firstMainWindow && offersExtraAppWindows()) {
+		forkWindowSessionRestorePending = true;
+		const tabs = readForkWindowSession().find((entry) => entry.isMainWindow)?.tabs;
+		if (tabs !== undefined) forkWindowTabs.give(contentsId, tabs);
+	}
 }
 
 // Opens another app window. Returns null if the route is not one a window may open on, or if
@@ -2042,6 +2069,7 @@ export function openAppWindow(options: OpenAppWindowOptions = {}): BrowserWindow
 	const isMac = process.platform === 'darwin';
 	const allowTransparency = getActiveAllowTransparency();
 	const useNativeTitleBar = getActiveUseNativeTitleBar();
+	const webPreferences = getSharedWebPreferences(allowTransparency, useNativeTitleBar, true);
 	const windowOptions: Electron.BrowserWindowConstructorOptions = {
 		width: bounds?.width ?? DEFAULT_WINDOW_WIDTH,
 		height: bounds?.height ?? DEFAULT_WINDOW_HEIGHT,
@@ -2053,7 +2081,10 @@ export function openAppWindow(options: OpenAppWindowOptions = {}): BrowserWindow
 		...getTitleBarWindowOptions(useNativeTitleBar),
 		...(isMac ? {trafficLightPosition: CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION} : {}),
 		acceptFirstMouse: isMac,
-		webPreferences: getSharedWebPreferences(allowTransparency, useNativeTitleBar, true),
+		webPreferences: {
+			...webPreferences,
+			additionalArguments: [...(webPreferences.additionalArguments ?? []), FORK_EXTRA_APP_WINDOW_ARG],
+		},
 	};
 	if (process.platform === 'linux') {
 		const iconPath = getLinuxWindowIconPath();
@@ -2073,6 +2104,7 @@ export function openAppWindow(options: OpenAppWindowOptions = {}): BrowserWindow
 	forkExtraAppWindows.add(window);
 	if (route != null) forkWindowRoutes.set(window, route);
 	forkWindowMaximized.set(window, options.isMaximized === true);
+	if (options.tabs !== undefined) forkWindowTabs.give(contentsId, options.tabs);
 	trackForkAppWindow(window);
 	installHtmlFullscreenChromeGuard(window);
 	forwardMaximizeChanges(window);
@@ -2228,4 +2260,98 @@ function registerForkAppWindowIpc(): void {
 		if (settled != null) markAppWindowSignedIn(window);
 		reloadStaleAppWindows(forkWindowAccountSync.report(event.sender.id, settled));
 	});
+	ipcMain.handle(FORK_APP_WINDOW_CHANNELS.startTabs, (event): ForkWindowTabSet | null => {
+		const window = appWindowForIpcSender(event);
+		return window == null ? null : forkWindowTabs.start(event.sender.id, forkExtraAppWindows.has(window));
+	});
+	ipcMain.on(FORK_APP_WINDOW_CHANNELS.reportTabs, (event, count: unknown, tabs: unknown) => {
+		const window = appWindowForIpcSender(event);
+		if (window == null) return;
+		const isExtraWindow = forkExtraAppWindows.has(window);
+		forkWindowTabs.report(event.sender.id, isExtraWindow, count, tabs);
+		if (isExtraWindow) scheduleForkWindowSessionSave();
+	});
+	ipcMain.handle(FORK_APP_WINDOW_CHANNELS.moveTabs, (event, request: unknown): ForkTabMoveOutcome => {
+		const source = appWindowForIpcSender(event);
+		return source == null ? 'refused' : moveForkWindowTabs(source, request);
+	});
+}
+
+// Where the pointer let go of a tab, or null where nobody can tell: a Wayland compositor gives an app
+// neither the pointer's place on the screen nor its windows' places.
+function forkTabDropPoint(byPointer: boolean): Electron.Point | null {
+	return byPointer && !isWaylandSession() ? screen.getCursorScreenPoint() : null;
+}
+
+function forkTabDropWindow(source: BrowserWindow, pointer: Electron.Point): BrowserWindow | null {
+	const frontToBack = forkWindowStack
+		.filter((window) => isAliveWindow(window) && window.isVisible() && !window.isMinimized())
+		.reverse()
+		.map((window) => ({window, bounds: window.getBounds()}));
+	const target = forkTabDropTarget(frontToBack, pointer);
+	return target !== source && target !== null && forkWindowTabs.countOf(target.webContents.id) > 0 ? target : null;
+}
+
+// A tab dragged off its strip, or "Move to new window" in its menu. The window the tab came from
+// removes it only when told that another one has it, so nothing here can lose a tab.
+function moveForkWindowTabs(source: BrowserWindow, request: unknown): ForkTabMoveOutcome {
+	const move = readForkTabMove(request);
+	if (move === null || !offersExtraAppWindows()) return 'refused';
+	const pointer = forkTabDropPoint(move.byPointer);
+	const target = pointer === null ? null : forkTabDropWindow(source, pointer);
+	if (target !== null) {
+		if (!forkWindowTabs.hasRoomFor(target.webContents.id, move.tabs.count)) return 'cap_reached';
+		target.webContents.send(FORK_APP_WINDOW_CHANNELS.receiveTabs, move.tabs);
+		target.focus();
+		return 'other_window';
+	}
+	// It would only trade the window for another with the same tabs.
+	if (move.isWholeWindow) return 'refused';
+	const opened = openAppWindow({
+		route: move.route,
+		tabs: move.tabs,
+		bounds:
+			pointer === null
+				? undefined
+				: tornForkWindowBounds(source.getNormalBounds(), pointer, screen.getDisplayNearestPoint(pointer).workArea),
+	});
+	return opened === null ? 'refused' : 'new_window';
+}
+
+// Upstream sends a message about its tabs to the main window only.
+export function sendToForkExtraAppWindows(channel: string, ...args: Array<unknown>): void {
+	for (const window of forkExtraAppWindows) {
+		if (isAliveWindow(window)) window.webContents.send(channel, ...args);
+	}
+}
+
+export function applyForkExtraWindowTitlebarScale(contents: Electron.WebContents, scale: number): void {
+	const window = appWindowForContents(contents);
+	if (window != null && forkExtraAppWindows.has(window)) applyTitlebarScale(window, scale);
+}
+
+export function noteForkExtraWindowTabClosable(contents: Electron.WebContents, closable: boolean): void {
+	if (isForkExtraAppWindowContents(contents)) forkWindowTabs.noteTabClosable(contents.id, closable);
+}
+
+// Cmd+W in an extra window: closes the tab in front, or the window when that is its last tab. A
+// pinned tab next to others stays, and so does the window. False for any other window, which is
+// upstream's to handle.
+export function closeTabInForkExtraWindow(window: BrowserWindow | null): boolean {
+	if (window === null || !forkExtraAppWindows.has(window) || !isAliveWindow(window)) return false;
+	const contentsId = window.webContents.id;
+	if (forkWindowTabs.isTabClosable(contentsId)) {
+		window.webContents.send(DESKTOP_TABS_CHANNELS.notice, DesktopTabsNotice.CLOSE_TAB);
+	} else if (forkWindowTabs.countOf(contentsId) <= 1) {
+		closeWindowFromUser(window);
+	}
+	return true;
+}
+
+// "Close window" means the window in front. False when that is not an extra window.
+export function closeFocusedForkExtraWindow(): boolean {
+	const focused = BrowserWindow.getFocusedWindow();
+	if (focused === null || !forkExtraAppWindows.has(focused)) return false;
+	closeWindowFromUser(focused);
+	return true;
 }
