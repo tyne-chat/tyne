@@ -9,8 +9,7 @@
 // (fork/permissions_elsewhere.gleam), all along, and the old node must hand
 // its presences over before it stops (fork/presence_route.gleam,
 // fork/presence_drain.gleam). Helpers on the peers:
-// support/fork_handover_peer.gleam, with upstream's support/presence_nodes
-// and support/session_peer.
+// support/fork_handover_peer.gleam and support/fork_presence_nodes.gleam.
 
 import fluxer_gateway/cluster/rendezvous
 import fluxer_gateway/core/node
@@ -21,7 +20,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/string
-import support/cluster_peers.{type Peer} as peers
+import support/fork_cluster_peers.{type Peer} as peers
 import support/guild_api
 import support/guild_fixture as fixture
 
@@ -74,11 +73,11 @@ fn strings(found: Dynamic) -> List(String) {
 }
 
 fn hosted(peer: Peer, users: List(Int)) -> List(Int) {
-  ints(on(peer, "support@presence_nodes", "hosted", [arg(users)]))
+  ints(on(peer, "support@fork_presence_nodes", "hosted", [arg(users)]))
 }
 
 fn owners(peer: Peer, users: List(Int)) -> List(String) {
-  strings(on(peer, "support@presence_nodes", "owners", [arg(users)]))
+  strings(on(peer, "support@fork_presence_nodes", "owners", [arg(users)]))
 }
 
 fn found(peer: Peer, users: List(Int)) -> List(Int) {
@@ -92,7 +91,7 @@ fn runs(peer: Peer, guild: Int) -> Bool {
 }
 
 fn serving(peer: Peer) -> List(String) {
-  strings(on(peer, "support@session_peer", "serving", []))
+  strings(on(peer, "support@fork_handover_peer", "serving", []))
 }
 
 fn execute(peer: Peer, method: String, body: json.Json) -> String {
@@ -213,12 +212,12 @@ pub fn a_joining_node_and_the_old_nodes_drain_lose_nothing_test() {
   let peer_old = boot(old, [old], api.url)
   let _ = on(peer_old, "support@fork_handover_peer", "hold_presence_moves", [])
   let _ =
-    on(peer_old, "support@session_peer", "slow_handoff_debounce", [
+    on(peer_old, "support@fork_handover_peer", "slow_handoff_debounce", [
       arg(600_000),
     ])
   let assert Ok(24) =
     decode.run(
-      on(peer_old, "support@presence_nodes", "start_sessions", [
+      on(peer_old, "support@fork_presence_nodes", "start_sessions", [
         arg(users),
         arg(1),
       ]),
@@ -285,7 +284,7 @@ pub fn a_joining_node_and_the_old_nodes_drain_lose_nothing_test() {
   // presence on the old node instead of starting another one there.
   let assert Ok(24) =
     decode.run(
-      on(peer_new, "support@presence_nodes", "start_sessions", [
+      on(peer_new, "support@fork_presence_nodes", "start_sessions", [
         arg(users),
         arg(2),
       ]),
@@ -298,10 +297,10 @@ pub fn a_joining_node_and_the_old_nodes_drain_lose_nothing_test() {
   // The old node drains and stops: its presences move first. They move as the
   // drain starts (fork/presence_drain.gleam `begin`), before the stop, since
   // the test holds back upstream's presence manager (`hold_presence_moves`).
-  let _ = on(peer_old, "support@session_peer", "drain_start", [])
+  let _ = on(peer_old, "support@fork_handover_peer", "drain_start", [])
   assert peers.wait_until(15_000, fn() { hosted(peer_old, users) == [] })
   assert found(peer_new, users) == users
-  let _ = on(peer_old, "support@session_peer", "prep_stop", [])
+  let _ = on(peer_old, "support@fork_handover_peer", "prep_stop", [])
   assert hosted(peer_old, users) == []
   assert hosted(peer_new, users) == users
   assert found(peer_new, users) == users
