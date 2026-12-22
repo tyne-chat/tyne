@@ -73,11 +73,8 @@ test.describe('Starting a thread as a persona', () => {
 		// He starts a thread from Alice's message and writes its first message.
 		const sourceMessage = messageArticle(page, sourceText);
 		await expect(sourceMessage).toBeVisible({timeout: 15_000});
-		await sourceMessage.hover();
-		await page
-			.locator('button[data-flx="channel.message-action-bar.message-action-bar-button.button.click"]')
-			.and(page.getByRole('button', {name: 'Create thread', exact: true}))
-			.click();
+		await sourceMessage.click({button: 'right'});
+		await page.getByRole('menuitem', {name: 'Create thread', exact: true}).click();
 		const threadName = `Fox thread ${stamp}`;
 		await panel(page).locator('[data-flx="threads.thread-create-pane.input.name"]').fill(threadName);
 		const firstText = `first words in the thread ${stamp}`;
