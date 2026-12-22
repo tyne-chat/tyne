@@ -3,12 +3,17 @@
 // Fork: what `fluxer_gateway/fork/handover_scenario_test.gleam` runs on its
 // peer nodes (tyne-chat/tyne#905).
 
+import fluxer_gateway/app/application
+import fluxer_gateway/app/drain
+import fluxer_gateway/cluster/router as cluster_router
 import fluxer_gateway/config/settings
 import fluxer_gateway/core/id
+import fluxer_gateway/core/node
 import fluxer_gateway/guild/manager/registry
 import fluxer_gateway/presence/manager
 import fluxer_gateway/rpc/server
 import gleam/list
+import gleam/string
 
 // Presences stay where they are unless the test drains their node: the
 // presence manager's own checks come only after a minute.
@@ -56,4 +61,40 @@ pub fn runs(guild: Int) -> Bool {
       }
     Error(_) -> False
   }
+}
+
+// The next four are from upstream's `support/session_peer.gleam`, deleted with
+// its multi-node tests (b87d4854ad, fluxerapp/fluxer#4875).
+
+pub fn drain_start() -> Nil {
+  drain.start()
+}
+
+pub fn prep_stop() -> Nil {
+  application.prep_stop(Nil)
+}
+
+pub fn slow_handoff_debounce(debounce_ms: Int) -> Nil {
+  let current = settings.get()
+  let d = current.durations
+  let _ =
+    settings.store(
+      settings.Settings(
+        ..current,
+        durations: settings.Durations(
+          ..d,
+          cluster: settings.ClusterDurations(
+            ..d.cluster,
+            handoff_debounce_ms: debounce_ms,
+          ),
+        ),
+      ),
+    )
+  Nil
+}
+
+pub fn serving() -> List(String) {
+  cluster_router.serving()
+  |> list.map(node.to_string)
+  |> list.sort(string.compare)
 }
