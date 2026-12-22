@@ -206,6 +206,18 @@ export FLUXER_ERLANG_DIRTY_CPU_SCHEDULERS
 export FLUXER_ERLANG_DIRTY_IO_SCHEDULERS
 export FLUXER_GATEWAY_SYS_CONFIG
 
+# Fork: erl reads the cookie from a private file in its home folder, so vm.args does not carry it.
+# Without that file erl makes up a cookie of its own, so a failure here must stop the start (set -e).
+fork_erl_home="$run_dir/erl_home"
+mkdir -p "$run_dir"
+rm -rf "$fork_erl_home"
+(
+	umask 077
+	mkdir "$fork_erl_home"
+	printf '%s' "$FLUXER_ERLANG_COOKIE" >"$fork_erl_home/.erlang.cookie"
+)
+export HOME="$fork_erl_home"
+
 render_vm_args
 chmod 600 "$vm_args_file"
 unset FLUXER_ERLANG_COOKIE
