@@ -25,12 +25,17 @@ import {app, type BaseWindow, BrowserWindow, Menu, type MenuItem, type MenuItemC
 // Fork imports.
 
 import {FORK_ISSUES_URL, FORK_SOURCE_URL, FORK_WEBSITE_URL} from '@electron/common/ForkLinks';
-import {offersExtraAppWindows, openAppWindowLike} from '@electron/main/Window';
+import {
+	closeFocusedForkExtraWindow,
+	closeTabInForkExtraWindow,
+	offersExtraAppWindows,
+	openAppWindowLike,
+} from '@electron/main/Window';
 
 const MACOS_HELP_MENU_TITLE_AUTODETECT_OPT_OUT = '\u200C';
 
-// Fork: File > New window opens another app window on the route of the focused one. With tabs on
-// the app has one window for now (tyne-chat/tyne#792), so the entry is left out.
+// Fork: File > New window opens another app window on the route of the focused one. With upstream's
+// account tabs on the app has one window, so the entry is left out.
 function buildNewWindowMenuItems(): Array<MenuItemConstructorOptions> {
 	if (!offersExtraAppWindows()) return [];
 	return [
@@ -65,6 +70,8 @@ function reloadFocusedApp(browserWindow: BaseWindow | undefined, ignoreCache: bo
 }
 
 function closeMainWindowFromUser(): void {
+	// Fork: the window in front, when that is an extra one.
+	if (closeFocusedForkExtraWindow()) return;
 	const mainWindow = getMainWindow();
 	if (mainWindow && !mainWindow.isDestroyed()) closeWindowFromUser(mainWindow);
 }
@@ -90,6 +97,8 @@ function macFileMenuItems(): Array<MenuItemConstructorOptions> {
 			accelerator: 'Cmd+W',
 			click: () => {
 				const focused = BrowserWindow.getFocusedWindow();
+				// Fork: an extra window has tabs of its own.
+				if (closeTabInForkExtraWindow(focused)) return;
 				if (focused !== null && focused !== getMainWindow()) {
 					focused.close();
 					return;

@@ -39,6 +39,10 @@ import {i18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {reaction} from 'mobx';
 
+// Fork imports.
+
+import {closeExtraWindowWithLastTab} from '@app/features/desktop_tabs/state/ForkWindowTabs';
+
 const logger = new Logger('DesktopTabsCommands');
 
 const ALREADY_SIGNED_IN_DESCRIPTOR = msg({
@@ -121,6 +125,8 @@ export function closeActiveLocationTab(): void {
 		sendGlobalTabCommand({name: 'tabs_close'});
 		return;
 	}
+	// Fork: the last tab of an extra window takes the window with it, as in a browser.
+	if (closeExtraWindowWithLastTab(LocationTabs)) return;
 	const focused = LocationTabs.focusedTabId;
 	if (focused !== null) LocationTabs.close(focused, {evenIfPinned: false});
 }
