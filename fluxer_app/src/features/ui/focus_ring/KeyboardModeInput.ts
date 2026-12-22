@@ -33,6 +33,8 @@ export function listenForKeyboardMode(view: Window, handlers: KeyboardModeInputH
 		lastWindowFocusTime = performance.now();
 	};
 	const handleKeyDown = (event: KeyboardEvent) => {
+		// Fork: Ctrl+Tab goes to another of the app's tabs, not from control to control.
+		if (event.key === 'Tab' && event.ctrlKey) return;
 		if (event.key === 'Tab') handlers.onTab(event);
 		else if (shouldEnterKeyboardModeForKey(event)) handlers.onNavigationKey();
 	};
