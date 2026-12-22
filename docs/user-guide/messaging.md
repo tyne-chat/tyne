@@ -288,8 +288,8 @@ conversation can pin. A forum can have only one pinned post.
 
 A thread is a side conversation started from a message or from a channel.
 
-- To start one from a message: **Create thread** in the message's hover bar or menu (on phones, in
-  the long-press sheet).
+- To start one from a message: **Create thread** in the message's menu, or its hover bar with Shift
+  held (on phones, in the long-press sheet).
 - To start one in a channel, or see its threads: the **Threads** button in the channel's header.
 
 In a community, starting threads needs **Create public threads** (or **Create private threads**),
