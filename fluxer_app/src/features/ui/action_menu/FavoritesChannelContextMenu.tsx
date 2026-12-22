@@ -52,8 +52,10 @@ import type React from 'react';
 
 // Fork imports.
 
+import {Routes} from '@app/app/Routes';
 import {
 	channelWindowRoute,
+	OpenInNewTabContextMenuItem,
 	OpenInNewWindowContextMenuItem,
 } from '@app/features/ui/action_menu/items/ForkOpenInNewWindowMenuItem';
 
@@ -172,6 +174,11 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 					>
 						{i18n._(CHANGE_NICKNAME_DESCRIPTOR)}
 					</MenuItem>
+					<OpenInNewTabContextMenuItem
+						route={Routes.favoritesChannel(favoriteChannel.channelId)}
+						onClose={onClose}
+						data-flx="ui.action-menu.favorites-channel-context-menu.open-in-new-tab-context-menu-item"
+					/>
 					<OpenInNewWindowContextMenuItem
 						route={channelWindowRoute(channel)}
 						onClose={onClose}

@@ -66,6 +66,8 @@ export function isGlobalStripActive(): boolean {
 
 export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
 	const bridge = getDesktopTabsBridge();
+	// Fork: Tyne has no canary builds, so what it offers is chosen at the end of this file.
+	if (bridge?.setFeature !== undefined && FORK_OFFERED_FEATURES.has(feature)) return true;
 	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature] === true);
 }
 
@@ -202,3 +204,8 @@ export function isNavigationBarActive(): boolean {
 export function isTitlebarStripActive(): boolean {
 	return isLocationTabsActive() || isNavigationBarActive();
 }
+
+// Fork: the switches Tyne shows in its stable builds (tyne-chat/tyne#1311): place tabs, and the choice
+// of icons that only appears once they are on. Both are off by default and marked experimental.
+// "Multiple accounts" stays hidden, as with it on the app has only one window.
+const FORK_OFFERED_FEATURES: ReadonlySet<DesktopTabsFeature> = new Set(['locationTabs', 'tabGuildIcons']);

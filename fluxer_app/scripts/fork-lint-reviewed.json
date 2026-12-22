@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "635e19cb3c36ef52"
+			"hash": "69a2a1004d1365a3"
 		},
 		{
 			"linter": "web-safety",
@@ -19,7 +19,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "247af445b1d1a716"
+			"hash": "b4596afb63e9eec3"
 		},
 		{
 			"linter": "web-safety",
@@ -29,7 +29,7 @@
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "afb375547b277985"
+			"hash": "fbd962e6ad60e986"
 		},
 		{
 			"linter": "web-safety",
@@ -39,7 +39,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "afb375547b277985"
+			"hash": "fbd962e6ad60e986"
 		},
 		{
 			"linter": "web-safety",
@@ -1515,8 +1515,8 @@
 			"file": "fluxer_desktop/src/main/DesktopTabsIpc.ts",
 			"enclosing": "registerDesktopTabsIpc",
 			"count": 16,
-			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at a39cf05873): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
-			"hash": "9576a81d1856d442"
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at a39cf05873 and for tyne-chat/tyne#1311): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents or an extra app window's) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
+			"hash": "3d2ebc69d24692f2"
 		},
 		{
 			"linter": "backend-desktop",

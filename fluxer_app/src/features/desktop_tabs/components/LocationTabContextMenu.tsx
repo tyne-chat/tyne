@@ -33,6 +33,11 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
+// Fork imports.
+
+import {ForkMoveToNewWindowMenuItem} from '@app/features/desktop_tabs/components/ForkMoveToNewWindowMenuItem';
+import {ForkSplitTabMenuItem} from '@app/features/desktop_tabs/components/ForkSplitTabMenuItem';
+
 interface LocationTabContextMenuProps {
 	readonly tab: LocationTab;
 	readonly onClose: () => void;
@@ -76,6 +81,11 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 					</MenuItem>
 				</MenuGroup>
 			)}
+			<ForkSplitTabMenuItem
+				tabId={tab.id}
+				onClose={onClose}
+				data-flx="desktop-tabs.location-tab-context-menu.split-this-tab"
+			/>
 			{inSplit && (
 				<SplitViewMenu
 					tabId={tab.id}
@@ -134,6 +144,11 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 				)}
 			</MenuGroup>
 			<MenuGroup data-flx="desktop-tabs.location-tab-context-menu.group">
+				<ForkMoveToNewWindowMenuItem
+					stripItemId={tab.id}
+					onClose={onClose}
+					data-flx="desktop-tabs.location-tab-context-menu.move-to-new-window"
+				/>
 				<MenuItem
 					icon={
 						tab.pinned ? (
