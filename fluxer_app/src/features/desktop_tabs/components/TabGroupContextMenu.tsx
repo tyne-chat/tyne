@@ -19,6 +19,11 @@ import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 
+// Fork imports.
+
+import {ForkMoveToNewWindowMenuItem} from '@app/features/desktop_tabs/components/ForkMoveToNewWindowMenuItem';
+import {groupStripItemId} from '@app/features/desktop_tabs/model/TabStripModel';
+
 export function openTabGroupEditor(groupId: string, onClose: () => void): void {
 	ModalCommands.pushAfterBottomSheetClose(
 		onClose,
@@ -62,6 +67,11 @@ export const TabGroupContextMenu = observer(function TabGroupContextMenu({group,
 				</MenuItem>
 			</MenuGroup>
 			<MenuGroup data-flx="desktop-tabs.tab-group-context-menu.group--2">
+				<ForkMoveToNewWindowMenuItem
+					stripItemId={groupStripItemId(group.id)}
+					onClose={onClose}
+					data-flx="desktop-tabs.tab-group-context-menu.move-to-new-window"
+				/>
 				<MenuItem
 					onClick={run(() => LocationTabs.ungroup(group.id))}
 					data-flx="desktop-tabs.tab-group-context-menu.ungroup"
