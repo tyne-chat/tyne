@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 -name ${FLUXER_ERLANG_NODE_NAME}
--setcookie ${FLUXER_ERLANG_COOKIE}
 -hidden
 -connect_all false
 -start_epmd false
