@@ -10,6 +10,11 @@ export const OPEN_IN_NEW_WINDOW_DESCRIPTOR = msg({
 	comment:
 		'Action menu item. Opens the selected community, channel or conversation in another app window (a new browser tab on the web).',
 });
+export const MOVE_TO_NEW_WINDOW_DESCRIPTOR = msg({
+	message: 'Move to new window',
+	comment:
+		'Context menu action on a tab, or on a group of tabs, in the desktop app. Takes the tab out of this window and opens it in a window of its own.',
+});
 export const NEW_WINDOW_DESCRIPTOR = msg({
 	message: 'New window',
 	comment: 'Desktop app File menu item. Opens another app window showing the same place as the current one.',

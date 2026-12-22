@@ -6,7 +6,9 @@
 // window, how the layout is written to and read from disk, and where a window may be placed.
 
 import {DESKTOP_APP_HOST} from '@electron/common/Constants';
+import {readForkWindowTabSet} from '@electron/main/ForkWindowTabs';
 import {isLocalAppRendererDocumentURL} from '@electron/main/LocalAppURL';
+import type {ForkWindowTabSet} from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
 import {isRestorableDesktopRoutePath} from '@fluxer/desktop_ipc/src/LastRouteContract';
 import {DESKTOP_LOCAL_APP_PROTOCOL} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 
@@ -19,6 +21,9 @@ const WINDOW_SIZE_MAX = 32767;
 const WINDOW_POSITION_MAX = 1_000_000;
 const VISIBLE_MARGIN = 32;
 const CASCADE_OFFSET = 32;
+// Where the pointer holds a window made from a tab: on its first tab, in the title bar.
+const TORN_WINDOW_GRAB_X = 120;
+const TORN_WINDOW_GRAB_Y = 16;
 
 export interface ForkWindowBounds {
 	readonly x: number;
@@ -34,6 +39,9 @@ export interface ForkWindowSessionEntry {
 	readonly isMaximized: boolean;
 	readonly isMainWindow: boolean;
 	readonly isFocused: boolean;
+	// The window's place tabs. The main window keeps its own in the app's storage, so its entry has
+	// them only when it was closed and this stands for the window that takes its place next time.
+	readonly tabs?: ForkWindowTabSet;
 }
 
 export interface ForkWindowRestorePlan {
@@ -125,12 +133,14 @@ function readEntry(value: unknown): ForkWindowSessionEntry | null {
 	if (route == null && !isMainWindow) {
 		return null;
 	}
+	const tabs = readForkWindowTabSet(record.tabs);
 	return {
 		route,
 		bounds,
 		isMaximized: record.isMaximized === true,
 		isMainWindow,
 		isFocused: record.isFocused === true,
+		...(tabs === null ? {} : {tabs}),
 	};
 }
 
@@ -229,4 +239,23 @@ export function cascadeForkWindowBounds(reference: ForkWindowBounds, workArea: F
 		y = workArea.y;
 	}
 	return {x: Math.max(workArea.x, x), y: Math.max(workArea.y, y), width, height};
+}
+
+// Where a window made from a tab goes: the size of the window the tab came from, its title bar
+// under the pointer, and all of it on the display the pointer is on.
+export function tornForkWindowBounds(
+	reference: ForkWindowBounds,
+	pointer: {readonly x: number; readonly y: number},
+	workArea: ForkWindowBounds,
+): ForkWindowBounds {
+	const width = Math.max(WINDOW_SIZE_MIN, Math.min(reference.width, workArea.width));
+	const height = Math.max(WINDOW_SIZE_MIN, Math.min(reference.height, workArea.height));
+	const right = workArea.x + workArea.width - width;
+	const bottom = workArea.y + workArea.height - height;
+	return {
+		x: Math.round(Math.max(workArea.x, Math.min(right, pointer.x - TORN_WINDOW_GRAB_X))),
+		y: Math.round(Math.max(workArea.y, Math.min(bottom, pointer.y - TORN_WINDOW_GRAB_Y))),
+		width,
+		height,
+	};
 }

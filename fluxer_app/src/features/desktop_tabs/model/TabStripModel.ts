@@ -6,6 +6,11 @@ import {
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable} from 'mobx';
 
+// Fork imports.
+
+import {forkSplitWithNeighbour} from '@app/features/desktop_tabs/model/ForkSplitNeighbour';
+import {forkPlaceAfterTabsOpenedBefore} from '@app/features/desktop_tabs/model/ForkTabOrder';
+
 const HISTORY_LIMIT = 20;
 const CHANNEL_ROUTE_PREFIX = '/channels/';
 const THREAD_SEGMENT = 'threads';
@@ -486,12 +491,21 @@ export class TabStripModel {
 	canDropToSplit(id: string, side: SplitSide): boolean {
 		const activeId = this.activeId;
 		if (activeId === null) return false;
+		// Fork: the tab in front goes beside its neighbour.
+		if (id === activeId) return forkSplitWithNeighbour(this, side) !== null;
 		return side === 'right' ? this.canPair(activeId, id) : this.canPair(id, activeId);
 	}
 
 	dropToSplit(id: string, side: SplitSide): void {
 		const activeId = this.activeId;
 		if (activeId === null || !this.canDropToSplit(id, side)) return;
+		// Fork: the tab in front goes beside its neighbour.
+		const pair = id === activeId ? forkSplitWithNeighbour(this, side) : null;
+		if (pair !== null) {
+			this.openSplit(pair.leftId, pair.rightId);
+			this.splitFocus = side;
+			return;
+		}
 		if (side === 'right') {
 			this.openSplit(activeId, id);
 		} else {
@@ -546,6 +560,8 @@ export class TabStripModel {
 		};
 		const index = source === null ? this.tabs.length : this.tabs.indexOf(source) + 1;
 		this.tabs.splice(index, 0, tab);
+		// Fork: tabs opened in a row stand in that order.
+		forkPlaceAfterTabsOpenedBefore(this, source?.id, tab.id, background);
 		this.normalizeLayout();
 		if (!background) {
 			this.activeId = tab.id;
