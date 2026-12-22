@@ -119,6 +119,8 @@ pub fn write_gateway_config(
         _ => env::var(name).ok(),
     })
     .with_context(|| format!("failed to render {}", vm_args_source.display()))?;
+    // Fork: the template leaves the cookie to docker_entrypoint.sh, which dev does not run.
+    let vm_text = format!("{vm_text}-setcookie {cookie}\n");
     write_private_file(&config_dir.join("vm.args"), &vm_text)?;
     Ok(())
 }
