@@ -203,6 +203,7 @@ limit.
 | `fork/presence_route.gleam`, `fork/presence_drain.gleam` | a leaving node owns no presences in the route table, unless no other node runs them; its presences start moving when the drain starts, and the stop asks those still on the node to move and waits up to 5 s until none is left (tyne-chat/tyne#905) | fork-owned |
 | `presence/route.gleam`, `app/drain.gleam` | `rebuild` filters its nodes through `presence_route.without_leaving`; `announce` calls `presence_drain.begin()`, `run_membership` `presence_drain.await_moved()` once its handoff has settled | one line each |
 | `config/settings.gleam` | `route_rebuild_interval_ms: 1000` (upstream 10,000), so the presence route follows a join or a drain before a deploy stops the old node | one value |
+| `scripts/docker_entrypoint.sh`, `config/vm.args.src`, `config/bouncer_vm.args.src` | the Erlang cookie (`FLUXER_ERLANG_COOKIE` or `FLUXER_ERLANG_COOKIE_FILE`, as upstream) reaches erl as `.erlang.cookie` in a private home folder under `FLUXER_GATEWAY_RUN_DIR`, not in `vm.args`; the dev orchestrator, which renders the same template, adds its own (`write_gateway_config` in `tools/dev/src/gateway.rs`). If upstream brings `-setcookie` back into a template, take it out again | one block; one line removed from each template; one statement |
 | `fork/events.gleam` | `CHANNEL_SIGNAL_UPDATE` and `CHANNEL_SIGNAL_BAR_UPDATE` are channel-scoped; `SIGNAL_BAR_UPDATE` and `GUILD_COMMANDS_UPDATE` reach passive sessions | fork-owned |
 | `guild/dispatch/event.gleam`, `guild/sessions/passive.gleam` | the catch-all arm of `is_channel_scoped` and of `bypasses` calls `fork/events.gleam` | one arm each |
 | `config/settings.gleam` | `limits_resume_timeout_ms: 300_000` (upstream 60,000), beyond the web client's 180 s resume window (`ResumeWindow` in `GatewaySocket.ts`; mobile 55 s); `test/.../gateway/protocol_test.gleam` expects it | one value; one expectation |
@@ -248,7 +249,10 @@ old node would stop before its presences move. How the API sends the fork's even
   before the stop), `fork/rpc_join_gate_test.gleam` (bouncer workers too),
   `fork/rpc_drain_test.gleam` (who leaves the queue group at the drain),
   `fork/presence_route_test.gleam` (a lone or bouncer node keeps its presences),
-  `fork/wire_records_test.gleam` (the cross-node push records, above). Rust:
+  `fork/wire_records_test.gleam` (the cross-node push records, above),
+  `fork/entrypoint_cookie_test.gleam` with `support/fork_entrypoint.gleam` (the entrypoint starts real
+  nodes: the cookie arrives and is not among erl's arguments). Rust:
+  `tools/dev/tests/fork_gateway_cookie.rs` (the dev nodes' cookie, none in the templates),
   `rust/crates/md_plaintext/tests/fork_persona_preview.rs`,
   `fluxer_common/js/fluxer-markdown-parser/rust/tests/fork_persona_mentions.rs`, and the DM-thread job decoded by
   the push service in `fluxer_push/src/fork_dm_thread_push.rs`. Never add a test to an upstream test
