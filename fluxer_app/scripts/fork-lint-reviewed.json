@@ -9,7 +9,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "bdae4a2e1cfb5d84"
+			"hash": "635e19cb3c36ef52"
 		},
 		{
 			"linter": "web-safety",
@@ -19,7 +19,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasUnread intentionally snapshots unread state per channel.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "fa574f008392d4be"
+			"hash": "247af445b1d1a716"
 		},
 		{
 			"linter": "web-safety",
@@ -29,7 +29,7 @@
 			"symbol": "Channels.getGuildChannels",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "38b6387775e82915"
+			"hash": "afb375547b277985"
 		},
 		{
 			"linter": "web-safety",
@@ -39,7 +39,7 @@
 			"symbol": "ReadStates.hasUnread",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#948): initialHasGuildUnread intentionally snapshots guild unread state per guild.id for preserveInitialMarkAsReadVisibility so Mark as Read stays visible while the menu is open.",
-			"hash": "38b6387775e82915"
+			"hash": "afb375547b277985"
 		},
 		{
 			"linter": "web-safety",
@@ -1313,7 +1313,7 @@
 			"file": "fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts",
 			"symbol": "fluxer.com",
 			"reason": "Reviewed in source (tyne-chat/tyne#1041): the CLIENT_UPDATE_REQUIRED text, sent only to apps whose User-Agent starts 'Fluxer Android|iOS|Linux|Desktop|Client' and report a version below 2026.10 (isPreAltchaApp, CaptchaMiddleware.ts). Tyne's Android and TestFlight builds call themselves Tyne (FORK_APP_NAME in tyne-mobile's canary.json) and the desktop app's API requests carry Electron's browser User-Agent (Mozilla/5.0 ...), so only Fluxer's own old apps get it, and for them Fluxer's download page is right.",
-			"hash": "a49595cf4ddf73af"
+			"hash": "3dc7550ce8c98a3a"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1505,9 +1505,9 @@
 			"rule": "desktop-ipc-sender",
 			"file": "fluxer_desktop/src/main/AccountViewRegistry.ts",
 			"enclosing": "AccountViewRegistry.install",
-			"count": 2,
-			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): onFirstContentPainted acts only for a main frame whose WebContents is the active account view, onFlushDone only for the WebContents a flush is waiting on, with its id. Registered only with tabs on.",
-			"hash": "de3eb874168881c6"
+			"count": 3,
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at a39cf05873): onFirstContentPainted acts only for a main frame whose WebContents is the active account view, onFlushDone (on the views' channel and the tab strip's) only for the WebContents a flush is waiting on, with its id. Registered only with tabs on.",
+			"hash": "0d2b78bef9c97a6b"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1515,8 +1515,8 @@
 			"file": "fluxer_desktop/src/main/DesktopTabsIpc.ts",
 			"enclosing": "registerDesktopTabsIpc",
 			"count": 16,
-			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at fc1d0d6d50): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
-			"hash": "8975532f67e0f484"
+			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5; again at a39cf05873): getMode, getEnabledSetting and getFeatures only read. The others do nothing without the tabs registry (storageImportCommitted: with it, and it checks isPrivilegedRendererDocumentSender; tabClosable: without it, only a flag from the main window's own WebContents) and act only for a WebContents the registry created: activeSender, activeBoundSender (also the privileged-document check), or a lookup by event.sender in cancelSignIn, voiceAcquire, voiceRelease, voiceAck and noteTabClosable.",
+			"hash": "9576a81d1856d442"
 		},
 		{
 			"linter": "backend-desktop",
@@ -1545,7 +1545,7 @@
 			"target": "DESKTOP_LEGACY_HARVEST_CHANNELS.readRawSync",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#1290, upstream 8941d2e6b5): answers null unless isPrivilegedRendererDocumentSender(event); the rule does not follow the check inside the && expression.",
-			"hash": "c3926b1843da48bd"
+			"hash": "23e4478e1ccbfaee"
 		},
 		{
 			"linter": "web-safety",
@@ -1591,6 +1591,43 @@
 			"symbol": "fluxer.app",
 			"reason": "Reviewed in source (upstream 089e10f37a): a translator comment in msg(), never shown.",
 			"hash": "50ee427df3d12179"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/tabstrip/StripMessages.ts",
+			"symbol": "fluxer.app",
+			"count": 2,
+			"reason": "Reviewed in source (upstream 2a4d873638): translator comments in msg(), never shown.",
+			"hash": ["35d7ebb1729acaf7", "94bd01ecb3ad13d0"]
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/ShellOverlay.ts",
+			"enclosing": "ShellOverlay.constructor",
+			"count": 5,
+			"reason": "Checked in source (at a39cf05873): every handler is a field of the same class and returns at once unless isOverlaySender(event): the overlay's own WebContents, main frame.",
+			"hash": "dd50840f44819e9a"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/TabStrip.ts",
+			"enclosing": "TabStrip.constructor",
+			"count": 4,
+			"reason": "Checked in source (upstream 2a4d873638): the constructor wraps every listener in isStripSender(event), the tab strip's own WebContents, main frame; onLoad, onReadLegacy and onMirror answer empty without it.",
+			"hash": "5d9599fc616e914c"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "desktop-ipc-sender",
+			"file": "fluxer_desktop/src/main/TrackedDownloads.ts",
+			"enclosing": "registerTrackedDownloadsIpcHandlers",
+			"target": "channel",
+			"count": 1,
+			"reason": "Checked in source (at a39cf05873): acts only for privilegedOwner(event), which is null unless isPrivilegedRendererDocumentSender(event); the rule does not follow the helper.",
+			"hash": "4cca5bc3aeebc136"
 		}
 	]
 }
