@@ -371,9 +371,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			];
 		}
 		const menuGroups: Array<MenuGroupType> = [];
-		const quickActions: Array<MenuItemType | MenuSubmenuItemType> = [
-			...buildOpenInNewWindowMenuItems(i18n, Routes.guildChannel(guild.id), onClose),
-		];
+		const quickActions: Array<MenuItemType | MenuSubmenuItemType> = [];
 		if (hasGuildUnread) {
 			quickActions.push({
 				icon: <MarkAsReadIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.mark-as-read-icon" />,
@@ -383,6 +381,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		}
 		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
 		if (newTabItem !== null) quickActions.push(newTabItem);
+		// Fork: another app window.
+		quickActions.push(...buildOpenInNewWindowMenuItems(i18n, Routes.guildChannel(guild.id), onClose));
 		if (canInvite) {
 			quickActions.push({
 				icon: <InviteIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.invite-icon" />,

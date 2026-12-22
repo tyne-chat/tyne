@@ -5,6 +5,10 @@ import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 
+// Fork imports.
+
+import type {ForkTabTearRules} from '@app/features/desktop_tabs/components/ForkTabTear';
+
 const DRAG_THRESHOLD_PX = 4;
 const SPLIT_DROP_GAP_PX = 16;
 const SPLIT_DROP_ZONE_SHARE = 0.25;
@@ -40,6 +44,8 @@ interface DragSession {
 }
 
 export interface TabStripDragRules {
+	// Fork: where a tab may leave the strip for another window.
+	readonly tearOut?: ForkTabTearRules;
 	readonly slotsFor: (id: string) => {readonly slots: ReadonlyArray<StripSlot>; readonly current: number};
 	readonly blockOf: (id: string) => ReadonlyArray<string>;
 	readonly colorOf: (id: string, groupId: string | null) => string | undefined;
@@ -299,6 +305,12 @@ export function useTabStripMotion(
 	};
 
 	const finish = (drag: DragSession) => {
+		// Fork: let go of off the strip, the tab goes to another window.
+		if (drag.active && rules.tearOut?.isOff() === true) {
+			settleInPlace(drag);
+			rules.tearOut.drop(drag.dragged.id);
+			return;
+		}
 		const side = drag.splitSide;
 		if (drag.active && side !== null) {
 			settleInPlace(drag);
@@ -357,6 +369,13 @@ export function useTabStripMotion(
 				if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX) return;
 				begin(drag, tablist);
 			}
+			// Fork: off the strip the tab follows the pointer, and the strip closes up as it was.
+			const pointer = {x: event.clientX, y: event.clientY};
+			const isOverSplitDrop = () => splitSideAt(drag, tablist, pointer, rules) !== null;
+			if (rules.tearOut?.follow(drag.dragged, event, tablist, isOverSplitDrop) === true) {
+				forkRestInPlace(drag, rules);
+				return;
+			}
 			if (!followSplit(drag, tablist, event.clientX, event.clientY)) follow(drag, event.clientX);
 		},
 		onPointerUp: (event) => {
@@ -368,4 +387,20 @@ export function useTabStripMotion(
 			if (drag !== null && event.pointerId === drag.pointerId) settleInPlace(drag);
 		},
 	};
+}
+
+// Fork: puts the strip back as it was while the dragged tab is off it (ForkTabTear.ts).
+function forkRestInPlace(drag: DragSession, rules: TabStripDragRules): void {
+	if (drag.splitSide !== null) {
+		drag.splitSide = null;
+		rules.showSplitDrop(null);
+	}
+	markDropTarget(drag, null);
+	drag.targetSlot = drag.startSlot;
+	drag.offset = 0;
+	moveDragged(drag, 0);
+	for (const box of drag.others) {
+		drag.shifts.set(box.id, 0);
+		setOffset(box.element, 0);
+	}
 }

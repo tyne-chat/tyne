@@ -4,6 +4,10 @@ import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeAutoObservable} from 'mobx';
 
+// Fork imports.
+
+import {isForkExtraAppWindow} from '@app/features/platform/utils/ForkExtraAppWindow';
+
 class Location {
 	lastLocation: string | null = null;
 	isHydrated = false;
@@ -14,6 +18,12 @@ class Location {
 	}
 
 	private async initPersistence(): Promise<void> {
+		// Fork: the stored place is the main window's. An extra window opens on a place of its own, so it
+		// neither goes to the stored one nor writes over it.
+		if (isForkExtraAppWindow()) {
+			this.isHydrated = true;
+			return;
+		}
 		await makePersistent(this, 'Location', ['lastLocation']);
 		this.isHydrated = true;
 	}

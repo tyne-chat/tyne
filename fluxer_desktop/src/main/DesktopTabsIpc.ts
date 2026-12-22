@@ -31,6 +31,14 @@ import {
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {ipcMain} from 'electron';
 
+// Fork imports.
+
+import {
+	applyForkExtraWindowTitlebarScale,
+	noteForkExtraWindowTabClosable,
+	sendToForkExtraAppWindows,
+} from '@electron/main/Window';
+
 const log = createChildLogger('DesktopTabsIpc');
 
 const MAX_SLOT = 9;
@@ -160,6 +168,8 @@ export function registerDesktopTabsIpc(): void {
 		if (leaving) await leaveGlobalStrip(registry);
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null) sendToAppContentsOf(mainWindow, DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
+		// Fork: the extra app windows show tabs too.
+		sendToForkExtraAppWindows(DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
 		getAccountViewRegistry()?.publishRail();
 		createApplicationMenu();
 	});
@@ -218,6 +228,8 @@ export function registerDesktopTabsIpc(): void {
 			registry.noteTabClosable(event.sender, closable === true);
 			return;
 		}
+		// Fork: Cmd+W in an extra window goes by that window's own tabs.
+		noteForkExtraWindowTabClosable(event.sender, closable === true);
 		if (event.sender === getMainWindow()?.webContents) noteSingleWindowTabClosable(closable === true);
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.tabShown, (event, tabId: unknown, path: unknown) => {
@@ -244,6 +256,8 @@ export function registerDesktopTabsIpc(): void {
 			registry.reportUiScale(event.sender, scale);
 			return;
 		}
+		// Fork: each window places its own traffic lights.
+		applyForkExtraWindowTitlebarScale(event.sender, scale);
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null && event.sender === mainWindow.webContents) applyTitlebarScale(mainWindow, scale);
 	});
