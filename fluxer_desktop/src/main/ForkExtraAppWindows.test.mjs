@@ -53,7 +53,7 @@ function createWorld() {
 	const ipcMain = new EventEmitter();
 	ipcMain.handle = (channel, handler) => ipcHandlers.set(channel, handler);
 	ipcMain.removeHandler = (channel) => ipcHandlers.delete(channel);
-	const world = {userData, windows, ipcMain, ipcHandlers, focused: null};
+	const world = {userData, windows, ipcMain, ipcHandlers, focused: null, cursor: {x: 0, y: 0}};
 
 	class FakeWebContents extends EventEmitter {
 		constructor() {
@@ -207,6 +207,8 @@ function createWorld() {
 			getPrimaryDisplay: () => display,
 			getAllDisplays: () => [display],
 			getDisplayMatching: () => display,
+			getDisplayNearestPoint: () => display,
+			getCursorScreenPoint: () => world.cursor,
 		}),
 		dialog: lenient({}),
 		Menu: lenient({}),
@@ -458,6 +460,227 @@ describe('extra app windows (Window.ts)', () => {
 			if (originalPlatformDescriptor) {
 				Object.defineProperty(process, 'platform', originalPlatformDescriptor);
 			}
+		}
+	});
+});
+
+describe('tabs in every app window (tyne-chat/tyne#1311)', () => {
+	let world;
+	let windowModule;
+	let sessionType;
+
+	beforeEach(async () => {
+		sessionType = process.env.XDG_SESSION_TYPE;
+		process.env.XDG_SESSION_TYPE = 'x11';
+		mock.timers.enable({apis: ['setTimeout', 'setInterval', 'Date']});
+		world = createWorld();
+		windowModule = await loadWindowModule();
+	});
+
+	afterEach(() => {
+		mock.timers.reset();
+		if (sessionType === undefined) delete process.env.XDG_SESSION_TYPE;
+		else process.env.XDG_SESSION_TYPE = sessionType;
+		fs.rmSync(world.userData, {recursive: true, force: true});
+	});
+
+	function tabSet(name, count = 1) {
+		return {account: 'instance:1', count, state: JSON.stringify({name})};
+	}
+
+	function startTabs(window) {
+		return world.ipcHandlers.get(FORK_APP_WINDOW_CHANNELS.startTabs)(ipcEventFrom(window));
+	}
+
+	function reportTabs(window, count, tabs) {
+		world.ipcMain.emit(FORK_APP_WINDOW_CHANNELS.reportTabs, ipcEventFrom(window), count, tabs);
+	}
+
+	function moveTabs(window, request) {
+		return world.ipcHandlers.get(FORK_APP_WINDOW_CHANNELS.moveTabs)(ipcEventFrom(window), {
+			route: OTHER_CHANNEL_ROUTE,
+			isWholeWindow: false,
+			byPointer: true,
+			...request,
+		});
+	}
+
+	function received(window) {
+		return window.webContents.sent.filter(({channel}) => channel === FORK_APP_WINDOW_CHANNELS.receiveTabs);
+	}
+
+	function openMain() {
+		const main = windowModule.createWindow();
+		main.show();
+		windowModule.recordAppWindowRoute(main.webContents, CHANNEL_ROUTE);
+		main.moveTo(0, 0);
+		return main;
+	}
+
+	function openExtra(x, y) {
+		const extra = windowModule.openAppWindow({route: OTHER_CHANNEL_ROUTE});
+		extra.show();
+		extra.moveTo(x, y);
+		return extra;
+	}
+
+	test('the main window is told to keep its own tabs, an extra window gets its last ones back after a reload', () => {
+		const main = openMain();
+		const extra = openExtra(400, 300);
+		const isToldItIsExtra = (window) =>
+			(window.options.webPreferences.additionalArguments ?? []).includes('--fork-extra-app-window');
+		assert.equal(isToldItIsExtra(main), false);
+		assert.equal(isToldItIsExtra(extra), true);
+		assert.equal(startTabs(main), null);
+		assert.equal(startTabs(extra), null);
+		reportTabs(extra, 2, tabSet('second', 2));
+		extra.webContents.emit('did-start-navigation', {}, DESKTOP_APP_URL, false, true);
+		assert.deepEqual(startTabs(extra), tabSet('second', 2));
+	});
+
+	test('each extra window comes back with its own tabs', async () => {
+		const main = openMain();
+		reportTabs(main, 3, null);
+		const extra = openExtra(400, 300);
+		reportTabs(extra, 2, tabSet('extra', 2));
+		mock.timers.tick(SESSION_SAVE_DELAY_MS);
+		const entries = sessionEntries(world);
+		assert.equal('tabs' in entries.find((entry) => entry.isMainWindow), false);
+		assert.deepEqual(entries.find((entry) => !entry.isMainWindow).tabs, tabSet('extra', 2));
+
+		windowModule = await loadWindowModule();
+		world.windows.length = 0;
+		openMain();
+		assert.equal(world.windows.length, 2);
+		assert.deepEqual(startTabs(world.windows[1]), tabSet('extra', 2));
+		assert.equal(startTabs(world.windows[0]), null);
+	});
+
+	test('the window that stands in for a closed main window brings its tabs, once', async () => {
+		const main = openMain();
+		const extra = openExtra(400, 300);
+		reportTabs(extra, 2, tabSet('extra', 2));
+		main.destroy();
+		mock.timers.tick(SESSION_SAVE_DELAY_MS);
+		assert.deepEqual(sessionEntries(world)[0].tabs, tabSet('extra', 2));
+
+		windowModule = await loadWindowModule();
+		world.windows.length = 0;
+		const next = openMain();
+		assert.deepEqual(startTabs(next), tabSet('extra', 2));
+		assert.equal(startTabs(next), null, 'a reload keeps what the window has now');
+		mock.timers.tick(SESSION_SAVE_DELAY_MS);
+		assert.equal('tabs' in sessionEntries(world)[0], false, 'the next launch keeps what the window has then');
+	});
+
+	test('a tab let go of outside any tab strip opens a window there, with the tab', () => {
+		const main = openMain();
+		main.setBounds({width: 800, height: 600});
+		world.cursor = {x: 1000, y: 200};
+		assert.equal(moveTabs(main, {tabs: tabSet('torn')}), 'new_window');
+		const torn = world.windows[1];
+		assert.equal(torn.options.width, 800);
+		assert.ok(torn.options.x < 1000 && 1000 < torn.options.x + 800);
+		assert.ok(torn.options.y <= 200 && 200 < torn.options.y + 32);
+		assert.deepEqual(startTabs(torn), tabSet('torn'));
+	});
+
+	test("a tab let go of on another window's strip joins that window", () => {
+		const main = openMain();
+		const extra = openExtra(900, 400);
+		reportTabs(extra, 1, tabSet('extra'));
+		main.setBounds({width: 800, height: 600});
+		main.focus();
+		world.cursor = {x: 1000, y: 415};
+		assert.equal(moveTabs(main, {tabs: tabSet('moved')}), 'other_window');
+		assert.deepEqual(received(extra)[0].args, [tabSet('moved')]);
+		assert.equal(world.focused, extra);
+		assert.equal(world.windows.length, 2);
+	});
+
+	test('it joins only a strip that is on top, shows tabs and has room', () => {
+		const main = openMain();
+		const extra = openExtra(900, 400);
+		world.cursor = {x: 1000, y: 415};
+		assert.equal(moveTabs(main, {tabs: tabSet('a')}), 'new_window', 'that window shows no tabs');
+		world.windows.pop().destroy();
+		reportTabs(extra, 9, tabSet('extra', 9));
+		assert.equal(moveTabs(main, {tabs: tabSet('b')}), 'cap_reached');
+		reportTabs(extra, 8, tabSet('extra', 8));
+		main.focus();
+		assert.equal(moveTabs(main, {tabs: tabSet('c')}), 'new_window', 'the main window covers that strip');
+		world.windows.pop().destroy();
+		main.setBounds({width: 500, height: 400});
+		assert.equal(moveTabs(main, {tabs: tabSet('d')}), 'other_window');
+		assert.equal(received(extra).length, 1);
+	});
+
+	test("a window's only tab can join another window but not open a new one", () => {
+		const main = openMain();
+		reportTabs(main, 1, null);
+		const extra = openExtra(900, 700);
+		world.cursor = {x: 1700, y: 1000};
+		assert.equal(moveTabs(extra, {tabs: tabSet('only'), isWholeWindow: true}), 'refused');
+		world.cursor = {x: 300, y: 10};
+		assert.equal(moveTabs(extra, {tabs: tabSet('only'), isWholeWindow: true}), 'other_window');
+		assert.equal(received(main).length, 1);
+		assert.equal(world.windows.length, 2);
+	});
+
+	test('from the menu, and on Wayland, where the pointer is does not matter', () => {
+		const main = openMain();
+		const extra = openExtra(900, 400);
+		reportTabs(extra, 1, tabSet('extra'));
+		world.cursor = {x: 1000, y: 415};
+		assert.equal(moveTabs(main, {tabs: tabSet('menu'), byPointer: false}), 'new_window');
+		process.env.XDG_SESSION_TYPE = 'wayland';
+		const onLinux = process.platform === 'linux';
+		assert.equal(moveTabs(main, {tabs: tabSet('dragged')}), onLinux ? 'new_window' : 'other_window');
+	});
+
+	test('a request that is not a tab, or a route no window may open on, moves nothing', () => {
+		const main = openMain();
+		world.cursor = {x: 1900, y: 1000};
+		assert.equal(moveTabs(main, {tabs: null}), 'refused');
+		assert.equal(moveTabs(main, {tabs: tabSet('none', 0)}), 'refused');
+		assert.equal(moveTabs(main, {tabs: tabSet('elsewhere'), route: 'https://example.com/'}), 'refused');
+		assert.equal(world.windows.length, 1);
+	});
+
+	test('Cmd+W in an extra window closes its tab, and its last tab closes the window', () => {
+		const main = openMain();
+		const extra = openExtra(400, 300);
+		assert.equal(windowModule.closeTabInForkExtraWindow(main), false, 'the main window is left to upstream');
+		reportTabs(extra, 2, tabSet('extra', 2));
+		windowModule.noteForkExtraWindowTabClosable(extra.webContents, true);
+		assert.equal(windowModule.closeTabInForkExtraWindow(extra), true);
+		assert.deepEqual(extra.webContents.sent.at(-1).args, ['close_tab']);
+		assert.equal(extra.isDestroyed(), false);
+		windowModule.noteForkExtraWindowTabClosable(extra.webContents, false);
+		assert.equal(windowModule.closeTabInForkExtraWindow(extra), true);
+		assert.equal(extra.isDestroyed(), false, 'a pinned tab next to another keeps the window open');
+		reportTabs(extra, 1, tabSet('extra'));
+		assert.equal(windowModule.closeTabInForkExtraWindow(extra), true);
+		assert.equal(extra.isDestroyed(), true);
+	});
+
+	test('Close window closes the extra window in front', () => {
+		const main = openMain();
+		const extra = openExtra(400, 300);
+		main.focus();
+		assert.equal(windowModule.closeFocusedForkExtraWindow(), false);
+		extra.focus();
+		assert.equal(windowModule.closeFocusedForkExtraWindow(), true);
+		assert.equal(extra.isDestroyed(), true);
+		assert.equal(main.isDestroyed(), false);
+	});
+
+	test('turning tabs on or off reaches every extra window', () => {
+		openMain();
+		const extras = [openExtra(100, 100), openExtra(200, 200)];
+		windowModule.sendToForkExtraAppWindows('features', {locationTabs: true});
+		for (const extra of extras) {
+			assert.deepEqual(extra.webContents.sent.at(-1), {channel: 'features', args: [{locationTabs: true}]});
 		}
 	});
 });

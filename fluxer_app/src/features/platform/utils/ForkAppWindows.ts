@@ -12,10 +12,13 @@ import type React from 'react';
 
 const logger = new Logger('ForkAppWindows');
 
-// Whether to offer another window. With desktop tabs on, for accounts or for places, the app has one
-// window for now (tyne-chat/tyne#792).
+// Shift+click on a thread or a forum post already means "open in full view" (openThreadFromEvent).
+const THREAD_ROUTE = /\/threads\//u;
+const INNER_CONTROL_SELECTOR = 'button, a, input, textarea, select, [role="button"], [role="link"], [role="menuitem"]';
+
+// Whether to offer another window. With upstream's account tabs on, the app has one window.
 export function canOpenRouteInNewWindow(): boolean {
-	return !isDesktopTabsView() && !isLocationTabsActive();
+	return !isDesktopTabsView();
 }
 
 // Opens an in-app route such as Routes.guildChannel(...) in another window (a new tab on the web).
@@ -30,13 +33,58 @@ export function openRouteInNewWindow(route: string): void {
 	});
 }
 
-// For onAuxClick: a middle click opens the route in another window. With tabs on it does nothing, as
-// upstream's own handlers open the route in a background tab (OpenInLocationTab.ts).
+// For onAuxClick: a middle click opens the route in another window. With place tabs on it does nothing,
+// as upstream's own handlers open the route in a background tab (OpenInLocationTab.ts).
 export function openRouteInNewWindowOnMiddleClick(event: React.MouseEvent, route: string): void {
-	if (event.button !== 1 || !canOpenRouteInNewWindow()) return;
+	if (event.button !== 1 || isLocationTabsActive() || !canOpenRouteInNewWindow()) return;
 	event.preventDefault();
 	event.stopPropagation();
 	openRouteInNewWindow(route);
+}
+
+// A click on a control inside the item, such as the button that closes a DM. Shift means something
+// else there (skip the confirmation).
+function isOnInnerControl(event: React.MouseEvent | MouseEvent): boolean {
+	const {target, currentTarget} = event;
+	if (!(target instanceof Element) || !(currentTarget instanceof Element)) return false;
+	const control = target.closest(INNER_CONTROL_SELECTOR);
+	return control !== null && control !== currentTarget && currentTarget.contains(control);
+}
+
+// Shift+click opens the route in another window, as in a browser. Desktop only: a browser does what it
+// always does. Returns whether it opened one.
+export function openRouteInNewWindowOnShiftClick(
+	event: React.MouseEvent | MouseEvent,
+	route: string | null | undefined,
+): boolean {
+	if (event.button !== 0 || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
+	if (route == null || THREAD_ROUTE.test(route) || getElectronAPI()?.appWindows == null) return false;
+	if (!canOpenRouteInNewWindow() || isOnInnerControl(event)) return false;
+	event.preventDefault();
+	event.stopPropagation();
+	openRouteInNewWindow(route);
+	return true;
+}
+
+// Without this, Shift+click also selects the text between the last click and this one.
+export function preventShiftSelection(event: React.MouseEvent): void {
+	if (event.button === 0 && event.shiftKey) event.preventDefault();
+}
+
+interface NewWindowLinkProps {
+	readonly onClickCapture?: (event: React.MouseEvent) => void;
+	readonly onMouseDownCapture?: (event: React.MouseEvent) => void;
+}
+
+// The part of locationTabLinkProps (OpenInLocationTab.ts) that works without place tabs.
+export function newWindowLinkProps(route: string): NewWindowLinkProps {
+	if (getElectronAPI()?.appWindows == null || !canOpenRouteInNewWindow()) return {};
+	return {
+		onClickCapture: (event) => {
+			openRouteInNewWindowOnShiftClick(event, route);
+		},
+		onMouseDownCapture: preventShiftSelection,
+	};
 }
 
 // Every open window hears about the same new message. Resolves true in the one window that
