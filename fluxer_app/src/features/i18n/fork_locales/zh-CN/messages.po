@@ -655,10 +655,6 @@ msgstr "上传横幅图片到服务器失败"
 msgid "Failed to upload icon to server"
 msgstr "上传图标到服务器失败"
 
-#. Emoji context menu action that adds the emoji to favorites.
-msgid "Favorite emoji"
-msgstr "收藏表情"
-
 #. Under the .rpm download button: the Linux distributions that use .rpm packages.
 msgid "Fedora, openSUSE"
 msgstr "Fedora、openSUSE"
@@ -956,6 +952,14 @@ msgstr "管理人格"
 #. Active persona mode manual
 msgid "Manual"
 msgstr "手动"
+
+#. Emoji context menu action that keeps the emoji at the front of the picker's "Frequently used" section and of the quick reactions. Use the same words as that section. Not the same as "Pin to emoji picker".
+msgid "Mark as frequently used"
+msgstr "标为常用"
+
+#. Emoji context menu action, like "Mark as frequently used", but only for the active persona.
+msgid "Mark as frequently used by this persona"
+msgstr "标为此人格的常用表情"
 
 #. Validation error when signature emoji limit is reached
 msgid "Maximum {max} signature emojis allowed per persona"
@@ -1310,14 +1314,6 @@ msgstr "随机选择一个词"
 #. Help for an example in a command script.
 msgid "Pick the word for a number"
 msgstr "根据数字选择对应的词"
-
-#. Emoji context menu action that pins the emoji.
-msgid "Pin emoji"
-msgstr "置顶表情"
-
-#. Emoji context menu action that pins the emoji for the active persona.
-msgid "Pin for this persona"
-msgstr "为此人格置顶"
 
 #. Tooltip of the Imported tag after the name of a placeholder account.
 msgid "Placeholder for someone not on Tyne: these messages were imported from Discord."
@@ -1974,23 +1970,19 @@ msgstr "解除屏蔽人格"
 msgid "Unblock {personaName}?"
 msgstr "要解除屏蔽{personaName}吗？"
 
-#. Emoji context menu action that removes the emoji from favorites.
-msgid "Unfavorite emoji"
-msgstr "取消收藏表情"
-
 #. Badge on one’s own persona in the Personas list: others do not see it in the list.
 #. Chip above the persona list: unlisted personas.
 #. Persona visibility unlisted
 msgid "Unlisted"
 msgstr "未列出"
 
-#. Emoji context menu action that unpins the emoji.
-msgid "Unpin emoji"
-msgstr "取消置顶表情"
+#. Emoji context menu action that undoes "Mark as frequently used". The emoji can still be in "Frequently used" when it is used often, so do not write "Remove from frequently used".
+msgid "Unmark as frequently used"
+msgstr "取消常用标记"
 
-#. Emoji context menu action that unpins the emoji for the active persona.
-msgid "Unpin for this persona"
-msgstr "取消此人格的置顶"
+#. Emoji context menu action that undoes "Mark as frequently used by this persona".
+msgid "Unmark as frequently used by this persona"
+msgstr "取消此人格的常用标记"
 
 #. Helper description for Manual persona mode
 msgid "Untagged messages send as the persona you picked. A tag applies to that message only."

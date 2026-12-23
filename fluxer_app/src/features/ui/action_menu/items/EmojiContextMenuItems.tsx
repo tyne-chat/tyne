@@ -30,33 +30,29 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {ClipboardIcon, PushPinIcon, PushPinSlashIcon, Smiley, StarIcon} from '@phosphor-icons/react';
+import {ClipboardIcon, ClockIcon, PushPinIcon, Smiley} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useContext} from 'react';
 
-const PIN_EMOJI_DESCRIPTOR = msg({
-	message: 'Pin emoji',
-	comment: 'Emoji context menu action that pins the emoji.',
+// "Pin" is upstream's word for its own Pinned section (tyne-chat/tyne#1317). The fork's pins (EmojiPins.ts)
+// go to the front of the frequently used emojis, so they are named after that until the redesign (#1288).
+const MARK_FREQUENT_DESCRIPTOR = msg({
+	message: 'Mark as frequently used',
+	comment:
+		'Emoji context menu action that keeps the emoji at the front of the picker\'s "Frequently used" section and of the quick reactions. Use the same words as that section. Not the same as "Pin to emoji picker".',
 });
-const UNPIN_EMOJI_DESCRIPTOR = msg({
-	message: 'Unpin emoji',
-	comment: 'Emoji context menu action that unpins the emoji.',
+const UNMARK_FREQUENT_DESCRIPTOR = msg({
+	message: 'Unmark as frequently used',
+	comment:
+		'Emoji context menu action that undoes "Mark as frequently used". The emoji can still be in "Frequently used" when it is used often, so do not write "Remove from frequently used".',
 });
-const PIN_FOR_PERSONA_DESCRIPTOR = msg({
-	message: 'Pin for this persona',
-	comment: 'Emoji context menu action that pins the emoji for the active persona.',
+const MARK_FREQUENT_FOR_PERSONA_DESCRIPTOR = msg({
+	message: 'Mark as frequently used by this persona',
+	comment: 'Emoji context menu action, like "Mark as frequently used", but only for the active persona.',
 });
-const UNPIN_FOR_PERSONA_DESCRIPTOR = msg({
-	message: 'Unpin for this persona',
-	comment: 'Emoji context menu action that unpins the emoji for the active persona.',
-});
-const UNFAVORITE_EMOJI_DESCRIPTOR = msg({
-	message: 'Unfavorite emoji',
-	comment: 'Emoji context menu action that removes the emoji from favorites.',
-});
-const FAVORITE_EMOJI_DESCRIPTOR = msg({
-	message: 'Favorite emoji',
-	comment: 'Emoji context menu action that adds the emoji to favorites.',
+const UNMARK_FREQUENT_FOR_PERSONA_DESCRIPTOR = msg({
+	message: 'Unmark as frequently used by this persona',
+	comment: 'Emoji context menu action that undoes "Mark as frequently used by this persona".',
 });
 const COPY_EMOJI_ID_DESCRIPTOR = msg({
 	message: 'Copy emoji ID',
@@ -280,52 +276,38 @@ export const EmojiContextMenuItems = observer(
 					)}
 					<MenuItem
 						icon={
-							isGloballyPinned ? (
-								<PushPinSlashIcon
-									className={styles.iconSmall}
-									weight="bold"
-									data-flx="ui.action-menu.items.emoji-context-menu-items.icon-unpin"
-								/>
-							) : (
-								<PushPinIcon
-									className={styles.iconSmall}
-									weight="bold"
-									data-flx="ui.action-menu.items.emoji-context-menu-items.icon-pin"
-								/>
-							)
+							<ClockIcon
+								className={styles.iconSmall}
+								weight={isGloballyPinned ? 'fill' : 'bold'}
+								data-flx="ui.action-menu.items.emoji-context-menu-items.icon-frequent"
+							/>
 						}
 						onClick={handleToggleGlobalPin}
 						data-flx="ui.action-menu.items.emoji-context-menu-items.menu-item.toggle-pin"
 					>
-						{isGloballyPinned ? i18n._(UNPIN_EMOJI_DESCRIPTOR) : i18n._(PIN_EMOJI_DESCRIPTOR)}
+						{isGloballyPinned ? i18n._(UNMARK_FREQUENT_DESCRIPTOR) : i18n._(MARK_FREQUENT_DESCRIPTOR)}
 					</MenuItem>
 					{hasPersonas && activePersona && (
 						<MenuItem
 							icon={
-								isPersonaPinned ? (
-									<PushPinSlashIcon
-										className={styles.iconSmall}
-										weight="bold"
-										data-flx="ui.action-menu.items.emoji-context-menu-items.icon-unpin-persona"
-									/>
-								) : (
-									<PushPinIcon
-										className={styles.iconSmall}
-										weight="bold"
-										data-flx="ui.action-menu.items.emoji-context-menu-items.icon-pin-persona"
-									/>
-								)
+								<ClockIcon
+									className={styles.iconSmall}
+									weight={isPersonaPinned ? 'fill' : 'bold'}
+									data-flx="ui.action-menu.items.emoji-context-menu-items.icon-frequent-persona"
+								/>
 							}
 							onClick={handleTogglePersonaPin}
 							data-flx="ui.action-menu.items.emoji-context-menu-items.menu-item.toggle-pin-persona"
 						>
-							{isPersonaPinned ? i18n._(UNPIN_FOR_PERSONA_DESCRIPTOR) : i18n._(PIN_FOR_PERSONA_DESCRIPTOR)}
+							{isPersonaPinned
+								? i18n._(UNMARK_FREQUENT_FOR_PERSONA_DESCRIPTOR)
+								: i18n._(MARK_FREQUENT_FOR_PERSONA_DESCRIPTOR)}
 						</MenuItem>
 					)}
 					{canFavorite && (
 						<MenuItem
 							icon={
-								<StarIcon
+								<PushPinIcon
 									className={styles.iconSmall}
 									weight={isFavorite ? 'fill' : 'bold'}
 									data-flx="ui.action-menu.items.emoji-context-menu-items.icon-small"
@@ -334,7 +316,7 @@ export const EmojiContextMenuItems = observer(
 							onClick={handleToggleFavorite}
 							data-flx="ui.action-menu.items.emoji-context-menu-items.menu-item.toggle-favorite"
 						>
-							{isFavorite ? i18n._(UNFAVORITE_EMOJI_DESCRIPTOR) : i18n._(FAVORITE_EMOJI_DESCRIPTOR)}
+							{i18n._(isFavorite ? EMOJI_MENU_CONFIG.unpinLabel : EMOJI_MENU_CONFIG.pinLabel)}
 						</MenuItem>
 					)}
 					{showSubmenu && (

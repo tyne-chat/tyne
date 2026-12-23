@@ -277,11 +277,12 @@ To keep it simple, turn off **React as several personas at once** (persona setti
 **Reactions**). Then each emoji has only one reaction from your account: clicking a reaction you
 already have removes it, and **React as...** swaps which persona it is from.
 
-### Pin emoji for a persona
+### Frequently used emoji for a persona
 
-Right-click (long-press on phones) an emoji in the picker and choose **Pin for this persona**.
-Pinned emoji come first in the picker's frequently used row and in quick reactions: your account's
-pins first, then the active persona's.
+Right-click (long-press on phones) an emoji in the picker and choose **Mark as frequently used by this
+persona**. Emoji marked like this come first in the picker's **Frequently used** section and in quick
+reactions: the ones you marked for your account, then the active persona's. (**Pin to emoji picker**
+is something else: the picker's **Pinned** section, the same for all personas.)
 
 <!-- checked: fluxer_app/src/features/persona/AGENTS.md, fluxer_app/src/features/i18n/fork_locales/en-US/messages.po, tyne-mobile/lib/features/emoji/presentation/sheets/emoji_info_bottom_sheet.dart -->
 
