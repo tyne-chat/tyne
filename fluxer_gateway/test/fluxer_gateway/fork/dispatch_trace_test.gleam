@@ -24,6 +24,8 @@ pub fn lines_name_the_guild_and_what_happened_test() {
       "answered",
     )
     == "Fork dispatch trace: guild.dispatch guild=1579574484648591397 forwarded to its owner fluxer_gateway@172.21.0.22: answered"
+  assert dispatch_trace.ran_here_line("guild.dispatch", guild, "answered")
+    == "Fork dispatch trace: guild.dispatch guild=1579574484648591397 refused by its owner, still running here: answered"
   assert dispatch_trace.lookup_line(guild, "a process here")
     == "Fork dispatch trace: guild=1579574484648591397 not registered here; start_or_lookup gave a process here"
   assert dispatch_trace.incumbent_line(
@@ -48,6 +50,7 @@ pub fn hooks_pass_their_value_through_test() {
     == Ok(1)
   assert dispatch_trace.forwarded(failed, "guild.get_data", guild, node.self())
     == failed
+  assert dispatch_trace.ran_here(failed, "guild.dispatch", guild) == failed
   assert dispatch_trace.looked_up(Ok(process.self()), guild, pid)
     == Ok(process.self())
   assert dispatch_trace.incumbent(Error(Nil), guild, pid) == Error(Nil)
