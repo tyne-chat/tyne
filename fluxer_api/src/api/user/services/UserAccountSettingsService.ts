@@ -73,6 +73,7 @@ const VOICE_ACTIVITY_SHARING_LOCK_TTL_SECONDS = 60;
 // Fork imports.
 
 import {dropRetiredSyncedPreferenceFields} from '@app/api/persona/RetiredSyncedPreferenceFields';
+import {scheduleTimedStatusEnd} from '@app/api/user/services/ForkTimedStatus';
 
 interface UserAccountSettingsServiceDeps {
 	userAccountRepository: UserRepository;
@@ -335,6 +336,8 @@ export class UserAccountSettingsService {
 			updatedRowData,
 			currentSettings.toRow(),
 		);
+		// Fork: the worker ends a timed status when its time is up.
+		if (data.status_resets_at != null) await scheduleTimedStatusEnd(userId, updatedSettings);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
 		if (data.synced_preferences !== undefined) {
 			await this.applyFavoriteGifChanges(
