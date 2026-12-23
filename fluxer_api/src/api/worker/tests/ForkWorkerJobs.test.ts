@@ -21,7 +21,7 @@ import backfillUseExternalCommandsTask from '@app/api/worker/tasks/BackfillUseEx
 import sweepSignalBar from '@app/api/worker/tasks/SweepSignalBar';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {initializeWorkerDependencies} from '@app/api/worker/WorkerDependencies';
-import {findLaneForTask, validateLaneCompleteness} from '@app/api/worker/WorkerLaneConfig';
+import {findLaneForTask, validateLaneCompleteness, type WorkerLaneDefinition} from '@app/api/worker/WorkerLaneConfig';
 import {startWorkerRuntime} from '@app/api/worker/WorkerMain';
 import type {WorkerService} from '@app/api/worker/WorkerService';
 import {workerTasks} from '@app/api/worker/WorkerTaskRegistry';
@@ -74,7 +74,8 @@ describe('the fork worker jobs', () => {
 		getConfig().worker = {...previousWorkerConfig, mode: 'single_lane', laneName: 'batch', enableCronScheduler: false};
 		const noJetStream = new Error('no JetStream in this test');
 		const queue = {
-			ensureInfrastructure: async () => {},
+			// Every lane is ready, as when each lane has its consumer.
+			ensureInfrastructure: async (lanes: ReadonlyArray<WorkerLaneDefinition>) => lanes,
 			getJobsStreamMaxAgeMs: () => JOBS_STREAM_MAX_AGE_MS,
 			getStreamName: () => 'jobs',
 			getConnectionManager: () => {
