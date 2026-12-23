@@ -109,6 +109,13 @@ import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {
+	forkUnsavedSettingsTab,
+	useForkSearchHeldByEdits,
+} from '@app/features/user/components/settings_utils/ForkUnsavedSettingsTab';
+
 const BACK_TO_OVERRIDES_DESCRIPTOR = msg({
 	message: 'Back to overrides',
 	comment: 'Back-navigation label that returns from permission overrides to the main settings pane.',
@@ -355,7 +362,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = observer(
 		);
 		const [initialPendingSection, setInitialPendingSection] = useState<string | null>(() => initialSubtab ?? null);
 		const [searchQuery, setSearchQuery] = useState('');
-		const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+		const [debouncedSearchQuery, setDebouncedSearchQuery] = useForkSearchHeldByEdits(selectedTab);
 		useEffect(() => {
 			setInitialPendingSection(initialSubtab ?? null);
 		}, [initialSubtab]);
@@ -371,7 +378,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = observer(
 		}, [searchQuery]);
 		const isSearchActive = debouncedSearchQuery.trim().length > 0;
 		const {showUnsavedBanner, flashBanner, tabData, checkUnsavedChanges} = useUnsavedChangesFlash(
-			selectedTab ?? undefined,
+			forkUnsavedSettingsTab(selectedTab),
 		);
 		const handleLogout = () => {
 			if (checkUnsavedChanges()) return;

@@ -108,3 +108,7 @@ export function parseUserSettingsDeepLinkPath(path: string): UserSettingsDeepLin
 		return null;
 	}
 }
+
+// Fork: tells a user settings tab's unsaved edits from another settings window's
+// (ForkUnsavedSettingsTab.ts).
+export {isUserSettingsTabType as forkIsUserSettingsTabType};
