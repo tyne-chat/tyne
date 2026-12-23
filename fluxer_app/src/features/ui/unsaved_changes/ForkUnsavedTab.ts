@@ -13,6 +13,7 @@
 
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import UnsavedChanges from '@app/features/ui/state/UnsavedChanges';
+import {isElectron} from '@app/features/ui/utils/ElectronRuntime';
 
 export function forkHasUnsavedEdits(tabId: string | null | undefined): boolean {
 	return tabId != null && UnsavedChanges.unsavedChanges[tabId] === true;
@@ -23,4 +24,23 @@ export function forkRefusesToLeaveTab(tabId: string | null | undefined): boolean
 	if (tabId == null || !forkHasUnsavedEdits(tabId)) return false;
 	UnsavedChangesCommands.triggerFlashEffect(tabId);
 	return true;
+}
+
+/**
+ * True while leaving the page would lose edits (tyne-chat/tyne#1271). A bar that renames Reset
+ * (Authorized apps' "Clear selection") holds a selection, not edits, as in `forkConfirmedReset`. The
+ * persona editor is not here: it keeps a draft.
+ */
+export function forkPageHoldsUnsavedEdits(): boolean {
+	return Object.keys(UnsavedChanges.unsavedChanges).some(
+		(tabId) => forkHasUnsavedEdits(tabId) && UnsavedChanges.tabData[tabId]?.resetLabel == null,
+	);
+}
+
+/**
+ * True in `beforeunload` when the browser is about to ask whether to leave, so the page may stay: what
+ * ends something for good waits for `pagehide`. The desktop app asks before it starts to unload.
+ */
+export function forkUnloadMayBeCancelled(): boolean {
+	return !isElectron() && forkPageHoldsUnsavedEdits();
 }

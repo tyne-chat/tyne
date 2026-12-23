@@ -327,6 +327,10 @@ import {type I18n, i18n as linguiI18n, type MessageDescriptor} from '@lingui/cor
 import {compareStructural, makeObservable, observableRef} from 'mobx';
 import React from 'react';
 
+// Fork imports.
+
+import {forkUnloadMayBeCancelled} from '@app/features/ui/unsaved_changes/ForkUnsavedTab';
+
 const logger = new Logger('MediaEngineFacade');
 const JOINED_ANOTHER_CONNECT: FluxerVoiceRejoinAskOutcome = {type: 'joined'};
 const ASK_DROPPED: FluxerVoiceRejoinAskOutcome = {type: 'dropped'};
@@ -1493,6 +1497,8 @@ class MediaEngineFacade extends Store {
 	}
 
 	disconnectVoiceForTerminalUnload(reason: TerminalUnloadVoiceDisconnectReason): void {
+		// Fork: the person may still choose to stay; `pagehide` follows if not (tyne-chat/tyne#1271).
+		if (reason === 'beforeunload' && forkUnloadMayBeCancelled()) return;
 		if (this.terminalUnloadVoiceDisconnectSent) return;
 		const {guildId, channelId, connectionId, connected, connecting, room} =
 			voiceEngineV2AppConnectionHostAdapter.connectionState;
