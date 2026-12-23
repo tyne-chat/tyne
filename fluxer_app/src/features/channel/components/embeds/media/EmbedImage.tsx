@@ -40,6 +40,10 @@ import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import {type FC, useCallback, useMemo, useState} from 'react';
 
+// Fork imports.
+
+import {preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
+
 const OPEN_IMAGE_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open image in full view',
 	comment: 'Button or menu action label in the channel and chat embed image. Keep it concise.',
@@ -234,6 +238,7 @@ const ImagePreviewHandler: FC<ImagePreviewHandlerProps> = observer(
 					aria-label={i18n._(OPEN_IMAGE_IN_FULL_VIEW_DESCRIPTOR)}
 					onClick={openImagePreview}
 					onAuxClick={openInBrowser.onAuxClick}
+					onMouseDown={preventMiddleScroll}
 					onKeyDown={openImagePreview}
 					onMouseEnter={onViewerWarmEnter}
 					onMouseLeave={onViewerWarmLeave}
