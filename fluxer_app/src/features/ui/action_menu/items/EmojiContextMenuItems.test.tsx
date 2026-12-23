@@ -123,6 +123,7 @@ vi.mock('@app/features/ui/action_menu/items/MediaMenuData', async () => ({
 }));
 
 import EmojiPicker, {getEmojiUsageKey} from '@app/features/emoji/state/EmojiPicker';
+import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import Messages from '@app/features/messaging/state/MessagingMessages';
@@ -347,7 +348,7 @@ describe('EmojiContextMenuItems', () => {
 		});
 	});
 
-	it('keeps download, pin and favorite in view and the rest under "More emoji actions"', async () => {
+	it('keeps download and both kinds of pin in view and the rest under "More emoji actions"', async () => {
 		await act(async () => {
 			root.render(
 				<EmojiContextMenuItems
@@ -370,12 +371,12 @@ describe('EmojiContextMenuItems', () => {
 		const topLevelItems = Array.from(document.querySelectorAll('[role="menuitem"]'))
 			.filter((el) => !submenu.contains(el))
 			.map((el) => el.textContent);
-		// No persona is selected here, and the emoji's server is not loaded, so it cannot be favourited.
-		expect(topLevelItems).toEqual(['React as...', 'Download image', 'Pin emoji']);
+		// No persona is selected here, and the emoji's server is not loaded, so it cannot be pinned to the picker.
+		expect(topLevelItems).toEqual(['React as...', 'Download image', 'Mark as frequently used']);
 		expect(document.body.textContent).not.toContain('Open image link');
 	});
 
-	it('shows only pin and favorite for a standard emoji without an image', async () => {
+	it('shows only the two kinds of pin for a standard emoji without an image', async () => {
 		await act(async () => {
 			root.render(
 				<EmojiInlineMenuItems
@@ -389,34 +390,34 @@ describe('EmojiContextMenuItems', () => {
 
 		expect(document.body.textContent).not.toContain('More emoji actions');
 		const items = Array.from(document.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent);
-		expect(items).toEqual(['Pin emoji', 'Favorite emoji']);
+		expect(items).toEqual(['Mark as frequently used', 'Pin to emoji picker']);
 	});
 
-	it('supports toggling favorite emoji', async () => {
-		await act(async () => {
-			root.render(
-				<EmojiContextMenuItems
-					emoji={unicodeEmoji}
-					channelId="c1"
-					messageId="m1"
-					onClose={mockOnClose}
-					data-flx="ui.action-menu.items.emoji-context-menu-items-test.emoji-context-menu-items--7"
-				/>,
-			);
-		});
-
-		const favItem = Array.from(document.querySelectorAll('[role="menuitem"]')).find(
-			(el) => el.textContent?.includes('Favorite emoji') || el.textContent?.includes('Unfavorite emoji'),
-		) as HTMLElement;
-
-		if (favItem) {
-			const wasFavorite = EmojiPicker.isFavorite(unicodeEmoji);
-			await act(async () => {
-				favItem.click();
+	// Upstream's Pinned section and the fork's place in "Frequently used" are two features (tyne-chat/tyne#1317).
+	it("calls only the emoji picker's own section pinning, before and after a click", async () => {
+		const key = getEmojiUsageKey(unicodeEmoji);
+		const render = () =>
+			act(async () => {
+				root.render(
+					<EmojiInlineMenuItems
+						key={String(EmojiPins.isGloballyPinned(key))}
+						emoji={unicodeEmoji}
+						channelId="c1"
+						onClose={mockOnClose}
+						data-flx="ui.action-menu.items.emoji-context-menu-items-test.emoji-inline-menu-items--3"
+					/>,
+				);
 			});
-			expect(EmojiPicker.isFavorite(unicodeEmoji)).toBe(!wasFavorite);
-			EmojiPicker.toggleFavorite(getEmojiUsageKey(unicodeEmoji));
-		}
+		const items = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+		await render();
+		await act(async () => items().forEach((item) => item.click()));
+		await render();
+		expect(EmojiPins.isGloballyPinned(key)).toBe(true);
+		expect(EmojiPicker.isFavorite(unicodeEmoji)).toBe(true);
+		expect(items().map((item) => item.textContent)).toEqual(['Unmark as frequently used', 'Unpin from emoji picker']);
+		await act(async () => items().forEach((item) => item.click()));
+		expect(EmojiPins.isGloballyPinned(key)).toBe(false);
+		expect(EmojiPicker.isFavorite(unicodeEmoji)).toBe(false);
 	});
 
 	it('supports copying custom emoji ID', async () => {
