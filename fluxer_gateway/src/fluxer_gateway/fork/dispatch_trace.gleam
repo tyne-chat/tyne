@@ -4,12 +4,14 @@
 // another gateway node, as in a deploy's handoff (tyne-chat/tyne#1163). The
 // scheduled rehearsal lost a message the API had taken about 2 s before any
 // community moved, 70 ms after the new node joined: no session received it,
-// and no log said where its dispatch went. Three hooks pass their value through
+// and no log said where its dispatch went. Four hooks pass their value through
 // unchanged and log on the way:
 //
 // - `forwarded` (`rpc/server.gleam` `execute_guild`): a request this node
 //   passed to the community's owner on a peer. Dispatches are logged with what
 //   came back; other requests only when the peer did not answer them.
+// - `ran_here` (fork/guild_still_here.gleam): a request the owner refused, run
+//   on this node, where the community still runs.
 // - `looked_up` (`guild/rpc/infra.gleam` `handle`): a community not registered
 //   on this node, and what `start_or_lookup` gave: a process here, one on a
 //   peer, or an error.
@@ -56,6 +58,16 @@ pub fn forwarded(
       answer
     }
   }
+}
+
+pub fn ran_here(
+  answer: Result(a, e),
+  method: String,
+  guild: GuildId,
+) -> Result(a, e) {
+  use <- when_connected(answer)
+  log(ran_here_line(method, guild, outcome(answer)))
+  answer
 }
 
 pub fn looked_up(
@@ -115,6 +127,19 @@ pub fn forward_line(
   <> " forwarded to its owner "
   <> owner
   <> ": "
+  <> outcome
+}
+
+pub fn ran_here_line(
+  method: String,
+  guild: GuildId,
+  outcome: String,
+) -> String {
+  "Fork dispatch trace: "
+  <> method
+  <> " guild="
+  <> id.guild_id_to_string(guild)
+  <> " refused by its owner, still running here: "
   <> outcome
 }
 
