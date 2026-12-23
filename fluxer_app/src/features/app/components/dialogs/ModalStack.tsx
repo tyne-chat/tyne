@@ -10,6 +10,7 @@ import {useContext} from 'react';
 
 // Fork imports.
 
+import {startForkLeaveGuard} from '@app/features/ui/unsaved_changes/ForkLeaveGuard';
 import {forkShowModalUnderQuestion} from '@app/features/ui/unsaved_changes/ForkModalStackVisibility';
 
 interface ModalStackProps {
@@ -42,3 +43,7 @@ export const ModalStack = observer(({ownerDocument = document}: ModalStackProps)
 		</AnimatePresence>
 	);
 });
+
+// Fork: ask before the page goes while a settings tab has unsaved edits (tyne-chat/tyne#1271). Started
+// here because the settings, and the desktop app's question about them, are shown by this stack.
+startForkLeaveGuard();
