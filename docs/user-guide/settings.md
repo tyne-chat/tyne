@@ -20,7 +20,7 @@ In a narrow window, the settings show either the list of sections or the open se
 The list is grouped into **Your account**, **Billing** (only if the server offers paid features),
 **App settings** and **Developer**. **Sign out** is at the bottom.
 
-<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, tyne-mobile: lib/features/ui/settings/fluxer_save_bar.dart, tyne-mobile: lib/features/ui/settings/fluxer_unsaved_changes_banner.dart, tyne-mobile: lib/features/ui/settings/fork_discard_changes_sheet.dart, fluxer_app/src/features/user/components/settings_utils/ForkUnsavedSettingsTab.ts, fluxer_app/src/features/user/components/modals/UserSettingsModal.tsx, fluxer_app/src/features/guild/components/modals/GuildSettingsModal.tsx -->
+<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, tyne-mobile: lib/features/ui/settings/fluxer_save_bar.dart, tyne-mobile: lib/features/ui/settings/fluxer_unsaved_changes_banner.dart, tyne-mobile: lib/features/ui/settings/fork_discard_changes_sheet.dart, fluxer_app/src/features/user/components/settings_utils/ForkUnsavedSettingsTab.ts, fluxer_app/src/features/user/components/modals/UserSettingsModal.tsx, fluxer_app/src/features/guild/components/modals/GuildSettingsModal.tsx, tyne-mobile: lib/features/ui/settings/fork_unsaved_page_guard.dart -->
 ### Unsaved changes
 
 When a section has changes you have not saved, a bar shows **Reset** and **Save changes**. Until you
@@ -33,7 +33,9 @@ as soon as the changes are saved or reset. Community settings keep unsaved chang
 Enter again keeps your changes, and **Discard changes** does nothing for the first moment after
 the question opens, so a double click on **Reset** cannot reach it. Escape also keeps your changes.
 
-The Android and iPhone apps ask the same question when you tap **Reset** in a settings page's bar.
+The Android and iPhone apps work the same way: Back, the arrow at the top or closing the page only
+makes the bar flash while a settings, community or channel page has unsaved changes, and they ask the
+same question when you tap **Reset** in the bar.
 **Keep editing** is at the bottom of the sheet, and **Discard changes** ignores taps for the first
 moment there too.
 
