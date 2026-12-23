@@ -163,6 +163,7 @@ import log from 'electron-log';
 
 import {installForkPrivilegedIpcGuard} from '@electron/main/ForkPrivilegedIpcGuard';
 import {armForkShellUpdate} from '@electron/main/ForkShellUpdate';
+import {installForkQuitQuestion} from '@electron/main/ForkUnsavedEdits';
 import {isForkExtraAppWindowContents, recordAppWindowRoute} from '@electron/main/Window';
 
 log.transports.file.level = 'info';
@@ -477,6 +478,8 @@ const appLaunchId = randomUUID();
 export function initializeMainWindowStartup(): void {
 	// Fork: wrap mutating and stateful upstream IPC handlers before main-app registration.
 	installForkPrivilegedIpcGuard();
+	// Fork: ask before a quit that would lose unsaved settings (tyne-chat/tyne#1271).
+	installForkQuitQuestion();
 	ipcMain.on(DESKTOP_APP_LAUNCH_ID_CHANNEL, (event) => {
 		event.returnValue = appLaunchId;
 	});

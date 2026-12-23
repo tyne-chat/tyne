@@ -199,16 +199,21 @@ describe('showing the progress of an update', () => {
 
 describe('asking before the app closes to install a downloaded update', () => {
 	const silentSurface = {open() {}, downloading() {}, restarting() {}, close() {}};
+	const nothingUnsaved = async () => true;
 
 	test('after a download the user is asked, and the answer decides', async () => {
 		for (const answer of [true, false]) {
 			const progress = createForkUpdateProgress(silentSurface);
 			progress.onDownloading(100);
 			let asked = 0;
-			const confirm = createRestartConfirmation(progress, async () => {
-				asked += 1;
-				return answer;
-			});
+			const confirm = createRestartConfirmation(
+				progress,
+				async () => {
+					asked += 1;
+					return answer;
+				},
+				nothingUnsaved,
+			);
 			assert.equal(await confirm(), answer);
 			assert.equal(asked, 1);
 		}
@@ -216,19 +221,46 @@ describe('asking before the app closes to install a downloaded update', () => {
 
 	test('an update that was already on disk installs without a second question', async () => {
 		const progress = createForkUpdateProgress(silentSurface);
-		const confirm = createRestartConfirmation(progress, async () => {
-			throw new Error('must not be asked');
-		});
+		const confirm = createRestartConfirmation(
+			progress,
+			async () => {
+				throw new Error('must not be asked');
+			},
+			nothingUnsaved,
+		);
 		assert.equal(await confirm(), true);
 	});
 
 	test('if the question cannot be shown the app is not closed', async () => {
 		const progress = createForkUpdateProgress(silentSurface);
 		progress.onDownloading(100);
-		const confirm = createRestartConfirmation(progress, async () => {
-			throw new Error('no dialog');
-		});
+		const confirm = createRestartConfirmation(
+			progress,
+			async () => {
+				throw new Error('no dialog');
+			},
+			nothingUnsaved,
+		);
 		assert.equal(await confirm(), false);
+	});
+
+	// tyne-chat/tyne#1271
+	test('unsaved settings are asked about after the restart itself, and keeping them puts it off', async () => {
+		for (const downloaded of [true, false]) {
+			const progress = createForkUpdateProgress(silentSurface);
+			if (downloaded) progress.onDownloading(100);
+			const asked = [];
+			const confirm = createRestartConfirmation(
+				progress,
+				async () => asked.push('restart') > 0,
+				async () => {
+					asked.push('edits');
+					return false;
+				},
+			);
+			assert.equal(await confirm(), false);
+			assert.deepEqual(asked, downloaded ? ['restart', 'edits'] : ['edits']);
+		}
 	});
 
 	test('putting the restart off is not reported as a failure', async () => {

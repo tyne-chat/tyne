@@ -43,6 +43,10 @@ import {
 	Tray,
 } from 'electron';
 
+// Fork imports.
+
+import {forkAsksAboutUnsavedEdits} from '@electron/main/ForkUnsavedEdits';
+
 const logger = createChildLogger('DesktopTray');
 const ICON_DIR_NAMES: Record<BuildChannel, string> = {
 	stable: 'icons-stable',
@@ -485,6 +489,8 @@ function armTrayForcedExit(reason: 'quit' | 'restart'): void {
 }
 
 export function quitFromTray(): void {
+	// Fork: before anything shuts down or the forced exit is armed (tyne-chat/tyne#1271).
+	if (forkAsksAboutUnsavedEdits(quitFromTray)) return;
 	if (!controller) {
 		destroyDesktopTray();
 		app.quit();
@@ -499,6 +505,8 @@ export function quitFromTray(): void {
 
 function restartFromTray(): void {
 	if (trayRestartRequested) return;
+	// Fork: as for quitFromTray.
+	if (forkAsksAboutUnsavedEdits(restartFromTray)) return;
 	trayRestartRequested = true;
 	controller?.setQuitting(true);
 	destroyDesktopTray();

@@ -122,6 +122,7 @@ import {contextBridge, ipcRenderer, sharedTexture, webFrame} from 'electron';
 
 import {DEFAULT_HOMESERVER_URL} from '@electron/common/Constants';
 import {createForkAppWindowPreloadAPI} from '@electron/preload/ForkAppWindowPreload';
+import {createForkUnsavedEditsPreloadAPI} from '@electron/preload/ForkUnsavedEditsPreload';
 
 const ACCESSIBILITY_STORE_STORAGE_KEY = 'AccessibilityStore';
 const ACTIVE_ALLOW_TRANSPARENCY_RENDERER_ARG = '--fluxer-active-allow-transparency=1';
@@ -545,6 +546,7 @@ const api: ElectronAPI = {
 	),
 	...createOtherPlatformTemplatePreloadAPI(ipcRenderer),
 	...createForkAppWindowPreloadAPI(ipcRenderer),
+	...createForkUnsavedEditsPreloadAPI(ipcRenderer),
 	...createBootStatePreloadAPI(ipcRenderer),
 	...createDesktopTabsPreloadAPI(ipcRenderer),
 	reportLastRoute: (routePath: string): void => {
