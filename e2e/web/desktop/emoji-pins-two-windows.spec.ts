@@ -41,7 +41,11 @@ async function pinned(page: Page): Promise<Array<string>> {
 	return [...new Set(names)].sort();
 }
 
-async function choose(page: Page, emoji: string, action: 'Pin emoji' | 'Unpin emoji'): Promise<void> {
+async function choose(
+	page: Page,
+	emoji: string,
+	action: 'Mark as frequently used' | 'Unmark as frequently used',
+): Promise<void> {
 	await openPicker(page);
 	await page.locator(`${EMOJI_CELL}[aria-label="${emoji}"]`).first().click({button: 'right'});
 	await page.getByText(action, {exact: true}).click();
@@ -65,21 +69,21 @@ test.describe('Pinned emojis in two windows', () => {
 			await second.goto(channelPath);
 			await both([]);
 
-			await choose(first, WINK, 'Pin emoji');
+			await choose(first, WINK, 'Mark as frequently used');
 			await both([WINK]);
 			// The unpin brings the pins back to what they were before the pin.
-			await choose(second, WINK, 'Unpin emoji');
+			await choose(second, WINK, 'Unmark as frequently used');
 			await both([]);
-			await choose(second, BLUSH, 'Pin emoji');
+			await choose(second, BLUSH, 'Mark as frequently used');
 			await both([BLUSH]);
-			await choose(first, BLUSH, 'Unpin emoji');
+			await choose(first, BLUSH, 'Unmark as frequently used');
 			await both([]);
-			await choose(first, WINK, 'Pin emoji');
-			await choose(first, BLUSH, 'Pin emoji');
+			await choose(first, WINK, 'Mark as frequently used');
+			await choose(first, BLUSH, 'Mark as frequently used');
 			await both([BLUSH, WINK]);
-			await choose(second, WINK, 'Unpin emoji');
+			await choose(second, WINK, 'Unmark as frequently used');
 			await both([BLUSH]);
-			await choose(first, BLUSH, 'Unpin emoji');
+			await choose(first, BLUSH, 'Unmark as frequently used');
 			await both([]);
 		} finally {
 			await context.close();
