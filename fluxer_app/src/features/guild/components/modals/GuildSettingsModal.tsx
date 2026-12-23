@@ -31,6 +31,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 
 import {SettingsNarrowStartOnList} from '@app/features/app/components/dialogs/shared/SettingsNarrowNav';
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
+import {forkHasUnsavedEdits, forkRefusesToLeaveTab} from '@app/features/ui/unsaved_changes/ForkUnsavedTab';
 
 interface GuildSettingsModalProps {
 	guildId: string;
@@ -47,6 +48,8 @@ export const GuildSettingsModal: React.FC<GuildSettingsModalProps> = observer(
 			const guildSettingsTabs = getGuildSettingsTabs(i18n, guildId);
 			if (!guild) return guildSettingsTabs;
 			return guildSettingsTabs.filter((tab) => {
+				// Fork: a tab whose permission is lost while it has unsaved edits stays until they are saved or reset.
+				if (forkHasUnsavedEdits(tab.type)) return true;
 				if (tab.permission) {
 					const perms = Array.isArray(tab.permission) ? tab.permission : [tab.permission];
 					if (!perms.some((p) => Permission.can(p, {guildId}))) {
@@ -149,6 +152,9 @@ export const GuildSettingsModal: React.FC<GuildSettingsModalProps> = observer(
 			(targetTab: GuildSettingsTabType) => {
 				const tabMeta = availableTabs.find((tab) => tab.type === targetTab);
 				if (!tabMeta) return;
+				// Fork: unsaved edits keep their tab (on phones even for a jump to the same tab, which reopens it).
+				const unsavedTab = availableTabs.find((tab) => forkHasUnsavedEdits(tab.type))?.type;
+				if ((isMobile || unsavedTab !== targetTab) && forkRefusesToLeaveTab(unsavedTab)) return;
 				if (isMobile) {
 					if (!mobileIsRootView) {
 						mobileResetToRoot();
