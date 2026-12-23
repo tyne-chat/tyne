@@ -28,7 +28,7 @@ import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import Drafts from '@app/features/messaging/state/MessagingDrafts';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {PushPinIcon} from '@phosphor-icons/react';
+import {ClockIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useContext, useState} from 'react';
 import {useDrag, useDrop} from 'react-dnd';
@@ -322,10 +322,10 @@ const EmojiRendererBase = React.forwardRef<HTMLButtonElement, EmojiRendererProps
 								aria-hidden={true}
 								data-flx="channel.emoji-picker.emoji-renderer.pinned-badge"
 							>
-								<PushPinIcon
+								<ClockIcon
 									size={remFromPx(10)}
 									weight="fill"
-									data-flx="channel.emoji-picker.emoji-renderer.render-button.push-pin-icon"
+									data-flx="channel.emoji-picker.emoji-renderer.render-button.frequent-icon"
 								/>
 							</div>
 						)}
