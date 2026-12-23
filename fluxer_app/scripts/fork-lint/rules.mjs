@@ -58,6 +58,12 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		cssForkOnlyInAllSweep: false,
 	}),
 	'zoom-blind-canvas': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	// Fork: a middle click that scrolls instead, on Windows (tyne-chat/tyne#1311, passes/web-safety-middle-click.mjs).
+	'middle-click-scrolls': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	// Fork: a class on the fork's lines of a CSS module that nothing reads, as when upstream moves the element the
 	// fork's block styles into another component (tyne-chat/tyne#1213). Upstream's own unused classes are upstream's.
 	'css-module-orphan-class': Object.freeze({
