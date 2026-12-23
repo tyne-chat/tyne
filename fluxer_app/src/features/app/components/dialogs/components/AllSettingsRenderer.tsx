@@ -46,6 +46,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {forkRefusesToLeaveTab} from '@app/features/ui/unsaved_changes/ForkUnsavedTab';
+
 interface AllSettingsRendererProps {
 	searchQuery: string;
 	searchResults: Array<SettingsSearchResult>;
@@ -235,6 +239,8 @@ export const AllSettingsRenderer: React.FC<AllSettingsRendererProps> = observer(
 			return () => clearTimeout(timer);
 		}, [searchQuery, expandedTabs]);
 		const handleToggleExpand = useCallback((tabType: UserSettingsTabType) => {
+			// Fork: collapsing a section unmounts it, so one with unsaved edits stays open.
+			if (forkRefusesToLeaveTab(tabType)) return;
 			setExpandedTabs((prev) => {
 				const next = new Set(prev);
 				if (next.has(tabType)) {
