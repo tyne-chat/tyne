@@ -23,6 +23,7 @@ are under `src/api/` unless they start with `src/`, `scripts/` or the repository
 | Rate-limit buckets | `rate_limit_configs/*RateLimitConfig.ts`, applied by `middleware/RateLimitMiddleware.ts` |
 | Error codes and messages | `fluxer_common/js/fluxer-constants/src/ApiErrorCodes.ts`, `fluxer_common/js/fluxer-errors/src/i18n/ErrorCodeMappings.ts`; error classes per domain (`persona/errors/PersonaErrors.ts`) |
 | Worker tasks and cron | `worker/tasks/`, `worker/WorkerTaskRegistry.ts`, `worker/WorkerLaneConfig.ts`, cron lines in `worker/WorkerMain.ts` |
+| Ending a timed status ("Invisible for 8 hours"), which upstream leaves to the apps | `user/services/ForkTimedStatus.ts`: a schedule in the KV store, swept by `endDueTimedStatuses` every 5 seconds while one is due (tyne-chat/tyne#1332) |
 | Test runtime | `test/Setup.ts`, `test/ApiTestHarness.ts`, `test/TestRequestBuilder.ts`, the fakes in `test/` and `test/mocks/`; `vitest.config.ts` |
 | Bundle and image | `scripts/build.mjs`, `Dockerfile` |
 

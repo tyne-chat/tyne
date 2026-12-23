@@ -40,6 +40,8 @@ const LANE_CONFIG = {
 	lifecycle: {
 		consumerName: 'workers_lifecycle',
 		tasks: [
+			// Fork: the fork's task.
+			'endDueTimedStatuses',
 			'processStripeWebhook',
 			'relayBillingEvent',
 			'sendBillingEmail',
