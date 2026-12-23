@@ -76,6 +76,7 @@ import type {AuthenticationResponseJSON, RegistrationResponseJSON} from '@simple
 // Fork imports.
 
 import type {ForkAppWindowAPI} from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
+import type {ForkUnsavedEditsAPI} from '@fluxer/desktop_ipc/src/ForkUnsavedEditsContract';
 
 export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 
@@ -459,6 +460,7 @@ export interface ElectronAPI {
 	setApiAttachmentAuthorization?: (apiEndpoint: string, token: string | null) => Promise<boolean>;
 	reportInstanceProductName?: (instanceKey: string, productName: string) => void;
 	appWindows?: ForkAppWindowAPI;
+	unsavedEdits?: ForkUnsavedEditsAPI;
 	notifyFirstContentPainted?: (view?: 'restored') => void;
 	localAppUpload?: DesktopLocalAppUploadAPI;
 	localApp?: DesktopLocalAppInfo;

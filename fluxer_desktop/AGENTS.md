@@ -17,6 +17,7 @@ launch. `native/` is upstream's and unchanged.
 | IPC | contracts in `fluxer_common/js/fluxer-desktop-ipc/src/`; handlers in `IpcHandlers.ts` and `*Ipc.ts` |
 | Serving the web app, API proxy | `LocalAppProtocol.ts`, `LocalAppRequestHandler.ts` |
 | Name and IDs per channel | `src/common/DesktopIdentity.ts`, `Constants.ts`, `UserDataPath.ts` |
+| Asking about unsaved settings (fork) | `ForkUnsavedEdits.ts`, with `ForkUnsavedEditsPreload.ts` |
 | Updates | `DesktopUpdateGate.ts`, `Updater.ts`, `ShellSelfUpdate.ts`, `ShellDownloadFormats.ts`, `ForkShellUpdate.ts` |
 | Build, packaging, releases | `scripts/build.mjs`, `electron-builder.config.cjs`, `scripts/fork-*` |
 
@@ -124,6 +125,17 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
 - **`getMainWindow()` returns the frontmost extra window** once the main window is closed. Deep
   links, notification clicks, `updater-event`, badges and the tray go to it. For a new caller,
   choose between the main window and the one that asked (`BrowserWindow.fromWebContents`).
+- **Unsaved settings are asked about before anything closes** (`ForkUnsavedEdits.ts`; web side
+  `features/ui/unsaved_changes/ForkLeaveGuard.tsx`; tyne-chat/tyne#1271). Electron shows no dialog for a
+  page that refuses to unload, and a refused quit leaves the app half shut down until the watchdog
+  ends it, so the page never refuses: it reports whether it holds unsaved edits, and the action calls
+  `forkAsksAboutUnsavedEdits(again)` first and stops if that is true; `again` runs after "Discard
+  changes". Asked by: a window's `close`, reload (menu), tray quit and restart, the restarts in
+  `Troubleshooting.ts` and the update's (`forkMayLoseUnsavedEdits`), and every other quit through
+  `before-quit`, which is held back in `app.emit`, because upstream's own listeners shut parts down that
+  nothing starts again. A new way to close, reload or restart asks too, before it changes or wipes
+  anything. Not asked: an account change that reloads the other windows, crash recovery, a system
+  shutdown, and account views (`tabs_enabled`).
 - **`openAppWindow` copies `createWindow`'s per-window setup**, so a listener upstream adds there
   does not reach extra windows; one added in `attachAppContentsHandlers` does, as both call it.
   Missing today: the Windows badge overlay, and the screen-share clean-up on navigation or crash
@@ -241,12 +253,14 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
 ## Where the fork hooks into upstream's files
 
 - **Fork-owned**: `src/main/Fork*.ts`, `src/common/ForkLinks.ts`, `ForkAppWindowPreload.ts`,
-  `ForkAppWindowContract.ts`, `scripts/fork-*`, `build_resources/icons-tyne/`, the workflows
-  (`fork-desktop-release*.yaml`, `fork-macos-icon.yaml`).
+  `ForkUnsavedEditsPreload.ts`, `ForkAppWindowContract.ts`, `ForkUnsavedEditsContract.ts`,
+  `scripts/fork-*`, `build_resources/icons-tyne/`, the workflows (`fork-desktop-release*.yaml`,
+  `fork-macos-icon.yaml`).
 - **Appended blocks** in `Window.ts`, `ShellDownloadFormats.ts` and the builder config; override
   blocks after the tables they change in `DesktopIdentity.ts`, `Constants.ts`, `UserDataPath.ts`,
   `DesktopTray.ts`, `ChromiumRuntime.ts`; one-line hand-overs in `index.ts`, `DeepLinks.ts`, `DesktopRuntimeDiscovery.ts`,
-  `Updater.ts`, `UpdaterDownloads.ts`, `preload/index.ts`, `common/Types.ts`, `build.mjs`.
+  `Updater.ts`, `UpdaterDownloads.ts`, `Troubleshooting.ts`, `preload/index.ts`, `common/Types.ts`,
+  `build.mjs`.
 - **Inside upstream's lines**, where conflicts come: `Window.ts` (`getMainWindow`,
   `isAppDocumentWindowContents`, `showWindow`, `setQuitting`, the fullscreen guard, `createWindow`'s
   handlers), `ShellSelfUpdate.ts`, `BrowserHandoff.ts`, `Menu.ts`, `DisplayMedia.ts`,
