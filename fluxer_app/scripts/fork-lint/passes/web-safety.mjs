@@ -21,6 +21,7 @@ import {
 } from '../ir-ts.mjs';
 import {ALL_WEB_SAFETY_RULES} from '../rules.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
+import {createWebSafetyMiddleClickAstPass} from './web-safety-middle-click.mjs';
 import {createWebSafetyRoadmapAstPass} from './web-safety-roadmap.mjs';
 import {createWebSafetyZoomAstPass} from './web-safety-zoom.mjs';
 
@@ -2294,6 +2295,7 @@ export function createWebSafetyAstPass({
 			: null;
 
 	const zoomPass = createWebSafetyZoomAstPass({tsIR, rules, emitProblem});
+	const middleClickPass = createWebSafetyMiddleClickAstPass({tsIR, rules, emitProblem});
 
 	const roadmapPass = createWebSafetyRoadmapAstPass({
 		tsIR,
@@ -2615,6 +2617,7 @@ export function createWebSafetyAstPass({
 		}
 		if (checkCssModuleRead && node.type === 'MemberExpression') checkCssModuleRead(node);
 		zoomPass.enter(node);
+		middleClickPass.enter(node);
 		roadmapPass.enter(node);
 	};
 

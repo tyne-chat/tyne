@@ -49,6 +49,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {keepMiddleClickForTab} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
+
 const ARE_YOU_SURE_YOU_WANT_TO_IGNORE_THE_DESCRIPTOR = msg({
 	message: 'Ignore the friend request from {displayName}?',
 	comment:
@@ -354,6 +358,8 @@ export const FriendListItem: React.FC<FriendListItemProps> = observer((props) =>
 					openProfile(userId);
 				}}
 				onAuxClick={(event) => openInLocationTabFromEvent(event, Routes.userProfile(userId))}
+				// Fork: or the middle button scrolls.
+				onMouseDown={keepMiddleClickForTab}
 				onContextMenu={handleUserContextMenu}
 				role="button"
 				tabIndex={0}
