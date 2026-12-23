@@ -113,6 +113,7 @@ import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 // Fork imports.
 
 import backfillUseExternalCommands from '@app/api/worker/tasks/BackfillUseExternalCommands';
+import endDueTimedStatuses from '@app/api/worker/tasks/EndDueTimedStatuses';
 import sweepSignalBar from '@app/api/worker/tasks/SweepSignalBar';
 
 export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
@@ -217,6 +218,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	flushUserActivityBuffer,
 	sweepSignalBar,
 	backfillUseExternalCommands,
+	endDueTimedStatuses,
 	userProcessPendingDeletion,
 	userProcessPendingDeletions,
 };
