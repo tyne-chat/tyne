@@ -9,6 +9,10 @@ import type {StatusType} from '@fluxer/constants/src/StatusConstants';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {makeAutoObservable, reaction} from 'mobx';
 
+// Fork imports.
+
+import {forkMayEndTimedStatus} from '@app/features/user/state/ForkStatusExpiry';
+
 class StatusExpiry {
 	private logger = new Logger('StatusExpiry');
 	activeUserId: string | null = null;
@@ -126,6 +130,8 @@ class StatusExpiry {
 	}
 
 	private async handleExpiry(): Promise<void> {
+		// Fork: this device may have slept, and the status may be another one by now.
+		if (!(await forkMayEndTimedStatus())) return;
 		const fallbackStatus = this.activeFallbackStatus;
 		try {
 			await UserSettingsCommands.update({
