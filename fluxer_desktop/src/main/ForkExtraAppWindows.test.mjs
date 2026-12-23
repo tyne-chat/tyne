@@ -15,6 +15,7 @@ import {installElectronStub} from './ForkLocalAppTestSupport.test.mjs';
 
 const WINDOW_MODULE_URL = new URL('./Window.ts', import.meta.url).href;
 const {FORK_APP_WINDOW_CHANNELS} = await import('@fluxer/desktop_ipc/src/ForkAppWindowContract');
+const {FORK_UNSAVED_EDITS_CHANNELS} = await import('@fluxer/desktop_ipc/src/ForkUnsavedEditsContract');
 const {DESKTOP_APP_URL, DESKTOP_FIRST_CONTENT_PAINTED_CHANNEL} = await import('@electron/common/Constants');
 const {FORK_EXTRA_APP_WINDOWS_MAX, FORK_WINDOW_SESSION_FILE_NAME} = await import('./ForkWindowSession.ts');
 
@@ -682,6 +683,103 @@ describe('tabs in every app window (tyne-chat/tyne#1311)', () => {
 		for (const extra of extras) {
 			assert.deepEqual(extra.webContents.sent.at(-1), {channel: 'features', args: [{locationTabs: true}]});
 		}
+	});
+});
+
+// tyne-chat/tyne#1271; the question itself is tested in ForkUnsavedEdits.test.mjs.
+describe('closing and reloading windows that hold unsaved settings (Window.ts)', () => {
+	let world;
+	let windowModule;
+	let main;
+	let extra;
+
+	const edit = (window) => world.ipcMain.emit(FORK_UNSAVED_EDITS_CHANNELS.report, ipcEventFrom(window), true);
+	const questionsTo = (window) =>
+		window.webContents.sent.filter(({channel}) => channel === FORK_UNSAVED_EDITS_CHANNELS.ask);
+	const answer = (window, discard) => {
+		const [id] = questionsTo(window).at(-1).args;
+		world.ipcMain.emit(FORK_UNSAVED_EDITS_CHANNELS.answer, ipcEventFrom(window), id, discard);
+	};
+
+	beforeEach(async () => {
+		mock.timers.enable({apis: ['setTimeout', 'setInterval', 'Date']});
+		world = createWorld();
+		windowModule = await loadWindowModule();
+		main = windowModule.createWindow();
+		windowModule.recordAppWindowRoute(main.webContents, CHANNEL_ROUTE);
+		extra = windowModule.openAppWindow({route: OTHER_CHANNEL_ROUTE});
+		windowModule.recordAppWindowRoute(extra.webContents, OTHER_CHANNEL_ROUTE);
+	});
+
+	afterEach(() => {
+		// Ends what the shared question module knows of these windows.
+		for (const window of [main, extra]) window.webContents.emit('destroyed');
+		mock.timers.reset();
+		fs.rmSync(world.userData, {recursive: true, force: true});
+	});
+
+	test('a window stays open until its edits are given up', () => {
+		edit(extra);
+		extra.close();
+		assert.equal(extra.isDestroyed(), false);
+		answer(extra, false);
+		assert.equal(extra.isDestroyed(), false);
+		extra.close();
+		answer(extra, true);
+		assert.equal(extra.isDestroyed(), true);
+	});
+
+	test('only a page of the app, in its own top frame, is listened to', () => {
+		const elsewhere = ipcEventFrom(extra);
+		elsewhere.senderFrame = {...elsewhere.senderFrame, url: 'https://example.com/'};
+		world.ipcMain.emit(FORK_UNSAVED_EDITS_CHANNELS.report, elsewhere, true);
+		extra.close();
+		assert.equal(extra.isDestroyed(), true);
+		assert.equal(questionsTo(extra).length, 0);
+
+		edit(main);
+		main.close();
+		const [id] = questionsTo(main).at(-1).args;
+		const frame = ipcEventFrom(main);
+		frame.senderFrame = {...frame.senderFrame, parent: {}};
+		world.ipcMain.emit(FORK_UNSAVED_EDITS_CHANNELS.answer, frame, id, true);
+		assert.equal(main.isDestroyed(), false);
+		answer(main, true);
+		assert.equal(main.isDestroyed(), true);
+	});
+
+	test('closing a window does not ask about another one', () => {
+		edit(main);
+		extra.close();
+		assert.equal(extra.isDestroyed(), true);
+		assert.equal(questionsTo(main).length, 0);
+	});
+
+	test('closing the main window where that quits the app asks every window', () => {
+		edit(extra);
+		main.close();
+		assert.equal(main.isDestroyed(), false);
+		answer(extra, true);
+		assert.equal(main.isDestroyed(), true);
+	});
+
+	test('a reload asks, and Discard reloads', async () => {
+		edit(extra);
+		windowModule.reloadWindowAfterBootStateFlush(extra, false);
+		assert.equal(extra.webContents.reloads, 0);
+		answer(extra, true);
+		assert.equal(extra.webContents.reloads, 1);
+	});
+
+	test('a quit or an update already under way closes the windows without asking', async () => {
+		edit(main);
+		edit(extra);
+		await windowModule.reloadMainWindowForUpdate();
+		assert.equal(extra.isDestroyed(), true);
+		windowModule.setQuitting(true);
+		main.close();
+		assert.equal(main.isDestroyed(), true);
+		assert.equal(questionsTo(main).length + questionsTo(extra).length, 0);
 	});
 });
 

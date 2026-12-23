@@ -67,6 +67,12 @@ import log from 'electron-log';
 import {DESKTOP_APP_LANDING_URL, DESKTOP_APP_URL} from '@electron/common/Constants';
 import {recordDesktopLastRoute} from '@electron/main/DesktopLastRoute';
 import {
+	forkAsksAboutUnsavedEdits,
+	forkUnsavedEditsAnswered,
+	forkUnsavedEditsQuestionShown,
+	forkUnsavedEditsReported,
+} from '@electron/main/ForkUnsavedEdits';
+import {
 	ForkNotificationClaims,
 	ForkWindowAccountSync,
 	ForkWindowLoadQueue,
@@ -96,6 +102,7 @@ import {
 	type ForkTabMoveOutcome,
 	type ForkWindowTabSet,
 } from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
+import {FORK_UNSAVED_EDITS_CHANNELS} from '@fluxer/desktop_ipc/src/ForkUnsavedEditsContract';
 
 const logger = createChildLogger('Window');
 const runtimeSecurity = new DesktopRuntimeSecurity({
@@ -873,6 +880,8 @@ function getSharedWebPreferences(
 }
 
 export function reloadWindowAfterBootStateFlush(window: BrowserWindow, ignoreCache: boolean): void {
+	// Fork: a reload loses unsaved settings (tyne-chat/tyne#1271).
+	if (forkAsksBeforeReload(window, ignoreCache)) return;
 	const reload = (): void => {
 		if (window.isDestroyed()) return;
 		if (ignoreCache) window.webContents.reloadIgnoringCache();
@@ -1852,6 +1861,25 @@ function holdForkWindowSessionForUpdate(): void {
 	forkMainWindowSignedIn = false;
 }
 
+// Closing a window loses the settings someone is editing in it, and closing the main window without a
+// tray quits the app, with whatever the other windows hold (tyne-chat/tyne#1271). Runs after upstream's
+// own listener, which hides the main window instead where the app stays in the tray.
+function holdCloseForUnsavedEdits(window: BrowserWindow, event: Electron.Event): void {
+	if (event.defaultPrevented || isQuitting || closingMainWindowForUpdate) return;
+	const endsTheApp = window === mainWindow && quitAfterMainWindowCloses;
+	const closeAgain = (): void => {
+		if (!window.isDestroyed()) window.close();
+	};
+	if (forkAsksAboutUnsavedEdits(closeAgain, endsTheApp ? undefined : window.webContents)) event.preventDefault();
+}
+
+function forkAsksBeforeReload(window: BrowserWindow, ignoreCache: boolean): boolean {
+	const reloadAgain = (): void => {
+		if (!window.isDestroyed()) reloadWindowAfterBootStateFlush(window, ignoreCache);
+	};
+	return forkAsksAboutUnsavedEdits(reloadAgain, window.webContents);
+}
+
 function clearForkWindowSession(): void {
 	forkWindowSessionCleared = true;
 	cancelForkWindowSessionSave();
@@ -1901,6 +1929,7 @@ function trackForkAppWindow(window: BrowserWindow): void {
 		scheduleForkWindowSessionSave();
 	});
 	window.on('close', holdForkWindowSessionForUpdate);
+	window.on('close', (event) => holdCloseForUnsavedEdits(window, event));
 	window.on('move', scheduleForkWindowSessionSave);
 	window.on('resize', scheduleForkWindowSessionSave);
 	window.on('maximize', () => {
@@ -2232,6 +2261,15 @@ function reloadStaleAppWindows(contentsIds: ReadonlyArray<number>): void {
 function registerForkAppWindowIpc(): void {
 	if (forkWindowIpcRegistered) return;
 	forkWindowIpcRegistered = true;
+	ipcMain.on(FORK_UNSAVED_EDITS_CHANNELS.report, (event, unsaved: unknown) => {
+		if (appWindowForIpcSender(event) != null) forkUnsavedEditsReported(event.sender, unsaved === true);
+	});
+	ipcMain.on(FORK_UNSAVED_EDITS_CHANNELS.shown, (event, questionId: unknown) => {
+		if (appWindowForIpcSender(event) != null) forkUnsavedEditsQuestionShown(event.sender, questionId);
+	});
+	ipcMain.on(FORK_UNSAVED_EDITS_CHANNELS.answer, (event, questionId: unknown, discard: unknown) => {
+		if (appWindowForIpcSender(event) != null) forkUnsavedEditsAnswered(event.sender, questionId, discard === true);
+	});
 	ipcMain.handle(FORK_APP_WINDOW_CHANNELS.open, (event, route: unknown): boolean => {
 		if (appWindowForIpcSender(event) == null) return false;
 		if (route != null && typeof route !== 'string') return false;

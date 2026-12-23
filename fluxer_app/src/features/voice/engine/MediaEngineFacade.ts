@@ -226,6 +226,10 @@ import type {
 import {compareStructural, makeObservable, observableRef, reaction} from 'mobx';
 import React from 'react';
 
+// Fork imports.
+
+import {forkUnloadMayBeCancelled} from '@app/features/ui/unsaved_changes/ForkUnsavedTab';
+
 const logger = new Logger('MediaEngineFacade');
 const VOICE_P2P_PEER_FAILED_MODAL_KEY = 'voice-p2p-peer-failed';
 
@@ -1041,6 +1045,8 @@ class MediaEngineFacade extends Store {
 	}
 
 	disconnectVoiceForTerminalUnload(reason: TerminalUnloadVoiceDisconnectReason): void {
+		// Fork: the person may still choose to stay; `pagehide` follows if not (tyne-chat/tyne#1271).
+		if (reason === 'beforeunload' && forkUnloadMayBeCancelled()) return;
 		if (this.terminalUnloadVoiceDisconnectSent) return;
 		const {guildId, channelId, connectionId, connected, connecting, room} =
 			voiceEngineV2AppConnectionHostAdapter.connectionState;
