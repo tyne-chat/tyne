@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fork: the fork's worker jobs, the signal bar's sweep and the Use External Commands backfill, run
-// only if all three of upstream's files carry their line: the cron in WorkerMain.ts, the handler in
+// Fork: the fork's worker jobs, the signal bar's sweep, the Use External Commands backfill and the end of
+// timed statuses, run only if all three of upstream's files carry their line: the cron in WorkerMain.ts, the handler in
 // WorkerTaskRegistry.ts and the lane in WorkerLaneConfig.ts. A job missing from one of them never
 // runs, and nothing else says so.
 
@@ -18,6 +18,7 @@ import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {type JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
 import backfillUseExternalCommandsTask from '@app/api/worker/tasks/BackfillUseExternalCommands';
+import endDueTimedStatuses from '@app/api/worker/tasks/EndDueTimedStatuses';
 import sweepSignalBar from '@app/api/worker/tasks/SweepSignalBar';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {initializeWorkerDependencies} from '@app/api/worker/WorkerDependencies';
@@ -30,8 +31,28 @@ import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} fr
 
 // The sweep keeps lit signals alive (their entries expire after 10 minutes), so it runs every minute.
 const FORK_JOBS = [
-	{task: 'sweepSignalBar', handler: sweepSignalBar, schedule: '30 * * * * *'},
-	{task: 'backfillUseExternalCommands', handler: backfillUseExternalCommandsTask, schedule: '15 */10 * * * *'},
+	{
+		task: 'sweepSignalBar',
+		handler: sweepSignalBar,
+		lane: 'batch',
+		schedule: '30 * * * * *',
+		options: {ledger: false},
+	},
+	{
+		task: 'backfillUseExternalCommands',
+		handler: backfillUseExternalCommandsTask,
+		lane: 'batch',
+		schedule: '15 */10 * * * *',
+		options: {ledger: false},
+	},
+	// Queued only when a status is due.
+	{
+		task: 'endDueTimedStatuses',
+		handler: endDueTimedStatuses,
+		lane: 'lifecycle',
+		schedule: '*/5 * * * * *',
+		options: {ledger: false, enabled: expect.any(Function)},
+	},
 ] as const;
 
 describe('the fork worker jobs', () => {
@@ -58,10 +79,10 @@ describe('the fork worker jobs', () => {
 		await harness?.shutdown();
 	});
 
-	it('registers each job with its handler, in the batch lane', () => {
-		for (const {task, handler} of FORK_JOBS) {
+	it('registers each job with its handler, in its lane', () => {
+		for (const {task, handler, lane} of FORK_JOBS) {
 			expect(workerTasks[task]).toBe(handler);
-			expect(findLaneForTask(task)).toBe('batch');
+			expect(findLaneForTask(task)).toBe(lane);
 		}
 		expect(() => validateLaneCompleteness(workerTasks)).not.toThrow();
 	});
@@ -93,8 +114,8 @@ describe('the fork worker jobs', () => {
 			}),
 		).rejects.toBe(noJetStream);
 
-		for (const {task, schedule} of FORK_JOBS) {
-			expect(upsert).toHaveBeenCalledWith(task, task, {}, schedule, {ledger: false});
+		for (const {task, schedule, options} of FORK_JOBS) {
+			expect(upsert).toHaveBeenCalledWith(task, task, {}, schedule, options);
 		}
 	});
 
