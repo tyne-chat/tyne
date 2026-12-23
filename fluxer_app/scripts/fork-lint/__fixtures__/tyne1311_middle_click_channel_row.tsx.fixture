@@ -1,0 +1,32 @@
+// Reduced from GenericChannelItem.tsx, FriendListItem.tsx and LinkRenderer.tsx before the fix of
+// tyne-chat/tyne#1311: on Windows a middle click on any of them scrolled and opened nothing.
+import {openInLocationTabFromEvent} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
+
+export function GenericChannelItem({tabRoute, onClick, onAuxClick, children}: GenericChannelItemProps) {
+	return (
+		<LongPressable>
+			<div // finding
+				role="treeitem"
+				onClick={onClick}
+				onAuxClick={(event: React.MouseEvent) => {
+					openInLocationTabFromEvent(event, tabRoute);
+				}}
+				{...(isLocationTabsActive() ? {} : {onAuxClick})}
+			>
+				{children}
+			</div>
+		</LongPressable>
+	);
+}
+
+export function JumpLinkMention({url, interactive}: JumpLinkMentionProps) {
+	const Component = interactive ? 'button' : 'span';
+	return (
+		<Component // finding
+			{...(interactive ? {type: 'button'} : {})}
+			onAuxClick={handleAuxClick}
+		>
+			{url}
+		</Component>
+	);
+}

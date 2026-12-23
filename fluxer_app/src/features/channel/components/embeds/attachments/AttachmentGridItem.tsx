@@ -60,6 +60,7 @@ import {useCallback, useMemo, useState} from 'react';
 // Fork imports.
 
 import {useForkTileBox} from '@app/features/channel/components/embeds/attachments/ForkMosaicTileBox';
+import {preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
 
 const OPEN_AUDIO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open audio in full view',
@@ -371,6 +372,7 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 						onMouseEnter={scheduleViewerWarm}
 						onMouseLeave={cancelViewerWarm}
 						onAuxClick={openInBrowser.onAuxClick}
+						onMouseDown={preventMiddleScroll}
 						onKeyDown={handleClick}
 						aria-label={ariaLabel}
 						data-flx="channel.embeds.attachments.attachment-grid-item.clickable-button"
