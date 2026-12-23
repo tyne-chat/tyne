@@ -21,7 +21,7 @@ import {useEffect, useRef, useState} from 'react';
 // Fork imports.
 
 import {Routes} from '@app/app/Routes';
-import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+import {openRouteInNewWindowOnMiddleClick, preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
 
 interface GuildListItemContentProps extends GuildListItemProps {
 	readonly isDesktopLayout: boolean;
@@ -143,6 +143,7 @@ export const GuildListItemContent = observer((props: GuildListItemContentProps) 
 						onClick={interaction.handleSelect}
 						{...locationTabLinkProps(interaction.tabRoute)}
 						onAuxClick={(event) => openRouteInNewWindowOnMiddleClick(event, Routes.guildChannel(props.guild.id))}
+						onMouseDown={preventMiddleScroll}
 						onContextMenu={interaction.handleContextMenu}
 						onKeyDown={interaction.handleKeyDown}
 						onLongPress={interaction.handleLongPress}
