@@ -9,6 +9,7 @@ import type React from 'react';
 import {
 	newWindowLinkProps,
 	openRouteInNewWindowOnShiftClick,
+	preventMiddleScroll,
 	preventShiftSelection,
 } from '@app/features/platform/utils/ForkAppWindows';
 
@@ -62,4 +63,10 @@ export function locationTabLinkProps(route: string | null | undefined): Location
 			preventShiftSelection(event);
 		},
 	};
+}
+
+// Fork: for onMouseDown beside an onAuxClick that calls openInLocationTabFromEvent. locationTabLinkProps
+// does the same by itself.
+export function keepMiddleClickForTab(event: React.MouseEvent): void {
+	if (isLocationTabsActive()) preventMiddleScroll(event);
 }

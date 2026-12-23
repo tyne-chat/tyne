@@ -53,6 +53,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type FC, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
+
 const OPEN_ANIMATED_GIF_VIDEO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open animated GIF video in full view',
 	comment: 'Button or menu action label in the channel and chat embed gifv. Keep it concise.',
@@ -356,6 +360,7 @@ const ImagePreviewHandler: FC<ImagePreviewHandlerProps> = observer(
 				aria-label={ariaLabel}
 				onClick={openImagePreview}
 				onAuxClick={openInBrowser.onAuxClick}
+				onMouseDown={preventMiddleScroll}
 				onKeyDown={openImagePreview}
 				onMouseEnter={onViewerWarmEnter}
 				onMouseLeave={onViewerWarmLeave}

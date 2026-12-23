@@ -61,7 +61,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 // Fork imports.
 
 import {useMobxMemo} from '@app/features/platform/hooks/useMobxMemo';
-import {openRouteInNewWindowOnMiddleClick} from '@app/features/platform/utils/ForkAppWindows';
+import {openRouteInNewWindowOnMiddleClick, preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
 import {DmThreadsMark} from '@app/features/threads/fork/ForkThreadNewsMarks';
 import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
 
@@ -516,6 +516,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 				onClick={handleNavigate}
 				{...locationTabLinkProps(Routes.dmChannel(channel.id))}
 				onAuxClick={(event) => openRouteInNewWindowOnMiddleClick(event, Routes.dmChannel(channel.id))}
+				onMouseDown={preventMiddleScroll}
 				onContextMenu={handleContextMenu}
 				onMouseEnter={scheduleChannelPreload}
 				onMouseLeave={cancelChannelPreload}
