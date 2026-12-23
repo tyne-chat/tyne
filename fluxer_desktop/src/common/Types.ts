@@ -80,6 +80,7 @@ import type {
 // Fork imports.
 
 import type {ForkAppWindowAPI} from '@fluxer/desktop_ipc/src/ForkAppWindowContract';
+import type {ForkUnsavedEditsAPI} from '@fluxer/desktop_ipc/src/ForkUnsavedEditsContract';
 
 export interface DesktopInfo {
 	version: string;
@@ -286,6 +287,7 @@ export interface ElectronAPI {
 	platform: NodeJS.Platform;
 	buildChannel: BuildChannel;
 	appWindows: ForkAppWindowAPI;
+	unsavedEdits: ForkUnsavedEditsAPI;
 	localDevelopmentInstanceUrl: string | null;
 	offlineBuild?: boolean;
 	getDesktopInfo: () => Promise<DesktopInfo>;

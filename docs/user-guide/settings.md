@@ -20,13 +20,18 @@ In a narrow window, the settings show either the list of sections or the open se
 The list is grouped into **Your account**, **Billing** (only if the server offers paid features),
 **App settings** and **Developer**. **Sign out** is at the bottom.
 
-<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, tyne-mobile: lib/features/ui/settings/fluxer_save_bar.dart, tyne-mobile: lib/features/ui/settings/fluxer_unsaved_changes_banner.dart, tyne-mobile: lib/features/ui/settings/fork_discard_changes_sheet.dart, fluxer_app/src/features/user/components/settings_utils/ForkUnsavedSettingsTab.ts, fluxer_app/src/features/user/components/modals/UserSettingsModal.tsx, fluxer_app/src/features/guild/components/modals/GuildSettingsModal.tsx, tyne-mobile: lib/features/ui/settings/fork_unsaved_page_guard.dart -->
+<!-- checked: fluxer_app/src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx, fluxer_app/src/features/ui/unsaved_changes/ForkDiscardChangesModal.tsx, tyne-mobile: lib/features/ui/settings/fluxer_save_bar.dart, tyne-mobile: lib/features/ui/settings/fluxer_unsaved_changes_banner.dart, tyne-mobile: lib/features/ui/settings/fork_discard_changes_sheet.dart, fluxer_app/src/features/user/components/settings_utils/ForkUnsavedSettingsTab.ts, fluxer_app/src/features/user/components/modals/UserSettingsModal.tsx, fluxer_app/src/features/guild/components/modals/GuildSettingsModal.tsx, tyne-mobile: lib/features/ui/settings/fork_unsaved_page_guard.dart, fluxer_app/src/features/ui/unsaved_changes/ForkLeaveGuard.tsx, fluxer_desktop/src/main/ForkUnsavedEdits.ts -->
 ### Unsaved changes
 
 When a section has changes you have not saved, a bar shows **Reset** and **Save changes**. Until you
 use one of them, the section stays open: closing the settings, clicking another section, following a
 settings link or searching only makes the bar flash. A search you typed meanwhile shows its results
 as soon as the changes are saved or reset. Community settings keep unsaved changes in the same way.
+
+Leaving Tyne asks too. In a browser, reloading the page or closing the tab brings up the browser's own
+question, such as "Leave site?". The desktop app asks **Discard unsaved changes?** before you quit it,
+close or reload the window, or restart it for an update. Closing a window that only hides Tyne in the
+tray does not ask: your changes are still there when you open it again.
 
 **Reset** asks first (**Discard unsaved changes?**): **Keep editing** goes back to your changes,
 **Discard changes** throws them away. **Keep editing** is the one selected, so pressing Space or
