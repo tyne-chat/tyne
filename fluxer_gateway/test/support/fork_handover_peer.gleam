@@ -5,6 +5,7 @@
 
 import fluxer_gateway/app/application
 import fluxer_gateway/app/drain
+import fluxer_gateway/cluster/liveness
 import fluxer_gateway/cluster/router as cluster_router
 import fluxer_gateway/config/settings
 import fluxer_gateway/core/id
@@ -12,6 +13,7 @@ import fluxer_gateway/core/node
 import fluxer_gateway/guild/manager/registry
 import fluxer_gateway/presence/manager
 import fluxer_gateway/rpc/server
+import gleam/erlang/atom
 import gleam/list
 import gleam/string
 
@@ -61,6 +63,11 @@ pub fn runs(guild: Int) -> Bool {
       }
     Error(_) -> False
   }
+}
+
+// Whether this node counts the peer as up, as its membership does.
+pub fn count_as_up(peer: String, up: Bool) -> Nil {
+  liveness.set(node.from_atom(atom.create(peer)), up)
 }
 
 // The next four are from upstream's `support/session_peer.gleam`, deleted with
