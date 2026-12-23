@@ -8,7 +8,10 @@
 // (fork/guild_elsewhere.gleam), its permissions in a batch included
 // (fork/permissions_elsewhere.gleam), all along, and the old node must hand
 // its presences over before it stops (fork/presence_route.gleam,
-// fork/presence_drain.gleam). Helpers on the peers:
+// fork/presence_drain.gleam). An event for a community that the new node
+// refuses to start, as it does not count the old one as up yet, still reaches
+// the community on the old node (fork/guild_still_here.gleam,
+// tyne-chat/tyne#1163). Helpers on the peers:
 // support/fork_handover_peer.gleam and support/fork_presence_nodes.gleam.
 
 import fluxer_gateway/cluster/rendezvous
@@ -308,5 +311,96 @@ pub fn a_joining_node_and_the_old_nodes_drain_lose_nothing_test() {
   assert found(peer_new, users) == users
   assert community_name(peer_new, community.id) == Ok("Scenario")
   assert permissions_batch(peer_new, community.id, member) == listed
+  peers.stop(peer_new)
+}
+
+fn rename(
+  community: fixture.Guild,
+  name: String,
+) -> List(#(String, json.Json)) {
+  let renamed =
+    fixture.Guild(..community, properties: [#("name", json.string(name))])
+  [
+    #("event", json.string("GUILD_UPDATE")),
+    #("data", fixture.guild_json(renamed)),
+  ]
+}
+
+fn dispatch_rename(
+  peer: Peer,
+  community: fixture.Guild,
+  name: String,
+) -> String {
+  asked(peer, "guild.dispatch", community.id, rename(community, name))
+}
+
+pub fn an_event_its_new_owner_refuses_reaches_the_community_test() {
+  use api <- guild_api.with_api_for(120_000)
+  let old = peers.unique_name("fork_rold")
+  let new = peers.unique_name("fork_rnew")
+  let both = list.sort([old, new], string.compare)
+
+  // A community that runs on the old node and one that runs nowhere, both the
+  // new node's once it has joined. The test holds back their moves.
+  let peer_old = boot(old, [old], api.url)
+  let _ =
+    on(peer_old, "support@fork_handover_peer", "slow_handoff_debounce", [
+      arg(600_000),
+    ])
+  let community = owned_by(new, both)
+  fixture.publish(api, community)
+  assert community_name(peer_old, community.id) == Ok("Scenario")
+  let idle = owned_by(new, both)
+  fixture.publish(api, idle)
+  let peer_new = boot(new, [old, new], api.url)
+  assert peers.wait_until(30_000, fn() {
+    serving(peer_old) == both && serving(peer_new) == both
+  })
+  assert runs(peer_old, community.id)
+  assert !runs(peer_new, community.id)
+
+  // The new node does not count the old one as up, as in the moment before it
+  // does, so it starts no community and looks for none.
+  let _ =
+    on(peer_new, "support@fork_handover_peer", "count_as_up", [
+      arg(old),
+      arg(False),
+    ])
+  let sent = dispatch_rename(peer_old, community, "Renamed")
+  assert string.starts_with(sent, "{\"ok\":true") as sent
+  assert peers.wait_until(5000, fn() {
+    community_name(peer_old, community.id) == Ok("Renamed")
+  })
+  let sent =
+    asked(peer_old, "guild.dispatch_many", community.id, [
+      #(
+        "events",
+        json.array(["Again", "Twice"], fn(name) {
+          json.object(rename(community, name))
+        }),
+      ),
+    ])
+  assert string.starts_with(sent, "{\"ok\":true") as sent
+  assert peers.wait_until(5000, fn() {
+    community_name(peer_old, community.id) == Ok("Twice")
+  })
+  assert !runs(peer_new, community.id)
+  // One that runs nowhere keeps the owner's answer.
+  let refused = dispatch_rename(peer_old, idle, "Renamed")
+  assert string.contains(refused, "guild_not_found") as refused
+  assert !runs(peer_old, idle.id)
+
+  // Once it does, the owner takes the event itself, as before.
+  let _ =
+    on(peer_new, "support@fork_handover_peer", "count_as_up", [
+      arg(old),
+      arg(True),
+    ])
+  let sent = dispatch_rename(peer_old, community, "Settled")
+  assert string.starts_with(sent, "{\"ok\":true") as sent
+  assert peers.wait_until(5000, fn() {
+    community_name(peer_old, community.id) == Ok("Settled")
+  })
+  peers.stop(peer_old)
   peers.stop(peer_new)
 }

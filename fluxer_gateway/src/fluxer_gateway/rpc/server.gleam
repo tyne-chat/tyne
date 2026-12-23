@@ -40,6 +40,7 @@ import logging
 
 // Fork imports.
 import fluxer_gateway/fork/dispatch_trace
+import fluxer_gateway/fork/guild_still_here
 import fluxer_gateway/fork/rpc_join_gate
 
 fn init_timeout_ms() -> Int {
@@ -531,6 +532,7 @@ fn execute_guild(
       infra.forward_payload(owner, method, payload)
       |> dispatch_trace.forwarded(method, guild, owner)
       |> result.map(fn(body) { raw_json.wrap_string(body) |> raw_json.to_json })
+      |> guild_still_here.or_here(method, payload, guild)
       |> respond(method)
     cluster_router.OwnerUnavailable(retry_after_ms) ->
       case clock.monotonic_ms() + retry_after_ms < deadline {
