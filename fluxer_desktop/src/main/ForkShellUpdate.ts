@@ -17,6 +17,7 @@
 import {createChildLogger} from '@electron/common/Logger';
 import {ModuleSystemLaunchDecision, resolveModuleSystemLaunch} from '@electron/common/ModuleSystem';
 import {armDesktopUpdate, checkDesktopUpdateNow, type DesktopUpdateCheck} from '@electron/main/DesktopUpdateGate';
+import {forkMayLoseUnsavedEdits} from '@electron/main/ForkUnsavedEdits';
 import {askQuietly, openQuietWindow} from '@electron/main/ForkUpdatePrompt';
 import {getNativeLocale, t} from '@electron/main/MainI18n';
 import {compareModuleVersions, parseModuleVersion} from '@electron/main/ModuleVersion';
@@ -152,15 +153,18 @@ export function createForkUpdateProgress(surface: ForkUpdateProgressSurface): Fo
 
 // The download can take minutes, and by its end the user may be in a call or halfway through a
 // message, so closing the app is asked for once more. Not when nothing was downloaded: then the
-// update was already on disk and the user has only just asked for it to be installed.
+// update was already on disk and the user has only just asked for it to be installed. Either way,
+// settings with unsaved edits are asked about last (tyne-chat/tyne#1271): once the update starts,
+// upstream closes the windows whatever they hold.
 export function createRestartConfirmation(
 	progress: Pick<ForkUpdateProgress, 'downloaded'>,
 	ask: () => Promise<boolean>,
+	mayLoseUnsavedEdits: () => Promise<boolean>,
 ): () => Promise<boolean> {
 	return async () => {
-		if (!progress.downloaded()) return true;
 		try {
-			return await ask();
+			if (progress.downloaded() && !(await ask())) return false;
+			return await mayLoseUnsavedEdits();
 		} catch (error) {
 			logger.warn('Could not ask about restarting for the update, leaving it for later', error);
 			return false;
@@ -325,7 +329,11 @@ export function armForkShellUpdate(): void {
 					return await runShellSelfUpdate(selfUpdatePlan, {
 						onDownloading: progress.onDownloading,
 						onRestarting: progress.onRestarting,
-						confirmRestart: createRestartConfirmation(progress, () => askToRestartForUpdate(latestVersion)),
+						confirmRestart: createRestartConfirmation(
+							progress,
+							() => askToRestartForUpdate(latestVersion),
+							forkMayLoseUnsavedEdits,
+						),
 					});
 				} finally {
 					// Only reached when the update did not go through: on success the app quits
