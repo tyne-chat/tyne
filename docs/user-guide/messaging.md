@@ -55,9 +55,15 @@ the Markdown, or use the same shortcuts with a hardware keyboard.
 - **Custom emoji** from other communities need the **Use external emoji** permission in the
   community where you post.
 
-**Pin your favourite emoji:** right-click an emoji in the picker (long-press on phones) and choose
-**Pin emoji**. Pinned emoji come first in the frequently used row and in quick reactions, on all
-your devices. With personas, **Pin for this persona** pins it for the persona you are using.
+**Keep your favourite emoji at hand:** right-click an emoji in the picker (long-press on phones) and
+choose one of these. Both follow you to all your devices.
+
+- **Pin to emoji picker** puts it in the **Pinned** section at the top of the picker. **Unpin from
+  emoji picker** takes it out.
+- **Mark as frequently used** puts it first in the **Frequently used** section and in quick reactions,
+  however often you use it. With personas, **Mark as frequently used by this persona** does so only
+  for the persona you are using. **Unmark as frequently used** ends that, but an emoji you use a lot
+  still shows in **Frequently used**.
 
 **Add a space after emoji:** on at first, so an emoji you pick from the picker or the `:` list is
 followed by a space. Turn it off to put emoji right next to each other, for pictures made of
