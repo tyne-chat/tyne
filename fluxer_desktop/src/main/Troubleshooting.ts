@@ -12,6 +12,10 @@ import {relaunchApp} from '@electron/main/ShellSelfUpdate';
 import {clearSavedWindowBounds, getMainWindow, setQuitting} from '@electron/main/Window';
 import {app, BrowserWindow, dialog, type MenuItemConstructorOptions, session} from 'electron';
 
+// Fork imports.
+
+import {forkMayLoseUnsavedEdits} from '@electron/main/ForkUnsavedEdits';
+
 const logger = createChildLogger('Troubleshooting');
 
 let relaunchRequested = false;
@@ -29,6 +33,8 @@ export function relaunchAndExit(): void {
 }
 
 async function prepareTabsForRestart(): Promise<boolean> {
+	// Fork: asked before anything is changed or wiped; relaunchAndExit goes past `before-quit` (tyne-chat/tyne#1271).
+	if (!(await forkMayLoseUnsavedEdits())) return false;
 	const registry = getAccountViewRegistry();
 	if (registry === null) return true;
 	if (!(await registry.confirmRestartEndingCall('restart'))) {
