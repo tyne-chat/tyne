@@ -33,6 +33,8 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 // Fork imports.
 
 import {SettingsNarrowStartOnList} from '@app/features/app/components/dialogs/shared/SettingsNarrowNav';
+import {forkRefusesToLeaveTab} from '@app/features/ui/unsaved_changes/ForkUnsavedTab';
+import {forkUnsavedSettingsTab} from '@app/features/user/components/settings_utils/ForkUnsavedSettingsTab';
 
 interface UserSettingsModalProps {
 	initialTab?: UserSettingsTabType;
@@ -130,7 +132,7 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = observer(
 			setSelectedTab(tabType);
 		}, []);
 		const handleClose = useCallback(() => {
-			const checkTabId = selectedTab;
+			const checkTabId = forkUnsavedSettingsTab(selectedTab);
 			if (checkTabId && unsavedChangesState.unsavedChanges[checkTabId]) {
 				UnsavedChangesCommands.triggerFlashEffect(checkTabId);
 				return;
@@ -162,6 +164,9 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = observer(
 						getAccountSectionForNestedTab(tab as UserSettingsTabType) ?? getAccountSectionForLegacySection(section);
 					const requestedTab = accountSection ? ACCOUNT_SETTINGS_TAB : (tab as UserSettingsTabType);
 					const resolvedTab = resolveVisibleTab(requestedTab);
+					// Fork: a link or a section of another tab waits for unsaved edits, as a click on that tab does.
+					const unsavedTab = forkUnsavedSettingsTab();
+					if (unsavedTab !== resolvedTab && forkRefusesToLeaveTab(unsavedTab)) return;
 					if (isMobile) {
 						const targetTab = visibleSettingsTabs.find((t) => t.type === resolvedTab);
 						if (targetTab) {
