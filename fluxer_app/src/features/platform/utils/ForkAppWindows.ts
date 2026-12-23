@@ -71,6 +71,13 @@ export function preventShiftSelection(event: React.MouseEvent): void {
 	if (event.button === 0 && event.shiftKey) event.preventDefault();
 }
 
+// For onMouseDown on an item that a middle click opens. In a list that scrolls, the middle button starts
+// to scroll on Windows, and then its click never comes. A browser spares links from that, and most of
+// the app's items are not links.
+export function preventMiddleScroll(event: React.MouseEvent): void {
+	if (event.button === 1) event.preventDefault();
+}
+
 interface NewWindowLinkProps {
 	readonly onClickCapture?: (event: React.MouseEvent) => void;
 	readonly onMouseDownCapture?: (event: React.MouseEvent) => void;

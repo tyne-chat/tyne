@@ -15,6 +15,7 @@ import React from 'react';
 // Fork imports.
 
 import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
 
 interface GenericChannelItemProps {
 	onAuxClick?: (event: React.MouseEvent) => void;
@@ -160,6 +161,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 					}}
 					// Fork: without tabs, the caller's own handler (another app window).
 					{...(isLocationTabsActive() ? {} : {onAuxClick})}
+					onMouseDown={(isLocationTabsActive() ? tabRoute : onAuxClick) == null ? undefined : preventMiddleScroll}
 					onDoubleClick={onDoubleClick}
 					onContextMenu={onContextMenu}
 					onFocus={onFocus}

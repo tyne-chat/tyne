@@ -140,7 +140,7 @@
 			"target": "JSX text",
 			"symbol": "GIF",
 			"reason": "Checked in source (tyne-chat/tyne#953): standard uppercase media format acronym badge (GIF).",
-			"hash": "03cbfe1dffac0f12"
+			"hash": "947f84dd12b6b36f"
 		},
 		{
 			"linter": "string",
@@ -161,6 +161,16 @@
 			"symbol": "Aa",
 			"reason": "Checked in source (tyne-chat/tyne#953): aria-hidden typographic Aa font-family specimen glyph.",
 			"hash": "0be13ad029145bf1"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "middle-click-scrolls",
+			"file": "fluxer_app/src/features/desktop_tabs/components/LocationTabStrip.tsx",
+			"enclosing": "LocationTabItem",
+			"target": "<div>",
+			"count": 1,
+			"reason": "Checked in source (tyne-chat/tyne#1311): the tab bar around the tabs, in the component LocationTabStrip, has onMouseDown={keepFocusInPage}, which stops the middle button from scrolling; the rule does not look into another component.",
+			"hash": "a17eab61e52cd52b"
 		},
 		{
 			"linter": "backend-desktop",
