@@ -75,6 +75,7 @@ import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 // Fork imports.
 
 import {checkMfaSecretsAtStartup} from '@app/api/auth/ForkMfaStartupCheck';
+import {anyTimedStatusDue} from '@app/api/user/services/ForkTimedStatus';
 
 function startWorkerMetricsServer(port: number): ServerType {
 	return createServer(createMetricsPortApp(renderRegisteredMetricsText), {
@@ -163,6 +164,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		{ledger: false},
 	);
 	cron.upsert('sweepSignalBar', 'sweepSignalBar', {}, '30 * * * * *', {ledger: false});
+	cron.upsert('endDueTimedStatuses', 'endDueTimedStatuses', {}, '*/5 * * * * *', {
+		ledger: false,
+		enabled: () => anyTimedStatusDue(kvClient),
+	});
 	cron.upsert('backfillUseExternalCommands', 'backfillUseExternalCommands', {}, '15 */10 * * * *', {ledger: false});
 	cron.upsert('drainProductEventSpool', 'drainProductEventSpool', {}, '*/5 * * * * *', {
 		ledger: false,
