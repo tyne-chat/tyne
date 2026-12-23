@@ -86,6 +86,7 @@ import {useCallback, useEffect, useState} from 'react';
 
 // Fork imports.
 
+import {preventMiddleScroll} from '@app/features/platform/utils/ForkAppWindows';
 import {useForkDmThreadLink} from '@app/features/threads/fork/ForkDmThreadLinks';
 
 const LINK_CONTENT_OPTION_OVERRIDES: Partial<MarkdownRenderOptions> = {disableEmojiInteractions: true};
@@ -382,6 +383,7 @@ const JumpLinkMention = observer(function JumpLinkMention({
 			className={className}
 			onClick={handleClick}
 			onAuxClick={handleAuxClick}
+			onMouseDown={preventMiddleScroll}
 			onContextMenu={handleContextMenu}
 			aria-label={ariaLabel}
 			{...(interactive ? {'aria-roledescription': roleDescription} : {})}
@@ -459,6 +461,7 @@ function InaccessibleJumpLinkMention({url, i18n, interactive = true}: Inaccessib
 			className={clsx(markupStyles.mention, interactive && markupStyles.interactive, jumpLinkStyles.jumpLinkButton)}
 			onClick={handleClick}
 			onAuxClick={handleAuxClick}
+			onMouseDown={preventMiddleScroll}
 			onContextMenu={handleContextMenu}
 			aria-label={noAccessText}
 			{...(interactive ? {'aria-roledescription': i18n._(MESSAGE_LINK_DESCRIPTOR)} : {})}
@@ -537,6 +540,7 @@ const DiscoverableJumpLinkMention = observer(function DiscoverableJumpLinkMentio
 			className={clsx(markupStyles.mention, interactive && markupStyles.interactive, jumpLinkStyles.jumpLinkButton)}
 			onClick={handleClick}
 			onAuxClick={handleAuxClick}
+			onMouseDown={preventMiddleScroll}
 			onContextMenu={handleContextMenu}
 			aria-label={ariaLabel}
 			aria-busy={joining || undefined}
@@ -654,6 +658,7 @@ function SettingsJumpLinkMention({target, url, i18n, interactive = true}: Settin
 			className={clsx(markupStyles.mention, interactive && markupStyles.interactive, jumpLinkStyles.jumpLinkButton)}
 			onClick={handleClick}
 			onAuxClick={handleAuxClick}
+			onMouseDown={preventMiddleScroll}
 			onContextMenu={handleContextMenu}
 			aria-label={i18n._(OPEN_SETTINGS_SECTION_DESCRIPTOR, {labelText: ariaLabelText})}
 			{...(interactive ? {'aria-roledescription': i18n._(SETTINGS_LINK_DESCRIPTOR)} : {})}
@@ -731,6 +736,7 @@ function AppPageJumpLinkMention({page, url, i18n, interactive = true}: AppPageJu
 			className={clsx(markupStyles.mention, interactive && markupStyles.interactive, jumpLinkStyles.jumpLinkButton)}
 			onClick={handleClick}
 			onAuxClick={handleAuxClick}
+			onMouseDown={preventMiddleScroll}
 			onContextMenu={handleContextMenu}
 			aria-label={i18n._(OPEN_APP_PAGE_DESCRIPTOR, {labelText: label})}
 			{...(interactive ? {'aria-roledescription': i18n._(PAGE_LINK_DESCRIPTOR)} : {})}
