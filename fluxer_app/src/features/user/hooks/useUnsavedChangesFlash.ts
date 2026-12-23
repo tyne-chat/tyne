@@ -23,6 +23,13 @@ export function useUnsavedChangesFlash(selectedTab?: string) {
 	const showUnsavedBanner = unsavedChangesState.unsavedChanges[currentTabId] || false;
 	const flashTrigger = unsavedChangesState.flashTriggers[currentTabId] || 0;
 	const tabData = unsavedChangesState.tabData[currentTabId] || {};
+	// Fork: the triggers count per tab, so a window that moves to another tab starts from that tab's
+	// count. Kept from the last tab, a higher count swallowed the new tab's first flashes.
+	const [countedTabId, setCountedTabId] = useState(currentTabId);
+	if (countedTabId !== currentTabId) {
+		setCountedTabId(currentTabId);
+		setLastFlashTrigger(flashTrigger);
+	}
 	useEffect(() => {
 		if (flashTrigger > lastFlashTrigger) {
 			setFlashBanner(true);
