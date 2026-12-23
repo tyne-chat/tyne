@@ -26,6 +26,7 @@ const {
 	openRouteInNewWindow,
 	openRouteInNewWindowOnMiddleClick,
 	openRouteInNewWindowOnShiftClick,
+	preventMiddleScroll,
 } = await import('@app/features/platform/utils/ForkAppWindows');
 
 function desktopAPI(overrides: Partial<ForkAppWindowAPI> = {}): ForkAppWindowAPI {
@@ -94,6 +95,13 @@ describe('opening a route in another window', () => {
 		expect(middle.preventDefault).toHaveBeenCalled();
 		expect(middle.stopPropagation).toHaveBeenCalled();
 	});
+});
+
+test('a press of the middle button does not start to scroll; the other buttons press as always', () => {
+	const events = [0, 1, 2].map((button) => mouseEvent(button));
+	for (const event of events) preventMiddleScroll(event);
+	expect(events.map((event) => vi.mocked(event.preventDefault).mock.calls.length)).toEqual([0, 1, 0]);
+	expect(events[1].stopPropagation).not.toHaveBeenCalled();
 });
 
 describe('offering another window', () => {
