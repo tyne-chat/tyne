@@ -14,7 +14,7 @@ vi.mock('@app/features/ui/utils/NativeUtils', () => ({
 	getElectronAPI: () => ({appWindows: {open: state.open}}),
 }));
 
-const {locationTabLinkProps, openInLocationTabFromEvent} = await import(
+const {keepMiddleClickForTab, locationTabLinkProps, openInLocationTabFromEvent} = await import(
 	'@app/features/desktop_tabs/utils/OpenInLocationTab'
 );
 
@@ -82,6 +82,20 @@ describe('clicks on a place, as in Chrome and Firefox', () => {
 		expect(event.stopPropagation).toHaveBeenCalled();
 		expect(state.open).toHaveBeenCalledWith(ROUTE);
 	});
+
+	test.each([true, false])(
+		'a middle press is kept from scrolling only when it opens a tab (tabs on: %s)',
+		(placeTabs) => {
+			state.placeTabs = placeTabs;
+			const byProps = click(MIDDLE);
+			locationTabLinkProps(ROUTE).onMouseDownCapture?.(byProps);
+			const byHand = click(MIDDLE);
+			keepMiddleClickForTab(byHand);
+			for (const event of [byProps, byHand]) {
+				expect(event.preventDefault).toHaveBeenCalledTimes(placeTabs ? 1 : 0);
+			}
+		},
+	);
 
 	test('with tabs off, nothing but Shift+click is taken', () => {
 		state.placeTabs = false;

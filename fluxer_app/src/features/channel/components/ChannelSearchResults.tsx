@@ -82,6 +82,10 @@ import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {keepMiddleClickForTab} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
+
 interface ChannelSearchResultsProps {
 	channel: Channel;
 	searchQuery: string;
@@ -624,6 +628,8 @@ export const ChannelSearchResults = observer(
 														if (!shouldSearchResultRowJump(event.target as Node, event.currentTarget)) return;
 														openInLocationTabFromEvent(event, searchResultRoute(messageChannel, message));
 													}}
+													// Fork: or the middle button scrolls.
+													onMouseDown={keepMiddleClickForTab}
 													onKeyDown={(event) => {
 														handleResultRowKeyDown(event, messageChannel, message);
 													}}
