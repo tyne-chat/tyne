@@ -2158,3 +2158,6 @@ DO UPDATE SET row_data = kv.row_data || jsonb_build_object($6::text, jsonb_build
 		);
 	}
 }
+
+// Fork: a stored row as the repositories read it, for a search over every table (discord_import/ImportClaimRows.ts).
+export {decodeRow as decodeStoredRow};
