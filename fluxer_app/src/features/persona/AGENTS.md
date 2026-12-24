@@ -39,7 +39,8 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   this channel go out as". Never read `activePersona` for a channel: with the per-channel scope it
   says nothing about any one channel.
 - **Scope** (`active_persona_scope`): `global` (one selection for every channel, used when
-  `is_latched`) or `channel` (a map from channel to persona; no entry means the account).
+  `is_latched`) or `channel` (a map from channel to persona; no entry means the account). With
+  `channel` the composer pill has a `#` on its corner, so a change of scope is seen (tyne-chat/tyne#1355).
 - **Mode** (`active_persona_mode`): `manual` (the selection changes only when the person picks) or
   `last` (a message sent with a persona's tag moves the selection to that persona). A request sends
   the mode only when it changes it: echoing the store's mode with a pick overwrote the account's with

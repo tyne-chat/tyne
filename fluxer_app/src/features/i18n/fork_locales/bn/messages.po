@@ -41,6 +41,10 @@ msgstr "সক্রিয় পারসোনা সরানো হয়ে
 msgid "Active persona cleared (sending as root account)"
 msgstr "সক্রিয় পারসোনা সরানো হয়েছে (মূল অ্যাকাউন্ট হিসেবে পাঠাচ্ছেন)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "এই চ্যানেলের সক্রিয় পারসোনা"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen

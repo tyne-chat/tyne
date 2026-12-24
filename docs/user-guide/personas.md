@@ -201,7 +201,8 @@ In new threads and forum posts on phones, the persona shows as a **Sending as** 
 
 - **Everywhere**: one persona for all channels.
 - **In each channel**: each channel remembers its own persona. A channel you have not picked one in
-  starts as your account. The picker then says **Only for this channel**.
+  starts as your account. The picker then says **Only for this channel**, and on web and desktop the
+  persona button in the message box has a small **#** on its corner.
 
 Your choice is saved to your account, so your other devices follow it.
 

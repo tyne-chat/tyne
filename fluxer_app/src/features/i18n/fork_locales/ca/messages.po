@@ -41,6 +41,10 @@ msgstr "Ja no hi ha cap persona activa"
 msgid "Active persona cleared (sending as root account)"
 msgstr "Ja no hi ha cap persona activa (envies com a compte principal)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "Persona activa per a aquest canal"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen

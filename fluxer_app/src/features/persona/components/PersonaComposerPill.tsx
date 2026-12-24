@@ -2,6 +2,7 @@
 
 import {PersonaAvatar} from '@app/features/persona/components/PersonaAvatar';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import Users from '@app/features/user/state/Users';
@@ -10,6 +11,7 @@ import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
+import {useState} from 'react';
 import {normalizeSubprofile, PersonaStore} from '../state/PersonaStore';
 import styles from './PersonaComposerPill.module.css';
 import {PersonaPickerSheet} from './PersonaPickerSheet';
@@ -34,6 +36,11 @@ const SENDING_AS_ROOT_DESCRIPTOR = msg({
 	message: 'Sending as @{username} ({mode}) - Click to switch persona',
 	comment: 'Tooltip when sending as root account with persona mode active',
 });
+const CHANNEL_MARK_DESCRIPTOR = msg({
+	message: 'Active persona for this channel',
+	comment:
+		'Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona',
+});
 
 interface PersonaComposerPillProps {
 	channelId?: string;
@@ -47,6 +54,7 @@ interface PersonaComposerPillProps {
 export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 	({channelId, className, text = '', hasAttachments = false, inButtonRow = false}) => {
 		const {i18n} = useLingui();
+		const [isMarkHovered, setIsMarkHovered] = useState(false);
 		const currentUser = Users.getCurrentUser();
 		const personas = PersonaStore.personas;
 		// The persona selected for this composer's channel: the one for every channel, or this
@@ -94,6 +102,9 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 			tooltipText = i18n._(SENDING_AS_ROOT_DESCRIPTOR, {username: currentUser.username, mode: modeLabel});
 		}
 
+		// A function, because Popout makes a string tooltip the button's accessible name.
+		const channelMarkTooltip = () => i18n._(CHANNEL_MARK_DESCRIPTOR);
+
 		return (
 			<div
 				className={clsx(styles.pillContainer, inButtonRow && styles.inButtonRow, className)}
@@ -102,7 +113,7 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 				<Popout
 					position="top-start"
 					offsetMainAxis={8}
-					tooltip={tooltipText}
+					tooltip={isPerChannel && isMarkHovered ? channelMarkTooltip : tooltipText}
 					tooltipPosition="top"
 					render={({onClose}) => (
 						<PersonaPickerSheet
@@ -126,7 +137,7 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 					<FocusRing offset={-2} data-flx="persona.persona-composer-pill.focus-ring">
 						<button
 							type="button"
-							className={styles.pillButton}
+							className={clsx(styles.pillButton, isPerChannel && styles.withChannelMark)}
 							aria-label={tooltipText}
 							data-flx="persona.persona-composer-pill.pill-button"
 						>
@@ -136,6 +147,21 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 								size={24}
 								data-flx="persona.persona-composer-pill.persona-avatar"
 							/>
+							{/* "In each channel" is on: a switch to "Everywhere" shows here at once (tyne-chat/tyne#1355). */}
+							{isPerChannel && (
+								<span
+									className={styles.channelMark}
+									aria-hidden="true"
+									onMouseEnter={() => setIsMarkHovered(true)}
+									onMouseLeave={() => setIsMarkHovered(false)}
+									data-flx="persona.persona-composer-pill.channel-mark"
+								>
+									<TextChannelIcon
+										className={styles.channelMarkIcon}
+										data-flx="persona.persona-composer-pill.channel-mark-icon"
+									/>
+								</span>
+							)}
 						</button>
 					</FocusRing>
 				</Popout>
