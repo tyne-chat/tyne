@@ -102,6 +102,9 @@ import gleam/result
 import gleam/set.{type Set}
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/late_guild_events
+
 const inline_drain_mailbox = 64
 
 const reconcile_chunk = 128
@@ -653,6 +656,11 @@ fn next(step: Step) -> actor.Next(Server, Message) {
     Crash(server, reason) -> {
       cleanup.release(server.state)
       actor.stop_abnormal(reason)
+    }
+    HandedOver(server) -> {
+      let stopped = next(Stop(server))
+      late_guild_events.pass_on(server.handle)
+      stopped
     }
   }
 }
@@ -1353,6 +1361,9 @@ type Step {
   Continue(Server)
   Stop(Server)
   Crash(Server, String)
+  // Fork: stops like `Stop`, after passing on what still arrives
+  // (fork/late_guild_events.gleam, tyne-chat/tyne#1341).
+  HandedOver(Server)
 }
 
 fn publish(server: Server) -> Server {
@@ -2311,7 +2322,7 @@ fn private(server: Server, control: Control) -> Step {
         )
       })
       guild_metrics.stopped("moved")
-      Stop(server)
+      HandedOver(server)
     }
     inbox.ResyncSessions(reply) -> {
       let #(state, count) = availability.resync_all(server.state)
