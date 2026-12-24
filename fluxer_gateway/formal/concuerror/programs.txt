@@ -1,0 +1,12 @@
+# The programs in gateway_orders.gleam and what each must give.
+# program | expected | waits: a process may still be waiting at the end | what it shows
+ip_plain | pass | | Three sockets from one address come and go: nothing stays counted.
+ip_sweep | pass | | One dies without releasing, swept while another comes and goes.
+ip_killed | fail | | Killed between its two steps on the tables, a socket stays counted. Nothing in the gateway kills one, and the limit is 256 for an address.
+gate_two | pass | waits | Two starts and room for one: never both at once, and nothing left over.
+gate_gives_up | pass | waits | The same when either gives up waiting at any moment.
+gate_killed | fail | | Killed between taking a permit and telling the gate, a start keeps it until the gate restarts. The two steps are adjacent.
+gate_too_wide | fail | waits | The check itself: with room for two, two get in.
+move_called_off | pass | | A community dies while its move is called off, answered or not: the people in its call are disconnected. Failed before tyne-chat/tyne#1343.
+move_called_off_call_changes | pass | | The same, answered, while somebody leaves the call and somebody joins it. Failed before tyne-chat/tyne#1343.
+move_done | pass | | A community dies while its move succeeds: nothing stays behind, and nobody is disconnected twice.
