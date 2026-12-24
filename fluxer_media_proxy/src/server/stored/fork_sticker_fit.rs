@@ -183,4 +183,23 @@ mod tests {
         assert_eq!(StatusCode::OK, status);
         assert_eq!((64, 64), (width, height));
     }
+
+    /// Drawn from the vector at the size asked for, keeping its shape.
+    #[tokio::test]
+    async fn a_small_svg_sticker_fills_the_requested_size_whole() {
+        let fixture = fixture();
+        let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"32\">\
+            <rect width=\"64\" height=\"32\" fill=\"#3a7\"/></svg>";
+        let (status, width, height) = served_size(
+            &fixture,
+            AssetKind::Sticker,
+            "stickers/333",
+            svg,
+            "/stickers/333.webp",
+            &[("size", "160")],
+        )
+        .await;
+        assert_eq!(StatusCode::OK, status);
+        assert_eq!((160, 80), (width, height));
+    }
 }
