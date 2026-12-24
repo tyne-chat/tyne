@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import {MessageStates} from '@fluxer/constants/src/ChannelConstants';
-import {act, createElement, Fragment} from 'react';
+import {act, createElement, Fragment, useLayoutEffect} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -24,6 +24,7 @@ vi.mock('@lingui/react/macro', () => ({
 
 const mocks = vi.hoisted(() => ({
 	get: vi.fn(),
+	drawn: vi.fn(),
 	permissions: {
 		channel: {id: 'ch-1', guildId: 'g-1', isThread: () => false},
 		canSendMessages: true,
@@ -46,7 +47,13 @@ vi.mock('@app/features/channel/components/MessageActionUtils', () => ({
 	isClientSystemMessage: () => false,
 	useMessagePermissions: () => mocks.permissions,
 }));
-vi.mock('@app/features/channel/state/QuickReactionStore', () => ({useQuickReactionEmojis: () => []}));
+// Every bar asks for its quick reactions each time it is drawn, which counts the draws.
+vi.mock('@app/features/channel/state/QuickReactionStore', () => ({
+	useQuickReactionEmojis: () => {
+		mocks.drawn();
+		return [];
+	},
+}));
 vi.mock('@app/features/ui/tooltip/Tooltip', () => ({Tooltip: ({children}: {children: unknown}) => children}));
 
 const {default: SavedMessageState} = await import('@app/features/messaging/state/SavedMessageState');
@@ -69,11 +76,23 @@ const MESSAGES = Array.from(
 		}) as unknown as BarMessage,
 );
 
-// Every message hovered since the channel was opened keeps its action bar mounted, and each of those bars
-// hears Shift wherever it is pressed, a capital letter in the composer included (tyne-chat/tyne#1344).
-describe('refreshing the bookmark state when Shift expands the action bar', () => {
+// Every message hovered since the channel was opened keeps its action bar mounted, hidden. Only the bar on
+// show may hear Shift: when all of them did, a capital letter in the composer redrew every one
+// (tyne-chat/tyne#1353) and had each ask for its message's bookmark state (tyne-chat/tyne#1344).
+describe('Shift and the action bars of messages hovered before', () => {
 	let container: HTMLDivElement;
 	let root: Root;
+
+	// Whether each commit that changed the bar on show had it expanded, as the browser would paint it.
+	let expandedWhenShown: Array<boolean>;
+
+	function ShownBarProbe({activeId}: {activeId: string | null}): null {
+		useLayoutEffect(() => {
+			const bar = container.querySelectorAll('[data-message-actions]')[MESSAGES.findIndex(({id}) => id === activeId)];
+			if (bar) expandedWhenShown.push(bar.querySelector('[aria-label="Copy message ID"]') !== null);
+		}, [activeId]);
+		return null;
+	}
 
 	async function renderBars(activeId: string | null): Promise<void> {
 		await act(async () => {
@@ -81,6 +100,7 @@ describe('refreshing the bookmark state when Shift expands the action bar', () =
 				createElement(
 					Fragment,
 					null,
+					createElement(ShownBarProbe, {activeId}),
 					MESSAGES.map((message) =>
 						createElement(MessageActionBar, {
 							key: message.id,
@@ -106,6 +126,8 @@ describe('refreshing the bookmark state when Shift expands the action bar', () =
 
 	beforeEach(() => {
 		SavedMessageState.handleGatewayReady();
+		expandedWhenShown = [];
+		mocks.drawn.mockClear();
 		mocks.get.mockReset();
 		mocks.get.mockImplementation(async (url: string) => ({
 			body: {id: url.split('/').at(-1), channel_id: 'ch-1', saved: false},
@@ -121,7 +143,36 @@ describe('refreshing the bookmark state when Shift expands the action bar', () =
 		container.remove();
 	});
 
-	it('asks once, for the message under the pointer, however many were hovered before', async () => {
+	it('redraws the bar on show and no other', async () => {
+		await renderBars('msg-7');
+		// The first press also brings the bookmark state, which draws the bar once more.
+		await dispatchShift('keydown');
+		await dispatchShift('keyup');
+		mocks.drawn.mockClear();
+		await dispatchShift('keydown');
+		expect(mocks.drawn).toHaveBeenCalledTimes(1);
+		await dispatchShift('keyup');
+		expect(mocks.drawn).toHaveBeenCalledTimes(2);
+	});
+
+	it('redraws nothing when no bar is on show', async () => {
+		await renderBars(null);
+		mocks.drawn.mockClear();
+		await dispatchShift('keydown');
+		await dispatchShift('keyup');
+		expect(mocks.drawn).not.toHaveBeenCalled();
+	});
+
+	it('shows the next bar expanded from its first frame when the pointer moves with Shift held', async () => {
+		await renderBars('msg-7');
+		expect(expandedWhenShown).toEqual([false]);
+		await dispatchShift('keydown');
+		await renderBars('msg-8');
+		await renderBars('msg-9');
+		expect(expandedWhenShown).toEqual([false, true, true]);
+	});
+
+	it('asks for the bookmark state once, for the message under the pointer, however many were hovered before', async () => {
 		await renderBars('msg-7');
 		await dispatchShift('keydown');
 		expect(requestedUrls()).toEqual([expect.stringContaining('msg-7')]);
