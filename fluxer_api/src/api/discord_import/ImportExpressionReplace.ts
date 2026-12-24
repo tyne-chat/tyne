@@ -304,8 +304,12 @@ export async function applyExpressionReplacements(
 			? await deps.avatarService.processEmoji({errorPath: 'image', base64Image, guildFeatures})
 			: await deps.avatarService.processSticker({errorPath: 'image', base64Image, guildFeatures});
 
-		const stripped = (await deps.mediaService.stripImageMetadata(processed.imageBuffer)) ?? processed.imageBuffer;
-		const newSha = sha256Hex(stripped);
+		// The bytes the upload will store: AvatarService strips metadata from every format but SVG.
+		const stripped =
+			processed.format.toLowerCase() === 'svg'
+				? null
+				: await deps.mediaService.stripImageMetadata(processed.imageBuffer);
+		const newSha = sha256Hex(stripped ?? processed.imageBuffer);
 		const oldObjectKey = `${isEmoji ? 'emojis' : 'stickers'}/${r.old_id}`;
 
 		if (!r.force) {
@@ -346,12 +350,14 @@ export async function applyExpressionReplacements(
 					prefix: 'emojis',
 					emojiId: BigInt(r.new_id),
 					imageBuffer: processed.imageBuffer,
+					format: processed.format,
 				});
 			} else {
 				await deps.avatarService.uploadSticker({
 					prefix: 'stickers',
 					stickerId: BigInt(r.new_id),
 					imageBuffer: processed.imageBuffer,
+					format: processed.format,
 					animated: processed.animated,
 				});
 			}
