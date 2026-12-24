@@ -41,6 +41,10 @@ msgstr "Persona attiva rimossa"
 msgid "Active persona cleared (sending as root account)"
 msgstr "Persona attiva rimossa (invio con l'account principale)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "Persona attiva per questo canale"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen

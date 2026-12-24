@@ -31,3 +31,33 @@
 .pillButton:hover {
 	transform: scale(1.05);
 }
+
+/* Room around the avatar for the mark, so the mark sits beside the picture rather than on it. */
+.withChannelMark {
+	padding: 0.25rem;
+}
+
+/* The # of a channel at the avatar's corner, while personas are kept per channel (tyne-chat/tyne#1355). */
+.channelMark {
+	position: absolute;
+	inset-block-start: -0.1875rem;
+	inset-inline-end: -0.1875rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 0.875rem;
+	height: 0.875rem;
+	border-radius: var(--radius-full);
+	background: var(--background-textarea);
+	color: var(--text-primary-muted);
+}
+
+/* The forum post composer's own background. */
+.inButtonRow .channelMark {
+	background: var(--form-surface-background);
+}
+
+.channelMarkIcon {
+	width: 0.625rem;
+	height: 0.625rem;
+}
