@@ -144,6 +144,7 @@ fn run_move(
 fn abandon(handle: inbox.Handle) -> Nil {
   process.send(handle.control, inbox.Unfreeze)
   remains.release(handle.ref.guild, handle.pid)
+  release_once_thawed(handle)
 }
 
 fn hand_off(target: Node, guild: GuildId, handle: inbox.Handle) -> Nil {
@@ -260,4 +261,29 @@ pub fn replay_local(guild_int: Int, events: List(#(String, Dynamic))) -> Bool {
     process.send(handle.control, inbox.Replay(events))
   }
   result.is_ok(found)
+}
+
+// Fork: until the community has read `Unfreeze` it may still mark its row in
+// `guild/remains.gleam` as frozen (a `Freeze` it was too busy to answer, or
+// somebody leaving its call), and if it dies there, nobody would look at that
+// row again and the people in its call stay in the room (tyne-chat/tyne#1343).
+// So a process of its own looks once more, when the community has answered a
+// message queued behind `Unfreeze` or is gone. Checked in every order by
+// `formal/concuerror/`.
+fn release_once_thawed(handle: inbox.Handle) -> Nil {
+  let _ =
+    process.spawn_unlinked(fn() {
+      let thawed = process.new_subject()
+      let watch = process.monitor(handle.pid)
+      process.send(
+        handle.control,
+        inbox.HealthProbe(0, fn(_, _) { process.send(thawed, Nil) }),
+      )
+      process.new_selector()
+      |> process.select(thawed)
+      |> process.select_specific_monitor(watch, fn(_) { Nil })
+      |> process.selector_receive_forever
+      remains.release(handle.ref.guild, handle.pid)
+    })
+  Nil
 }
