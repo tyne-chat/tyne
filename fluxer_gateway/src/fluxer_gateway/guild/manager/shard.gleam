@@ -952,7 +952,23 @@ fn load_and_start(
       let result = case loaded {
         Error(error) -> Error(FetchFailed(error))
         Ok(found) ->
-          spawn_guild(index, guild, found, None, None, rejoining, None, None)
+          // Fork: another node may own the community by the time it is loaded. A
+          // second copy started here would replace the owner's at this node's
+          // stop, and take it back in time (tyne-chat/tyne#1340).
+          case router.start_allowed(guild) {
+            True ->
+              spawn_guild(
+                index,
+                guild,
+                found,
+                None,
+                None,
+                rejoining,
+                None,
+                None,
+              )
+            False -> Error(StartGateFull)
+          }
       }
       start_gate.release_guild_start(permit)
       result
