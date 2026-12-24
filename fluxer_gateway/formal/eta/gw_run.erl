@@ -1,0 +1,103 @@
+%% SPDX-License-Identifier: AGPL-3.0-or-later
+%% Loads the rewritten gateway and runs one scenario under many seeds, or one seed step by step.
+-module(gw_run).
+-export([main/2, scenario/1, owners/1]).
+
+-define(REWRITTEN, "/work/eta/rewritten/").
+
+%% The people and the community are on a; b starts at 20 s and counts as a member 10 s later.
+%% One thing at a time: with hundreds of events a seed does not always repeat (README.md).
+
+%% One account event within 120 ms of the drain, as the account's presence moves (tyne-chat/tyne#1342).
+scenario("account_event") ->
+    #{guild => 2000000002, users => [1002], judge => delivery, until => 60000,
+      script => [{boot, 'a@sim', 0}, {join, 1002, 14000}, {boot, 'b@sim', 20000},
+                 {drain, 'a@sim', 36725}, {note, 105, {within, 36725, 120}}]};
+%% Events of a community that moves as b joins.
+scenario("community_join") ->
+    #{guild => 2000000003, judge => delivery, until => 55000,
+      script => [{boot, 'a@sim', 0}, {join, 1001, 14000}, {join, 1002, 14000}, {boot, 'b@sim', 20000}
+                 | [{dispatch, N, {within, 31900, 400}} || N <- lists:seq(1, 6)]]};
+%% The same as a drains, with events of both accounts.
+scenario("drain") ->
+    #{guild => 2000000002, judge => delivery, until => 55000,
+      script => [{boot, 'a@sim', 0}, {join, 1001, 14000}, {join, 1002, 14000}, {boot, 'b@sim', 20000},
+                 {drain, 'a@sim', {within, 36000, 1000}}]
+                ++ [{dispatch, N, {within, 35900, 1300}} || N <- lists:seq(1, 6)]
+                ++ [{note, N, {within, 35900, 1300}} || N <- lists:seq(101, 104)]};
+%% a loads the community for up to 20 s while b joins and the deploy goes on (tyne-chat/tyne#1340).
+scenario("slow_load") ->
+    #{guild => 2000000003, judge => newest_copy, until => 110000,
+      script => [{boot, 'a@sim', 0}, {slow_load, {within, 0, 20000}, {within, 19500, 10000}},
+                 {boot, 'b@sim', 20000}, {knows_both, 'b@sim', 0}, {deploy, {within, 1000, 20000}, 0},
+                 {changes, {many, 8, {within, 30000, 15000}}, 0}, {kill_once_drained, 'a@sim', 0},
+                 {copies, 'a@sim', 100}, {copies, 'b@sim', 100}]}.
+
+%% main("slow_load", "100"): seeds 1 to 100. main("slow_load", "=7"): seed 7, told.
+main(Name, Which) ->
+    setup(),
+    Config = scenario(Name),
+    halt(case Which of
+        "=" ++ Seed -> story(Config, list_to_integer(Seed));
+        _ -> sweep(Name, Config, lists:seq(1, list_to_integer(Which)))
+    end).
+
+setup() ->
+    logger:set_primary_config(level, none),
+    {ok, _} = application:ensure_all_started(eta),
+    Names = [filename:basename(F, ".beam") || F <- filelib:wildcard(?REWRITTEN ++ "*.beam")],
+    Mods = [list_to_atom(N) || N <- Names],
+    _ = code:unstick_mod(supervisor),
+    code:purge(supervisor),
+    {ok, Supervisor} = file:read_file(?REWRITTEN ++ "supervisor.beam"),
+    {module, supervisor} = code:load_binary(supervisor, ?REWRITTEN ++ "supervisor.beam", Supervisor),
+    [{module, _} = code:ensure_loaded(M) || M <- Mods],
+    ok = eta_sched:instrumented(Mods),
+    %% Loading a module during a run asks the code server, which answers in real time.
+    [{module, _} = code:ensure_loaded(list_to_atom(filename:basename(F, ".beam")))
+        || Folder <- ["/work/eta/ebin/", "/work/eta/rig/"], F <- filelib:wildcard(Folder ++ "*.beam")],
+    _ = [application:load(A) || A <- [fluxer_gateway, gleam_stdlib, gleam_erlang, gleam_otp, gleam_json, logging]],
+    <<"Ok(Nil)">> = 'support@eta_rig':load_nif().
+
+run(Config, Seed) ->
+    eta_run:run(gw_sut, #{
+        seed => Seed, config => Config, max_ops => 40, log => false,
+        max_steps => 200000, settle_steps => 400000, step_timeout => 5000,
+        net => #{policy => #{delay_p => 0.3, max_delay => 20}},
+        preload => [fluxer_gateway, gleam_stdlib, gleam_erlang, gleam_otp, gleam_json, logging, stdlib, kernel, crypto]}).
+
+%% A run in which something left eta's control cannot be repeated from its seed.
+flags(R) ->
+    S = maps:get(sched, R),
+    lists:sum([maps:get(K, S) || K <- [ran_on, adopted_late, outside_calls, timeouts]]).
+
+kind({violation, #{property := P}}) -> P;
+kind(Other) -> Other.
+
+sweep(Name, Config, Seeds) ->
+    T0 = erlang:monotonic_time(millisecond),
+    Rs = [begin
+        R = run(Config, Seed),
+        Outcome = maps:get(outcome, R),
+        Outcome =:= ok orelse io:format("  seed ~b: ~0p~n", [Seed, Outcome]),
+        {kind(Outcome), flags(R)}
+     end || Seed <- Seeds],
+    Kinds = [K || {K, _} <- Rs],
+    Failed = length([K || K <- Kinds, K =/= ok]),
+    io:format("~s: ~b seeds in ~b s, ~b failed ~0p, ~b not repeatable~n",
+        [Name, length(Rs), (erlang:monotonic_time(millisecond) - T0) div 1000, Failed,
+         [{K, length([1 || X <- Kinds, X =:= K])} || K <- lists:usort(Kinds)], length([1 || {_, F} <- Rs, F > 0])]),
+    case Failed of 0 -> 0; _ -> 1 end.
+
+story(Config, Seed) ->
+    persistent_term:put(gw_log, true),
+    R = run(Config, Seed),
+    [io:format("~8b ~0p~n", [T, N]) || {T, N} <- persistent_term:get(gw_last_notes),
+        not (is_tuple(N) andalso element(1, N) =:= log andalso element(3, N) =:= http)],
+    io:format("seed ~b: ~0p~n", [Seed, maps:get(outcome, R)]),
+    case maps:get(outcome, R) of ok -> 0; _ -> 1 end.
+
+%% Which node owns a community or an account once both are up: to choose ids for a scenario.
+owners(Ids) ->
+    Nodes = [{node, 'a@sim'}, {node, 'b@sim'}],
+    [{Id, 'fluxer_gateway@cluster@rendezvous':select(Id, Nodes)} || Id <- Ids].
