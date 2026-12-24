@@ -1093,12 +1093,13 @@ async function main(): Promise<void> {
 		const imageSame = sameFile(prev?.file, file) || unchangedReplacements.has(`emoji:${e.emoji_id}`);
 		const uploadImage = async () => {
 			const guild = e.guild_id ? await deps.guildRepository.findUnique(id<GuildID>(e.guild_id)) : null;
-			const {imageBuffer} = await deps.avatarService.processEmoji({
+			const {imageBuffer, format} = await deps.avatarService.processEmoji({
 				errorPath: 'image',
 				base64Image: readBase64(file),
 				guildFeatures: guild ? [...guild.features] : [],
 			});
-			if (!dryRun) await deps.avatarService.uploadEmoji({prefix: 'emojis', emojiId: BigInt(e.emoji_id), imageBuffer});
+			if (!dryRun)
+				await deps.avatarService.uploadEmoji({prefix: 'emojis', emojiId: BigInt(e.emoji_id), imageBuffer, format});
 			ledger.storage_keys.push(`emojis/${e.emoji_id}`);
 		};
 		if (!e.guild_id) {
@@ -1217,6 +1218,7 @@ async function main(): Promise<void> {
 					prefix: 'stickers',
 					stickerId: BigInt(s.sticker_id),
 					imageBuffer: processed.imageBuffer,
+					format: processed.format,
 				});
 			ledger.storage_keys.push(`stickers/${s.sticker_id}`);
 			return processed.animated;

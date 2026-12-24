@@ -413,6 +413,46 @@ describe('ImportExpressionReplace', () => {
 		expect(env.upsertedMessages).toEqual([]);
 	});
 
+	it('compares an SVG unstripped, as the upload stores it', async () => {
+		const svg = Uint8Array.from([1, 2, 3, 99]);
+		const env = makeFakeEnv({
+			s3: {'emojis/100': svg},
+			stripBytes: (buf) => buf.slice(0, 3),
+		});
+		env.deps.avatarService.processEmoji = async ({base64Image}) => ({
+			imageBuffer: Buffer.from(base64Image, 'base64'),
+			animated: false,
+			format: 'svg',
+		});
+
+		const res = await applyExpressionReplacements(
+			[
+				{
+					kind: 'emoji',
+					old_id: '100',
+					new_id: '200',
+					guild_id: '10',
+					prev_guild_id: '10',
+					name: 'Foxxy',
+					prev_name: 'Foxxy',
+					animated: false,
+					file: {path: 'a.svg', name: 'a.svg'},
+				},
+			],
+			env.deps,
+			{
+				dryRun: false,
+				bucket: 'cdn',
+				read: () => Buffer.from(svg).toString('base64'),
+				operatorUserId: '1',
+			},
+		);
+
+		expect(res.done).toEqual([]);
+		expect(res.unchanged).toEqual([{kind: 'emoji', old_id: '100', new_id: '200', sha256: sha256(svg)}]);
+		expect(env.uploads).toEqual([]);
+	});
+
 	it('migrates even when S3 old_id holds identical bytes when force: true', async () => {
 		const bytes = Uint8Array.from([5, 6, 7]);
 		const env = makeFakeEnv({
