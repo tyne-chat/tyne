@@ -165,9 +165,10 @@ closes these gaps (tyne-chat/tyne#905):
 - While two nodes run, each logs `Fork dispatch trace:` lines saying where a community's requests
   went (`fork/dispatch_trace.gleam`); read them first when a handoff loses an event.
 
-Rehearse a change to drain, handoff or ownership with the maintainers' rehearsal before deploying
-it. A handoff between two builds also needs every record it carries to keep its shape: a deploy
-rehearses that handoff first (tyne-chat/tyne#1147, #1152).
+Before changing drain, handoff or ownership, change the model of it in `formal/` and run that
+("Formal checks", below). Rehearse the change with the maintainers' rehearsal before deploying it. A
+handoff between two builds also needs every record it carries to keep its shape: a deploy rehearses
+that handoff first (tyne-chat/tyne#1147, #1152).
 
 ## Network calls
 
@@ -307,3 +308,18 @@ old node would stop before its presences move. How the API sends the fork's even
   contains one of the words) and `gateway_bouncer_test` (`CHECKS.md`). They need Gleam 1.19.2,
   Erlang/OTP 28 and Cargo; the `build` stage of `Dockerfile` has all three. The test run needs no
   NATS: its connection errors in the log are expected.
+
+## Formal checks (`formal/`)
+
+Fork-owned, run by hand, in no CI and no nightly: `formal/run.sh tla|concuerror|eta`. They search the
+orders in which things can happen, which a test fixes to one. `formal/README.md` says which tool
+answers what, what each has found, how to read a failure, and the traps.
+
+- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode. Change the
+  model first when you change a move, and keep it in step with the code: nothing else does.
+- **Concuerror** (`formal/concuerror/`): every order of a few processes over real modules on one node,
+  for code where processes share a table and rely on "only if unchanged".
+- **eta** (`formal/eta/`): two whole simulated gateway nodes, with random orders from a seed that can
+  be repeated.
+
+A counterexample is a bug only once a test on the real code fails too.
