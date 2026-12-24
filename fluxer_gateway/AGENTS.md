@@ -141,6 +141,10 @@ closes these gaps (tyne-chat/tyne#905):
   (tyne-chat/tyne#1163). The node that passed the request on now runs it itself when it still runs
   the community (`fork/guild_still_here.gleam`). A community that runs on no node keeps the
   refusal: nobody is connected to it, but its push notifications for that event are lost.
+- A community still loading on a node as another one became its owner was started there too: two
+  copies, and at the drain the older one replaced the owner's, undoing changes made in between.
+  `guild/manager/shard.gleam` `load_and_start` asks `router.start_allowed` again after the load and
+  drops the copy; who waited asks again and reaches the owner (tyne-chat/tyne#1340).
 - A session that moved in the same moment as its presence waited for an answer that never came,
   then reconnected, so its user flashed offline: `session/departure.gleam` takes `PresenceMoved`,
   or the presence's end, as the answer (tyne-chat/tyne#1337). As the moved presence sends to the old
@@ -210,6 +214,7 @@ limit.
 | `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
+| `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337) | two arms, one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
@@ -270,6 +275,7 @@ old node would stop before its presences move. How the API sends the fork's even
   `fork/wire_records_test.gleam` (the cross-node push records, above),
   `fork/discovery_first_lookup_test.gleam`,
   `fork/departure_presence_gone_test.gleam`,
+  `fork/late_load_test.gleam` (a load that ends after another node took over),
   `fork/entrypoint_cookie_test.gleam` with `support/fork_entrypoint.gleam` (the entrypoint starts real
   nodes: the cookie arrives and is not among erl's arguments). Rust:
   `tools/dev/tests/fork_gateway_cookie.rs` (the dev nodes' cookie, none in the templates),
