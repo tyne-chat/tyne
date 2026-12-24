@@ -62,6 +62,8 @@ import type {
 	MessageSnapshot,
 } from '@app/api/database/types/MessageTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
+import {applyClaims, type ClaimEntry, type PlanClaim} from '@app/api/discord_import/ImportClaim';
+import {rowsNaming} from '@app/api/discord_import/ImportClaimRows';
 import {applyEmojiFates, type PlanEmojiFate} from '@app/api/discord_import/ImportEmojiFates';
 import {sendExpressionLists} from '@app/api/discord_import/ImportExpressionLists';
 import {moveEmojiRow, moveStickerRow} from '@app/api/discord_import/ImportExpressionMoves';
@@ -99,7 +101,12 @@ import {
 	setInjectedSnowflakeService,
 	setInjectedWorkerService,
 } from '@app/api/middleware/ServiceRegistry';
-import {getCacheService, getEntityAssetService, getInviteRepository} from '@app/api/middleware/ServiceSingletons';
+import {
+	getCacheService,
+	getEntityAssetService,
+	getInviteRepository,
+	getReadStateRepository,
+} from '@app/api/middleware/ServiceSingletons';
 import {getMessageSearchService, initializeSearch} from '@app/api/SearchFactory';
 import {ChannelState, MessageReactions, Messages, MessagesByAuthorV2} from '@app/api/Tables';
 import {JetStreamWorkerQueue} from '@app/api/worker/JetStreamWorkerQueue';
@@ -372,6 +379,8 @@ interface Plan {
 	moved_from?: PlanMovedFrom | null;
 	/** Its decision skips it now: what imports of it wrote is removed (ImportMove.ts). */
 	removal?: (PlanRemoval & {parent_id?: string | null; parent_created?: boolean}) | null;
+	/** Placeholders whose people have joined Tyne, handed to their accounts and deleted, last (ImportClaim.ts). */
+	claims?: Array<PlanClaim>;
 }
 type Kind = 'message' | 'placeholder' | 'persona' | 'emoji' | 'sticker';
 interface Ledger {
@@ -399,7 +408,10 @@ interface Ledger {
 	copied_media: number;
 	/** Objects an earlier import wrote that this run brought up to date. */
 	updated: Record<Kind, Array<string>>;
-	removed: {message: Array<string>};
+	removed: {message: Array<string>; placeholder?: Array<string>; persona?: Array<string>};
+	/** Placeholders handed to the Tyne users they stood for, and those the run would not (ImportClaim.ts). */
+	claims?: Array<ClaimEntry>;
+	refused_claims?: Awaited<ReturnType<typeof applyClaims>>['refused'];
 	/** Messages this run moved here from where an earlier import wrote them (ImportMove.ts). */
 	moved?: Array<string>;
 	/** Changes made on Tyne that this run kept, by what they were. */
@@ -1737,6 +1749,13 @@ async function main(): Promise<void> {
 	// messages people wrote on Tyne, point here now; and a channel, DM or thread an import made that the move or a
 	// removal left empty is deleted (ImportMove.ts).
 	const origins = [Config.endpoints.webApp, plan.origin ?? Config.endpoints.webApp];
+	const reindex = async (place: ChannelID) => {
+		await workerService.addJob(
+			'indexChannelMessages',
+			{channelId: place.toString()},
+			{jobKey: `discord-import-reindex-${place}-${Date.now()}`, maxAttempts: 3},
+		);
+	};
 	const tidy = async (place: string | null | undefined, created: boolean | undefined) => {
 		if (!place || !created) return;
 		const done = await deleteIfEmpty({channelId: id<ChannelID>(place), deps: moveDeps, dryRun});
@@ -1783,6 +1802,32 @@ async function main(): Promise<void> {
 		await tidy(plan.removal.parent_id, plan.removal.parent_created);
 	}
 
+	if (plan.claims?.length) {
+		const claims: Array<ClaimEntry> = [];
+		ledger.claims = claims;
+		const {refused} = await applyClaims({
+			claims: plan.claims,
+			deps: {
+				...moveDeps,
+				personaRepository: deps.personaRepository,
+				readStateService: deps.readStateService,
+				readStates: getReadStateRepository(),
+				members: deps.guildRepository,
+				rowsNaming,
+				reindex,
+				log: (line) => console.log(line),
+			},
+			dryRun,
+			record: (entry) => claims.push(entry),
+			save,
+		});
+		ledger.refused_claims = refused;
+		const done = claims.filter((claim) => claim.done);
+		ledger.removed.placeholder = done.map((claim) => claim.placeholder_id);
+		ledger.removed.persona = done.flatMap((claim) => claim.removed_personas);
+		save();
+	}
+
 	// A plan with no messages (emoji or stickers only) leaves the channel alone.
 	if (plan.messages.length > 0 && !dryRun) {
 		// The channel's oldest bucket is where the API's reads of its history start: history older than
@@ -1795,11 +1840,7 @@ async function main(): Promise<void> {
 		);
 		// Search: the worker reindexes the channel, imported history included (it reads from the
 		// bucket lowered above). A key of its own, so it is not merged with a reindex queued earlier.
-		await workerService.addJob(
-			'indexChannelMessages',
-			{channelId: channelId.toString()},
-			{jobKey: `discord-import-reindex-${channelId}-${Date.now()}`, maxAttempts: 3},
-		);
+		await reindex(channelId);
 	}
 	// Last, so a gateway that cannot be reached fails the run only after everything is written;
 	// applying the plan again sends the lists again (tyne-chat/tyne#660).
@@ -1818,6 +1859,12 @@ async function main(): Promise<void> {
 	ledger.finished_at = new Date().toISOString();
 	save();
 	const count = (kind: Kind) => ledger.updated[kind].length;
+	if (plan.claims?.length)
+		console.log(
+			`${dryRun ? 'would hand' : 'handed'} ${ledger.claims?.length ?? 0} placeholders to the Tyne users they stood for` +
+				`${dryRun ? '' : ` (${ledger.removed.placeholder?.length ?? 0} deleted)`}, and ` +
+				`${dryRun ? 'leave' : 'left'} ${ledger.refused_claims?.length ?? 0} as they were`,
+		);
 	if (rewritten) console.log(`wrote again ${rewritten} messages an interrupted run had left unrecorded`);
 	console.log(
 		`done${dryRun ? ' (dry run: nothing written)' : ''}: created ${ledger.messages.length} messages, ` +
