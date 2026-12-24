@@ -1,0 +1,79 @@
+diff --git a/src/eta_net.erl b/src/eta_net.erl
+index 40322d5..e7e7cbd 100644
+--- a/src/eta_net.erl
++++ b/src/eta_net.erl
+@@ -3142,6 +3142,11 @@ does for a VM monitor that has fired. It returns `true`, or `false` with the
+ -endif.
+ -spec demonitor(reference(), list()) -> boolean().
+ demonitor(Ref, Opts) ->
++    %% Tyne: a DOWN still on the link never arrives after a demonitor.
++    _ = case running() andalso ets:take(?CHAN, {down, Ref}) of
++        [{_, T}] -> eta_time:cancel_timer(T);
++        _ -> ok
++    end,
+     case running() andalso ets:take(?MONS, Ref) of
+         [{Ref, _W, _T, _O, Tag, _Seq}] ->
+             flush_down(lists:member(flush, Opts), Tag, Ref),
+@@ -3265,9 +3270,24 @@ by_seq(Mons) ->
+ %% than that the row must be gone before anything can ask about it again. Direct
+ %% rather than routed: a DOWN is a signal, and a cut channel must not be able to
+ %% swallow the announcement of the cut.
+-fire({Ref, Watcher, _Target, Object, Tag, _Seq}, Reason) ->
++fire({Ref, Watcher, Target, Object, Tag, _Seq}, Reason) ->
+     true = ets:delete(?MONS, Ref),
+-    _ = quiet_send(Watcher, {Tag, Ref, process, Object, Reason}),
++    Down = {Tag, Ref, process, Object, Reason},
++    %% Tyne: a DOWN from another node keeps its place behind the messages
++    %% already on that link, as Erlang's signal order demands.
++    _ = case Reason =/= noconnection andalso is_pid(Target) andalso link_key(Target, Watcher) of
++        Link = {link_last, _, _} ->
++            Now = now_ms(),
++            {Last0, _} = channel(Target, Watcher, Now),
++            case max(Now, max(Last0, link_last(Link, Now)) + 1) of
++                At when At =< Now -> quiet_send(Watcher, Down);
++                At ->
++                    T = eta_time:deliver_after(At - Now, Watcher, Down),
++                    true = ets:insert(?CHAN, {{down, Ref}, T}),
++                    ok = put_link_last(Link, At)
++            end;
++        _ -> quiet_send(Watcher, Down)
++    end,
+     case Reason of
+         noconnection -> bump(noconnection);
+         _ -> ok
+diff --git a/src/eta_time.erl b/src/eta_time.erl
+index 4e90981..ba2c057 100644
+--- a/src/eta_time.erl
++++ b/src/eta_time.erl
+@@ -454,7 +454,7 @@ cancel_timer(Ref) ->
+         true ->
+             case ets:take(?REFS, Ref) of
+                 [] ->
+-                    real_or_false(erlang:cancel_timer(Ref));
++                    real_or_false(fun() -> erlang:cancel_timer(Ref) end);
+                 [{Ref, {real, RealRef}}] ->
+                     erlang:cancel_timer(RealRef);
+                 [{Ref, Key = {Deadline, _Seq}}] ->
+@@ -466,9 +466,11 @@ cancel_timer(Ref) ->
+ %% A ref that the wheel does not hold is an `erlang` timer in real time. In
+ %% simulated time the ref is a timer that has fired, and `erlang` answers `false`
+ %% for it.
+-real_or_false(Answer) ->
++%% Tyne: ask only in real time. The answer comes from another scheduler of the
++%% VM, and waiting for it ends the caller's step outside the schedule.
++real_or_false(Ask) ->
+     case realtime_running() of
+-        true -> Answer;
++        true -> Ask();
+         false -> false
+     end.
+ 
+@@ -499,7 +501,7 @@ read_timer(Ref) ->
+             erlang:read_timer(Ref);
+         true ->
+             case ets:lookup(?REFS, Ref) of
+-                [] -> real_or_false(erlang:read_timer(Ref));
++                [] -> real_or_false(fun() -> erlang:read_timer(Ref) end);
+                 [{Ref, {real, RealRef}}] -> erlang:read_timer(RealRef);
+                 [{Ref, {Deadline, _Seq}}] -> max(0, Deadline - now_ms())
+             end
