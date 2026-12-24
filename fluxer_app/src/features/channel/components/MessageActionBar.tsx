@@ -368,10 +368,12 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 		const canBookmark = message.isUserMessage() && supportsInteractiveActions;
 		const saved = SavedMessageState.get(message.id);
 		useEffect(() => {
+			// Fork: only the bar on show asks; every bar hovered before stays mounted and hears Shift (tyne-chat/tyne#1344).
+			if (!isActive) return;
 			if (showFullActions && canBookmark && message.state === MessageStates.SENT) {
 				SavedMessageCommands.refreshSavedStateIfStale(message.channelId, message.id);
 			}
-		}, [showFullActions, canBookmark, message.state, message.channelId, message.id]);
+		}, [isActive, showFullActions, canBookmark, message.state, message.channelId, message.id]);
 		const copyableMessageText = useMemo(() => getEffectiveContent(message), [message]);
 		const handlers = useMemo(
 			() => createMessageActionHandlers(message, {i18n, channel: permissions.channel}),
