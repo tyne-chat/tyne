@@ -203,7 +203,7 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
               list.each(queued, hand_stream(departure, _))
               Departure(..departure, streams:)
             }
-            None -> departure
+            None -> presence_down(state, departure, monitor)
           }
       }
     Inbox(SocketDown(_)) -> departure
@@ -245,6 +245,10 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
     Ctl(control.HandOff(_, reply)) -> {
       process.send(reply, False)
       departure
+    }
+    Ctl(control.PresenceMoved) -> {
+      relay_control(departure, control.PresenceMoved)
+      presence_answered(departure, kept: True)
     }
     Ctl(message) -> {
       relay_control(departure, message)
@@ -298,6 +302,8 @@ fn finish(state: State, departure: Departure) -> Nil {
       },
     ),
   )
+  // Fork: see `linger`.
+  linger(state, departure, clock.monotonic_ms() + linger_ms)
 }
 
 fn drain(
@@ -308,5 +314,58 @@ fn drain(
   case process.selector_receive(selector, 0) {
     Error(Nil) -> departure
     Ok(incoming) -> drain(state, selector, pass(state, departure, incoming))
+  }
+}
+
+// Fork: a presence that finished its own move before it read our repoint
+// answers with neither yes nor no, and upstream waited for it for the whole
+// `relay_ms`, holding up everything the new session is sent; then the new
+// session reconnected, and its user flashed offline (tyne-chat/tyne#1337).
+// `PresenceMoved` is the presence's last word: the new session renews its link
+// on the copy passed on to it, so there is nothing left to wait for or to redo.
+// A presence that is simply gone is an answer too.
+fn presence_answered(departure: Departure, kept kept: Bool) -> Departure {
+  case departure.presence {
+    AwaitingPresence -> Departure(..departure, presence: PresenceDone(kept:))
+    NoPresence | PresenceDone(_) -> departure
+  }
+}
+
+fn presence_down(
+  state: State,
+  departure: Departure,
+  monitor: Monitor,
+) -> Departure {
+  case state.presence {
+    PresenceUp(_, Some(watched)) if watched == monitor ->
+      presence_answered(departure, kept: False)
+    _ -> departure
+  }
+}
+
+// Fork: far longer than the new session takes to link up again, and no deploy
+// waits for it: the session's row went before its departure began.
+pub const linger_ms = 1000
+
+// Fork: the presence that took over from one that moved knows this session's
+// old process until the new session has linked up, so what it sends in between
+// (a direct message, for example) comes here and would be lost with this
+// process (tyne-chat/tyne#1342). So the process goes on passing that on for a
+// moment after it has told the new session that it is done. What communities
+// send is left out: the new session joins those that did not follow it afresh,
+// and may have it already.
+fn linger(state: State, departure: Departure, until: Int) -> Nil {
+  let left = int.max(0, until - clock.monotonic_ms())
+  case process.selector_receive(selector(state), left) {
+    Error(Nil) -> Nil
+    Ok(Down(monitor)) if monitor == departure.watch -> Nil
+    Ok(incoming) -> {
+      let departure = case incoming {
+        Inbox(session.Dispatch(..)) | Inbox(session.Terminate(_)) | Ctl(_) ->
+          pass(state, departure, incoming)
+        Inbox(_) | Down(_) -> departure
+      }
+      linger(state, departure, until)
+    }
   }
 }
