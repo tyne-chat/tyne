@@ -221,7 +221,7 @@ search like that ✕, at every width, and moves focus to the message box.
 | Scrolling | one page per entry into a trigger region, none while one loads; a page that grew the list under 100 px pauses loading until the user scrolls away |
 | Typing in search | per `from:`/`mentions:` value and per plain word, `GET /channels/:id/persona-mentions?q=…&limit=500` 60 ms after the last change, unless an answer under the limit from the last 15 minutes holds the word (it contains that answer's query, `''` included; tyne-chat/tyne#321; `lexical/composer/useAutocompletePersonaSearch.ts`). Not shared, failures not remembered: a word no answer holds costs one request per pause (tyne-chat/tyne#317) |
 | Opening pins | one GET the first time; a failure is recorded, not retried. Upstream's popout also acks unseen pins (one POST) and loads the authors' missing members |
-| Shift over a message | one `GET /channels/:id/messages/:id?with_saved=true` for the bar on show, when its bookmark state is missing or stale (10 minutes, or a resumed connection). The bars of messages hovered before stay mounted and hear Shift too, so anything `MessageActionBarCore` fetches must check `isActive` (tyne-chat/tyne#1344) |
+| Shift over a message | one `GET /channels/:id/messages/:id?with_saved=true` for the bar on show, when its bookmark state is missing or stale (10 minutes, or a resumed connection). The bars of messages hovered before stay mounted but hidden: they do not listen for Shift (`useShiftKey(… && isActive)`), so they neither ask nor redraw (tyne-chat/tyne#1344, tyne-chat/tyne#1353). The bar shows and starts listening in one render, so it never appears compact while Shift is held |
 | A reaction, "Change persona" | one request each (429 retries are messaging's). In "Your reactions" and "React as…", one per toggle; opening them sends none ("React as…" refreshes the personas, behind `fetchPersonas`' 2 s cooldown) |
 | Saving an inline edit with new files | one plan request, one PUT per file (or its parts), one completion when an upload was in parts, one PATCH; or, with no presigned uploads or when the plan request fails, one multipart PATCH. Only on Save. A failure shows once, is not retried, and leaves the files in the box |
 
@@ -233,7 +233,7 @@ that counts requests (root `AGENTS.md`, "Network calls").
 ## Tests
 
 - **Here (fork):** `MessagePersonaAccount.test.tsx`, `MessageActionBarQuickReaction.test.tsx` (also
-  `EmojiRenderer` pins), `ForkMessageActionBarSavedRefresh.test.tsx` (counts Shift's requests),
+  `EmojiRenderer` pins), `ForkMessageActionBarShift.test.tsx` (counts Shift's requests and redraws),
   `MessageReactionsContextMenu.test.tsx`, `useCollapsedPanelBadges.test.ts`,
   `HeaderOverflowLayout.test.ts`,
   `PersonaSearchSuggestions.test.ts`, `TimestampModal.test.tsx`, `TimestampModalPreview.test.ts`,
