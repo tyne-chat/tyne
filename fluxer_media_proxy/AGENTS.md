@@ -64,7 +64,8 @@ Upstream resizes emoji and stickers with `ResizeMode::Cover`, which crops them t
 square. The apps square every still sticker before upload, so that crop removed nothing from those,
 but it cut the still frame of animated stickers (uploaded as they are) and stickers kept at their
 original size (tyne-chat/tyne#658). The fork scales stickers with `ResizeMode::Fit` instead: the whole
-image, shrunk to fit the box, never enlarged. Emoji keep the crop. The apps show stickers with
+image, shrunk to fit the box. A raster sticker is never enlarged; an SVG one is drawn at the size
+asked for. Emoji keep the crop. The apps show stickers with
 `object-fit: contain` on the web and sized from their aspect ratio on the phone. The transform cache
 key includes the resize mode, so cropped copies cached before the change are not reused.
 
