@@ -54,6 +54,8 @@ type State {
     poll_interval_ms: Int,
     peers: List(Node),
     subscribers: List(#(Pid, Subject(PeersChanged))),
+    // Fork: whether `peers` comes from a lookup (tyne-chat/tyne#1338).
+    answered: Bool,
   )
 }
 
@@ -122,6 +124,8 @@ fn start(settings: Settings) -> Result(actor.Started(Nil), actor.StartError) {
         ),
         peers: peers(),
         subscribers: [],
+        // Fork: nothing to look up, or known from before a restart.
+        answered: source_from(settings) == NoSource || peers() != [],
       )
     put_peers(FluxerGatewayClusterPeers, state.peers)
     process.send(self, Poll)
@@ -189,7 +193,13 @@ fn add_subscriber(state: State, subscriber: Subject(PeersChanged)) -> State {
         True -> state
         False -> {
           let _ = process.monitor(pid)
-          process.send(subscriber, PeersChanged(state.peers))
+          // Fork: before the first answer it hears nothing rather than "no
+          // peers", which would let a new node join as a cluster of one
+          // (tyne-chat/tyne#1338); `apply` tells it later.
+          case state.answered {
+            True -> process.send(subscriber, PeersChanged(state.peers))
+            False -> Nil
+          }
           State(..state, subscribers: [#(pid, subscriber), ..state.subscribers])
         }
       }
@@ -242,7 +252,7 @@ fn apply(state: State, found: List(Node)) -> State {
   list.each(state.subscribers, fn(entry) {
     process.send(entry.1, PeersChanged(found))
   })
-  State(..state, peers: found)
+  State(..state, peers: found, answered: True)
 }
 
 fn resolve(dns_name: String) -> Result(List(String), String) {
