@@ -153,6 +153,9 @@ closes these gaps (tyne-chat/tyne#905):
 - A node whose first DNS lookup was slow or failed took "no answer yet" for "no peers" and joined
   as a cluster of one: `cluster/discovery.gleam` tells its subscribers nothing before the first
   answer. Membership's own deadline still lets a node start without DNS (tyne-chat/tyne#1338).
+- A community that died between the freeze of a move that was called off and the thaw left the
+  people in its call in the room: `guild/handoff/freeze.gleam` `abandon` looks once more when the
+  community has thawed or is gone (tyne-chat/tyne#1343).
 - While two nodes run, each logs `Fork dispatch trace:` lines saying where a community's requests
   went (`fork/dispatch_trace.gleam`); read them first when a handoff loses an event.
 
@@ -217,6 +220,7 @@ limit.
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337) | two arms, one call; appended block |
+| `guild/handoff/freeze.gleam` | `abandon` ends with `release_once_thawed`, appended (tyne-chat/tyne#1343) | one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
 | `rpc/server.gleam` | `execute_guild`'s forward pipes its answer through `guild_still_here.or_here` | one pipe |
 | `rpc/server.gleam`, `guild/rpc/infra.gleam`, `guild/manager/shard.gleam` | `execute_guild`'s forward, `handle`'s `start_or_lookup` and `incumbent` each pipe their result through `dispatch_trace` | one pipe each |
@@ -276,6 +280,7 @@ old node would stop before its presences move. How the API sends the fork's even
   `fork/discovery_first_lookup_test.gleam`,
   `fork/departure_presence_gone_test.gleam`,
   `fork/late_load_test.gleam` (a load that ends after another node took over),
+  `fork/remains_after_thaw_test.gleam`,
   `fork/entrypoint_cookie_test.gleam` with `support/fork_entrypoint.gleam` (the entrypoint starts real
   nodes: the cookie arrives and is not among erl's arguments). Rust:
   `tools/dev/tests/fork_gateway_cookie.rs` (the dev nodes' cookie, none in the templates),
