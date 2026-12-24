@@ -1,0 +1,117 @@
+# Formal checks of the gateway
+
+A test fixes one order of events. The bugs in the gateway's handover needed an order nobody had
+thought of, so these three tools search the orders instead. They run by hand, in no CI and no
+nightly (tyne-chat/tyne#1339 has the survey, the comparison of the two cluster modes and the reasons).
+
+```bash
+fluxer_gateway/formal/run.sh tla                       # all models, about half a minute
+fluxer_gateway/formal/run.sh concuerror                # all programs, about ten minutes
+fluxer_gateway/formal/run.sh concuerror ip_sweep       # one of them
+fluxer_gateway/formal/run.sh eta                       # every scenario, 100 seeds each
+fluxer_gateway/formal/run.sh eta slow_load 300         # one scenario, 300 seeds
+fluxer_gateway/formal/run.sh eta slow_load =7          # one seed, told step by step
+```
+
+It needs Docker and git, fetches the tools at fixed versions into `~/.cache/tyne-gateway-formal`
+(`FORMAL_WORK`), and runs everything in containers with a memory and a time limit, on a copy of the
+working tree. One run at a time in one `FORMAL_WORK`. TLA+ and Concuerror compare each result with the
+one written down for it, and say `UNEXPECTED` when they differ; some must fail (below).
+
+## Which one
+
+| | TLA+ | Concuerror | eta |
+|---|---|---|---|
+| Runs | a model written by hand | the real modules | the real gateway, two nodes |
+| Orders | all | all, of a few processes | random, from a seed |
+| Smallest step | what the model says | one operation on a table, one message | a whole message handler |
+| Several nodes, network, clock | as modelled | no | yes, simulated |
+| Good for | the design of a move, before writing it | "only if unchanged" steps on a shared table | what nobody thought of |
+| Cannot show | that the code does what the model says | anything between nodes | that there is no failure |
+
+Start with TLA+ for a change to who owns what and when. Use Concuerror when several processes write one
+ETS table, atomics or a counter. Use eta after a change to the handover, or to look for new problems.
+
+**A counterexample is a bug only once a test on the real code fails too.** The first small model showed
+refusals that the real router retries. Write that test in `test/fluxer_gateway/fork/`, where it runs
+every night; these tools only find what to test.
+
+## TLA+ (`tla/`)
+
+`Membership.tla` is the move of one community between two nodes in the mode production runs;
+`Bouncer.tla` is the same in upstream's other mode, with the same properties: nobody is refused,
+nothing is lost or delivered twice, one copy is left, everything settles. Each `.cfg` is one question.
+Its first line is the expected result: `pass`, or the property that must fail. TLC writes the steps that
+lead to a failure to `$FORMAL_WORK/tla/<name>.out`.
+
+- `*-before-1163`, `-1340`, `-1341` switch a fix off and must fail. If one passes, the model no longer
+  sees that bug.
+- `*-reached` must fail: they show that the other checks do reach the end of a move.
+- `KNOWN GAP` marks what is still open in membership mode. All need the two nodes to disagree about who
+  is up, or an answer many seconds late; none has been seen in a deploy.
+- `bouncer-crash` and `bouncer-graceful` fail because a community waits for ever when the only bouncer
+  restarts during a move. This is why one bouncer on one host is no improvement.
+
+**Limits:** no clock (whatever waits for a timer may happen at any moment), one community, a quorum of
+bouncers counted as one, no crash of a node, no calls, voice or push. The models count events and copies,
+not contents. Nothing keeps them in step with the code: change the model first, then the code.
+
+## Concuerror (`concuerror/`)
+
+`gateway_orders.gleam` holds the programs, `programs.txt` what each must give, `stubs/` stand-ins for two
+modules that would reach further. The tool stops at the first order that fails and prints its steps
+(`$FORMAL_WORK/concuerror/<name>.txt`), with file and line.
+
+- It is a fork of parapluu/Concuerror that knows `atomics`; `concuerror.patch` adds the table operations
+  and the process flag that the gateway uses, makes timers of 10 s and more never fire (housekeeping
+  timers re-arm themselves, so a program would never end), and drops a coverage plugin.
+- `sys` calls do not work: it lacks `monitor/3`.
+- Every process, message and time limit multiplies the orders; past 300,000 (five minutes) a program is of
+  no use. Two processes that always act one after the other should be one, and two questions are two
+  programs. Wait for the processes you know before you look for others with `others()`.
+- Check a new program by breaking the code on purpose: `move_called_off` and `move_called_off_call_changes`
+  fail within seconds without the fix of tyne-chat/tyne#1343. A program that waits too little, or looks
+  before everything has ended, passes or fails for the wrong reason; ours did so more often than the gateway.
+- `ip_killed` and `gate_killed` fail for a process killed between two adjacent steps. Nothing in the gateway
+  does that, so they have no issue; they are here so that a change that makes it matter is noticed.
+
+## eta (`eta/`)
+
+Two simulated nodes run the gateway's own processes in one Erlang VM. eta rewrites the compiled modules
+(`gw_build.erl`) so that it decides who runs next, how long a message takes and what time it is.
+`eta_rig.gleam` boots 19 of the gateway's supervised children on a node and plays the people connected to
+it; `gw_stub.erl` is NATS and the API. A scenario is a script of what happens when (`gw_run.erl`), and
+`gw_sut.erl` judges the end: every event answered "ok" reached whom it was for, once; or the copy that is
+left has every change.
+
+- One seed gives one schedule, until something is compiled again: a seed only means something for one
+  build. Look at a failure (`=seed`) before changing anything.
+- How many seeds it takes to see a bug: without the fixes, `slow_load` failed for 22 of 60 seeds,
+  `account_event` for 16 of 200 and `drain` for 3 of 250. A pass of ten seeds says little: seed 406 of
+  `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an event itself.
+- "not repeatable" must be 0. It counts the runs in which something outside eta answered in real time:
+  usually the code server, for a module that `gw_run.erl` did not load beforehand, or a call that
+  another scheduler of the VM answers. `logger:set_primary_config(level, warning)` in `gw_run:setup/0`
+  makes eta say which.
+- Keep a scenario sparse. With hundreds of events about one seed in four ran differently the second time,
+  for a reason not found.
+- `eta.patch` keeps a process's `DOWN` behind the messages it sent before, as Erlang promises between two
+  nodes (without it the rig reported losses that cannot happen), and stops eta from asking the real VM
+  about a timer that has fired.
+- An id decides which node owns a community or an account: `gw_run:owners([2000000001, ...])` says which.
+- The rig starts the children of `app/supervisor.gleam` by hand. When upstream changes them, or a type in
+  `test/support/`, it stops compiling: compare the list in `eta_rig.gleam` with that file.
+
+## What they found
+
+| Issue | What | Found by |
+|---|---|---|
+| tyne-chat/tyne#1336 | the app waited for a connection attempt it had given up | reading, while modelling |
+| tyne-chat/tyne#1337 | a session waited for a presence that had moved in the same moment | reading; eta on a whole handover |
+| tyne-chat/tyne#1338 | a node joined as a cluster of one before its first DNS answer | reading |
+| tyne-chat/tyne#1340 | two copies of a community that loads slowly, and the older one won | TLA+; eta, on its seventh seed |
+| tyne-chat/tyne#1341 | an event right behind a community's move was lost | TLA+ |
+| tyne-chat/tyne#1342 | the same for an account's events | eta |
+| tyne-chat/tyne#1343 | people stayed in a call after a community died during a move that was called off | Concuerror |
+
+`test/fluxer_gateway/fork/` has a test on the real code for each of the gateway's.
