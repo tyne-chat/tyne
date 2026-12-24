@@ -54,8 +54,8 @@ The URL's extension and `size` are ignored.
   exposes nothing new.
 - SVG is never sent as it is from the media origin, since it can carry scripts. HEIC, HEIF and
   JPEG XL would not display. All of them become a lossless PNG. A raster image keeps its own size.
-  An SVG is drawn at its declared size, shrunk to at most 1024×1024 for avatars or 2048×1152 for
-  banners (the transform never enlarges).
+  An SVG is drawn from the vector, fitted to 1024×1024 for avatars or 2048×1152 for banners, whatever
+  size it declares.
 - The app's side: `fluxer_app/src/features/user/utils/ForkOriginalImageUrl.ts`.
 
 ## Stickers are scaled to fit
