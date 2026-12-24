@@ -48,6 +48,9 @@ import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/result
 
+// Fork imports.
+import fluxer_gateway/fork/late_presence_inputs
+
 fn init_timeout_ms() -> Int {
   durations.presence().server_init_timeout_ms
 }
@@ -814,6 +817,12 @@ fn step(server: Server, input: Input(Monitor)) -> Result(Server, Nil) {
       let server = perform_all(server, before)
       let _ = perform_all(server, state.terminate(server.state))
       leftovers.release(state.user(server.state), process.self())
+      late_presence_inputs.pass_on(
+        state.user(server.state),
+        server.inbox,
+        input,
+        moved: state.has_moved(machine),
+      )
       Error(Nil)
     }
     False -> list.try_fold(replayed, perform_all(server, effects), run)

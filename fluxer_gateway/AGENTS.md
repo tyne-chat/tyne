@@ -141,6 +141,12 @@ closes these gaps (tyne-chat/tyne#905):
   (tyne-chat/tyne#1163). The node that passed the request on now runs it itself when it still runs
   the community (`fork/guild_still_here.gleam`). A community that runs on no node keeps the
   refusal: nobody is connected to it, but its push notifications for that event are lost.
+- An event sent to a community's or presence's old process just as it moved was confirmed to the
+  API and then lost: that process stopped at once. It now takes its row out of the table, passes
+  on what still arrives for 1 s, and then stops (`fork/late_guild_events.gleam`, only when another
+  node owns the community; `fork/late_presence_inputs.gleam`). A drain does not wait for it, as it
+  counts rows. Both nodes need this code, so it works from the second deploy that has it
+  (tyne-chat/tyne#1341, #1342).
 - A community still loading on a node as another one became its owner was started there too: two
   copies, and at the drain the older one replaced the owner's, undoing changes made in between.
   `guild/manager/shard.gleam` `load_and_start` asks `router.start_allowed` again after the load and
@@ -217,6 +223,8 @@ limit.
 | `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
+| `fork/late_guild_events.gleam`, `fork/late_presence_inputs.gleam` | what reaches a community's or presence's old process just after it moved goes on to the new one for 1 s (tyne-chat/tyne#1341, #1342) | fork-owned |
+| `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; one call |
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337) | two arms, one call; appended block |
@@ -277,10 +285,10 @@ old node would stop before its presences move. How the API sends the fork's even
   `fork/rpc_drain_test.gleam` (who leaves the queue group at the drain),
   `fork/presence_route_test.gleam` (a lone or bouncer node keeps its presences),
   `fork/wire_records_test.gleam` (the cross-node push records, above),
-  `fork/discovery_first_lookup_test.gleam`,
-  `fork/departure_presence_gone_test.gleam`,
-  `fork/late_load_test.gleam` (a load that ends after another node took over),
-  `fork/remains_after_thaw_test.gleam`,
+  `fork/late_events_scenario_test.gleam` with `support/fork_late_events_peer.gleam` (two real nodes:
+  events sent to a moved community's and a moved presence's old process), `fork/late_load_test.gleam`
+  (a load that ends after another node took over), `fork/departure_presence_gone_test.gleam`,
+  `fork/discovery_first_lookup_test.gleam`, `fork/remains_after_thaw_test.gleam`,
   `fork/entrypoint_cookie_test.gleam` with `support/fork_entrypoint.gleam` (the entrypoint starts real
   nodes: the cookie arrives and is not among erl's arguments). Rust:
   `tools/dev/tests/fork_gateway_cookie.rs` (the dev nodes' cookie, none in the templates),
