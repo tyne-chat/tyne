@@ -301,7 +301,11 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   show an "Imported" tag and no Message, and instead offer Open DM for the viewer's imported
   conversation with them when there is one (`GET /users/@me/imported-conversations/:user_id`; web
   `features/user/state/ForkImportedConversations.ts`, phone `imported_conversation_provider.dart`;
-  tyne-chat/tyne#696), which `POST /users/@me/channels` reopens and no other DM with them.
+  tyne-chat/tyne#696), which `POST /users/@me/channels` reopens and no other DM with them. When the
+  person joins, an import run hands the placeholder to their account
+  (`fluxer_api/src/api/discord_import/ImportClaim.ts`; tyne-chat/tyne#1356): its DMs become theirs,
+  merged into the DM they already have with that person if there is one, whatever else names it names
+  them, and the placeholder is deleted.
 - Link colours: on the web and desktop, links and mentions keep upstream's link colours, not the
   instance's brand colour that upstream gives them (`features/theme/styles/ForkLinkColors.css`,
   imported in `fluxer_app/src/index.tsx` after the generated colour system; tyne-chat/tyne#230).
