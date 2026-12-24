@@ -172,10 +172,10 @@ fn stored_extension(sniffed_mime: &str) -> &'static str {
     }
 }
 
-/// The box a converted image is fitted into. The transform never enlarges. A raster image keeps
-/// its own size: its box is the largest image the proxy decodes. An SVG is drawn at its declared
-/// size, shrunk when it declares more than the largest size the apps store for that kind of asset:
-/// 1024 for avatars, a 2048-wide banner.
+/// The box a converted image is fitted into. The transform never enlarges a raster image, which
+/// keeps its own size: its box is the largest image the proxy decodes. An SVG is drawn from the
+/// vector to fill its box, whatever size it declares: the largest size the apps store for that kind
+/// of asset, 1024 for avatars, a 2048-wide banner.
 fn conversion_size(kind: AssetKind, sniffed_mime: &str) -> (u32, u32) {
     if sniffed_mime != "image/svg+xml" {
         let max = constants::MAX_MEDIA_IMAGE_DIMENSION_DEFAULT;
@@ -367,7 +367,7 @@ mod tests {
         let fixture = fixture();
         for (prefix, declared, expected) in [
             ("avatars", (3000, 3000), (1024, 1024)),
-            ("avatars", (64, 64), (64, 64)),
+            ("avatars", (64, 64), (1024, 1024)),
             ("banners", (3400, 1200), (2048, 723)),
         ] {
             let owner = (6000 + declared.0).to_string();
