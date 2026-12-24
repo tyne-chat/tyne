@@ -27,7 +27,7 @@ const GuildSignalBarSettingsTable = defineTable<GuildSignalBarSettingsRow, 'guil
 	primaryKey: ['guild_id'],
 });
 
-const DmSignalBarSettingsTable = defineTable<DmSignalBarSettingsRow, 'channel_id'>({
+export const DmSignalBarSettingsTable = defineTable<DmSignalBarSettingsRow, 'channel_id'>({
 	name: 'dm_signal_bar_settings',
 	columns: ['channel_id', 'enabled', 'updated_at'] as const,
 	primaryKey: ['channel_id'],
