@@ -58,7 +58,7 @@ interface Target {
 	name: string;
 	animated: boolean;
 	process: PicturesDeps['avatarService']['processEmoji'];
-	upload: (imageBuffer: Uint8Array, animated: boolean) => Promise<void>;
+	upload: (imageBuffer: Uint8Array, format: string, animated: boolean) => Promise<void>;
 	setAnimated: (animated: boolean) => Promise<unknown>;
 }
 
@@ -72,7 +72,8 @@ async function loadTarget(p: PlanPicture, deps: PicturesDeps): Promise<Target | 
 					name: emoji.name,
 					animated: emoji.isAnimated,
 					process: (params) => avatars.processEmoji(params),
-					upload: (imageBuffer) => avatars.uploadEmoji({prefix: 'emojis', emojiId: emoji.id, imageBuffer}),
+					upload: (imageBuffer, format) =>
+						avatars.uploadEmoji({prefix: 'emojis', emojiId: emoji.id, imageBuffer, format}),
 					setAnimated: (animated) => guilds.upsertEmoji({...emoji.toRow(), animated}),
 				}
 			: null;
@@ -84,8 +85,8 @@ async function loadTarget(p: PlanPicture, deps: PicturesDeps): Promise<Target | 
 				name: sticker.name,
 				animated: sticker.animated,
 				process: (params) => avatars.processSticker(params),
-				upload: (imageBuffer, animated) =>
-					avatars.uploadSticker({prefix: 'stickers', stickerId: sticker.id, imageBuffer, animated}),
+				upload: (imageBuffer, format, animated) =>
+					avatars.uploadSticker({prefix: 'stickers', stickerId: sticker.id, imageBuffer, format, animated}),
 				setAnimated: (animated) => guilds.upsertSticker({...sticker.toRow(), animated}),
 			}
 		: null;
@@ -119,7 +120,7 @@ export async function applyPictures(
 		(p.kind === 'emoji' ? emojiGuilds : stickerGuilds).add(target.guildId.toString());
 		if (!options.dryRun) {
 			result.kept.push(await keepOld(p, deps, options));
-			await target.upload(processed.imageBuffer, processed.animated);
+			await target.upload(processed.imageBuffer, processed.format, processed.animated);
 			if (target.animated !== processed.animated) await target.setAnimated(processed.animated);
 		}
 		result.done.push(key);
