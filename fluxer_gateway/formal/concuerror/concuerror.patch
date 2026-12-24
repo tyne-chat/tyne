@@ -1,0 +1,96 @@
+diff --git a/rebar.config b/rebar.config
+index 6c953ea..7e4bda4 100644
+--- a/rebar.config
++++ b/rebar.config
+@@ -67,13 +67,3 @@
+     , tools
+     ]}
+  ]}.
+-
+-{project_plugins, [covertool]}.
+-{cover_enabled, true}.
+-{cover_export_enabled, true}.
+-{covertool,
+- [ {coverdata_files,
+-    [ "eunit.coverdata"
+-    ]}
+- , {include_apps, [concuerror]}
+- ]}.
+diff --git a/src/concuerror_callback.erl b/src/concuerror_callback.erl
+index 5120d6d..0cba539 100644
+--- a/src/concuerror_callback.erl
++++ b/src/concuerror_callback.erl
+@@ -858,6 +858,13 @@ run_built_in(erlang, SendAfter, 3, [0, Dest, Msg], Info)
+     run_built_in(erlang, send, 2, [Dest, ActualMessage], NewInfo),
+   {Ref, FinalInfo};
+ 
++%% Tyne: housekeeping timers (10 s and more) never fire; they re-arm themselves for ever.
++run_built_in(erlang, SendAfter, 3, [Timeout, _Dest, _Msg], Info)
++  when
++    (SendAfter =:= send_after orelse SendAfter =:= start_timer),
++    is_integer(Timeout), Timeout >= 10000 ->
++  get_ref(Info);
++
+ run_built_in(erlang, SendAfter, 3, [Timeout, Dest, Msg], Info)
+   when
+     SendAfter =:= send_after;
+@@ -1040,6 +1047,8 @@ run_built_in(erlang, process_flag, 2, [Flag, Value],
+       ?badarg_if_not(lists:member(Value, [low, normal, high, max])),
+       {Flags#process_flags.priority,
+        Info#concuerror_info{flags = Flags#process_flags{priority = Value}}};
++    fullsweep_after ->
++      {65535, Info};
+     _ ->
+       throw({unsupported_process_flag, {Flag, Value}})
+   end;
+@@ -2212,8 +2221,12 @@ ets_ops_access_rights_map(Op) ->
+     {next, _} -> read;
+     {rename, 2} -> write;
+     {select, _} -> read;
++    {select_count, 2} -> read;
+     {select_delete, 2} -> write;
++    {select_replace, 2} -> write;
++    {take, 2} -> write;
+     {update_counter, 3} -> write;
++    {update_counter, 4} -> write;
+     {update_element, 3} -> write;
+     {whereis, 1} -> none
+   end.
+diff --git a/src/concuerror_dependencies.erl b/src/concuerror_dependencies.erl
+index 7ea3df6..768964a 100644
+--- a/src/concuerror_dependencies.erl
++++ b/src/concuerror_dependencies.erl
+@@ -805,12 +805,16 @@ ets_is_mutating(#builtin_event{ mfargs = {_, Op, [_|Rest] = Args}
+     {member, _} -> false;
+     {next, _} -> false;
+     {select, _} -> false;
++    {select_count, 2} -> false;
++    {select_replace, 2} -> ?deps_with_any;
++    {take, 2} -> with_key(hd(Rest));
+     {SelDelete, 2}
+       when
+         SelDelete =:= select_delete;
+         SelDelete =:= internal_select_delete ->
+       from_delete(hd(Rest));
+     {update_counter, 3} -> with_key(hd(Rest));
++    {update_counter, 4} -> with_key(hd(Rest));
+     {update_element, 3} -> with_key(hd(Rest));
+     {whereis, 1} -> false
+   end.
+@@ -865,12 +869,16 @@ keys_or_tuples(#builtin_event{mfargs = {_, Op, [_|Rest] = Args}}) ->
+     {member, _} -> {keys, [hd(Rest)]};
+     {next, _} -> any;
+     {select, _} -> {matchspec, hd(Rest)};
++    {select_count, 2} -> {matchspec, hd(Rest)};
++    {select_replace, 2} -> any;
++    {take, 2} -> {keys, [hd(Rest)]};
+     {SelDelete, 2}
+       when
+         SelDelete =:= select_delete;
+         SelDelete =:= internal_select_delete ->
+       {matchspec, hd(Rest)};
+     {update_counter, 3} -> {keys, [hd(Rest)]};
++    {update_counter, 4} -> {keys, [hd(Rest)]};
+     {update_element, 3} -> {keys, [hd(Rest)]};
+     {whereis, 1} -> none
+   end.

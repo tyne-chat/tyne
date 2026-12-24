@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Runs the gateway's formal checks and compares each result with the one written down for it
+# (README.md). Needs Docker and git; every step runs in a container with a memory and a time limit.
+#
+#   run.sh tla [configuration...]      the TLA+ models: seconds each, all of them by default
+#   run.sh concuerror [program...]     programs over real modules, in every order on one node
+#   run.sh eta [scenario [seeds]]      two whole simulated gateway nodes, seeded (default: 100 seeds)
+#   run.sh eta scenario =seed          one schedule, step by step, with the gateway's own log
+#
+# FORMAL_WORK    where tools, copies and results go (default: ~/.cache/tyne-gateway-formal)
+# FORMAL_IMAGE   an image with the gateway's toolchain, instead of building the one its Dockerfile names
+# FORMAL_LIMIT   seconds for one program or scenario (default: 900)
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+gateway="$(dirname "$here")"
+work="${FORMAL_WORK:-$HOME/.cache/tyne-gateway-formal}"
+limit="${FORMAL_LIMIT:-900}"
+
+tla_version=1.7.4
+tla_sha256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+java_image=eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
+concuerror_repo=https://github.com/QuinnWilton/Concuerror
+concuerror_commit=2661787d95c6e1681f970a506aeff995618a9b9f
+eta_repo=https://github.com/jessestimpson/eta
+eta_commit=aea7b6bc8f322333caa16807215eda617352cf27
+
+say() { printf '%s\n' "$*" >&2; }
+
+# capped NAME SECONDS MEMORY DOCKER-ARGUMENTS...
+capped() {
+	local name="tyne-formal-$1-$$" seconds="$2" memory="$3" status=0
+	shift 3
+	trap 'docker kill "'"$name"'" >/dev/null 2>&1 || true' EXIT
+	timeout "$seconds" docker run --rm --name "$name" --memory "$memory" --memory-swap "$memory" \
+		--cpus "${FORMAL_CPUS:-4}" --user "$(id -u):$(id -g)" "$@" || status=$?
+	docker kill "$name" >/dev/null 2>&1 || true
+	trap - EXIT
+	[ "$status" -ne 124 ] || say "$1: stopped after $seconds s"
+	return "$status"
+}
+
+# The gateway's own toolchain: its Dockerfile's build stage up to the first line that needs the sources.
+toolchain() {
+	local text tag
+	if [ -z "${FORMAL_IMAGE:-}" ]; then
+		text="$(awk '/^FROM .* AS build$/ { on = 1 } on && /^(WORKDIR|COPY [^-])/ { exit } on' "$gateway/Dockerfile")"
+		text="$text"$'\nENV RUSTFLAGS='
+		tag="tyne-gateway-formal:$(printf '%s' "$text" | sha256sum | cut -c 1-12)"
+		if ! docker image inspect "$tag" >/dev/null 2>&1; then
+			say "building $tag from the gateway's Dockerfile"
+			printf '%s\n' "$text" | docker buildx build --load -t "$tag" - >&2
+		fi
+		FORMAL_IMAGE="$tag"
+	fi
+}
+
+# A tool at one commit, with our patches: sets `tool` to its folder.
+fetch_tool() {
+	local name="$1" repo="$2" commit="$3" patch="$4"
+	tool="$work/$name-${commit:0:8}-$(sha256sum "$patch" | cut -c 1-8)"
+	[ ! -d "$tool" ] || return 0
+	say "fetching $repo at ${commit:0:8}"
+	rm -rf "$tool.part"
+	git init -q "$tool.part"
+	git -C "$tool.part" fetch -q --depth 1 "$repo" "$commit"
+	git -C "$tool.part" checkout -q FETCH_HEAD
+	git -C "$tool.part" apply "$patch"
+	mv "$tool.part" "$tool"
+}
+
+# The gateway as it is in the working tree, with one more test helper, compiled in a copy.
+build_gateway() {
+	local copy="$work/gateway" part
+	mkdir -p "$copy/bouncer_proto"
+	for part in src test bouncer_proto/src; do
+		rm -rf "${copy:?}/$part"
+		cp -R "$gateway/$part" "$copy/$part"
+	done
+	for part in gleam.toml manifest.toml bouncer_proto/gleam.toml bouncer_proto/manifest.toml; do
+		cp "$gateway/$part" "$copy/$part"
+	done
+	cp "$1" "$copy/test/support/"
+	# New times, or the compiler keeps what it built from another version of a file.
+	find "$copy/src" "$copy/test" "$copy/bouncer_proto/src" -name '*.gleam' -exec touch {} +
+	in_toolchain build 900 bridge 'gleam build >/work/gateway-build.log 2>&1 || { tail -40 /work/gateway-build.log; exit 1; }'
+}
+
+# in_toolchain NAME SECONDS NETWORK COMMAND [ARGUMENTS...]
+in_toolchain() {
+	local name="$1" seconds="$2" network="$3" command="$4"
+	shift 4
+	mkdir -p "$work/gateway" "$work/home"
+	capped "$name" "$seconds" 6g --network "$network" -e HOME=/work/home -v "$work:/work" -v "$here:/formal:ro" \
+		-w /work/gateway --entrypoint bash "$FORMAL_IMAGE" -c "$command" bash "$@"
+}
+
+# verdict NAME EXPECTED GOT DETAIL LOG
+wrong=0
+verdict() {
+	if [ "$2" = "$3" ]; then
+		printf 'as expected  %-32s %-14s %s\n' "$1" "$3" "$4"
+	else
+		printf 'UNEXPECTED   %-32s %-14s expected %s; see %s\n' "$1" "$3" "$2" "$5"
+		wrong=1
+	fi
+}
+
+run_tla() {
+	local jar="$work/tla2tools-$tla_version.jar" out="$work/tla" name
+	mkdir -p "$out"
+	if [ ! -f "$jar" ]; then
+		curl -fsSL --retry 3 -o "$jar.part" \
+			"https://github.com/tlaplus/tlaplus/releases/download/v$tla_version/tla2tools.jar"
+		echo "$tla_sha256  $jar.part" | sha256sum -c - >/dev/null
+		mv "$jar.part" "$jar"
+	fi
+	[ "$#" -gt 0 ] || set -- $(cd "$here/tla" && ls -- *.cfg | sed 's/\.cfg$//')
+	for name in "$@"; do rm -f "$out/$name.out"; done
+	capped tla "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$work:/work" -w /tmp "$java_image" sh -c '
+		cp /models/* .
+		for name in "$@"; do
+			case "$name" in membership-*) model=Membership ;; *) model=Bouncer ;; esac
+			java -XX:+UseParallelGC -Xmx3g -cp "/work/'"$(basename "$jar")"'" tlc2.TLC -workers auto -metadir states \
+				-config "$name.cfg" "$model.tla" >"/work/tla/$name.out" 2>&1 || true
+		done' sh "$@"
+	for name in "$@"; do
+		local log="$out/$name.out" got
+		if grep -q 'No error has been found' "$log"; then
+			got=pass
+		elif grep -q 'Temporal properties were violated' "$log"; then
+			got=Settles
+		else
+			got="$(sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated.*/\1/p' "$log" | head -n 1)"
+		fi
+		verdict "$name" "$(sed -n 's/^\\\* expect: //p' "$here/tla/$name.cfg")" "${got:-broken}" \
+			"$(sed -n 's/.* \([0-9,]*\) distinct states found.*/\1 states/p' "$log" | tail -n 1)" "$log"
+	done
+}
+
+run_concuerror() {
+	local out="$work/concuerror" tool list="$here/concuerror/programs.txt" name expected waits log got
+	mkdir -p "$out/stubs"
+	toolchain
+	fetch_tool concuerror "$concuerror_repo" "$concuerror_commit" "$here/concuerror/concuerror.patch"
+	if [ ! -x "$tool/bin/concuerror" ]; then
+		in_toolchain tool 600 bridge 'cd "$1" && rebar3 escriptize >/work/concuerror/build.log 2>&1 || { tail -40 /work/concuerror/build.log; exit 1; }' "/work/$(basename "$tool")"
+	fi
+	build_gateway "$here/concuerror/gateway_orders.gleam"
+	in_toolchain stubs 120 none 'rm -f /work/concuerror/stubs/*.beam
+		erlc +debug_info -o /work/concuerror/stubs /formal/concuerror/*.erl /formal/concuerror/stubs/*.erl'
+	[ "$#" -gt 0 ] || set -- $(sed -n '/^#/!s/ .*//p' "$list")
+	for name in "$@"; do
+		IFS='|' read -r _ expected waits _ < <(grep "^$name |" "$list") || { say "programs.txt has no $name"; exit 2; }
+		waits="${waits// /}"
+		log="$out/$name.txt"
+		rm -f "$log"
+		in_toolchain "$name" "$limit" none '
+			tool="$1" name="$2"; shift 2
+			for lib in build/dev/erlang/*/ebin; do set -- --pa "$lib" "$@"; done
+			"$tool/bin/concuerror" "$@" --pa /work/concuerror/stubs -m support@gateway_orders -t "$name" \
+				--treat_as_normal killed --after_timeout 1000 -o "/work/concuerror/$name.txt"
+			' "/work/$(basename "$tool")" "$name" ${waits:+--ignore_error} ${waits:+deadlock} >"$out/$name.console" 2>&1 || true
+		got="$(sed -n 's/^Done at .*(Exit status: \([a-z]*\)).*/\1/p' "$log" 2>/dev/null | tail -n 1)"
+		case "$got" in ok) got=pass ;; error) got=fail ;; *) got=broken log="$out/$name.console" ;; esac
+		verdict "$name" "${expected// /}" "$got" \
+			"$(sed -n 's/^  *Summary: //p' "$log" | tail -n 1)" "$log"
+	done
+}
+
+run_eta() {
+	local out="$work/eta" tool name seeds=100
+	if [ -z "${1:-}" ]; then
+		set -- $(sed -n 's/^scenario("\(.*\)") ->$/\1/p' "$here/eta/gw_run.erl")
+	elif [ -n "${2:-}" ]; then
+		seeds="$2"
+		set -- "$1"
+	fi
+	mkdir -p "$out/ebin" "$out/rig" "$out/rewritten"
+	toolchain
+	fetch_tool eta "$eta_repo" "$eta_commit" "$here/eta/eta.patch"
+	# The gateway's native library, from the working tree's Rust, as fluxer_gateway/scripts/nif.sh does.
+	mkdir -p "$work/gateway/priv" "$work/cargo"
+	capped nif 1800 6g --network bridge -e HOME=/work/home -e CARGO_HOME=/work/cargo -e CARGO_TARGET_DIR=/work/nif \
+		-v "$work:/work" -v "$(dirname "$gateway"):/repository:ro" -w /repository/fluxer_gateway/rust \
+		--entrypoint bash "$FORMAL_IMAGE" -c \
+		'cargo build --locked --release -p gateway_nif >/work/eta/nif.log 2>&1 || { tail -40 /work/eta/nif.log; exit 1; }
+		cp /work/nif/release/libgateway_nif.so /work/gateway/priv/gateway_nif.so'
+	build_gateway "$here/eta/eta_rig.gleam"
+	in_toolchain rewrite 900 none '
+		set -e
+		if [ "$(cat /work/eta/ebin/built 2>/dev/null)" != "$1" ]; then
+			rm -f /work/eta/ebin/*
+			erlc +debug_info -I "$1/include" -I "$1/src" -o /work/eta/ebin "$1"/src/*.erl
+			sed "s/, *logger//; s/logger, *//" "$1/src/eta.app.src" >/work/eta/ebin/eta.app
+			echo "$1" >/work/eta/ebin/built
+		fi
+		rm -f /work/eta/rig/* /work/eta/rewritten/*
+		erlc +debug_info -pa /work/eta/ebin -o /work/eta/rig /formal/eta/*.erl
+		erl -noshell -pa /work/eta/ebin /work/eta/rig build/dev/erlang/*/ebin \
+			-eval "{ok, _} = application:ensure_all_started(compiler), gw_build:main()."
+		' "/work/$(basename "$tool")" >"$out/build.log" 2>&1 || { tail -n 40 "$out/build.log"; exit 1; }
+	for name in "$@"; do
+		in_toolchain "$name" "$limit" none 'exec erl -noshell +S 2:2 +P 2000000 -pa build/dev/erlang/*/ebin \
+			/work/eta/ebin /work/eta/rig /work/eta/rewritten -eval "gw_run:main(\"$1\", \"$2\")."' \
+			"$name" "$seeds" 2>&1 | tee "$out/$name.txt" || wrong=1
+	done
+}
+
+case "${1:-}" in
+tla)
+	shift
+	run_tla "$@"
+	;;
+concuerror)
+	shift
+	run_concuerror "$@"
+	;;
+eta)
+	shift
+	run_eta "$@"
+	;;
+*)
+	sed -n '3,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	exit 2
+	;;
+esac
+exit "$wrong"
