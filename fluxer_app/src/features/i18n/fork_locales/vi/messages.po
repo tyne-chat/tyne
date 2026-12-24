@@ -41,6 +41,10 @@ msgstr "Đã xóa persona đang hoạt động"
 msgid "Active persona cleared (sending as root account)"
 msgstr "Đã xóa persona đang hoạt động (gửi bằng tài khoản gốc)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "Persona đang hoạt động cho kênh này"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen

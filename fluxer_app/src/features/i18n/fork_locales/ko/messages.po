@@ -41,6 +41,10 @@ msgstr "활성 페르소나가 해제됐어요"
 msgid "Active persona cleared (sending as root account)"
 msgstr "활성 페르소나가 해제됐어요 (기본 계정으로 보내요)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "이 채널의 활성 페르소나"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen

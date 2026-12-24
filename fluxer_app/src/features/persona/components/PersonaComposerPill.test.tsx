@@ -38,12 +38,24 @@ vi.mock('@app/features/user/state/Users', () => ({
 	},
 }));
 
+// The tooltip's text, shown without a hover.
+vi.mock('@app/features/ui/tooltip/Tooltip', () => ({
+	Tooltip: ({children, text}: {children?: ReactNode; text: string | (() => ReactNode)}) => (
+		<>
+			{children}
+			<span data-testid="tooltip" data-flx="persona.persona-composer-pill-test.tooltip.tooltip">
+				{typeof text === 'function' ? text() : text}
+			</span>
+		</>
+	),
+}));
+
 import {PersonaComposerPill} from '@app/features/persona/components/PersonaComposerPill';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import {runInAction} from 'mobx';
-import {act} from 'react';
+import {act, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -154,5 +166,56 @@ describe('PersonaComposerPill Component', () => {
 		const button = container.querySelector('button');
 		expect(button).not.toBeNull();
 		expect(button?.getAttribute('aria-label')).toContain('Tag Persona');
+	});
+
+	// A persona kept per channel shows a channel's #, so a switch to "Everywhere" is seen (tyne-chat/tyne#1355).
+	it('marks the avatar with a # only while personas are kept per channel', async () => {
+		const mark = () => container.querySelector('[data-flx="persona.persona-composer-pill.channel-mark"]');
+		runInAction(() => {
+			PersonaStore.setPersonas([{id: 'p1', name: 'Persona 1', avatar_hash: null} as any]);
+			PersonaStore.updateSettings({active_persona_scope: 'channel'});
+		});
+
+		await act(async () => {
+			root.render(
+				<PersonaComposerPill channelId="c1" data-flx="persona.persona-composer-pill-test.persona-composer-pill--5" />,
+			);
+		});
+		expect(mark()).not.toBeNull();
+
+		// Another device, or a stray key in settings, sets it to "Everywhere".
+		await act(async () => {
+			PersonaStore.updateSettings({active_persona_scope: 'global'});
+		});
+		expect(mark()).toBeNull();
+		expect(container.querySelector('button')).not.toBeNull();
+	});
+
+	it('explains the # while the pointer is on it, and the persona elsewhere on the button', async () => {
+		runInAction(() => {
+			PersonaStore.setPersonas([{id: 'p1', name: 'Persona 1', avatar_hash: null} as any]);
+			PersonaStore.updateSettings({active_persona_scope: 'channel'});
+		});
+		await act(async () => {
+			root.render(
+				<PersonaComposerPill channelId="c1" data-flx="persona.persona-composer-pill-test.persona-composer-pill--6" />,
+			);
+		});
+		const button = container.querySelector('button')!;
+		const mark = container.querySelector('[data-flx="persona.persona-composer-pill.channel-mark"]')!;
+		const move = (from: Element, to: Element) =>
+			act(async () => {
+				from.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: to}));
+				to.dispatchEvent(new MouseEvent('mouseover', {bubbles: true, relatedTarget: from}));
+			});
+		const tooltip = () => container.querySelector('[data-testid="tooltip"]')?.textContent;
+
+		await move(document.body, button);
+		expect(tooltip()).toContain('Click to switch persona');
+		await move(button, mark);
+		expect(tooltip()).toBe('Active persona for this channel');
+		expect(button.getAttribute('aria-label')).toContain('Click to switch persona');
+		await move(mark, button);
+		expect(tooltip()).toContain('Click to switch persona');
 	});
 });

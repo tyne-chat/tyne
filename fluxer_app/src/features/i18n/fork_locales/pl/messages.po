@@ -41,6 +41,10 @@ msgstr "Wyczyszczono aktywną personę"
 msgid "Active persona cleared (sending as root account)"
 msgstr "Wyczyszczono aktywną personę (wysyłasz jako konto główne)"
 
+#. Tooltip on the small # on the corner of the persona button in the message box, shown while each channel keeps its own persona
+msgid "Active persona for this channel"
+msgstr "Aktywna persona dla tego kanału"
+
 #. Aria label for active persona mode tabs
 #. Aria label for active persona mode tabs
 #. Title of the setting for how the active persona is chosen
