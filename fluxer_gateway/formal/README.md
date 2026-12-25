@@ -1,22 +1,33 @@
 # Formal checks of the gateway
 
 A test fixes one order of events. The bugs in the gateway's handover needed an order nobody had
-thought of, so these three tools search the orders instead. They run by hand, in no CI and no
-nightly (tyne-chat/tyne#1339 has the survey, the comparison of the two cluster modes and the reasons).
+thought of, so these three tools search the orders instead (tyne-chat/tyne#1339 has the survey, the
+comparison of the two cluster modes and the reasons).
 
 ```bash
+fluxer_gateway/formal/run.sh routine                   # what a change to the gateway needs, 4 minutes
+fluxer_gateway/formal/run.sh long                      # the two long Concuerror programs, 10 minutes
 fluxer_gateway/formal/run.sh tla                       # all models, about half a minute
 fluxer_gateway/formal/run.sh concuerror                # all programs, about ten minutes
 fluxer_gateway/formal/run.sh concuerror ip_sweep       # one of them
 fluxer_gateway/formal/run.sh eta                       # every scenario, 100 seeds each
 fluxer_gateway/formal/run.sh eta slow_load 300         # one scenario, 300 seeds
+fluxer_gateway/formal/run.sh eta slow_load 301-600     # the next 300
 fluxer_gateway/formal/run.sh eta slow_load =7          # one seed, told step by step
 ```
 
 It needs Docker and git, fetches the tools at fixed versions into `~/.cache/tyne-gateway-formal`
 (`FORMAL_WORK`), and runs everything in containers with a memory and a time limit, on a copy of the
-working tree. One run at a time in one `FORMAL_WORK`. TLA+ and Concuerror compare each result with the
-one written down for it, and say `UNEXPECTED` when they differ; some must fail (below).
+working tree. One run at a time in one `FORMAL_WORK`: a second waits. TLA+ and Concuerror compare each
+result with the one written down for it; some must fail (below). `UNEXPECTED` marks a result that
+differs, and a scenario of eta with a failed seed. The exit status is 1 then, and 3 when a check could
+not run at all.
+
+`routine` is every Concuerror program not marked `long` in `programs.txt`, and eta's `slow_load` with 30
+seeds, `account_event` with 100 and `drain` with 250: enough to find each of the bugs below again, going
+by how often they showed. The nightly rebase runs it after its gate, with other seeds each night, so a
+failure there can be older than that night. It is on an issue, with the end of the log, and never stops
+the rebase. `../AGENTS.md` ("Formal checks") says which change needs which.
 
 ## Which one
 
@@ -85,14 +96,16 @@ it; `gw_stub.erl` is NATS and the API. A scenario is a script of what happens wh
 left has every change.
 
 - One seed gives one schedule, until something is compiled again: a seed only means something for one
-  build. Look at a failure (`=seed`) before changing anything.
+  build. So the first failure of a run is told at once, step by step; look at that before anything else.
+  If `=seed` then passes in the same build, suspect the rig: a schedule that does not repeat was changed
+  by something in real time.
 - How many seeds it takes to see a bug: without the fixes, `slow_load` failed for 22 of 60 seeds,
   `account_event` for 16 of 200 and `drain` for 3 of 250. A pass of ten seeds says little: seed 406 of
   `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an event itself.
-- "not repeatable" must be 0. It counts the runs in which something outside eta answered in real time:
-  usually the code server, for a module that `gw_run.erl` did not load beforehand, or a call that
-  another scheduler of the VM answers. `logger:set_primary_config(level, warning)` in `gw_run:setup/0`
-  makes eta say which.
+- "not repeatable" should be 0 (3 in 2,000 on a busy machine, not looked into). It counts the runs in
+  which something outside eta answered in real time: usually the code server, for a module that
+  `gw_run.erl` did not load beforehand, or a call that another scheduler of the VM answers.
+  `logger:set_primary_config(level, warning)` in `gw_run:setup/0` makes eta say which.
 - Keep a scenario sparse. With hundreds of events about one seed in four ran differently the second time,
   for a reason not found.
 - `eta.patch` keeps a process's `DOWN` behind the messages it sent before, as Erlang promises between two

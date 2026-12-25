@@ -4,10 +4,16 @@
 # Runs the gateway's formal checks and compares each result with the one written down for it
 # (README.md). Needs Docker and git; every step runs in a container with a memory and a time limit.
 #
+#   run.sh routine [first seed]        what check.py and the nightly run, about four minutes (README.md)
+#   run.sh long                        the long Concuerror programs, about ten minutes
 #   run.sh tla [configuration...]      the TLA+ models: seconds each, all of them by default
 #   run.sh concuerror [program...]     programs over real modules, in every order on one node
 #   run.sh eta [scenario [seeds]]      two whole simulated gateway nodes, seeded (default: 100 seeds)
+#   run.sh eta scenario first-last     the seeds from first to last
 #   run.sh eta scenario =seed          one schedule, step by step, with the gateway's own log
+#
+# Ends with 0 when every result is the expected one, 1 when one is not, and 3 when a check could not
+# run (a download, or something that no longer compiles).
 #
 # FORMAL_WORK    where tools, copies and results go (default: ~/.cache/tyne-gateway-formal)
 # FORMAL_IMAGE   an image with the gateway's toolchain, instead of building the one its Dockerfile names
@@ -30,16 +36,25 @@ eta_commit=aea7b6bc8f322333caa16807215eda617352cf27
 
 say() { printf '%s\n' "$*" >&2; }
 
+running="" judged=""
+ended() {
+	local status=$?
+	[ -z "$running" ] || docker kill "$running" >/dev/null 2>&1 || true
+	[ "$status" -eq 0 ] || [ -n "$judged" ] || exit 3
+}
+trap ended EXIT
+
 # capped NAME SECONDS MEMORY DOCKER-ARGUMENTS...
 capped() {
-	local name="tyne-formal-$1-$$" seconds="$2" memory="$3" status=0
+	local what="$1" seconds="$2" memory="$3" status=0
 	shift 3
-	trap 'docker kill "'"$name"'" >/dev/null 2>&1 || true' EXIT
-	timeout "$seconds" docker run --rm --name "$name" --memory "$memory" --memory-swap "$memory" \
+	running="tyne-formal-$what-$$"
+	trap ended EXIT # again, for a call in a pipeline, which is a shell of its own
+	timeout "$seconds" docker run --rm --name "$running" --memory "$memory" --memory-swap "$memory" \
 		--cpus "${FORMAL_CPUS:-4}" --user "$(id -u):$(id -g)" "$@" || status=$?
-	docker kill "$name" >/dev/null 2>&1 || true
-	trap - EXIT
-	[ "$status" -ne 124 ] || say "$1: stopped after $seconds s"
+	docker kill "$running" >/dev/null 2>&1 || true
+	running=""
+	[ "$status" -ne 124 ] || say "$what: stopped after $seconds s"
 	return "$status"
 }
 
@@ -104,7 +119,8 @@ verdict() {
 	if [ "$2" = "$3" ]; then
 		printf 'as expected  %-32s %-14s %s\n' "$1" "$3" "$4"
 	else
-		printf 'UNEXPECTED   %-32s %-14s expected %s; see %s\n' "$1" "$3" "$2" "$5"
+		printf 'UNEXPECTED   %-32s %-14s expected %s; the end of %s:\n' "$1" "$3" "$2" "$5"
+		tail -n 60 "$5" 2>/dev/null || true
 		wrong=1
 	fi
 }
@@ -141,8 +157,14 @@ run_tla() {
 	done
 }
 
+programs="$here/concuerror/programs.txt"
+# The programs whose fourth column is $1: "long", or nothing for the ones that run routinely.
+programs_marked() {
+	awk -F '|' -v mark="$1" '/^#/ { next } { gsub(/ /, "", $1); gsub(/ /, "", $4) } $4 == mark { print $1 }' "$programs"
+}
+
 run_concuerror() {
-	local out="$work/concuerror" tool list="$here/concuerror/programs.txt" name expected waits log got
+	local out="$work/concuerror" tool list="$programs" name expected waits log got
 	mkdir -p "$out/stubs"
 	toolchain
 	fetch_tool concuerror "$concuerror_repo" "$concuerror_commit" "$here/concuerror/concuerror.patch"
@@ -154,7 +176,7 @@ run_concuerror() {
 		erlc +debug_info -o /work/concuerror/stubs /formal/concuerror/*.erl /formal/concuerror/stubs/*.erl'
 	[ "$#" -gt 0 ] || set -- $(sed -n '/^#/!s/ .*//p' "$list")
 	for name in "$@"; do
-		IFS='|' read -r _ expected waits _ < <(grep "^$name |" "$list") || { say "programs.txt has no $name"; exit 2; }
+		IFS='|' read -r _ expected waits _ < <(grep "^$name |" "$list") || { say "programs.txt has no $name"; judged=1; exit 2; }
 		waits="${waits// /}"
 		log="$out/$name.txt"
 		rm -f "$log"
@@ -171,14 +193,14 @@ run_concuerror() {
 	done
 }
 
+run_scenario() {
+	in_toolchain "$1" "$limit" none 'exec erl -noshell +S 2:2 +P 2000000 -pa build/dev/erlang/*/ebin \
+		/work/eta/ebin /work/eta/rig /work/eta/rewritten -eval "gw_run:main(\"$1\", \"$2\")."' "$1" "$2" 2>&1
+}
+
+# run_eta SCENARIO SEEDS [SCENARIO SEEDS...]
 run_eta() {
-	local out="$work/eta" tool name seeds=100
-	if [ -z "${1:-}" ]; then
-		set -- $(sed -n 's/^scenario("\(.*\)") ->$/\1/p' "$here/eta/gw_run.erl")
-	elif [ -n "${2:-}" ]; then
-		seeds="$2"
-		set -- "$1"
-	fi
+	local out="$work/eta" tool log
 	mkdir -p "$out/ebin" "$out/rig" "$out/rewritten"
 	toolchain
 	fetch_tool eta "$eta_repo" "$eta_commit" "$here/eta/eta.patch"
@@ -203,14 +225,32 @@ run_eta() {
 		erl -noshell -pa /work/eta/ebin /work/eta/rig build/dev/erlang/*/ebin \
 			-eval "{ok, _} = application:ensure_all_started(compiler), gw_build:main()."
 		' "/work/$(basename "$tool")" >"$out/build.log" 2>&1 || { tail -n 40 "$out/build.log"; exit 1; }
-	for name in "$@"; do
-		in_toolchain "$name" "$limit" none 'exec erl -noshell +S 2:2 +P 2000000 -pa build/dev/erlang/*/ebin \
-			/work/eta/ebin /work/eta/rig /work/eta/rewritten -eval "gw_run:main(\"$1\", \"$2\")."' \
-			"$name" "$seeds" 2>&1 | tee "$out/$name.txt" || wrong=1
+	while [ "$#" -gt 0 ]; do
+		log="$out/$1.txt"
+		if ! run_scenario "$1" "$2" | tee "$log"; then
+			wrong=1
+			printf 'UNEXPECTED   %s; see %s\n' "$1" "$log"
+		fi
+		shift 2
 	done
 }
 
+# One run at a time: the copy, the tools and the results are shared.
+mkdir -p "$work"
+if command -v flock >/dev/null; then
+	exec 9>"$work/lock"
+	flock -n 9 || { say "waiting for another run in $work"; flock 9; }
+fi
+
 case "${1:-}" in
+routine)
+	first="${2:-1}"
+	run_concuerror $(programs_marked "")
+	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))"
+	;;
+long)
+	run_concuerror $(programs_marked long)
+	;;
 tla)
 	shift
 	run_tla "$@"
@@ -221,11 +261,16 @@ concuerror)
 	;;
 eta)
 	shift
-	run_eta "$@"
+	if [ "$#" -eq 0 ]; then
+		for name in $(sed -n 's/^scenario("\(.*\)") ->$/\1/p' "$here/eta/gw_run.erl"); do set -- "$@" "$name" 100; done
+	fi
+	run_eta "$1" "${2:-100}" "${@:3}"
 	;;
 *)
-	sed -n '3,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	sed -n '3,23s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	judged=1
 	exit 2
 	;;
 esac
+judged=1
 exit "$wrong"
