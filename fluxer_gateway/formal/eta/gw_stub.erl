@@ -4,7 +4,7 @@
 -module(gw_stub).
 -export([http_post/4, nats_subscribe/3, nats_unsubscribe/1, nats_reply/2, nats_ready/0,
          erpc_multicall/5, erpc_multicall/3, rpc_multicall/5, process_info/2, unique_integer/0, unique_integer/1,
-         phash2/1, phash2/2, log/2, api_call/2, pause/1, pause_up_to/1, world/0]).
+         phash2/1, phash2/2, log/2, watched/3, api_call/2, pause/1, pause_up_to/1, world/0]).
 
 http_post(_Url, _Headers, Body, Timeout) ->
     timer:sleep(rand:uniform(20)),
@@ -91,6 +91,23 @@ log(Level, Text) ->
     case persistent_term:get(gw_log, false) of
         true -> gw_obs:note({log, node(), Level, Text});
         false -> nil
+    end.
+
+%% A call that gw_moves looks at: what it says is noted with the number of the last note before the call.
+watched({_, handle, 1}, _, Run) ->
+    Result = Run(),
+    case rand:uniform(4) of 1 -> pause_up_to(10); _ -> nil end,
+    Result;
+watched(Point, Args, Run) ->
+    Began = gw_obs:next(note),
+    facts(Began, fun() -> gw_moves:call(Point, Args) end),
+    Result = Run(),
+    facts(Began, fun() -> gw_moves:return(Point, Args, Result) end),
+    Result.
+facts(Began, Find) ->
+    try [gw_obs:note({fact, node(), self(), Began, case F of views -> gw_moves:views(gw_obs:get(guild_id, none)); _ -> F end})
+            || F <- Find()]
+    catch C:E:T -> gw_obs:note({crashed, facts, C, E, T})
     end.
 
 pause_up_to(Ms) -> pause(rand:uniform(Ms)).
