@@ -336,17 +336,20 @@ traps. `formal/run.sh` starts them:
 
 | You change | Run | Takes |
 |---|---|---|
-| anything in `src/` | `run.sh routine` | 4 min |
+| anything in `src/` | `run.sh routine` | 5 min |
 | `guild/remains.gleam`, `guild/handoff/freeze.gleam` | also `run.sh long` | 10 min |
-| who owns a community or an account, or when it moves | first the model, `run.sh tla`; then the code; then `run.sh eta <scenario> 500` for the scenarios it touches | 20 s; 4 to 10 min each |
+| who owns a community or an account, or when it moves | first the model, `run.sh tla` and `run.sh tla long`; then the code; then `run.sh eta <scenario> 500` for the scenarios it touches | 3 and 16 min; 4 to 10 min each |
+| how a session and its presence find each other (`session/presence_link.gleam`, `session/departure.gleam`, `presence/`) | the same, with `formal/tla/Account.tla` and the scenarios `apps`, `drain`, `account_event` | the same |
 | several processes that write one ETS table, atomics or a counter | a program for it in `formal/concuerror/`, `run.sh concuerror <program>` | up to 5 min |
 
 The nightly runs `routine` after its gate, with other seeds each night; a failure opens an issue and
 never stops the rebase.
 
-- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode.
-- **Recorded moves** (`formal/trace/`): what the gateway did with a community, in eta and on the real nodes of
-  the maintainers' rehearsal, must be something the membership model allows (`<scenario>-moves`, `real-*`). A
+- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode, and of the move of
+  an account's sessions and presence (`Account.tla`).
+- **Recorded moves** (`formal/trace/`): what the gateway did with a community and with accounts, in eta and on the
+  real nodes of the maintainers' rehearsal, must be something the membership models allow (`<scenario>-moves`,
+  `<scenario>-accounts`, `real-*`). A
   refused move means that the code or the model is wrong, so a change to the move needs the model's step too. A
   watched function that is renamed, or a record with other fields, goes in `formal/trace/gw_moves.erl`.
 - **Concuerror** (`formal/concuerror/`): every order of a few processes over real modules on one node,
