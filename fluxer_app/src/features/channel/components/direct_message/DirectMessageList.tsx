@@ -109,11 +109,11 @@ const CREATE_DM_DESCRIPTOR = msg({
 	comment: 'Accessible label for the create-DM trigger in the DM list header.',
 });
 const logger = new Logger('DMList');
-const DM_ROW_INFO_SELECTOR = `.${styles.dmItemInfo}`;
 
 function readDMRowSubtextFlags(container: HTMLElement | null, rowCount: number): ReadonlyArray<boolean> {
 	const flags: Array<boolean> = [];
-	const infoElements = container?.querySelectorAll(DM_ROW_INFO_SELECTOR);
+	// Fork: upstream's selector matched nothing in a real build (tyne-chat/tyne#1374).
+	const infoElements = container?.querySelectorAll(`.${CSS.escape(styles.dmItemInfo)}`);
 	for (let index = 0; index < rowCount; index++) {
 		flags.push((infoElements?.item(index)?.childElementCount ?? 0) > 1);
 	}
