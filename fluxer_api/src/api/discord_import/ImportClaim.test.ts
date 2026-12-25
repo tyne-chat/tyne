@@ -563,6 +563,38 @@ describe('a DM with someone the user has a DM with', () => {
 		expect(await rowsNaming([PLACEHOLDER, OLD_DM].map(String))).toEqual([]);
 	});
 
+	// tyne-chat/tyne#1358: a date moved as text made the messages service refuse every page of history that held it.
+	it('keeps the dates and mentions of forwards and previews as what they are', async () => {
+		await bothDms();
+		const [sent, edited, forwarded] = [new Date(1_700_000_000_123), new Date(1_700_000_100_000), at(502, 9)];
+		const embed = {type: 'rich', timestamp: sent, url: `https://media.example/attachments/${OLD_DM}/9/cat.png`};
+		const snapshot = {
+			content: `from <@${PLACEHOLDER}>`,
+			timestamp: sent,
+			edited_timestamp: edited,
+			mention_users: new Set([PLACEHOLDER, FRIEND]),
+			mention_roles: new Set([4n]),
+			mention_channels: new Set([5n]),
+			attachments: null,
+			embeds: [embed],
+			sticker_items: null,
+			type: 0,
+			flags: 0,
+		};
+		await message(OLD_DM, forwarded, FRIEND, {
+			embeds: [embed],
+			message_snapshots: [snapshot],
+		} as unknown as Partial<MessageRow>);
+		await run();
+		const row = store.rows().find(({table, row}) => table === Messages.name && row.message_id === forwarded)?.row;
+		const moved = {...embed, url: `https://media.example/attachments/${NEW_DM}/9/cat.png`};
+		expect(row?.channel_id).toBe(NEW_DM);
+		expect(row?.embeds).toEqual([moved]);
+		expect(row?.message_snapshots).toEqual([
+			{...snapshot, content: `from <@${USER}>`, mention_users: new Set([USER, FRIEND]), embeds: [moved]},
+		]);
+	});
+
 	it('starts the DM’s history at its oldest message', async () => {
 		await bothDms();
 		await run();
