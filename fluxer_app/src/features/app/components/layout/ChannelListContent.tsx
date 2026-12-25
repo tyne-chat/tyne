@@ -89,6 +89,10 @@ import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useDragLayer} from 'react-dnd';
 
+// Fork imports.
+
+import {forkChannelNameElements} from '@app/features/app/components/layout/ForkChannelNameElements';
+
 const CATEGORY_FULL_DESCRIPTOR = msg({
 	message: 'Category full',
 	comment: 'Short label in the app layout channel list content.',
@@ -154,12 +158,13 @@ function createRememberedChannelGroups(
 	groups: ReadonlyArray<ResolvedChannelGroup>,
 	container: HTMLElement | null,
 ): ReadonlyArray<RememberedSkeletonGuildChannelGroup> {
-	const categoryNameElements = container?.querySelectorAll(`.${channelItemStyles.categoryName}`);
-	const channelNameElements = container?.querySelectorAll(`.${channelItemStyles.channelName}`);
+	// Fork: upstream's selectors matched nothing in a real build (tyne-chat/tyne#1374).
+	const categoryNameElements = container?.querySelectorAll(`.${CSS.escape(channelItemStyles.categoryName)}`);
+	const channelNameElements = forkChannelNameElements(container);
 	let categoryNameIndex = 0;
 	let channelNameIndex = 0;
 	const readNextChannelWidth = (): number => {
-		const width = measureSkeletonTextWidthPx(channelNameElements?.item(channelNameIndex) ?? null);
+		const width = measureSkeletonTextWidthPx(channelNameElements.item(channelNameIndex));
 		channelNameIndex += 1;
 		return width;
 	};
