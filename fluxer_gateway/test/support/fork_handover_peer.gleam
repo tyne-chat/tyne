@@ -7,6 +7,7 @@ import fluxer_gateway/app/application
 import fluxer_gateway/app/drain
 import fluxer_gateway/cluster/liveness
 import fluxer_gateway/cluster/router as cluster_router
+import fluxer_gateway/cluster/topology.{type Topology}
 import fluxer_gateway/config/settings
 import fluxer_gateway/core/id
 import fluxer_gateway/core/node
@@ -68,6 +69,25 @@ pub fn runs(guild: Int) -> Bool {
 // Whether this node counts the peer as up, as its membership does.
 pub fn count_as_up(peer: String, up: Bool) -> Nil {
   liveness.set(node.from_atom(atom.create(peer)), up)
+}
+
+// This node owns every community, as before the peer joined.
+pub fn owns_alone() -> Nil {
+  cluster_router.publish(alone())
+}
+
+// The peer owns its share, as once it has joined.
+pub fn shares_with(peer: String) -> Nil {
+  let peer = node.from_atom(atom.create(peer))
+  alone()
+  |> topology.set_role(peer, node.AllRoles, [])
+  |> topology.place(peer)
+  |> topology.bump
+  |> cluster_router.publish
+}
+
+fn alone() -> Topology {
+  topology.new(node.self(), node.AllRoles, []) |> topology.mark_joined
 }
 
 // The next four are from upstream's `support/session_peer.gleam`, deleted with
