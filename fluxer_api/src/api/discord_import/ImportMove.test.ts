@@ -81,6 +81,32 @@ describe('movedRow', () => {
 		const [first] = (next.message_snapshots ?? []) as unknown as Array<{attachments: Array<{attachment_id: bigint}>}>;
 		expect(typeof first!.attachments[0]!.attachment_id).toBe('bigint');
 	});
+
+	it('keeps the dates and mentions of a forward and of its previews', () => {
+		const sent = new Date('2025-01-02T03:04:05.678Z');
+		const snapshots = [
+			{
+				content: 'https://media.example/attachments/700/9/cat.png',
+				timestamp: sent,
+				edited_timestamp: sent,
+				mention_users: new Set([1n]),
+				mention_roles: new Set([2n]),
+				mention_channels: new Set([3n]),
+				embeds: [{type: 'rich', timestamp: sent}],
+			},
+		];
+		const embeds = [{type: 'rich', timestamp: sent, children: [{type: 'rich', timestamp: sent}]}];
+		const next = movedRow(
+			{...row, embeds, message_snapshots: snapshots} as unknown as MessageRow,
+			700n as ChannelID,
+			900n as ChannelID,
+			null,
+		);
+		expect(next.embeds).toStrictEqual(embeds);
+		expect(next.message_snapshots).toStrictEqual([
+			{...snapshots[0], content: 'https://media.example/attachments/900/9/cat.png'},
+		]);
+	});
 });
 
 describe('movedKey', () => {
