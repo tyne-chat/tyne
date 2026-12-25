@@ -78,6 +78,13 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	// Fork: a CSS module's class in a selector without `CSS.escape`, which matches nothing in a real build
+	// (tyne-chat/tyne#1372, passes/web-safety-css-selector.mjs).
+	'css-module-unescaped-selector': Object.freeze({
+		linter: 'web-safety',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'effect-async-stale-write': Object.freeze({
 		linter: 'web-safety',
 		forkOnlyInAllSweep: false,
