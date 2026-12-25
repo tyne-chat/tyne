@@ -109,6 +109,8 @@ pub fn on_reply(
       StillDown(state)
     }
     PresenceUp(_, _), Error(_) -> StillDown(state)
+    PresenceConnecting(attempt), _ if attempt < 0 ->
+      StillDown(connect_anew(state))
     PresenceConnecting(_), Ok(link) | PresenceDown, Ok(link) ->
       NowLinked(catch_up(
         State(
@@ -162,6 +164,7 @@ fn retry_after(reason: Unavailable) -> Int {
 pub fn on_timeout(state: State, attempt: Int) -> State {
   case state.presence {
     PresenceConnecting(current) if current == attempt -> retry(state, attempt, 0)
+    PresenceConnecting(current) if current == -1 - attempt -> connect_anew(state)
     _ -> state
   }
 }
@@ -312,4 +315,29 @@ pub fn is_linked(state: State) -> Bool {
     PresenceUp(_, _) -> True
     _ -> False
   }
+}
+
+// Fork: a presence's answer to a session that connects comes through a process
+// of its own (presence/client.gleam), so `PresenceMoved`, which the presence
+// sends directly, can overtake it. Upstream then connected anew at once: the
+// old answer linked the session to the process that had moved, the new
+// presence's answer was taken for one too many and signed off from, and until
+// the old process was gone, the account's events did not reach the session and
+// the user could look offline. So the outstanding answer is awaited first and
+// left unused. Nobody signs off: the old process takes no more sign-offs, and
+// the new one knows this session already, from the old one
+// (tyne-chat/tyne#1370). An attempt whose answer is only awaited has the
+// number `-1 - attempt`.
+pub fn presence_moved(state: State) -> State {
+  case state.presence {
+    PresenceConnecting(attempt) if attempt < 0 -> state
+    PresenceConnecting(attempt) ->
+      State(..state, presence: PresenceConnecting(-1 - attempt))
+    PresenceDown | PresenceUp(_, _) -> force_reconnect(state)
+  }
+}
+
+fn connect_anew(state: State) -> State {
+  st.schedule(state, 0, PresenceConnect(0))
+  State(..state, presence: PresenceDown)
 }
