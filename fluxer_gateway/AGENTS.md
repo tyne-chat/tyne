@@ -161,6 +161,11 @@ closes these gaps (tyne-chat/tyne#905):
   or the presence's end, as the answer (tyne-chat/tyne#1337). As the moved presence sends to the old
   session until the new one has linked up, the old one passes account events on for another second
   (`linger`); eta lost one in 600 runs without that.
+- A session that moved while it was connecting to its presence or joining a community could be let in
+  there after the new session's own attempt. The old process was then taken for the newer one, and
+  when it ended the session was dropped: its user flashed offline, or got nothing more from that
+  community until the app reconnected. The old process now names the new session to whoever lets it in
+  (`late_answer`, tyne-chat/tyne#1369).
 - A node whose first DNS lookup was slow or failed took "no answer yet" for "no peers" and joined
   as a cluster of one: `cluster/discovery.gleam` tells its subscribers nothing before the first
   answer. Membership's own deadline still lets a node start without DNS (tyne-chat/tyne#1338).
@@ -233,7 +238,7 @@ limit.
 | `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`, and takes the sessions' delay from `late_guild_events.rejoin`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; two calls |
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
-| `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337) | two arms, one call; appended block |
+| `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337); `Late`, selected and handled like the others, calls the appended `late_answer` (tyne-chat/tyne#1369) | a constructor, two selects, three arms, one call; one fork import; appended block |
 | `guild/handoff/freeze.gleam` | `abandon` ends with `release_once_thawed`, appended (tyne-chat/tyne#1343) | one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
 | `rpc/server.gleam` | `execute_guild`'s forward pipes its answer through `guild_still_here.or_here` | one pipe |
