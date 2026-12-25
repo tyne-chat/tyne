@@ -46,6 +46,7 @@ pnpm --filter fluxer_app test
 # other. Check UI changes at 150% zoom.
 # A middle click (`onAuxClick`) on anything but an <a> needs `onMouseDown={preventMiddleScroll}`, or on Windows
 # the middle button scrolls instead (`middle-click-scrolls`, tyne-chat/tyne#1311).
+# A CSS module's class in a selector needs `CSS.escape` (`css-module-unescaped-selector`, tyne-chat/tyne#1372).
 # Phone or desktop follows the device (`device-media`, tyne-chat/tyne#1143): every rule in a size @media
 # or `@container app-viewport` query under src/ is classified, with a hash, in `scripts/build/postcss/fork-device-media.json` (`device` rules
 # move under `:root.mobile-layout` at build time, `window` rules stay); `matchMedia` with a size query or

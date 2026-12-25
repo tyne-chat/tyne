@@ -4,9 +4,9 @@
 // `CssStylesheetIR`, and unified diagnostic emission (tyne-chat/tyne#955).
 
 import {cssModuleKeyShapeCanMatch, cssModuleKeyShapes, formatCssModuleKeyShape} from '../css-module-keys.mjs';
-import {cssModuleExportName, extractCssModuleClassSelectors, resolveCssModuleSpecifier} from '../css-module-usage.mjs';
+import {createCssModuleResolver} from '../css-module-resolver.mjs';
+import {cssModuleExportName, extractCssModuleClassSelectors} from '../css-module-usage.mjs';
 import {
-	getStrictImmutableConstInit,
 	identName,
 	isCoreFunctionNode,
 	isObservableStorePropCandidate,
@@ -21,6 +21,7 @@ import {
 } from '../ir-ts.mjs';
 import {ALL_WEB_SAFETY_RULES} from '../rules.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
+import {createWebSafetyCssSelectorAstPass} from './web-safety-css-selector.mjs';
 import {createWebSafetyMiddleClickAstPass} from './web-safety-middle-click.mjs';
 import {createWebSafetyRoadmapAstPass} from './web-safety-roadmap.mjs';
 import {createWebSafetyZoomAstPass} from './web-safety-zoom.mjs';
@@ -2191,31 +2192,9 @@ function runCssModuleOrphanClassCheck({sourceUnit, workspaceFacts, emit}) {
  * @returns {((node: any) => void) | null}
  */
 function createCssModuleUnknownClassCheck({tsIR, workspaceFacts, emitProblem}) {
-	const {sourceUnit, sourceCode, ast} = tsIR;
-	if (!sourceUnit.repoFile.startsWith('fluxer_app/src/') || !sourceUnit.source.includes('.module.css')) return null;
-	const moduleByLocal = new Map();
-	for (const stmt of ast.body ?? []) {
-		if (stmt.type !== 'ImportDeclaration' || stmt.importKind === 'type') continue;
-		const cssPath = resolveCssModuleSpecifier(sourceUnit.repoFile, stmt.source?.value);
-		if (!cssPath) continue;
-		for (const spec of stmt.specifiers) {
-			const isWholeModule =
-				spec.type === 'ImportDefaultSpecifier' ||
-				spec.type === 'ImportNamespaceSpecifier' ||
-				(spec.type === 'ImportSpecifier' && identName(spec.imported) === 'default');
-			if (isWholeModule) moduleByLocal.set(spec.local, cssPath);
-		}
-	}
-	if (moduleByLocal.size === 0) return null;
-	// The import's binding, or a `const` alias of it (`const s = styles`), never a local that shadows the name.
-	const cssModuleOf = (ident, depth = 0) => {
-		const variable = resolveScopeVariable(sourceCode, ident);
-		if (variable?.defs.length !== 1) return undefined;
-		const def = variable.defs[0];
-		if (def.type === 'ImportBinding') return moduleByLocal.get(def.name);
-		const init = depth < 4 ? getStrictImmutableConstInit(ident, sourceCode) : null;
-		return init?.type === 'Identifier' ? cssModuleOf(init, depth + 1) : undefined;
-	};
+	const {sourceCode} = tsIR;
+	const cssModuleOf = createCssModuleResolver(tsIR);
+	if (!cssModuleOf) return null;
 
 	return (node) => {
 		const object = unwrapTsExpr(node.object);
@@ -2296,6 +2275,7 @@ export function createWebSafetyAstPass({
 
 	const zoomPass = createWebSafetyZoomAstPass({tsIR, rules, emitProblem});
 	const middleClickPass = createWebSafetyMiddleClickAstPass({tsIR, rules, emitProblem});
+	const cssSelectorPass = createWebSafetyCssSelectorAstPass({tsIR, rules, emitProblem});
 
 	const roadmapPass = createWebSafetyRoadmapAstPass({
 		tsIR,
@@ -2618,6 +2598,7 @@ export function createWebSafetyAstPass({
 		if (checkCssModuleRead && node.type === 'MemberExpression') checkCssModuleRead(node);
 		zoomPass.enter(node);
 		middleClickPass.enter(node);
+		cssSelectorPass.enter(node);
 		roadmapPass.enter(node);
 	};
 
