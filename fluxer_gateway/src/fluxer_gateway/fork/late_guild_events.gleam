@@ -43,9 +43,21 @@ pub const linger_ms = 1000
 
 const send_timeout_ms = 2000
 
+// How long a session waits at least before it rejoins (tyne-chat/tyne#1364).
+const rejoin_after_ms = 100
+
 type Late {
   Control(inbox.Control)
   Request(core_guild.GuildRequest)
+}
+
+// When a session that is told to rejoin does so. The events held during the
+// move have reached everybody who was connected here, and the new node sends
+// them to whoever is connected there when they are replayed, a few
+// milliseconds after `Moved`. Upstream's delay starts at 0, so that a session
+// could be back before the replay and get them twice.
+pub fn rejoin(jitter_ms: Int) -> Int {
+  rejoin_after_ms + int.random(jitter_ms)
 }
 
 pub fn pass_on(handle: Handle) -> Nil {
