@@ -151,19 +151,31 @@ export function rewriteLinks(
 	return out.split(mention).join(instead);
 }
 
+/** `value` with ids and texts replaced wherever they are in it (lists, sets, objects). Everything else keeps its type:
+ * a copy through JSON made a forward's date text, and the messages service refused every page of history with it. */
+export function replaced<T>(value: T, id: (value: bigint) => bigint, text: (value: string) => string): T {
+	const walk = (v: unknown): unknown => {
+		if (typeof v === 'bigint') return id(v);
+		if (typeof v === 'string') return text(v);
+		if (v instanceof Set) return new Set([...v].map(walk));
+		if (v instanceof Map) return new Map([...v].map(([key, item]) => [walk(key), walk(item)]));
+		if (Array.isArray(v)) return v.map(walk);
+		if (v !== null && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v)))
+			return Object.fromEntries(Object.entries(v).map(([key, item]) => [key, walk(item)]));
+		return v;
+	};
+	return walk(value) as T;
+}
+
 /** A message row as it is under the new channel: the channel, a same-channel reply's reference, and the keys of the
  * files Tyne hosts for it (in its embeds and forwards) named after the new channel. */
 export function movedRow(row: MessageRow, from: ChannelID, to: ChannelID, toGuild: GuildID | null): MessageRow {
 	const swap = <T>(value: T): T =>
-		value == null
-			? value
-			: (JSON.parse(
-					JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? {__bigint: v.toString()} : v)).replaceAll(
-						`/attachments/${from}/`,
-						`/attachments/${to}/`,
-					),
-					(_, v) => (v && typeof v === 'object' && '__bigint' in v ? BigInt(v.__bigint) : v),
-				) as T);
+		replaced(
+			value,
+			(id) => id,
+			(text) => text.replaceAll(`/attachments/${from}/`, `/attachments/${to}/`),
+		);
 	const reference = row.message_reference;
 	return {
 		...row,
