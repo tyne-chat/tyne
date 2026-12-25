@@ -97,7 +97,8 @@ left has every change.
   for a reason not found.
 - `eta.patch` keeps a process's `DOWN` behind the messages it sent before, as Erlang promises between two
   nodes (without it the rig reported losses that cannot happen), and stops eta from asking the real VM
-  about a timer that has fired.
+  about a timer that has fired. It also closes a race that ran a remote call on the caller's node, in
+  about one `drain` in 250: a refusal that no gateway gave (`guild_not_found`, logged by the wrong node).
 - An id decides which node owns a community or an account: `gw_run:owners([2000000001, ...])` says which.
 - The rig starts the children of `app/supervisor.gleam` by hand. When upstream changes them, or a type in
   `test/support/`, it stops compiling: compare the list in `eta_rig.gleam` with that file.
