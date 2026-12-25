@@ -40,6 +40,7 @@ import logging
 
 // Fork imports.
 import fluxer_gateway/fork/dispatch_trace
+import fluxer_gateway/fork/guild_moved_on
 import fluxer_gateway/fork/guild_still_here
 import fluxer_gateway/fork/rpc_join_gate
 
@@ -507,13 +508,15 @@ fn execute_decoded(method: String, payload: BitArray) -> String {
     "guild." <> _ ->
       case guild_route(payload) {
         Error(Nil) -> guild_answer(method, payload)
-        Ok(guild) ->
+        Ok(guild) -> {
+          use <- guild_moved_on.or_ask_again(guild)
           execute_guild(
             method,
             payload,
             guild,
             clock.monotonic_ms() + owner_wait_ms,
           )
+        }
       }
     _ -> answer(method, payload, route)
   }
