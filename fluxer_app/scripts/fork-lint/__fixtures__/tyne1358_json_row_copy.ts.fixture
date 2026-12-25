@@ -1,0 +1,45 @@
+// Fixture corpus for tyne-chat/tyne#1358 (`api-json-row-copy`): a stored row copied through JSON, which makes text of
+// its dates and `{}` of its sets. Every line marked `// reported` is reported; the rest are not. The first is reduced
+// from `movedRow` in `discord_import/ImportMove.ts` as it was before the fix.
+export function movedRow(row: any, from: bigint, to: bigint): any {
+	const swap = <T>(value: T): T =>
+		value == null
+			? value
+			: (JSON.parse( // reported
+					JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? {__bigint: v.toString()} : v)).replaceAll(
+						`/attachments/${from}/`,
+						`/attachments/${to}/`,
+					),
+					(_, v) => (v && typeof v === 'object' && '__bigint' in v ? BigInt(v.__bigint) : v),
+				) as T);
+	return {...row, embeds: swap(row.embeds), message_snapshots: swap(row.message_snapshots)};
+}
+
+export const plain = (row: any) => JSON.parse(JSON.stringify(row)); // reported
+
+export function throughNames(rows: Array<any>, deep: boolean): Array<any> {
+	return rows.map((row) => {
+		try {
+			const text = JSON.stringify(row);
+			const renamed = deep ? text.replace('a', 'b') : text;
+			return JSON.parse(renamed); // reported
+		} catch {
+			let copy = '';
+			copy = `${JSON.stringify(row)}`;
+			copy = copy.trim();
+			return JSON.parse(copy)!; // reported
+		}
+	});
+}
+
+const rename = (text: string) => text.replaceAll('old', 'new');
+export const throughFunction = (row: any) => JSON.parse(rename(JSON.stringify(row))) as typeof row; // reported
+
+// A text from elsewhere, a lookup by a JSON key, and the two calls on different things.
+export async function reads(cache: any, body: string, key: any): Promise<any> {
+	const stored = JSON.parse(body);
+	const cached = JSON.parse(await cache.get(JSON.stringify(key)));
+	await cache.set(JSON.stringify(key), JSON.stringify(stored));
+	const copy = structuredClone(stored);
+	return [stored, cached, copy, codec.parse(JSON.stringify(stored)), JSON.stringify(JSON.parse(body))];
+}
