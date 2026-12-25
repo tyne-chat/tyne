@@ -34,10 +34,7 @@ generate(#{script := []}, R) -> {{idle, 0, 0}, R}.
 %% Settles the random moments of one line of the script.
 pick({within, From, Width}, R0) -> {X, R} = rand:uniform_s(Width, R0), {From + X, R};
 pick({many, N, Spec}, R0) -> {L, R} = lists:mapfoldl(fun(_, R1) -> pick(Spec, R1) end, R0, lists:seq(1, N)), {lists:sort(L), R};
-pick({What, Which, When}, R0) ->
-    {Which1, R1} = pick(Which, R0),
-    {When1, R} = pick(When, R1),
-    {{What, Which1, When1}, R};
+pick(T, R0) when is_tuple(T) -> {L, R} = lists:mapfoldl(fun pick/2, R0, tuple_to_list(T)), {list_to_tuple(L), R};
 pick(X, R) -> {X, R}.
 
 execute({idle, _, _}, S) -> S;
@@ -50,6 +47,7 @@ execute(Op, S = #{ops := Ops, script := [_ | Rest]}) ->
 
 node_for({join, _, _}) -> ?A;
 node_for({deploy, _, _}) -> ?A;
+node_for({open, {_, _, N, _}, _}) -> N;
 node_for({What, N, _}) when What =:= boot; What =:= drain; What =:= knows_both; What =:= copies -> N;
 node_for(_) -> none.
 
@@ -59,6 +57,8 @@ perform({boot, N, At}) ->
     wait(At),
     ?RIG:boot(atom_to_binary(N), case N of ?A -> [<<"a@sim">>]; ?B -> [<<"a@sim">>, <<"b@sim">>] end);
 perform({join, User, At}) -> wait(At), ?RIG:join(User);
+%% One more app of that person, on this node, closed after Stay ms.
+perform({open, {User, App, _, Stay}, At}) -> wait(At), ?RIG:open(User, App, Stay);
 %% What SIGTERM runs.
 perform({drain, _, At}) -> wait(At), ?RIG:drain();
 %% An event of the community, or of one account, as the API sends it.
@@ -156,20 +156,21 @@ check_final(_Settled, S = #{config := C}) ->
     end.
 
 %% Everything answered "ok" reached the people it was for, once, with no gap in their numbering,
-%% and nothing was refused.
+%% and nothing was refused. Apps closed before the end ({open, ...}) are not held to the first.
 judge(delivery, Notes, #{script := Script}) ->
     Joined = [U || {joined, U, <<"ok">>} <- Notes],
+    Stay = [U || U <- Joined, lists:member(U, ?USERS)],
     Acked = [N || {answer, N, true} <- Notes],
     Refused = [{N, W} || {answer, N, W} <- Notes, W =/= true],
     Got = fun(U) -> [binary_to_integer(Id) || {frame, U1, _, E, Id} <- Notes, U1 =:= U,
                                               E =:= <<"FORMAL_EVENT">> orelse E =:= <<"USER_NOTE_UPDATE">>] end,
     Personal = [N || {note, N, _} <- Script],
     Due = fun(U) -> [N || N <- Acked, not lists:member(N, Personal) orelse reader(N) =:= U] end,
-    Lost = [{U, L} || U <- Joined, L <- [Due(U) -- Got(U)], L =/= []],
+    Lost = [{U, L} || U <- Stay, L <- [Due(U) -- Got(U)], L =/= []],
     Twice = [{U, L} || U <- Joined, G <- [Got(U)], L <- [G -- lists:usort(G)], L =/= []],
     Gaps = [{U, Seqs} || U <- Joined, Seqs <- [[Q || {frame, U1, Q, _, _} <- Notes, U1 =:= U]],
                          Seqs =/= [], Seqs =/= lists:seq(hd(Seqs), hd(Seqs) + length(Seqs) - 1)],
-    Expected = length(?USERS),
+    Expected = length(?USERS) + length([app || {open, _, _} <- Script]),
     Sent = length([sent || {What, _, _} <- Script, What =:= dispatch orelse What =:= note]),
     if
         length(Joined) =/= Expected -> violation(rig_not_joined, Joined);
