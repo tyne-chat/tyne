@@ -22,6 +22,10 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set.{type Set}
 
+// Fork imports.
+import fluxer_gateway/presence/route
+import gleam/erlang/atom.{type Atom}
+
 const max_attempts = 25
 
 fn connect_timeout_ms() -> Int {
@@ -333,9 +337,31 @@ pub fn presence_moved(state: State) -> State {
     PresenceConnecting(attempt) if attempt < 0 -> state
     PresenceConnecting(attempt) ->
       State(..state, presence: PresenceConnecting(-1 - attempt))
-    PresenceDown | PresenceUp(_, _) -> force_reconnect(state)
+    PresenceUp(link, _) ->
+      case at_home(state, link) {
+        True -> state
+        False -> force_reconnect(state)
+      }
+    PresenceDown -> force_reconnect(state)
   }
 }
+
+// The news can also come late. A session opened in that moment may move to the
+// new presence's node while it still connects; the old presence then lets its
+// old process in, which passes on what it is told, to a session that is linked
+// to the new presence by then. That one signed off there and connected anew:
+// what the account was sent in between did not reach it, and with no other app
+// open the user looked offline for that moment. A presence leaves only a node
+// that no longer owns the account, so one on this node, if it does, has not
+// moved (tyne-chat/tyne#1373).
+fn at_home(state: State, link: PresenceLink) -> Bool {
+  let here = route.self_atom()
+  route.owner(st.user_int(state)) == Ok(here)
+  && result.map(client.link_pid(link), node_of) == Ok(here)
+}
+
+@external(erlang, "erlang", "node")
+fn node_of(process: process.Pid) -> Atom
 
 fn connect_anew(state: State) -> State {
   st.schedule(state, 0, PresenceConnect(0))
