@@ -165,8 +165,8 @@ closes these gaps (tyne-chat/tyne#905):
 - While two nodes run, each logs `Fork dispatch trace:` lines saying where a community's requests
   went (`fork/dispatch_trace.gleam`); read them first when a handoff loses an event.
 
-Before changing drain, handoff or ownership, change the model of it in `formal/` and run that
-("Formal checks", below). Rehearse the change with the maintainers' rehearsal before deploying it. A
+Before changing drain, handoff or ownership, change the model of it in `formal/tla/` and run that;
+after it, eta with more seeds ("Formal checks", below). Rehearse the change with the maintainers' rehearsal before deploying it. A
 handoff between two builds also needs every record it carries to keep its shape: a deploy rehearses
 that handoff first (tyne-chat/tyne#1147, #1152).
 
@@ -311,15 +311,26 @@ old node would stop before its presences move. How the API sends the fork's even
 
 ## Formal checks (`formal/`)
 
-Fork-owned, run by hand, in no CI and no nightly: `formal/run.sh tla|concuerror|eta`. They search the
-orders in which things can happen, which a test fixes to one. `formal/README.md` says which tool
-answers what, what each has found, how to read a failure, and the traps.
+Fork-owned. They search the orders in which things can happen, which a test fixes to one.
+`formal/README.md` says which tool answers what, what each has found, how to read a failure, and the
+traps. `formal/run.sh` starts them:
 
-- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode. Change the
-  model first when you change a move, and keep it in step with the code: nothing else does.
+| You change | Run | Takes |
+|---|---|---|
+| anything in `src/` | `run.sh routine` | 4 min |
+| `guild/remains.gleam`, `guild/handoff/freeze.gleam` | also `run.sh long` | 10 min |
+| who owns a community or an account, or when it moves | first the model, `run.sh tla`; then the code; then `run.sh eta <scenario> 500` for the scenarios it touches | 20 s; 4 to 10 min each |
+| several processes that write one ETS table, atomics or a counter | a program for it in `formal/concuerror/`, `run.sh concuerror <program>` | up to 5 min |
+
+The nightly runs `routine` after its gate, with other seeds each night; a failure opens an issue and
+never stops the rebase.
+
+- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode. Nothing
+  keeps them in step with the code but whoever changes it.
 - **Concuerror** (`formal/concuerror/`): every order of a few processes over real modules on one node,
   for code where processes share a table and rely on "only if unchanged".
-- **eta** (`formal/eta/`): two whole simulated gateway nodes, with random orders from a seed that can
-  be repeated.
+- **eta** (`formal/eta/`): two whole simulated gateway nodes, with random orders from a seed. Its rig
+  starts the children of `app/supervisor.gleam` by hand: a change to that list goes in
+  `formal/eta/eta_rig.gleam` too.
 
 A counterexample is a bug only once a test on the real code fails too.
