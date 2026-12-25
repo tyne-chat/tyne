@@ -52,7 +52,7 @@ import {
 	type rowsNaming,
 } from '@app/api/discord_import/ImportClaimRows';
 import {same} from '@app/api/discord_import/ImportMerge';
-import {type MoveDeps, moveMessages} from '@app/api/discord_import/ImportMove';
+import {type MoveDeps, moveMessages, replaced} from '@app/api/discord_import/ImportMove';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {Channel} from '@app/api/models/Channel';
@@ -176,21 +176,6 @@ const INDEX_BATCH = 500;
 
 /** An id on its own, not a part of a longer number. */
 const wholeId = (id: string) => new RegExp(`(?<!\\d)${id}(?!\\d)`, 'g');
-
-/** `value` with ids and texts replaced wherever they are in it (lists, sets, objects). */
-function replaced<T>(value: T, id: (value: bigint) => bigint, text: (value: string) => string): T {
-	const walk = (v: unknown): unknown => {
-		if (typeof v === 'bigint') return id(v);
-		if (typeof v === 'string') return text(v);
-		if (v instanceof Set) return new Set([...v].map(walk));
-		if (v instanceof Map) return new Map([...v].map(([key, item]) => [walk(key), walk(item)]));
-		if (Array.isArray(v)) return v.map(walk);
-		if (v !== null && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v)))
-			return Object.fromEntries(Object.entries(v).map(([key, item]) => [key, walk(item)]));
-		return v;
-	};
-	return walk(value) as T;
-}
 
 /** The names a claim changes: the placeholder's for the user's, and its personas' for the user's personas. */
 class ClaimedNames {
