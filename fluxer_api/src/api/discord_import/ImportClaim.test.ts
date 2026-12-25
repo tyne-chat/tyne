@@ -4,6 +4,7 @@
 // names the user, and it is deleted only then.
 import type {ChannelID, GuildID, MessageID, PersonaID, UserID} from '@app/api/BrandedTypes';
 import {addDmThreadParticipants} from '@app/api/channel/services/thread/ForkDmThreads';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {fetchMany, setCassandraQueryExecutorForTesting, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {Db, type KvQueryMeta, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {MessageReactionRow, MessageRow} from '@app/api/database/types/MessageTypes';
@@ -567,6 +568,36 @@ describe('a DM with someone the user has a DM with', () => {
 		await run();
 		const state = store.rows().find(({table, row}) => table === ChannelState.name && row.channel_id === NEW_DM);
 		expect(state?.row.created_bucket).toBeLessThanOrEqual(BucketUtils.makeBucket(OLD.fromThem as MessageID));
+	});
+});
+
+// A message the operators send to every account reaches placeholders too: a DM with the system account, whose id is 0.
+describe('a DM with the system account', () => {
+	const [SYSTEM_DM, NEW_SYSTEM_DM] = [at(900, 7) as ChannelID, at(1100, 7) as ChannelID];
+	const [NOTICE, LATER] = [at(900, 8), at(1100, 8)];
+
+	beforeEach(async () => {
+		await addDm(SYSTEM_DM, SYSTEM_USER_ID, PLACEHOLDER);
+		await message(SYSTEM_DM, NOTICE, SYSTEM_USER_ID, {content: 'to everyone'});
+	});
+
+	it('becomes the user’s, read, when they have none', async () => {
+		const {entry} = await run();
+		expect(entry).toMatchObject({done: true, left: []});
+		expect(entry!.dms).toContainEqual({from: `${SYSTEM_DM}`, to: `${SYSTEM_DM}`, with: '0'});
+		expect((await getUserRepository().findExistingDmState(USER, SYSTEM_USER_ID))?.id).toBe(SYSTEM_DM);
+		expect(await contents(SYSTEM_DM)).toEqual([`${NOTICE} 0: to everyone`]);
+		expect(read).toContain(`${USER}/${SYSTEM_DM}/${NOTICE}`);
+	});
+
+	it('is merged into the one they have', async () => {
+		await addDm(NEW_SYSTEM_DM, SYSTEM_USER_ID, USER);
+		await message(NEW_SYSTEM_DM, LATER, SYSTEM_USER_ID, {content: 'to everyone again'});
+		const {entry} = await run();
+		expect(entry).toMatchObject({done: true, left: []});
+		expect(entry!.dms).toContainEqual({from: `${SYSTEM_DM}`, to: `${NEW_SYSTEM_DM}`, with: '0'});
+		expect(await contents(NEW_SYSTEM_DM)).toEqual([`${NOTICE} 0: to everyone`, `${LATER} 0: to everyone again`]);
+		expect(await getChannelRepository().channelData.findUnique(SYSTEM_DM)).toBeNull();
 	});
 });
 
