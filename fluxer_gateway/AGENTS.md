@@ -150,7 +150,9 @@ closes these gaps (tyne-chat/tyne#905):
 - A community still loading on a node as another one became its owner was started there too: two
   copies, and at the drain the older one replaced the owner's, undoing changes made in between.
   `guild/manager/shard.gleam` `load_and_start` asks `router.start_allowed` again after the load and
-  drops the copy; who waited asks again and reaches the owner (tyne-chat/tyne#1340).
+  drops the copy; who waited asks again and reaches the owner (tyne-chat/tyne#1340). A session does so
+  by itself; a request, refused with `guild_not_found`, is asked again by the node that took it
+  (`fork/guild_moved_on.gleam`, tyne-chat/tyne#1363).
 - A session that moved in the same moment as its presence waited for an answer that never came,
   then reconnected, so its user flashed offline: `session/departure.gleam` takes `PresenceMoved`,
   or the presence's end, as the answer (tyne-chat/tyne#1337). As the moved presence sends to the old
@@ -232,6 +234,8 @@ limit.
 | `guild/handoff/freeze.gleam` | `abandon` ends with `release_once_thawed`, appended (tyne-chat/tyne#1343) | one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
 | `rpc/server.gleam` | `execute_guild`'s forward pipes its answer through `guild_still_here.or_here` | one pipe |
+| `fork/guild_moved_on.gleam` | a community's request that was refused with `guild_not_found` while the community got another owner is asked once more (tyne-chat/tyne#1363) | fork-owned |
+| `rpc/server.gleam` | `execute_decoded` runs `execute_guild` in `use <- guild_moved_on.or_ask_again(...)` | one line and a block around upstream's call |
 | `rpc/server.gleam`, `guild/rpc/infra.gleam`, `guild/manager/shard.gleam` | `execute_guild`'s forward, `handle`'s `start_or_lookup` and `incumbent` each pipe their result through `dispatch_trace` | one pipe each |
 | `fork/presence_elsewhere.gleam` | a presence lookup that misses on the owner, the previous owner and this node, and a session about to start a presence, ask every other node that runs presences, at once (tyne-chat/tyne#905) | fork-owned |
 | `presence/manager.gleam` | the empty arm of `lookup_everywhere` calls `presence_elsewhere.find`; `start_or_lookup_timed` tries `presence_elsewhere.first` before it starts one | one arm; one `lazy_or` |
