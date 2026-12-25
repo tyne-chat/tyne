@@ -1493,26 +1493,6 @@
 		{
 			"linter": "web-safety",
 			"rule": "css-module-unescaped-selector",
-			"file": "fluxer_app/src/features/app/components/layout/ChannelListContent.tsx",
-			"enclosing": "createRememberedChannelGroups",
-			"target": "fluxer_app/src/features/app/components/layout/ChannelItem.module.css",
-			"count": 2,
-			"reason": "TODO(tyne-chat/tyne#1374): upstream's bug: the widths of the names are never measured, so the loading placeholders use made-up ones.",
-			"hash": "144de4119b2eb812"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "css-module-unescaped-selector",
-			"file": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.tsx",
-			"symbol": "styles.dmItemInfo",
-			"target": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.module.css",
-			"count": 1,
-			"reason": "TODO(tyne-chat/tyne#1374): upstream's bug: the loading placeholders never learn which rows have a second line.",
-			"hash": "a2994561f006df6d"
-		},
-		{
-			"linter": "web-safety",
-			"rule": "css-module-unescaped-selector",
 			"file": "fluxer_app/src/features/ui/action_menu/ContextMenu.tsx",
 			"enclosing": "RootContextMenuInner",
 			"target": "fluxer_app/src/features/ui/action_menu/ContextMenu.module.css",
