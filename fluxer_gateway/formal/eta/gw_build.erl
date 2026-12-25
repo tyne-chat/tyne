@@ -66,8 +66,9 @@ call_stub({function, L, Name, Arity, _}, To) ->
      [{clause, L, Vars, [], [{call, L, {remote, L, {atom, L, gw_stub}, {atom, L, To}}, Vars}]}]}.
 
 %% After these the process may be held up, as by a busy scheduler: eta itself never stops one there.
-%% `infra:dispatch/1` looks up a community's process and then sends to it (tyne-chat/tyne#1341).
-halts() -> [{'fluxer_gateway@guild@rpc@infra', handle, 1}].
+%% `infra:dispatch/1` looks up a community's process and then sends to it (tyne-chat/tyne#1341). The process that
+%% runs `client:connect/1` passes a presence's answer on to the session (tyne-chat/tyne#1370).
+halts() -> [{'fluxer_gateway@guild@rpc@infra', handle, 1}, {'fluxer_gateway@presence@client', connect, 1}].
 
 %% A function that gw_moves looks at runs as before, and gw_stub:watched/3 writes down what it says.
 watched({function, L, Name, Arity, Clauses} = F, Mod) ->
