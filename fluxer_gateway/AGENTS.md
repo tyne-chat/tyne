@@ -332,8 +332,11 @@ traps. `formal/run.sh` starts them:
 The nightly runs `routine` after its gate, with other seeds each night; a failure opens an issue and
 never stops the rebase.
 
-- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode. Nothing
-  keeps them in step with the code but whoever changes it.
+- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode.
+- **Recorded moves** (`formal/trace/`): what the gateway did with a community, in eta and on the real nodes of
+  the maintainers' rehearsal, must be something the membership model allows (`<scenario>-moves`, `real-*`). A
+  refused move means that the code or the model is wrong, so a change to the move needs the model's step too. A
+  watched function that is renamed, or a record with other fields, goes in `formal/trace/gw_moves.erl`.
 - **Concuerror** (`formal/concuerror/`): every order of a few processes over real modules on one node,
   for code where processes share a table and rely on "only if unchanged".
 - **eta** (`formal/eta/`): two whole simulated gateway nodes, with random orders from a seed. Its rig
