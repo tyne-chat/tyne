@@ -164,9 +164,23 @@ pub fn answer(body: BitArray) -> Reply {
 
 // --- People ---
 
+@external(erlang, "gw_stub", "pause")
+fn pause(ms: Int) -> Nil
+
 /// One person: a socket on this node that behaves as gateway/socket.gleam does when its session
 /// moves, and writes down every frame.
 pub fn join(user: Int) -> Nil {
+  connect(user, user, process.new_subject())
+}
+
+/// Another app of that person, closed after so many ms. What it gets is written down as `app`'s.
+pub fn open(user: Int, app: Int, stay_ms: Int) -> Nil {
+  let closing = process.new_subject()
+  process.send_after(closing, stay_ms, Nil)
+  connect(user, app, closing)
+}
+
+fn connect(user: Int, app: Int, closing: process.Subject(Nil)) -> Nil {
   let outbox = process.new_subject()
   let reply = process.new_subject()
   manager.start(
@@ -175,34 +189,62 @@ pub fn join(user: Int) -> Nil {
     SocketRef(pid: process.self(), outbox:),
     reply,
   )
-  let how = case process.receive(reply, 15_000) {
-    Ok(Ok(_)) -> "ok"
-    Ok(Error(reason)) -> string.inspect(reason)
-    Error(Nil) -> "no answer"
+  case process.receive(reply, 15_000) {
+    Ok(Ok(ref)) -> {
+      note(Joined(app, "ok"))
+      listen(app, ref, outbox, closing)
+    }
+    // The app tries again.
+    Ok(Error(session.StartUnavailable(retry_after_ms:))) -> {
+      pause(retry_after_ms)
+      connect(user, app, closing)
+    }
+    Ok(Error(reason)) -> note(Joined(app, string.inspect(reason)))
+    Error(Nil) -> note(Joined(app, "no answer"))
   }
-  note(Joined(user, how))
-  listen(user, outbox)
 }
 
-fn listen(user: Int, outbox: process.Subject(session.SocketMsg)) -> Nil {
-  case process.receive_forever(outbox) {
-    Send(_, frames) ->
+fn listen(
+  app: Int,
+  ref: session.SessionRef,
+  outbox: process.Subject(session.SocketMsg),
+  closing: process.Subject(Nil),
+) -> Nil {
+  let found =
+    process.new_selector()
+    |> process.select_map(outbox, Some)
+    |> process.select_map(closing, fn(_) { None })
+    |> process.selector_receive_forever
+  case found {
+    None -> {
+      note(Closed(app, "by its user"))
+      session.send(ref, session.Terminate(session.TerminatedByManager))
+    }
+    Some(session.Moved(from:, to:, seq:, ..)) -> {
+      session.send(from, session.SocketDown(process.self()))
+      note(Moved(app, seq))
+      listen(app, to, outbox, closing)
+    }
+    Some(Send(_, frames)) -> {
       list.each(frames, fn(frame) {
         case frame {
           DispatchFrame(seq, event, payload) ->
-            note(Frame(user, seq, event, payload_id(payload)))
-          ReconnectFrame -> note(Reconnect(user))
+            note(Frame(app, seq, event, payload_id(payload)))
+          ReconnectFrame -> note(Reconnect(app))
           _ -> Nil
         }
       })
-    Close(_, code, _) -> note(Closed(user, string.inspect(code)))
-    session.Moved(from:, seq:, ..) -> {
-      session.send(from, session.SocketDown(process.self()))
-      note(Moved(user, seq))
+      listen(app, ref, outbox, closing)
     }
-    session.Reattached(..) -> note(Reattached(user))
+    Some(Close(_, code, _)) -> {
+      note(Closed(app, string.inspect(code)))
+      listen(app, ref, outbox, closing)
+    }
+    Some(session.Reattached(..)) -> {
+      note(Reattached(app))
+      listen(app, ref, outbox, closing)
+    }
   }
-  listen(user, outbox)
 }
 
 fn payload_id(payload: raw_json.RawJson) -> String {
