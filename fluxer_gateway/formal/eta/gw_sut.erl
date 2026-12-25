@@ -199,8 +199,10 @@ judge(newest_copy, Notes, _) ->
 
 violation(Property, What) -> {violation, #{property => Property, what => What}}.
 
-terminate(#{ops := Ops}) ->
+terminate(S = #{ops := Ops}) ->
     persistent_term:put(gw_last_notes, gw_obs:all()),
+    persistent_term:put(gw_last_facts, gw_obs:facts()),
+    persistent_term:put(gw_last_finished, settle_done(S)),
     _ = [exit(P, kill) || P <- gw_obs:procs() ++ Ops],
     gw_obs:stop().
 

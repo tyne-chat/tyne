@@ -13,11 +13,17 @@ scenario("account_event") ->
     #{guild => 2000000002, users => [1002], judge => delivery, until => 60000,
       script => [{boot, 'a@sim', 0}, {join, 1002, 14000}, {boot, 'b@sim', 20000},
                  {drain, 'a@sim', 36725}, {note, 105, {within, 36725, 120}}]};
-%% Events of a community that moves as b joins.
+%% Events of a community that moves as b joins: from the moment the nodes count each other, one before the
+%% other (tyne-chat/tyne#1163), until it has moved.
 scenario("community_join") ->
     #{guild => 2000000003, judge => delivery, until => 55000,
       script => [{boot, 'a@sim', 0}, {join, 1001, 14000}, {join, 1002, 14000}, {boot, 'b@sim', 20000}
-                 | [{dispatch, N, {within, 31900, 400}} || N <- lists:seq(1, 6)]]};
+                 | [{dispatch, N, {within, 29900, 2400}} || N <- lists:seq(1, 6)]]};
+%% The same within 20 ms of the move, so that events cross with it (tyne-chat/tyne#1341).
+scenario("crossing") ->
+    #{guild => 2000000003, judge => delivery, until => 55000,
+      script => [{boot, 'a@sim', 0}, {join, 1001, 14000}, {join, 1002, 14000}, {boot, 'b@sim', 20000}
+                 | [{dispatch, N, {within, 31985, 40}} || N <- lists:seq(1, 6)]]};
 %% The same as a drains, with events of both accounts.
 scenario("drain") ->
     #{guild => 2000000002, judge => delivery, until => 55000,
@@ -38,7 +44,7 @@ main(Name, Which) ->
     setup(),
     Config = scenario(Name),
     halt(case [list_to_integer(N) || N <- string:lexemes(Which, "=-")] of
-        [Seed] when hd(Which) =:= $= -> story(Config, Seed);
+        [Seed] when hd(Which) =:= $= -> story(Name, Config, Seed);
         [Last] -> sweep(Name, Config, lists:seq(1, Last));
         [First, Last] -> sweep(Name, Config, lists:seq(First, Last))
     end).
@@ -68,6 +74,11 @@ run(Config, Seed) ->
         net => #{policy => #{delay_p => 0.3, max_delay => 20}},
         preload => [fluxer_gateway, gleam_stdlib, gleam_erlang, gleam_otp, gleam_json, logging, stdlib, kernel, crypto]}).
 
+%% A run that ended before its time was not judged.
+outcome(#{outcome := ok}) ->
+    case persistent_term:get(gw_last_finished) of true -> ok; false -> unfinished end;
+outcome(#{outcome := Other}) -> Other.
+
 %% A run in which something left eta's control cannot be repeated from its seed.
 flags(R) ->
     S = maps:get(sched, R),
@@ -80,16 +91,29 @@ sweep(Name, Config, Seeds) ->
     T0 = erlang:monotonic_time(millisecond),
     Rs = [begin
         R = run(Config, Seed),
-        Outcome = maps:get(outcome, R),
+        Outcome = outcome(R),
         Outcome =:= ok orelse failed(Seed, Outcome),
+        put(traces, [{Seed, traced(Config)} | case get(traces) of undefined -> []; L -> L end]),
         {kind(Outcome), flags(R)}
      end || Seed <- Seeds],
     Kinds = [K || {K, _} <- Rs],
+    save(Name, lists:reverse(get(traces))),
     Failed = length([K || K <- Kinds, K =/= ok]),
     io:format("~s: ~b seeds in ~b s, ~b failed ~0p, ~b not repeatable~n",
         [Name, length(Rs), (erlang:monotonic_time(millisecond) - T0) div 1000, Failed,
          [{K, length([1 || X <- Kinds, X =:= K])} || K <- lists:usort(Kinds)], length([1 || {_, F} <- Rs, F > 0])]),
     case Failed of 0 -> 0; _ -> 1 end.
+
+traced(Config) ->
+    gw_trace:trace(persistent_term:get(gw_last_facts), maps:get(guild, Config), {'a@sim', 'b@sim'},
+        maps:get(users, Config, case maps:get(judge, Config) of delivery -> [1001, 1002]; _ -> [] end)).
+
+save(Name, Traces) ->
+    Folder = "/work/traces/" ++ Name ++ "/",
+    ok = filelib:ensure_dir(Folder),
+    ok = file:write_file(Folder ++ "Traces.tla", gw_trace:module([T || {_, T} <- Traces])),
+    ok = file:write_file(Folder ++ "traces.txt", [io_lib:format("trace ~b: seed ~b, ~s~n", [I, Seed, gw_trace:text(T)])
+        || {I, {Seed, T}} <- lists:enumerate(Traces)]).
 
 %% The first failure is told at once: the same seed may well pass the next time (README.md).
 failed(Seed, Outcome) ->
@@ -101,11 +125,12 @@ tell() ->
     [io:format("~8b ~0p~n", [T, N]) || {T, N} <- persistent_term:get(gw_last_notes),
         not (is_tuple(N) andalso element(1, N) =:= log andalso element(3, N) =:= http)].
 
-story(Config, Seed) ->
+story(Name, Config, Seed) ->
     R = run(Config, Seed),
+    save(Name, [{Seed, traced(Config)}]),
     tell(),
-    io:format("seed ~b: ~0p~n", [Seed, maps:get(outcome, R)]),
-    case maps:get(outcome, R) of ok -> 0; _ -> 1 end.
+    io:format("seed ~b: ~0p~n", [Seed, outcome(R)]),
+    case outcome(R) of ok -> 0; _ -> 1 end.
 
 %% Which node owns a community or an account once both are up: to choose ids for a scenario.
 owners(Ids) ->
