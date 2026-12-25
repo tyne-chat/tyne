@@ -211,14 +211,16 @@ export function ForkAudioPlayer({
 	const handleTitleRowClick = useCallback(
 		(event: React.MouseEvent<HTMLDivElement>) => {
 			if (event.defaultPrevented || event.button !== 0) return;
+			// Before the check below: the second click of a double click has just selected a word, and it has to
+			// end the first one's wait all the same (tyne-chat/tyne#1371).
+			if (nameClickTimerRef.current !== null) {
+				window.clearTimeout(nameClickTimerRef.current);
+				nameClickTimerRef.current = null;
+			}
 			const selection = window.getSelection?.();
 			if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return;
-			const onName = (event.target as HTMLElement).closest(`.${styles.name}`) !== null;
+			const onName = (event.target as HTMLElement).closest(`.${CSS.escape(styles.name)}`) !== null;
 			if (onName && pointerTypeRef.current === 'mouse') {
-				if (nameClickTimerRef.current !== null) {
-					window.clearTimeout(nameClickTimerRef.current);
-					nameClickTimerRef.current = null;
-				}
 				if (event.detail > 1) return;
 				nameClickTimerRef.current = window.setTimeout(() => {
 					nameClickTimerRef.current = null;
