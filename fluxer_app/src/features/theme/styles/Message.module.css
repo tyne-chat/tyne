@@ -1511,3 +1511,11 @@
 	width: 0.875rem;
 	align-self: center;
 }
+
+/*
+ * Fork: the original poster's tag is the first to go where a phone's header has no room for it beside the
+ * persona's account tag (useMessageTagFit, tyne-chat/tyne#1367). The bot and crosspost tags stay.
+ */
+[data-persona-tag-fit]:not([data-persona-tag-fit='all']):not([data-persona-tag-keeps]) .userTagOffset {
+	display: none;
+}
