@@ -1,8 +1,21 @@
 diff --git a/src/eta_net.erl b/src/eta_net.erl
-index 40322d5..e7e7cbd 100644
+index 40322d5..ba7099e 100644
 --- a/src/eta_net.erl
 +++ b/src/eta_net.erl
-@@ -3142,6 +3142,11 @@ does for a VM monitor that has fired. It returns `true`, or `false` with the
+@@ -2051,8 +2051,10 @@ inherit(Parent, Child) ->
+     %% was put there on purpose, as `eta_rpc` does with its workers.
+     case running() andalso placement(Child) =:= undefined andalso placement(Parent) of
+         {Node, Faultable} ->
+-            true = ets:insert(?PLACE, {{pid, Child}, Node, Faultable, seq_of(Child)}),
+-            true = ets:insert(?PLACE, {{home, Child}, Node}),
++            %% Tyne: the parent may be placing the child at this very moment, on another scheduler of
++            %% the VM (a remote call's worker), and its word stands.
++            _ = ets:insert_new(?PLACE, {{pid, Child}, Node, Faultable, seq_of(Child)}) andalso
++                ets:insert_new(?PLACE, {{home, Child}, Node}),
+             ok;
+         _ ->
+             ok
+@@ -3142,6 +3144,11 @@ does for a VM monitor that has fired. It returns `true`, or `false` with the
  -endif.
  -spec demonitor(reference(), list()) -> boolean().
  demonitor(Ref, Opts) ->
@@ -14,7 +27,7 @@ index 40322d5..e7e7cbd 100644
      case running() andalso ets:take(?MONS, Ref) of
          [{Ref, _W, _T, _O, Tag, _Seq}] ->
              flush_down(lists:member(flush, Opts), Tag, Ref),
-@@ -3265,9 +3270,24 @@ by_seq(Mons) ->
+@@ -3265,9 +3272,24 @@ by_seq(Mons) ->
  %% than that the row must be gone before anything can ask about it again. Direct
  %% rather than routed: a DOWN is a signal, and a cut channel must not be able to
  %% swallow the announcement of the cut.
