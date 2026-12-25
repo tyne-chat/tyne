@@ -33,17 +33,19 @@ scenario("slow_load") ->
                  {changes, {many, 8, {within, 30000, 15000}}, 0}, {kill_once_drained, 'a@sim', 0},
                  {copies, 'a@sim', 100}, {copies, 'b@sim', 100}]}.
 
-%% main("slow_load", "100"): seeds 1 to 100. main("slow_load", "=7"): seed 7, told.
+%% main("slow_load", "100"): seeds 1 to 100. "501-600": those. "=7": seed 7, told.
 main(Name, Which) ->
     setup(),
     Config = scenario(Name),
-    halt(case Which of
-        "=" ++ Seed -> story(Config, list_to_integer(Seed));
-        _ -> sweep(Name, Config, lists:seq(1, list_to_integer(Which)))
+    halt(case [list_to_integer(N) || N <- string:lexemes(Which, "=-")] of
+        [Seed] when hd(Which) =:= $= -> story(Config, Seed);
+        [Last] -> sweep(Name, Config, lists:seq(1, Last));
+        [First, Last] -> sweep(Name, Config, lists:seq(First, Last))
     end).
 
 setup() ->
     logger:set_primary_config(level, none),
+    persistent_term:put(gw_log, true),
     {ok, _} = application:ensure_all_started(eta),
     Names = [filename:basename(F, ".beam") || F <- filelib:wildcard(?REWRITTEN ++ "*.beam")],
     Mods = [list_to_atom(N) || N <- Names],
@@ -79,7 +81,7 @@ sweep(Name, Config, Seeds) ->
     Rs = [begin
         R = run(Config, Seed),
         Outcome = maps:get(outcome, R),
-        Outcome =:= ok orelse io:format("  seed ~b: ~0p~n", [Seed, Outcome]),
+        Outcome =:= ok orelse failed(Seed, Outcome),
         {kind(Outcome), flags(R)}
      end || Seed <- Seeds],
     Kinds = [K || {K, _} <- Rs],
@@ -89,11 +91,19 @@ sweep(Name, Config, Seeds) ->
          [{K, length([1 || X <- Kinds, X =:= K])} || K <- lists:usort(Kinds)], length([1 || {_, F} <- Rs, F > 0])]),
     case Failed of 0 -> 0; _ -> 1 end.
 
-story(Config, Seed) ->
-    persistent_term:put(gw_log, true),
-    R = run(Config, Seed),
+%% The first failure is told at once: the same seed may well pass the next time (README.md).
+failed(Seed, Outcome) ->
+    io:format("  seed ~b: ~0p~n", [Seed, Outcome]),
+    get(told) =:= true orelse tell(),
+    put(told, true).
+
+tell() ->
     [io:format("~8b ~0p~n", [T, N]) || {T, N} <- persistent_term:get(gw_last_notes),
-        not (is_tuple(N) andalso element(1, N) =:= log andalso element(3, N) =:= http)],
+        not (is_tuple(N) andalso element(1, N) =:= log andalso element(3, N) =:= http)].
+
+story(Config, Seed) ->
+    R = run(Config, Seed),
+    tell(),
     io:format("seed ~b: ~0p~n", [Seed, maps:get(outcome, R)]),
     case maps:get(outcome, R) of ok -> 0; _ -> 1 end.
 
