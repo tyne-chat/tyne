@@ -100,13 +100,14 @@ docker compose -f e2e/docker-compose.e2e-build.yml build app-proxy
 # Full E2E suite on an ephemeral stack (builds its own images; --skip-build reuses the last ones).
 ./e2e/scripts/ci-run.sh
 # A change to the gateway's code (fluxer_gateway/src): its formal checks, which search the orders in
-# which things can happen, and compare what it did with its model. About four minutes; two at a time cannot run.
+# which things can happen, and compare what it did with its models. About five minutes; two at a time cannot run.
 fluxer_gateway/formal/run.sh routine
 # Also, for guild/remains.gleam or guild/handoff/freeze.gleam: about ten minutes.
 fluxer_gateway/formal/run.sh long
-# For a model in fluxer_gateway/formal/tla/, which comes before a change to who owns a community, or
-# when it moves: half a minute.
+# For a model in fluxer_gateway/formal/tla/, which comes before a change to who owns a community or an
+# account, or when it moves: three minutes, and a quarter of an hour for the ones with the most states.
 fluxer_gateway/formal/run.sh tla
+fluxer_gateway/formal/run.sh tla long
 ```
 
 `fluxer_gateway/formal/README.md` says what each formal check shows and how to read a failure. The
