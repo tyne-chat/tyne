@@ -2458,7 +2458,7 @@ fn private(server: Server, control: Control) -> Step {
       |> list.each(fn(ref) {
         session.send(
           ref,
-          session.GuildDown(guild, int.random(down_jitter_ms())),
+          session.GuildDown(guild, late_guild_events.rejoin(down_jitter_ms())),
         )
       })
       guild_metrics.stopped("moved")
