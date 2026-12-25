@@ -1,7 +1,7 @@
 %% SPDX-License-Identifier: AGPL-3.0-or-later
 %% The harness's notebook: one table outside both simulated nodes, not rewritten by eta.
 -module(gw_obs).
--export([new/0, stop/0, note/1, all/0, put/2, get/2, procs/0, next/1, number/1, subs/0, sub/2, unsub/1]).
+-export([new/0, stop/0, note/1, all/0, facts/0, put/2, get/2, procs/0, next/1, number/1, subs/0, sub/2, unsub/1]).
 
 new() ->
     _ = ets:new(gw_obs, [named_table, public, ordered_set]),
@@ -10,10 +10,18 @@ stop() -> ets:delete(gw_obs), ok.
 
 %% What happened, with the virtual time.
 note(What) ->
-    N = ets:update_counter(gw_obs, count, 1, {count, 0}),
+    N = next(note),
     ets:insert(gw_obs, {{n, N}, eta_time:monotonic_time(millisecond), What}),
     nil.
 all() -> [{T, W} || {{n, _}, T, W} <- ets:tab2list(gw_obs)].
+
+%% The facts of gw_moves and the frames people got, each with the numbers between which it happened.
+facts() ->
+    lists:append([case W of
+        {fact, Node, Pid, Began, F} -> [{Began, N, T, {Node, Pid}, F}];
+        {frame, Who, _, Event, Id} -> [{N, N, T, person, {frame, Who, gw_moves:key(Event, #{<<"id">> => Id})}}];
+        _ -> []
+    end || {{n, N}, T, W} <- ets:tab2list(gw_obs)]).
 
 put(K, V) -> ets:insert(gw_obs, {{k, K}, V}), nil.
 get(K, Default) -> case ets:lookup(gw_obs, {k, K}) of [{_, V}] -> V; [] -> Default end.

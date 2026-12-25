@@ -44,7 +44,10 @@ rewrite(File) ->
     {ok, Forms} = Backend:debug_info(erlang_v1, Mod, Data, []),
     Stubs = stubs(Mod),
     [] = [Stub || Stub <- Stubs, not lists:any(fun(F) -> stub_for(F, [Stub]) =/= none end, Forms)],
-    Stubbed = [case stub_for(F, Stubs) of none -> F; To -> call_stub(F, To) end || F <- Forms],
+    Stubbed = lists:append([case stub_for(F, Stubs) of
+                                none -> watched(F, Mod);
+                                To -> [call_stub(F, To)]
+                            end || F <- Forms]),
     Ready = case Mod of gw_stub -> Stubbed; supervisor -> Stubbed; _ -> replace_calls(Stubbed) end,
     Marked = lists:flatmap(
         fun({attribute, L, module, _} = M) -> [M, {attribute, L, eta_transformed, true}]; (F) -> [F] end,
@@ -61,6 +64,26 @@ call_stub({function, L, Name, Arity, _}, To) ->
     Vars = [{var, L, list_to_atom("A" ++ integer_to_list(I))} || I <- lists:seq(1, Arity)],
     {function, L, Name, Arity,
      [{clause, L, Vars, [], [{call, L, {remote, L, {atom, L, gw_stub}, {atom, L, To}}, Vars}]}]}.
+
+%% After these the process may be held up, as by a busy scheduler: eta itself never stops one there.
+%% `infra:dispatch/1` looks up a community's process and then sends to it (tyne-chat/tyne#1341).
+halts() -> [{'fluxer_gateway@guild@rpc@infra', handle, 1}].
+
+%% A function that gw_moves looks at runs as before, and gw_stub:watched/3 writes down what it says.
+watched({function, L, Name, Arity, Clauses} = F, Mod) ->
+    case lists:member({Mod, Name, Arity}, gw_moves:points() ++ halts()) of
+        true ->
+            Real = list_to_atom(atom_to_list(Name) ++ " itself"),
+            Vars = [{var, L, list_to_atom("A" ++ integer_to_list(I))} || I <- lists:seq(1, Arity)],
+            Args = lists:foldr(fun(V, Tail) -> {cons, L, V, Tail} end, {nil, L}, Vars),
+            Run = {'fun', L, {clauses, [{clause, L, [], [], [{call, L, {atom, L, Real}, Vars}]}]}},
+            [{function, L, Real, Arity, Clauses},
+             {function, L, Name, Arity,
+              [{clause, L, Vars, [], [{call, L, {remote, L, {atom, L, gw_stub}, {atom, L, watched}},
+                                       [erl_parse:abstract({Mod, Name, Arity}, L), Args, Run]}]}]}];
+        false -> [F]
+    end;
+watched(F, _) -> [F].
 
 %% erpc:multicall and rpc:multicall are the two calls that eta's network refuses. Reading another
 %% process waits for the real VM. unique_integer and phash2 differ between two runs of one seed.
