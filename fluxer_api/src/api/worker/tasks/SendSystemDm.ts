@@ -11,6 +11,10 @@ import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {JobCancelledError, type WorkerTaskHelpers, type WorkerTaskResult} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
 
+// Fork imports.
+
+import {isImportedPlaceholder} from '@app/api/user/ForkImportedAccounts';
+
 const ALL_USERS_PAGE_SIZE = 100;
 const CURSOR_TTL_SECONDS = 7 * 24 * 60 * 60;
 const INELIGIBLE_FLAGS = UserFlags.DELETED | UserFlags.SELF_DELETED | UserFlags.DISABLED;
@@ -39,6 +43,8 @@ async function* allUserRecipients(helpers: WorkerTaskHelpers): AsyncGenerator<Us
 	do {
 		const page = await userRepository.scanAllUsersPage(ALL_USERS_PAGE_SIZE, pageState);
 		for (const user of page.users) {
+			// Fork: nobody reads the DMs of a Discord import's placeholder (tyne-chat/tyne#1357).
+			if (isImportedPlaceholder(user)) continue;
 			if (isEligibleRecipient(user)) {
 				yield user.id;
 			}
