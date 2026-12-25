@@ -62,6 +62,10 @@ store Tyne runs keeps rows as JSON and needs no schema, so a fork table or colum
 file breaks only Scylla, where `fluxer_messages` reads them. `database/ForkCassandraSchemaParity.test.ts`
 checks the fork's tables and its columns on `messages` and `message_reactions` there (tyne-chat/tyne#329).
 
+Never copy a stored row through `JSON.parse(JSON.stringify(row))`: its dates become text and its sets
+`{}`, and `fluxer_messages` then refuses every page of history with that message (tyne-chat/tyne#1358). Use
+`structuredClone`. `fork-lint.mjs` (`api-json-row-copy`) reports it within one function, not across a call.
+
 ## Configuration and logging
 
 `Config` and `Logger` are proxies that throw until `initializeConfig` and `initializeLogger` run, and

@@ -169,6 +169,11 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	'api-json-row-copy': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'desktop-build-channel-override': Object.freeze({
 		linter: 'backend-desktop',
 		forkOnlyInAllSweep: false,
