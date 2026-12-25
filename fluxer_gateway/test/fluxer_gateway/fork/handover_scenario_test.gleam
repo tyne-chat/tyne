@@ -11,7 +11,9 @@
 // fork/presence_drain.gleam). An event for a community that the new node
 // refuses to start, as it does not count the old one as up yet, still reaches
 // the community on the old node (fork/guild_still_here.gleam,
-// tyne-chat/tyne#1163). Helpers on the peers:
+// tyne-chat/tyne#1163). A request that waits for the old node to load a
+// community which is the new node's by then reaches that node
+// (fork/guild_moved_on.gleam, tyne-chat/tyne#1363). Helpers on the peers:
 // support/fork_handover_peer.gleam and support/fork_presence_nodes.gleam.
 
 import fluxer_gateway/cluster/rendezvous
@@ -19,6 +21,7 @@ import fluxer_gateway/core/node
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/erlang/atom
+import gleam/erlang/process.{type Pid}
 import gleam/int
 import gleam/json
 import gleam/list
@@ -26,6 +29,23 @@ import gleam/string
 import support/fork_cluster_peers.{type Peer} as peers
 import support/guild_api
 import support/guild_fixture as fixture
+
+@external(erlang, "erlang", "suspend_process")
+fn suspend(pid: Pid) -> Bool
+
+@external(erlang, "erlang", "resume_process")
+fn resume(pid: Pid) -> Bool
+
+type Item {
+  MessageQueueLen
+}
+
+@external(erlang, "erlang", "process_info")
+fn process_info(pid: Pid, item: Item) -> #(atom.Atom, Int)
+
+fn waiting(pid: Pid) -> Bool {
+  process_info(pid, MessageQueueLen).1 > 0
+}
 
 fn env(names: List(String), api_url: String) -> List(#(String, String)) {
   [
@@ -401,6 +421,38 @@ pub fn an_event_its_new_owner_refuses_reaches_the_community_test() {
   assert peers.wait_until(5000, fn() {
     community_name(peer_old, community.id) == Ok("Settled")
   })
+  peers.stop(peer_old)
+  peers.stop(peer_new)
+}
+
+pub fn a_request_that_waited_for_a_late_load_reaches_the_owner_test() {
+  use api <- guild_api.with_api_for(120_000)
+  let old = peers.unique_name("fork_lold")
+  let new = peers.unique_name("fork_lnew")
+  let both = list.sort([old, new], string.compare)
+  let peer_old = boot(old, [old], api.url)
+  let peer_new = boot(new, [old, new], api.url)
+  assert peers.wait_until(30_000, fn() {
+    serving(peer_old) == both && serving(peer_new) == both
+  })
+
+  // The old node loads the community for the request, as its owner. It is not
+  // any more by the time the API answers.
+  let _ = on(peer_old, "support@fork_handover_peer", "owns_alone", [])
+  let community = owned_by(new, both)
+  fixture.publish(api, community)
+  let assert Ok(store) = process.subject_owner(api.store)
+  suspend(store)
+  let answered = process.new_subject()
+  process.spawn(fn() {
+    process.send(answered, community_name(peer_old, community.id))
+  })
+  assert peers.wait_until(4000, fn() { waiting(store) })
+  let _ = on(peer_old, "support@fork_handover_peer", "shares_with", [arg(new)])
+  resume(store)
+  assert process.receive(answered, 15_000) == Ok(Ok("Scenario"))
+  assert runs(peer_new, community.id)
+  assert !runs(peer_old, community.id)
   peers.stop(peer_old)
   peers.stop(peer_new)
 }
