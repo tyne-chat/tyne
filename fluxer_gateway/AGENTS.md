@@ -147,6 +147,9 @@ closes these gaps (tyne-chat/tyne#905):
   node owns the community; `fork/late_presence_inputs.gleam`). A drain does not wait for it, as it
   counts rows. Both nodes need this code, so it works from the second deploy that has it
   (tyne-chat/tyne#1341, #1342).
+- The new node replays the events held during a move to whoever is connected to it by then. A session
+  that rejoined at once got them twice; it now waits at least 100 ms (`late_guild_events.rejoin`,
+  tyne-chat/tyne#1364).
 - A community still loading on a node as another one became its owner was started there too: two
   copies, and at the drain the older one replaced the owner's, undoing changes made in between.
   `guild/manager/shard.gleam` `load_and_start` asks `router.start_allowed` again after the load and
@@ -227,7 +230,7 @@ limit.
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
 | `fork/late_guild_events.gleam`, `fork/late_presence_inputs.gleam` | what reaches a community's or presence's old process just after it moved goes on to the new one for 1 s (tyne-chat/tyne#1341, #1342) | fork-owned |
-| `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; one call |
+| `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`, and takes the sessions' delay from `late_guild_events.rejoin`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; two calls |
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337) | two arms, one call; appended block |
