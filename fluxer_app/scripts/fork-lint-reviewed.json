@@ -1482,6 +1482,46 @@
 		},
 		{
 			"linter": "web-safety",
+			"rule": "css-module-unescaped-selector",
+			"file": "fluxer_app/src/features/accessibility/components/NekoSprite.tsx",
+			"enclosing": "NekoEngine",
+			"target": "fluxer_app/src/features/accessibility/components/NekoSprite.module.css",
+			"count": 1,
+			"reason": "Checked in source (2026-12-25, tyne-chat/tyne#1372): the cleanup finds no hearts, but each one removes itself when its animation ends or after 1.5 s, and the sprite around them goes at the same time.",
+			"hash": "0d58c5a6ea9aa8f7"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "css-module-unescaped-selector",
+			"file": "fluxer_app/src/features/app/components/layout/ChannelListContent.tsx",
+			"enclosing": "createRememberedChannelGroups",
+			"target": "fluxer_app/src/features/app/components/layout/ChannelItem.module.css",
+			"count": 2,
+			"reason": "TODO(tyne-chat/tyne#1374): upstream's bug: the widths of the names are never measured, so the loading placeholders use made-up ones.",
+			"hash": "144de4119b2eb812"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "css-module-unescaped-selector",
+			"file": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.tsx",
+			"symbol": "styles.dmItemInfo",
+			"target": "fluxer_app/src/features/channel/components/direct_message/DirectMessageList.module.css",
+			"count": 1,
+			"reason": "TODO(tyne-chat/tyne#1374): upstream's bug: the loading placeholders never learn which rows have a second line.",
+			"hash": "a2994561f006df6d"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "css-module-unescaped-selector",
+			"file": "fluxer_app/src/features/ui/action_menu/ContextMenu.tsx",
+			"enclosing": "RootContextMenuInner",
+			"target": "fluxer_app/src/features/ui/action_menu/ContextMenu.module.css",
+			"count": 2,
+			"reason": "Checked in source (2026-12-25, tyne-chat/tyne#1372): a fallback for the item's data-menu-shortcut, which every item with a one-letter shortcut has; a longer shortcut's text can never equal the one key pressed.",
+			"hash": "b1799e5bba7e1c14"
+		},
+		{
+			"linter": "web-safety",
 			"rule": "mobx-stale-memo",
 			"file": "fluxer_app/src/features/channel/components/pickers/gif/GifPickerGrid.tsx",
 			"enclosing": "GifPickerGrid",

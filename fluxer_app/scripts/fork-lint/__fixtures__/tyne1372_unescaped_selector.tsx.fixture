@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Reduced from the first version of the phone header fix (tyne-chat/tyne#1367) and from the audio player's title
+// row (tyne-chat/tyne#1371): selectors with a CSS module's class, unescaped. Not compiled.
+
+import playerStyles from '@app/features/channel/components/embeds/media/fork_audio/ForkAudioPlayer.module.css';
+import messageStyles from '@app/features/theme/styles/Message.module.css';
+
+export function useMessageTagFit(tagRef: RefObject<HTMLElement | null>): void {
+	useLayoutEffect(() => {
+		const tag = tagRef.current;
+		const header = tag?.closest<HTMLElement>(`.${messageStyles.messageAuthorInfo}`); // finding
+		const part = tag?.closest<HTMLElement>(`.${messageStyles.messageAuthorPart}`); // finding
+		const nameBox = part?.querySelector<HTMLElement>(`:scope > .${messageStyles.messageAuthorName}`); // finding
+		if (!tag || !header || !nameBox) return;
+		header.setAttribute('data-persona-tag-fit', 'all');
+	}, [tagRef]);
+}
+
+export function TitleRow({onToggle}: {onToggle: () => void}) {
+	const handleClick = useCallback(
+		(event: React.MouseEvent<HTMLDivElement>) => {
+			const onName = (event.target as HTMLElement).closest(`.${playerStyles.name}`) !== null; // finding
+			if (!onName) onToggle();
+		},
+		[onToggle],
+	);
+	return <div className={playerStyles.titleRow} onClick={handleClick} />;
+}
