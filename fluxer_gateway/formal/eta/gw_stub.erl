@@ -93,8 +93,9 @@ log(Level, Text) ->
         false -> nil
     end.
 
-%% A call that gw_moves looks at: what it says is noted with the number of the last note before the call.
-watched({_, handle, 1}, _, Run) ->
+%% One of gw_build's `halts`, or a call that gw_moves looks at: what that says is noted with the number of the
+%% last note before the call.
+watched({Module, _, _}, _, Run) when Module =:= 'fluxer_gateway@guild@rpc@infra'; Module =:= 'fluxer_gateway@presence@client' ->
     Result = Run(),
     case rand:uniform(4) of 1 -> pause_up_to(10); _ -> nil end,
     Result;
