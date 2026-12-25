@@ -4,6 +4,8 @@
 %% share, and Where is {Node, Pid}, or the person who got a frame.
 -module(gw_trace).
 -export([trace/4, trace/5, module/1, text/1]).
+%% For gw_accounts.
+-export([ordered/2, record/1, set/1, value/1, other/3]).
 
 %% The old node ran the community before the new one came. The trace begins with the new node's first
 %% fact and ends when that node counts the old one as gone. Each line is one record of the TLA+ module.
@@ -168,7 +170,7 @@ says(#{o := O}) -> O.
 %% The TLA+ module with these traces.
 module(Traces) ->
     Most = fun(F) -> lists:max([0 | [F(T) || T <- Traces]]) end,
-    ["---- MODULE Traces ----\n\\* Written by formal/trace/gw_trace.erl.\nEXTENDS Integers\n",
+    ["---- MODULE Traces ----\n\\* Written by formal/trace/gw_trace.erl for MembershipTrace.tla.\nEXTENDS Integers\n",
      "TracedEvents == ", set(["e" ++ integer_to_list(I) || I <- lists:seq(1, Most(fun(#{lines := Ls}) ->
          length([x || {_, #{o := "enter"}} <- Ls]) end))]),
      "\nTracedPeople == ", set(lists:seq(1, Most(fun(#{people := N}) -> N end))),
@@ -180,7 +182,7 @@ module(Traces) ->
      ">>\n====\n"].
 
 record(R) ->
-    ["[", lists:join(", ", [[atom_to_list(K), " |-> ", if K =:= is; K =:= w -> set(V); true -> value(V) end]
+    ["[", lists:join(", ", [[atom_to_list(K), " |-> ", if K =:= is; K =:= w; K =:= ps -> set(V); true -> value(V) end]
         || {K, V} <- lists:sort(maps:to_list(maps:remove(text, R)))]), "]"].
 ends([]) -> "<<>>";
 ends(L) -> ["[", lists:join(", ", [[E, " |-> [ok |-> ", value(Ok), ", got |-> <<", lists:join(",", [value(X) || X <- Got]), ">>]"]

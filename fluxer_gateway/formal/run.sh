@@ -4,9 +4,10 @@
 # Runs the gateway's formal checks and compares each result with the one written down for it
 # (README.md). Needs Docker and git; every step runs in a container with a memory and a time limit.
 #
-#   run.sh routine [first seed]        what check.py and the nightly run, about four minutes (README.md)
+#   run.sh routine [first seed]        what check.py and the nightly run, about five minutes (README.md)
 #   run.sh long                        the long Concuerror programs, about ten minutes
-#   run.sh tla [configuration...]      the TLA+ models and their recorded moves: seconds each, all by default
+#   run.sh tla [configuration...]      the TLA+ models and their recorded moves, three minutes; without the long ones
+#   run.sh tla long                    those, about a quarter of an hour
 #   run.sh concuerror [program...]     programs over real modules, in every order on one node
 #   run.sh eta [scenario [seeds]]      two whole simulated gateway nodes, seeded (default: 100 seeds)
 #   run.sh eta scenario first-last     the seeds from first to last
@@ -140,14 +141,15 @@ fetch_tla() {
 # check_moves NAME EXPECTED TRACES [TEXT]: does the model allow what the gateway did? TRACES is a module
 # written by trace/gw_trace.erl, TEXT the same for people. "pass": every move; "refused": not one.
 check_moves() {
-	local log="$work/tla/$1.out" story="$work/tla/$1.txt" jar reached got="" detail=""
+	local log="$work/tla/$1.out" story="$work/tla/$1.txt" jar model reached got="" detail=""
 	fetch_tla
 	rm -f "$log" "$story"
 	if [ -f "$3" ]; then
+		case "$(grep -o -m 1 '[A-Za-z]*Trace\.tla' "$3")" in Account*) model=account ;; *) model=membership ;; esac
 		capped moves "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$3:/Traces.tla:ro" -v "$jar:/tla2tools.jar:ro" \
-			-w /tmp "$java_image" sh -c 'cp /models/*.tla /models/trace.cfg /Traces.tla . &&
-				java -XX:+UseParallelGC -Xmx3g -cp /tla2tools.jar tlc2.TLC -workers 1 -metadir states -config trace.cfg \
-					MembershipTrace.tla' >"$log" 2>&1 || true
+			-w /tmp "$java_image" sh -c 'cp /models/*.tla /models/trace-*.cfg /Traces.tla . &&
+				java -XX:+UseParallelGC -Xmx3g -cp /tla2tools.jar tlc2.TLC -workers 1 -metadir states -config "trace-$1.cfg" \
+					"$2Trace.tla"' sh "$model" "${model^}" >"$log" 2>&1 || true
 	fi
 	if grep -q 'No error has been found' "$log" 2>/dev/null; then
 		# How far it got through each: number, first line not done, and that number for a whole trace.
@@ -171,7 +173,13 @@ check_moves() {
 run_tla() {
 	local out="$work/tla" jar name models=()
 	fetch_tla
-	[ "$#" -gt 0 ] || set -- $(cd "$here/tla" && ls -- *.cfg recorded/*.tla | sed 's/\.[a-z]*$//; s:/:-:; /^trace$/d')
+	if [ "$#" -eq 0 ]; then
+		set -- $(cd "$here/tla" && grep -L '^\\\* long: ' -- *.cfg recorded/*.tla | sed 's/\.[a-z]*$//; s:/:-:; /^trace-/d')
+	elif [ "$*" = long ]; then
+		# Each with a container, and so a time limit, of its own.
+		for name in $(cd "$here/tla" && grep -l '^\\\* long: ' -- *.cfg | sed 's/\.cfg$//'); do run_tla "$name"; done
+		return 0
+	fi
 	for name in "$@"; do
 		case "$name" in
 		recorded-*) check_moves "$name" "$(sed -n 's/^\\\* expect: //p' "$here/tla/recorded/${name#recorded-}.tla")" \
@@ -184,7 +192,7 @@ run_tla() {
 	capped tla "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$work:/work" -w /tmp "$java_image" sh -c '
 		cp /models/*.tla /models/*.cfg .
 		for name in "$@"; do
-			case "$name" in membership-*) model=Membership ;; *) model=Bouncer ;; esac
+			case "$name" in account-*) model=Account ;; membership-*) model=Membership ;; *) model=Bouncer ;; esac
 			java -XX:+UseParallelGC -Xmx3g -cp "/work/'"$(basename "$jar")"'" tlc2.TLC -workers auto -metadir "states/$name" \
 				-config "$name.cfg" "$model.tla" >"/work/tla/$name.out" 2>&1 || true
 		done' sh "$@"
@@ -194,6 +202,8 @@ run_tla() {
 			got=pass
 		elif grep -q 'Temporal properties were violated' "$log"; then
 			got=Settles
+		elif grep -q '^Error: Deadlock reached' "$log"; then
+			got=Stuck
 		else
 			got="$(sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated.*/\1/p' "$log" | head -n 1)"
 		fi
@@ -278,6 +288,7 @@ run_eta() {
 			printf 'UNEXPECTED   %s; see %s\n' "$1" "$log"
 		fi
 		check_moves "$1-moves" pass "$work/traces/$1/Traces.tla" "$work/traces/$1/traces.txt"
+		check_moves "$1-accounts" pass "$work/traces/$1/accounts/Traces.tla" "$work/traces/$1/accounts/traces.txt"
 		shift 2
 	done
 }
@@ -309,7 +320,7 @@ routine)
 	first="${2:-1}"
 	run_concuerror $(programs_marked "")
 	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))" \
-		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))"
+		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))" apps "$first-$((first + 59))"
 	;;
 long)
 	run_concuerror $(programs_marked long)
