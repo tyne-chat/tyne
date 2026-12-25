@@ -10,6 +10,7 @@ import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import tagStyles from '@app/features/persona/components/PersonaTag.module.css';
+import {useMessageTagFit} from '@app/features/persona/hooks/useMessageTagFit';
 import {personaTagIconUrls} from '@app/features/persona/utils/PersonaTagIconUrls';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/theme/styles/Message.module.css';
@@ -53,6 +54,7 @@ export const MessagePersonaAccount = observer(
 	}) => {
 		const {i18n} = useLingui();
 		const usernameRef = useRef<HTMLSpanElement | null>(null);
+		const tagTextRef = useRef<HTMLSpanElement | null>(null);
 		const [tagHoverRef, isTagHovering] = useHover();
 		const mergedRef = useMergeRefs([usernameRef, tagHoverRef]);
 		const displayName = NicknameUtils.getNickname(user, guild?.id, message.channelId);
@@ -82,6 +84,15 @@ export const MessagePersonaAccount = observer(
 		});
 		const resolvedIconUrl = shouldAnimate ? hoverIconUrl : staticIconUrl;
 
+		useMessageTagFit({
+			tagRef: usernameRef,
+			textRef: tagTextRef,
+			hasIcon: Boolean(tagText && staticIconUrl),
+			keepsOtherTags: user.bot || message.isCrosspostCopy,
+			name: message.subprofile?.name ?? '',
+			tagText: tagText ?? null,
+		});
+
 		if (!message.subprofile) return null;
 
 		return (
@@ -110,6 +121,7 @@ export const MessagePersonaAccount = observer(
 						tabIndex={keyboardModeEnabled ? 0 : undefined}
 						role={keyboardModeEnabled ? 'button' : undefined}
 						ref={mergedRef}
+						className={tagStyles.account}
 						onKeyDown={handleKeyDown}
 						data-flx="channel.message-username.context-menu-underline.key-down"
 						aria-label={ariaLabel}
@@ -125,7 +137,7 @@ export const MessagePersonaAccount = observer(
 										data-flx="channel.message-persona-account.img"
 									/>
 								)}
-								<span className={tagStyles.text} data-flx="channel.message-persona-account.span">
+								<span ref={tagTextRef} className={tagStyles.text} data-flx="channel.message-persona-account.span">
 									{tagText}
 								</span>
 							</span>
