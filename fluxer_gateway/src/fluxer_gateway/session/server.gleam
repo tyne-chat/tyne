@@ -959,7 +959,7 @@ fn on_control(state: State, message: Control) -> Step {
     control.CallMonitor(channel, call) -> Go(calls.watch(state, channel, call))
     control.CallUnmonitor(channel) -> Go(calls.unwatch(state, channel))
     control.PresenceRejoinCheck -> Go(presence_link.relink(state))
-    control.PresenceMoved -> Go(presence_link.force_reconnect(state))
+    control.PresenceMoved -> Go(presence_link.presence_moved(state))
     control.PresenceRebind(to, stub) -> {
       let state = presence_link.rebind(state, to, stub)
       presence_signal.repointed(stub, state.id)
