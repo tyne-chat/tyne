@@ -18,7 +18,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 | Loading after READY | `gateway/events/ForkAccountReadyWork.ts` |
 | What a send goes out as | `utils/OutgoingPersona.ts` |
 | Composer pill and picker | `components/PersonaComposerPill.tsx`, `components/PersonaPickerSheet.tsx` |
-| Badge on messages | `components/PersonaTag.tsx`, handing off to `channel/components/MessagePersonaAccount.tsx` |
+| Badge on messages | `components/PersonaTag.tsx`, handing off to `channel/components/MessagePersonaAccount.tsx`; on phones the badge gives way before the name (in full, its icon, nothing), as in the mobile app: `hooks/useMessageTagFit.ts` (tyne-chat/tyne#1367) |
 | Avatars | `utils/PersonaAvatarUrls.ts`, `components/PersonaAvatar.tsx` |
 | Display tag icon | `utils/PersonaTagIconUrls.ts` |
 | Profile popout and sheet | `components/PersonaProfilePopout.tsx`, `PersonaProfileMobileSheet.tsx`, `utils/usePersonaProfile.ts` |

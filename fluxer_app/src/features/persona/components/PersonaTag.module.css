@@ -73,3 +73,24 @@
 .standaloneIcon.inProfile:hover {
 	opacity: 1;
 }
+
+/*
+ * A phone's message header has one line, and the tag gives way before the name does: in full, then only
+ * its icon, then not at all (useMessageTagFit, tyne-chat/tyne#1367). Left out, it still names the account
+ * to a screen reader.
+ */
+[data-persona-tag-fit='icon'] .account .text {
+	display: none;
+}
+
+[data-persona-tag-fit='icon'] .account .icon {
+	margin-inline-end: 0;
+}
+
+[data-persona-tag-fit='none'] .account {
+	position: absolute;
+	inline-size: 0.0625rem;
+	block-size: 0.0625rem;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
