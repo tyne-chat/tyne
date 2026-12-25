@@ -82,7 +82,13 @@ pnpm i18n:compile && git diff --exit-code -- fluxer_common/js/fluxer-errors/src/
 pnpm --filter fluxer_docs build
 cargo check -p fluxer_admin -p fluxer-messages -p fluxer-media-proxy
 # Rust tests.
-cargo test --workspace --all-features --locked
+cargo test --workspace --exclude "fluxer-voice-*" --exclude libfluxvoice --exclude libfluxplayout --all-features --locked
+# Upstream's voice crates, as its CI checks them (tyne-chat/tyne#1365), with the OpenSSL 3.5 they need built
+# first (about a minute, kept in target/native-cache).
+deps=fluxer_voice/desktop/third-party/build-ffmpeg.sh; triple=x86_64-unknown-linux-gnu
+$deps openssl $triple
+export FLUXER_VOICE_OPENSSL_CANDIDATES="$($deps openssl-prefix $triple)" FLUXER_VOICE_DAVE_STATIC=1
+tools/ci/check-voice-crates.sh clippy && tools/ci/check-voice-crates.sh test
 ```
 
 On the host, from the repository root (these start containers of their own):
