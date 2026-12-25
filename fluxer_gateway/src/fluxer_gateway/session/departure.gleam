@@ -19,6 +19,9 @@ import gleam/option.{None, Some}
 import gleam/result
 import gleam/set.{type Set}
 
+// Fork imports.
+import fluxer_gateway/core/error.{type Unavailable}
+
 fn socket_wait_ms() -> Int {
   durations.session().server_rebind_ack_wait_ms
 }
@@ -55,6 +58,8 @@ type Incoming {
   Inbox(SessionInbox)
   Ctl(Control)
   Down(Monitor)
+  // Fork: see `late_answer`.
+  Late(LateAnswer)
 }
 
 pub fn run(state: State, target: SessionRef) -> Nil {
@@ -117,6 +122,8 @@ fn selector(state: State) -> process.Selector(Incoming) {
   process.new_selector()
   |> process.select_map(state.me.inbox, Inbox)
   |> process.select_map(control.subject(process.self()), Ctl)
+  |> process.select_map(state.presence_replies, fn(found) { Late(Found(found)) })
+  |> process.select_map(state.join_replies, fn(reply) { Late(Replied(reply)) })
   |> process.select_monitors(fn(down) {
     case down {
       process.ProcessDown(monitor:, ..) -> Down(monitor)
@@ -191,6 +198,10 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
           )
         None -> presence_down(state, departure, monitor)
       }
+    Late(answer) -> {
+      late_answer(state, departure, answer)
+      departure
+    }
     Inbox(SocketDown(_)) -> departure
     Inbox(GuildRebound(guild, kept)) -> {
       let key = id.guild_id_to_int(guild)
@@ -301,6 +312,33 @@ fn presence_down(
   }
 }
 
+type LateAnswer {
+  Found(Result(client.PresenceLink, Unavailable))
+  Replied(core_guild.JoinReply)
+}
+
+// Fork: a session may leave while it is still connecting to its presence or
+// joining a community. If that attempt gets there after the new session's own,
+// this process is taken for the newer one: it is sent what is meant for the
+// session, and when it ends, the session is dropped there, while the new one
+// takes itself to be connected. So whoever let this process in is told who has
+// taken over; to one that knows already, this changes nothing.
+fn late_answer(state: State, departure: Departure, answer: LateAnswer) -> Nil {
+  case answer {
+    Found(Ok(link)) ->
+      case state.presence {
+        PresenceUp(_, _) -> Nil
+        _ -> client.repoint(link, departure.target, state.me)
+      }
+    Replied(core_guild.Joined(guild:, ..)) ->
+      core_guild.send(
+        guild,
+        core_guild.SessionMoved(departure.target, state.me),
+      )
+    Found(Error(_)) | Replied(_) -> Nil
+  }
+}
+
 // Fork: far longer than the new session takes to link up again, and no deploy
 // waits for it: the session's row went before its departure began.
 pub const linger_ms = 1000
@@ -319,8 +357,10 @@ fn linger(state: State, departure: Departure, until: Int) -> Nil {
     Ok(Down(monitor)) if monitor == departure.watch -> Nil
     Ok(incoming) -> {
       let departure = case incoming {
-        Inbox(session.Dispatch(..)) | Inbox(session.Terminate(_)) | Ctl(_) ->
-          pass(state, departure, incoming)
+        Inbox(session.Dispatch(..))
+        | Inbox(session.Terminate(_))
+        | Ctl(_)
+        | Late(_) -> pass(state, departure, incoming)
         Inbox(_) | Down(_) -> departure
       }
       linger(state, departure, until)
