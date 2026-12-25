@@ -6,11 +6,12 @@
 #
 #   run.sh routine [first seed]        what check.py and the nightly run, about four minutes (README.md)
 #   run.sh long                        the long Concuerror programs, about ten minutes
-#   run.sh tla [configuration...]      the TLA+ models: seconds each, all of them by default
+#   run.sh tla [configuration...]      the TLA+ models and their recorded moves: seconds each, all by default
 #   run.sh concuerror [program...]     programs over real modules, in every order on one node
 #   run.sh eta [scenario [seeds]]      two whole simulated gateway nodes, seeded (default: 100 seeds)
 #   run.sh eta scenario first-last     the seeds from first to last
 #   run.sh eta scenario =seed          one schedule, step by step, with the gateway's own log
+#   run.sh moves folder                what real nodes did, written down by trace/gw_watch.erl
 #
 # Ends with 0 when every result is the expected one, 1 when one is not, and 3 when a check could not
 # run (a download, or something that no longer compiles).
@@ -125,22 +126,66 @@ verdict() {
 	fi
 }
 
-run_tla() {
-	local jar="$work/tla2tools-$tla_version.jar" out="$work/tla" name
-	mkdir -p "$out"
+fetch_tla() {
+	jar="$work/tla2tools-$tla_version.jar"
+	mkdir -p "$work/tla"
 	if [ ! -f "$jar" ]; then
 		curl -fsSL --retry 3 -o "$jar.part" \
 			"https://github.com/tlaplus/tlaplus/releases/download/v$tla_version/tla2tools.jar"
 		echo "$tla_sha256  $jar.part" | sha256sum -c - >/dev/null
 		mv "$jar.part" "$jar"
 	fi
-	[ "$#" -gt 0 ] || set -- $(cd "$here/tla" && ls -- *.cfg | sed 's/\.cfg$//')
-	for name in "$@"; do rm -f "$out/$name.out"; done
+}
+
+# check_moves NAME EXPECTED TRACES [TEXT]: does the model allow what the gateway did? TRACES is a module
+# written by trace/gw_trace.erl, TEXT the same for people. "pass": every move; "refused": not one.
+check_moves() {
+	local log="$work/tla/$1.out" story="$work/tla/$1.txt" jar reached got="" detail=""
+	fetch_tla
+	rm -f "$log" "$story"
+	if [ -f "$3" ]; then
+		capped moves "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$3:/Traces.tla:ro" -v "$jar:/tla2tools.jar:ro" \
+			-w /tmp "$java_image" sh -c 'cp /models/*.tla /models/trace.cfg /Traces.tla . &&
+				java -XX:+UseParallelGC -Xmx3g -cp /tla2tools.jar tlc2.TLC -workers 1 -metadir states -config trace.cfg \
+					MembershipTrace.tla' >"$log" 2>&1 || true
+	fi
+	if grep -q 'No error has been found' "$log" 2>/dev/null; then
+		# How far it got through each: number, first line not done, and that number for a whole trace.
+		reached="$(sed -n 's/^<<"reached", \([0-9]*\), \([0-9]*\), \([0-9]*\)>>$/\1 \2 \3/p' "$log" | sort -n -k 1,1 -k 2,2 |
+			awk '{ last[$1] = $0 } END { for (t in last) print last[t] }' | sort -n)"
+		detail="$(awk '{ n++; ok += $2 == $3 } END { printf "%d of %d recorded moves", ok, n }' <<<"$reached")"
+		got="$(awk '{ if ($2 == $3) ok = 1; else no = 1 } END { print no ? (ok ? "some-refused" : "refused") : "pass" }' <<<"$reached")"
+		if [ "$got" != "$2" ] && [ -f "${4:-}" ]; then
+			awk 'NR == FNR { if ($2 != $3) { stop[$1] = $2; end[$1] = $3 } next }
+				/^trace / { t = $2 + 0; told = (t in stop) && shown++ < 3; if (told) print; next }
+				told && /^ *[0-9]/ { if ($1 + 0 < stop[t]) print
+					else if ($1 + 0 == stop[t]) { print; print "     ^ the model has no way past this line"; } next }
+				told && /^$/ && stop[t] == end[t] - 1 { print "     ^ the model allows each line, but not that this was all" }
+				told' <(printf '%s\n' "$reached") "$4" >"$story"
+			log="$story"
+		fi
+	fi
+	verdict "$1" "$2" "${got:-broken}" "$detail" "$log"
+}
+
+run_tla() {
+	local out="$work/tla" jar name models=()
+	fetch_tla
+	[ "$#" -gt 0 ] || set -- $(cd "$here/tla" && ls -- *.cfg recorded/*.tla | sed 's/\.[a-z]*$//; s:/:-:; /^trace$/d')
+	for name in "$@"; do
+		case "$name" in
+		recorded-*) check_moves "$name" "$(sed -n 's/^\\\* expect: //p' "$here/tla/recorded/${name#recorded-}.tla")" \
+			"$here/tla/recorded/${name#recorded-}.tla" ;;
+		*) models+=("$name") && rm -f "$out/$name.out" ;;
+		esac
+	done
+	[ "${#models[@]}" -gt 0 ] || return 0
+	set -- "${models[@]}"
 	capped tla "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$work:/work" -w /tmp "$java_image" sh -c '
-		cp /models/* .
+		cp /models/*.tla /models/*.cfg .
 		for name in "$@"; do
 			case "$name" in membership-*) model=Membership ;; *) model=Bouncer ;; esac
-			java -XX:+UseParallelGC -Xmx3g -cp "/work/'"$(basename "$jar")"'" tlc2.TLC -workers auto -metadir states \
+			java -XX:+UseParallelGC -Xmx3g -cp "/work/'"$(basename "$jar")"'" tlc2.TLC -workers auto -metadir "states/$name" \
 				-config "$name.cfg" "$model.tla" >"/work/tla/$name.out" 2>&1 || true
 		done' sh "$@"
 	for name in "$@"; do
@@ -221,18 +266,35 @@ run_eta() {
 			echo "$1" >/work/eta/ebin/built
 		fi
 		rm -f /work/eta/rig/* /work/eta/rewritten/*
-		erlc +debug_info -pa /work/eta/ebin -o /work/eta/rig /formal/eta/*.erl
+		erlc +debug_info -pa /work/eta/ebin -o /work/eta/rig /formal/eta/*.erl /formal/trace/*.erl
 		erl -noshell -pa /work/eta/ebin /work/eta/rig build/dev/erlang/*/ebin \
 			-eval "{ok, _} = application:ensure_all_started(compiler), gw_build:main()."
 		' "/work/$(basename "$tool")" >"$out/build.log" 2>&1 || { tail -n 40 "$out/build.log"; exit 1; }
 	while [ "$#" -gt 0 ]; do
 		log="$out/$1.txt"
+		rm -rf "$work/traces/${1:?}"
 		if ! run_scenario "$1" "$2" | tee "$log"; then
 			wrong=1
 			printf 'UNEXPECTED   %s; see %s\n' "$1" "$log"
 		fi
+		check_moves "$1-moves" pass "$work/traces/$1/Traces.tla" "$work/traces/$1/traces.txt"
 		shift 2
 	done
+}
+
+# run_moves FOLDER: what gw_watch.erl wrote on real nodes, one after the other on one host.
+run_moves() {
+	local folder one found=""
+	folder="$(cd "$1" && pwd -P)"
+	toolchain
+	capped read 300 2g --network none -v "$here/trace:/trace:ro" -v "$folder:/moves" -w /tmp --entrypoint sh "$FORMAL_IMAGE" \
+		-c 'erlc /trace/*.erl && erl -noshell -eval "gw_watch:moves([\"/moves\"]), halt()."'
+	for one in "$folder"/moves/*/; do
+		[ -f "$one/Traces.tla" ] || continue
+		found=1
+		check_moves "real-$(basename "$one")" pass "$one/Traces.tla" "$one/traces.txt"
+	done
+	[ -n "$found" ] || { say "no move in $folder"; return 1; }
 }
 
 # One run at a time: the copy, the tools and the results are shared.
@@ -246,7 +308,8 @@ case "${1:-}" in
 routine)
 	first="${2:-1}"
 	run_concuerror $(programs_marked "")
-	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))"
+	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))" \
+		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))"
 	;;
 long)
 	run_concuerror $(programs_marked long)
@@ -266,8 +329,11 @@ eta)
 	fi
 	run_eta "$1" "${2:-100}" "${@:3}"
 	;;
+moves)
+	run_moves "${2:?the folder that gw_watch.erl wrote to}"
+	;;
 *)
-	sed -n '3,23s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	sed -n '3,24s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 	judged=1
 	exit 2
 	;;

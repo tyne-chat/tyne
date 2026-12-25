@@ -100,7 +100,7 @@ docker compose -f e2e/docker-compose.e2e-build.yml build app-proxy
 # Full E2E suite on an ephemeral stack (builds its own images; --skip-build reuses the last ones).
 ./e2e/scripts/ci-run.sh
 # A change to the gateway's code (fluxer_gateway/src): its formal checks, which search the orders in
-# which things can happen. About four minutes; two at a time cannot run.
+# which things can happen, and compare what it did with its model. About four minutes; two at a time cannot run.
 fluxer_gateway/formal/run.sh routine
 # Also, for guild/remains.gleam or guild/handoff/freeze.gleam: about ten minutes.
 fluxer_gateway/formal/run.sh long
