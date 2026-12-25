@@ -31,6 +31,17 @@ scenario("drain") ->
                  {drain, 'a@sim', {within, 36000, 1000}}]
                 ++ [{dispatch, N, {within, 35900, 1300}} || N <- lists:seq(1, 6)]
                 ++ [{note, N, {within, 35900, 1300}} || N <- lists:seq(101, 104)]};
+%% Two accounts, one that moves as b joins and one that moves as a drains, whose people open and close more
+%% apps meanwhile, on either node (tyne-chat/tyne#1370).
+scenario("apps") ->
+    #{guild => 2000000002, judge => delivery, until => 55000,
+      script => [{boot, 'a@sim', 0}, {join, 1001, 14000}, {join, 1002, 14000}, {boot, 'b@sim', 20000},
+                 {drain, 'a@sim', {within, 36000, 1000}}]
+                ++ [{open, {U, U * 10 + N, Node, {within, 0, 6000}}, {within, From, Width}}
+                    || U <- [1001, 1002], {N, Node, From, Width} <- [{1, 'a@sim', 29500, 3000}, {2, 'b@sim', 30500, 2500},
+                                                                     {3, 'a@sim', 34500, 1500}, {4, 'b@sim', 35900, 1300}]]
+                ++ [{note, N, {within, 29900, 2500}} || N <- lists:seq(101, 104)]
+                ++ [{note, N, {within, 35900, 1300}} || N <- lists:seq(105, 108)]};
 %% a loads the community for up to 20 s while b joins and the deploy goes on (tyne-chat/tyne#1340).
 scenario("slow_load") ->
     #{guild => 2000000003, judge => newest_copy, until => 110000,
@@ -93,7 +104,7 @@ sweep(Name, Config, Seeds) ->
         R = run(Config, Seed),
         Outcome = outcome(R),
         Outcome =:= ok orelse failed(Seed, Outcome),
-        put(traces, [{Seed, traced(Config)} | case get(traces) of undefined -> []; L -> L end]),
+        put(traces, [{Seed, traced(Config), accounts()} | case get(traces) of undefined -> []; L -> L end]),
         {kind(Outcome), flags(R)}
      end || Seed <- Seeds],
     Kinds = [K || {K, _} <- Rs],
@@ -108,11 +119,16 @@ traced(Config) ->
     gw_trace:trace(persistent_term:get(gw_last_facts), maps:get(guild, Config), {'a@sim', 'b@sim'},
         maps:get(users, Config, case maps:get(judge, Config) of delivery -> [1001, 1002]; _ -> [] end)).
 
+accounts() -> gw_accounts:traces(persistent_term:get(gw_last_facts), {'a@sim', 'b@sim'}).
+
 save(Name, Traces) ->
+    save(Name, gw_trace, [{Seed, T} || {Seed, T, _} <- Traces]),
+    save(Name ++ "/accounts", gw_accounts, [{Seed, T} || {Seed, _, Ts} <- Traces, T <- Ts]).
+save(Name, By, Traces) ->
     Folder = "/work/traces/" ++ Name ++ "/",
     ok = filelib:ensure_dir(Folder),
-    ok = file:write_file(Folder ++ "Traces.tla", gw_trace:module([T || {_, T} <- Traces])),
-    ok = file:write_file(Folder ++ "traces.txt", [io_lib:format("trace ~b: seed ~b, ~s~n", [I, Seed, gw_trace:text(T)])
+    ok = file:write_file(Folder ++ "Traces.tla", By:module([T || {_, T} <- Traces])),
+    ok = file:write_file(Folder ++ "traces.txt", [io_lib:format("trace ~b: seed ~b, ~s~n", [I, Seed, By:text(T)])
         || {I, {Seed, T}} <- lists:enumerate(Traces)]).
 
 %% The first failure is told at once: the same seed may well pass the next time (README.md).
@@ -127,7 +143,7 @@ tell() ->
 
 story(Name, Config, Seed) ->
     R = run(Config, Seed),
-    save(Name, [{Seed, traced(Config)}]),
+    save(Name, [{Seed, traced(Config), accounts()}]),
     tell(),
     io:format("seed ~b: ~0p~n", [Seed, outcome(R)]),
     case outcome(R) of ok -> 0; _ -> 1 end.
