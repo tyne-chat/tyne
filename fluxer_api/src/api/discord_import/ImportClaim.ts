@@ -311,8 +311,9 @@ class Claim {
 					if (channel.ownerId === this.names.from) this.names.persona(null);
 					continue;
 				}
+				// The system account's id is 0: a message to every account gave placeholders a DM with it.
 				const other = [...channel.recipientIds].find((id) => id !== this.names.from);
-				if (channel.type !== ChannelTypes.DM || !channel.recipientIds.has(this.names.from) || !other)
+				if (channel.type !== ChannelTypes.DM || !channel.recipientIds.has(this.names.from) || other == null)
 					refused.push(`the channel ${channel.id} (type ${channel.type}) names it`);
 				else if (other === this.names.to) refused.push(`it has a DM with the user themself (${channel.id})`);
 				else {
