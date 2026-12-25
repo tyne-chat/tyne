@@ -169,7 +169,9 @@ closes these gaps (tyne-chat/tyne#905):
 - A presence answers a session that connects through a process of its own, so its `PresenceMoved` can
   overtake that answer. The session then linked up with the process that had moved, and signed off
   from the new one. It now waits for the outdated answer before it connects anew
-  (`presence_link.presence_moved`, tyne-chat/tyne#1370).
+  (`presence_link.presence_moved`, tyne-chat/tyne#1370). The news can also come late, by way of the
+  session's old process: a session already linked to its own node's presence, on the node that owns the
+  account, stays with it (`at_home`, tyne-chat/tyne#1373).
 - A node whose first DNS lookup was slow or failed took "no answer yet" for "no peers" and joined
   as a cluster of one: `cluster/discovery.gleam` tells its subscribers nothing before the first
   answer. Membership's own deadline still lets a node start without DNS (tyne-chat/tyne#1338).
@@ -243,7 +245,7 @@ limit.
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337); `Late`, selected and handled like the others, calls the appended `late_answer` (tyne-chat/tyne#1369) | a constructor, two selects, three arms, one call; one fork import; appended block |
-| `session/presence_link.gleam`, `session/server.gleam` | `control.PresenceMoved` calls the appended `presence_moved` instead of `force_reconnect`; `on_reply` and `on_timeout` give up an attempt with a number below zero (tyne-chat/tyne#1370) | one call; two arms; appended block |
+| `session/presence_link.gleam`, `session/server.gleam` | `control.PresenceMoved` calls the appended `presence_moved` instead of `force_reconnect`; `on_reply` and `on_timeout` give up an attempt with a number below zero (tyne-chat/tyne#1370, tyne-chat/tyne#1373) | one call; two arms; fork imports; appended block |
 | `guild/handoff/freeze.gleam` | `abandon` ends with `release_once_thawed`, appended (tyne-chat/tyne#1343) | one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
 | `rpc/server.gleam` | `execute_guild`'s forward pipes its answer through `guild_still_here.or_here` | one pipe |

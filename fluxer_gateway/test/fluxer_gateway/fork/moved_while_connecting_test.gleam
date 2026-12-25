@@ -74,3 +74,25 @@ pub fn a_session_whose_presence_moves_before_it_answers_links_to_the_new_one_tes
     as "the session took the presence that had moved for its own"
   pids.delete(user)
 }
+
+// It is opened in the same moment, and moves to the new presence's node before
+// it is connected. Its old process gets connected after all, to the old
+// presence, and passes on what that one tells it (tyne-chat/tyne#1373).
+pub fn a_session_that_hears_of_the_move_late_stays_with_the_new_presence_test() {
+  let user = h.unique_user()
+  let new = process.new_subject()
+  pids.put(user, new)
+  use <- h.with_api(move.responder(user, []))
+  let key = move.start(move.socket(), "tok-moved-late")
+  process.send(connects(new), protocol.ConnectReply(<<"[]":utf8>>))
+  let assert Ok(ref) = registry.lookup(key)
+  assert wait.until(5000, fn() { presence_link.is_linked(h.state_of(ref)) })
+  control.send(ref, control.RelayedControl(control.PresenceMoved))
+  assert presence_link.is_linked(h.state_of(ref))
+  assert sign_offs(new, new, []) == []
+    as "the session signed off from the presence that it is to stay with"
+  let pid = h.session_pid(ref)
+  h.terminate(ref)
+  assert h.await_exit(pid, 5000)
+  pids.delete(user)
+}
