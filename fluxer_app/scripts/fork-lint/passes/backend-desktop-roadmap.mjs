@@ -66,6 +66,46 @@ function storesUnderAccountKeys(optionsNode, sourceCode) {
 	return false;
 }
 
+const isJsonCall = (node, method) =>
+	node?.type === 'CallExpression' &&
+	unwrapTsExpr(node.callee)?.type === 'MemberExpression' &&
+	identName(unwrapTsExpr(node.callee).object) === 'JSON' &&
+	identName(unwrapTsExpr(node.callee).property) === method;
+
+/** Whether a text comes from `JSON.stringify` in the same function or file: directly, through text methods, a plain
+ * function, a template or a condition, or a variable any of whose values does. */
+function comesFromStringify(node, sourceCode, seen = new Set()) {
+	const u = unwrapTsExpr(node);
+	if (!u || seen.has(u)) return false;
+	seen.add(u);
+	const from = (n) => comesFromStringify(n, sourceCode, seen);
+	switch (u.type) {
+		case 'CallExpression': {
+			if (isJsonCall(u, 'stringify')) return true;
+			const callee = unwrapTsExpr(u.callee);
+			// `JSON.stringify(row).replaceAll(...)`. A method's arguments are not followed: `cache.get(JSON.stringify(key))`
+			// is a lookup.
+			if (callee?.type === 'MemberExpression') return from(callee.object);
+			return callee?.type === 'Identifier' && (u.arguments ?? []).some(from);
+		}
+		case 'ChainExpression':
+			return from(u.expression);
+		case 'AwaitExpression':
+			return from(u.argument);
+		case 'ConditionalExpression':
+			return from(u.consequent) || from(u.alternate);
+		case 'LogicalExpression':
+		case 'BinaryExpression':
+			return from(u.left) || from(u.right);
+		case 'TemplateLiteral':
+			return u.expressions.some(from);
+		case 'Identifier':
+			return (resolveScopeVariable(sourceCode, u)?.references ?? []).some((r) => r.isWrite() && from(r.writeExpr));
+		default:
+			return false;
+	}
+}
+
 const MESSAGE_REWRITE_EXEMPT_FILES = new Set([
 	'fluxer_api/src/api/channel/repositories/MessageRepository.ts',
 	'fluxer_api/src/api/channel/repositories/message/MessageDataRepository.ts',
@@ -1346,6 +1386,20 @@ export function createBackendDesktopRoadmapAstPass({
 						}
 					}
 				}
+			}
+		}
+
+		// `api-json-row-copy` (tyne-chat/tyne#1358): a stored row copied through JSON. Not seen: a text that comes from
+		// another function's return value, a method's argument, a property or a parameter.
+		if (rules.has('api-json-row-copy') && file.startsWith('fluxer_api/src/') && !isTest && isJsonCall(node, 'parse')) {
+			if (comesFromStringify(node.arguments?.[0], sourceCode)) {
+				emitProblem(
+					'api-json-row-copy',
+					line,
+					col,
+					'`JSON.parse(JSON.stringify(...))` turns the dates of what it copies into text and its sets and maps into `{}`; a message row stored that way made the messages service refuse its whole page of history (copy with `structuredClone`, or walk it as `replaced()` in `discord_import/ImportMove.ts` does; tyne-chat/tyne#1358)',
+					{enclosing: tsIR.enclosingSymbol(node), symbol: 'JSON.parse', target: 'JSON.stringify'},
+				);
 			}
 		}
 
