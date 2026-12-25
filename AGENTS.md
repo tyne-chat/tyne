@@ -183,6 +183,10 @@ Read a class as the build exports it, in camelCase only: `.type_update` is `styl
 (`tyne-chat/tyne#1215`). The generated types and `fork-lint.mjs` (`css-module-unknown-class`) check
 this, except for a key known only at run time (a prop or parameter).
 
+In a selector the name needs `CSS.escape(styles.name)`: the build's names have a dot in them, Vitest's do
+not, so only a real build shows the miss (`css-module-unescaped-selector`, `tyne-chat/tyne#1372`; it
+does not follow parameters, props or helpers).
+
 ## Phone or desktop: the device decides
 
 Phones and tablets use the mobile layout and computers never do, at any window width
