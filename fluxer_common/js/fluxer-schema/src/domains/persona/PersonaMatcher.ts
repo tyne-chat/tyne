@@ -322,6 +322,9 @@ function canBecomeTag(typed: string, tag: ReadonlyArray<Character>, emoji: Perso
  *
  * Only a tag that is a prefix alone can be seen coming. A tag with a suffix is not known until
  * its last character is typed, so those are not held back.
+ *
+ * tyne-mobile has the same function (`persona_matcher.dart`), and neither is in the Lean model: change the two
+ * together. Their tests have the same table of cases, each its own copy.
  */
 export function isUnfinishedPersonaTag(
 	text: string,
