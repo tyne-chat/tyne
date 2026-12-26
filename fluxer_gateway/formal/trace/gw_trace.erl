@@ -4,7 +4,7 @@
 %% share, and Where is {Node, Pid}, or the person who got a frame.
 -module(gw_trace).
 -export([trace/4, trace/5, module/1, text/1]).
-%% For gw_accounts.
+%% For gw_accounts and gw_sessions.
 -export([ordered/2, record/1, set/1, value/1, other/3]).
 
 %% The old node ran the community before the new one came. The trace begins with the new node's first
@@ -33,9 +33,10 @@ trace(Facts0, G, {Old, New}, People, Slack) ->
         {[case L of {At, R} -> {At, Ms, N, R}; R -> {{T0, T1}, Ms, N, R} end || L <- Found] ++ Acc, S1}
     end, {[], S0}, After),
     #{community => G,
-      %% Whose the community is once a node counts both.
-      moves => case [Owner || {_, _, _, _, {view, _, Up, Owner, _}} <- After, lists:member(Old, Up), lists:member(New, Up)] of
-          [Old | _] -> drain; _ -> join end,
+      %% Whose the community is once the new node counts both. For some milliseconds before, it takes itself for the
+      %% owner of all.
+      moves => case [x || {_, _, _, {N, _}, {view, _, Up, Owner, _}} <- After, N =:= New, Owner =:= Old, lists:member(Old, Up), lists:member(New, Up)] of
+          [] -> join; _ -> drain end,
       p => case Entry of none -> "stopped"; {loading, _, _} -> "loading"; {running, _, _} -> "serving" end,
       people => length(People),
       %% How each request ended, and how often each person got the event.

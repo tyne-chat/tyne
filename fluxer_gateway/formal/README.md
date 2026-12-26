@@ -6,10 +6,10 @@ the models say (tyne-chat/tyne#1339 has the survey, the comparison of the two cl
 reasons).
 
 ```bash
-fluxer_gateway/formal/run.sh routine                   # what a change to the gateway needs, 5 minutes
+fluxer_gateway/formal/run.sh routine                   # what a change to the gateway needs, 7 minutes
 fluxer_gateway/formal/run.sh long                      # the two long Concuerror programs, 10 minutes
 fluxer_gateway/formal/run.sh tla                       # models and recorded moves, 3 minutes
-fluxer_gateway/formal/run.sh tla long                  # the models with the most states, 16 minutes
+fluxer_gateway/formal/run.sh tla long                  # the models with the most states, 21 minutes
 fluxer_gateway/formal/run.sh concuerror                # all programs, about ten minutes
 fluxer_gateway/formal/run.sh concuerror ip_sweep       # one of them
 fluxer_gateway/formal/run.sh eta                       # every scenario, 100 seeds each
@@ -27,12 +27,13 @@ differs, and a scenario of eta with a failed seed. The exit status is 1 then, an
 not run at all.
 
 `routine` is every Concuerror program not marked `long` in `programs.txt`, and eta's `slow_load` with 30
-seeds, `account_event` with 100, `drain` with 250, `crossing` with 60, `community_join` with 30 and `apps` with
-60: enough to find most of the bugs below again, going by how often they showed (tyne-chat/tyne#1363 only in one
-run of 30, tyne-chat/tyne#1370 in one of 5, tyne-chat/tyne#1369 and tyne-chat/tyne#1373 not at all). The models
-then have to allow every move that eta made. The nightly rebase runs it after its gate, with other seeds each
-night, so a failure there can be older than that night. It is on an issue, with the end of the log, and never
-stops the rebase. `../AGENTS.md` ("Formal checks") says which change needs which.
+seeds, `account_event` with 100, `drain` with 250, `crossing` with 60, `community_join` with 30, `apps` with
+60 and `resume` with 100: enough to find most of the bugs below again, going by how often they showed. By
+that, tyne-chat/tyne#1363 takes about 30 runs of `routine`, tyne-chat/tyne#1370 five, tyne-chat/tyne#1379 and
+tyne-chat/tyne#1380 three or four; tyne-chat/tyne#1369 and tyne-chat/tyne#1373 never showed. The models then have
+to allow every move that eta made. The nightly rebase runs it after its gate, with other seeds each night, so a
+failure there can be older than that night. It is on an issue, with the end of the log, and never stops the
+rebase. `../AGENTS.md` ("Formal checks") says which change needs which.
 
 ## Which one
 
@@ -58,10 +59,13 @@ every night; these tools only find what to test.
 |---|---|
 | `Membership.tla` | the move of one community between two nodes, in the mode production runs |
 | `Account.tla` | the move of one account in that mode: its sessions and its presence, each of which moves by itself and has to find the other again |
+| `Session.tla` | the move of one client's session while one of its communities moves too, and while the client's connection breaks and it comes back with RESUME |
 | `Bouncer.tla` | the move of one community in upstream's other mode |
 
 All ask the same: nobody is refused, nothing is lost or delivered twice, one copy is left, everything
-settles; `Account.tla` also that nobody is shown as offline who has the app open. Each `.cfg` is one
+settles; `Account.tla` also that nobody is shown as offline who has the app open, and `Session.tla` that the
+client is not told that its session is gone or its community unavailable, as either makes it load everything
+again. Each `.cfg` is one
 question. Its first line is the expected result: `pass`, or the property that must fail (`Stuck`: nothing can
 happen any more). `long` in the second line keeps it out of a plain `run.sh tla`; run those after a change to
 their model. TLC writes the steps that lead to a failure to `$FORMAL_WORK/tla/<name>.out`.
@@ -72,38 +76,43 @@ their model. TLC writes the steps that lead to a failure to `$FORMAL_WORK/tla/<n
 - `membership-drain*` are communities that the old node owns until it drains, about half of them.
 - `account-join*` are accounts that belong to the new node from the join, `account-drain*` those that the old
   one keeps until it drains.
+- `session-behind*` are sessions that move after the community, as in one drain, `session-ahead*` those that move
+  at the join while the community stays until the drain.
 - `KNOWN GAP` marks what is still open in membership mode. All need the two nodes to disagree about who
   is up, or an answer many seconds late; none has been seen in a deploy. For accounts it is an app opened in
   the second in which only one node has counted the other in: each node starts a presence, and until one has
-  moved over to the other, an event reaches only one of them.
+  moved over to the other, an event reaches only one of them. For sessions (`session-ahead-unavailable`) it is a
+  community that moves while the session's old process is still leaving, which takes milliseconds: the client is
+  told for a moment that it is unavailable.
 - `bouncer-crash` and `bouncer-graceful` fail because a community waits for ever when the only bouncer
   restarts during a move. This is why one bouncer on one host is no improvement.
 
-**Limits:** no clock (whatever waits for a timer may happen at any moment; in `Account.tla` a process that
-only stays around for a second to pass things on does so until nothing is on its way), one community or one
-account with at most two apps, a quorum of bouncers counted as one, no crash of a node, no calls, voice or
-push. The models count events and copies, not contents, and `Account.tla` leaves out what a presence tells
-about its person (status, friends) but for "offline". People in `Membership.tla` stay on one process: how a
-session's own move crosses with its communities' is in neither (tyne-chat/tyne#1369's second half was found by
-reading). Recorded moves keep the two membership models in step with the code; nothing does that for
-`Bouncer.tla`. Change the model first, then the code.
+**Limits:** no clock (whatever waits for a timer may happen at any moment; in `Account.tla` a process that only
+stays around for a second to pass things on does so until nothing is on its way), one community, one account
+with at most two apps, or one session with one community and three connections, a quorum of bouncers counted as
+one, no crash of a node, no calls, voice or push. The models count events and copies, not contents, and
+`Account.tla` leaves out what a presence tells about its person (status, friends) but for "offline".
+`Session.tla` takes the two moves of the others as simple as it can; what a session has besides (its presence's
+events, calls, the replay buffer's end) is not in it. Recorded moves keep the three membership models in step
+with the code; nothing does that for `Bouncer.tla`. Change the model first, then the code.
 
 ## Recorded moves (`trace/`, `tla/*Trace.tla`, `tla/recorded/`)
 
 A model is worth something only while the gateway does what it says. So the gateway writes down what it does
-with a community, and with accounts, that move, and TLC looks for a way through the model that does the same.
+with a community, with accounts and with sessions that move, and TLC looks for a way through the model that does the same.
 
 | Recorded | By | Checked |
 |---|---|---|
-| each run of eta | wrappers that `gw_build.erl` puts around some functions | after each scenario, as `<scenario>-moves` (the community) and `<scenario>-accounts` |
-| real nodes | Erlang's tracing, `gw_watch.erl` | `run.sh moves <folder>`, as `real-<n>-<join or drain>` and `real-<n>-accounts` |
+| each run of eta | wrappers that `gw_build.erl` puts around some functions | after each scenario, as `<scenario>-moves` (the community), `<scenario>-accounts` and `<scenario>-sessions` |
+| real nodes | Erlang's tracing, `gw_watch.erl` | `run.sh moves <folder>`, as `real-<n>-<join or drain>`, `real-<n>-accounts` and `real-<n>-sessions` |
 | examples, in `tla/recorded/` | eta | `run.sh tla`, as `recorded-<name>` |
 
 `gw_moves.erl` names the functions to look at and says what a call of each means ("the community's process took
 these events"). `gw_trace.erl` turns that into lines in the words of `Membership.tla`, `gw_accounts.erl` into
-those of `Account.tla`, and `MembershipTrace.tla` and `AccountTrace.tla` say which step of the model each line
-is. Steps that nobody writes down may happen between two lines. A line knows which
-others may as well have come before it, as two processes, or two nodes, write at the same time.
+those of `Account.tla`, `gw_sessions.erl` into those of `Session.tla`, and `MembershipTrace.tla`,
+`AccountTrace.tla` and `SessionTrace.tla` say which step of the model each line is. Steps that nobody writes
+down may happen between two lines. A line knows which others may as well have come before it, as two processes,
+or two nodes, write at the same time.
 
 A refused move is told up to the line that the model has no way past (`traces.txt` has them all). In words like
 these, from a build without the fix of tyne-chat/tyne#1340:
@@ -121,22 +130,30 @@ these, from a build without the fix of tyne-chat/tyne#1340:
   not know either that the new copy sends the events held during the move to whoever joined it meanwhile.
 - **"The model allows each line, but not that this was all"**: an event was answered "ok" and never arrived, came
   twice, or was refused where the model would not.
-- **Not every step of `Account.tla` has been recorded yet:** a presence's move that the other node refuses, or
-  that meets a presence there already, and an event that finds no presence or two. Of 1,200 moves of accounts in
-  eta and 15 on real nodes, none had one. What the model says of those is only what was read in the code.
+  Some of it is the trace's own doing: `apps` was refused when an app was closed in the moment in which it
+  connected, as a session writes down that it closes a little before its process ends.
+- **Not every step of `Account.tla` has been recorded yet:** a presence's move that meets a presence on the other
+  node already, and an event that finds no presence or two. What the model says of those is only what was read in
+  the code. That matters: the first recorded moves that the other node refused (in `resume`, 3 of 150 runs) showed that
+  a presence tries again before the nodes agree, and is refused up to three times, where the model had it wait.
 - `examples` have to be recorded again when the gateway or the model changes in what they show: `run.sh eta crossing
   9-9` writes `$FORMAL_WORK/traces/crossing/Traces.tla` (and `crossing/accounts/Traces.tla`); copy it and add the
   line `\* expect: pass`. The ones named `before-*` come from builds without that fix and must be refused; `run.sh
   eta` on a tree without it makes them.
 - When a watched function changes its name, or a record its fields, `gw_moves.erl` crashes instead of guessing,
   and the check does not run.
-- `trace-membership.cfg` and `trace-account.cfg` are the gateway as it is. Their switches off
+- `trace-membership.cfg`, `trace-account.cfg` and `trace-session.cfg` are the gateway as it is. Their switches off
   (`LateForward = FALSE`) say whether a refused move is what the gateway did before that fix.
 
 **Not seen:** calls, voice, what a presence tells others, and an event sent twice with the same content. On real
 nodes one person stands for everybody who is connected to a community, so a frame that got lost behind the
-community's process is not missed here; the rehearsal's clients notice that. For an account, what each of its
-sessions' processes got is known, not what their sockets did with it.
+community's process is not missed here; the rehearsal's clients notice that. For a session, an event that reached
+neither it nor its client is not missed there either, as nobody writes down whom an event was for. For an account,
+what each of its sessions' processes got is known, not what their sockets did with it; for a session, both.
+
+The recorder can be wrong too. The first sessions recorded on real nodes were nearly all refused, because a client
+got the same news from several communities at once, and because a trace ended between the events that a RESUME
+brings and its answer. When a check refuses almost every trace, look there first.
 
 On real nodes `gw_watch.erl` starts before the gateway, whose code and image stay as they are:
 `ERL_AFLAGS="-pa <folder> -run gw_watch start <folder>"`, with the folder's `.erl` files compiled in it, writable,
@@ -166,21 +183,32 @@ modules that would reach further. The tool stops at the first order that fails a
 Two simulated nodes run the gateway's own processes in one Erlang VM. eta rewrites the compiled modules
 (`gw_build.erl`) so that it decides who runs next, how long a message takes and what time it is.
 `eta_rig.gleam` boots 19 of the gateway's supervised children on a node and plays the people connected to
-it; `gw_stub.erl` is NATS and the API. A scenario is a script of what happens when (`gw_run.erl`), and
-`gw_sut.erl` judges the end: every event answered "ok" reached whom it was for, once; or the copy that is
-left has every change.
+it, each with the gateway's own `gateway/socket.gleam` and a client that comes back with RESUME;
+`gw_stub.erl` is NATS and the API. A scenario is a script of what happens when (`gw_run.erl`), and
+`gw_sut.erl` judges the end: every event answered "ok" reached whom it was for, once, and nobody was told that
+their session is gone or the community unavailable; or the copy that is left has every change.
 
 - eta never stops a process between two steps of its own code, though a busy machine does. `halts/0` in
-  `gw_build.erl` lists the places where one call in four waits up to 10 ms. Without the first, eta never saw
-  tyne-chat/tyne#1341 in 900 runs; with it, `crossing` does in about one of 13. The other one is in the process that
+  `gw_build.erl` lists the places where one call in four waits up to 10 or 30 ms. Without the first, eta never saw
+  tyne-chat/tyne#1341 in 900 runs; with it, `crossing` does in about one of 13. The second is in the process that
   asks for a session's presence: with it, the recorded moves of `apps` showed tyne-chat/tyne#1370 once in 300 runs.
+  The third is in the one that passes a session's answer to RESUME on, for tyne-chat/tyne#1379.
+- A scenario can hide what it finds. `resume` broke connections at random moments, and reached tyne-chat/tyne#1379
+  8 times in 1,200 runs without failing once: each time the next break came before the client could be told. Now one
+  break is aimed at the handover (`drop_rejoined`) and none follows it. When a scenario does not show a bug that you
+  know, look for it in `traces.txt` before you add seeds.
+- Not more than 700 seeds in one go: later runs in one VM lack the lines that say which node knows which (not
+  looked into), and TLC needs more memory for so many sessions than it gets.
 - One seed gives one schedule, until something is compiled again: a seed only means something for one
   build. So the first failure of a run is told at once, step by step; look at that before anything else.
   If `=seed` then passes in the same build, suspect the rig: a schedule that does not repeat was changed
   by something in real time.
 - How many seeds it takes to see a bug: without the fixes, `slow_load` failed for 22 of 60 seeds,
-  `account_event` for 16 of 200, `drain` for 3 of 250, `crossing` for 15 of 200 and `community_join` for 12 of 60. A pass of ten seeds says little: seed 406 of
-  `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an event itself.
+  `account_event` for 16 of 200, `drain` for 3 of 250, `crossing` for 15 of 200 and `community_join` for 12 of 60.
+  `resume` failed for 44 of 60 without the fix of tyne-chat/tyne#1378 (`drain` for 28 of 40), for 2 of 600 without
+  that of tyne-chat/tyne#1379, and showed tyne-chat/tyne#1380 only in its recorded moves, for 2 of 700. A pass of
+  ten seeds says little: seed 406 of `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an event
+  itself.
 - "not repeatable" should be 0 (3 in 2,000 on a busy machine, not looked into). It counts the runs in
   which something outside eta answered in real time: usually the code server, for a module that
   `gw_run.erl` did not load beforehand, or a call that another scheduler of the VM answers.
@@ -211,5 +239,8 @@ left has every change.
 | tyne-chat/tyne#1369 | a session that moved while it connected or joined was dropped a second later | TLA+ (its presence); reading (its communities) |
 | tyne-chat/tyne#1370 | the news that a presence has moved overtook its answer, and the session stayed with the old one | TLA+ |
 | tyne-chat/tyne#1373 | the same news came late, and the session left its new presence for a moment | TLA+ |
+| tyne-chat/tyne#1378 | a session that moved right after a community of it told the client that the community is unavailable | TLA+; later eta's `resume` and `drain`, and the recorded moves of real nodes: 91 times in 183 |
+| tyne-chat/tyne#1379 | a client that came back while its session moved was told that the session is gone | TLA+; later eta's `resume` |
+| tyne-chat/tyne#1380 | a session connected to its presence twice, and the old node's copy came back | recorded move of `resume` and TLA+ |
 
 `test/fluxer_gateway/fork/` has a test on the real code for each of the gateway's.

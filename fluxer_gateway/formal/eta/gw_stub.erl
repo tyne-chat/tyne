@@ -4,7 +4,7 @@
 -module(gw_stub).
 -export([http_post/4, nats_subscribe/3, nats_unsubscribe/1, nats_reply/2, nats_ready/0,
          erpc_multicall/5, erpc_multicall/3, rpc_multicall/5, process_info/2, unique_integer/0, unique_integer/1,
-         phash2/1, phash2/2, log/2, watched/3, api_call/2, pause/1, pause_up_to/1, world/0]).
+         phash2/1, phash2/2, log/2, wire/0, wire_text/2, wire_close/3, received/0, watched/3, api_call/2, pause/1, pause_up_to/1, world/0]).
 
 http_post(_Url, _Headers, Body, Timeout) ->
     timer:sleep(rand:uniform(20)),
@@ -93,21 +93,32 @@ log(Level, Text) ->
         false -> nil
     end.
 
+%% A socket's connection: the client is in the socket's own process and asks for what came.
+wire() -> nil.
+wire_text(_, Payload) -> wire_took({text, iolist_to_binary(Payload)}), {ok, nil}.
+wire_close(_, Code, _) -> wire_took({shut, Code}), nil.
+wire_took(What) -> put(wire, received() ++ [What]).
+received() -> case erase(wire) of undefined -> []; L -> L end.
+
 %% One of gw_build's `halts`, or a call that gw_moves looks at: what that says is noted with the number of the
 %% last note before the call.
-watched({Module, _, _}, _, Run) when Module =:= 'fluxer_gateway@guild@rpc@infra'; Module =:= 'fluxer_gateway@presence@client' ->
-    Result = Run(),
-    case rand:uniform(4) of 1 -> pause_up_to(10); _ -> nil end,
-    Result;
+watched({'fluxer_gateway@guild@rpc@infra', _, _}, _, Run) -> held_up(10, Run());
+watched({'fluxer_gateway@presence@client', _, _}, _, Run) -> held_up(10, Run());
+%% Longer, as a session's move takes several messages between the nodes.
+watched({'fluxer_gateway@session@manager@shard', _, _}, _, Run) -> held_up(30, Run());
 watched(Point, Args, Run) ->
     Began = gw_obs:next(note),
     facts(Began, fun() -> gw_moves:call(Point, Args) end),
     Result = Run(),
     facts(Began, fun() -> gw_moves:return(Point, Args, Result) end),
     Result.
+held_up(Ms, Result) ->
+    case rand:uniform(4) of 1 -> pause_up_to(Ms); _ -> nil end,
+    Result.
 facts(Began, Find) ->
     try [gw_obs:note({fact, node(), self(), Began, case F of views -> gw_moves:views(gw_obs:get(guild_id, none)); _ -> F end})
-            || F <- Find()]
+            || F <- Find()],
+        [Pid ! rejoined || {session, {let_in, _, _}} <- Find(), Pid <- [gw_obs:get(rejoined, none)], is_pid(Pid)]
     catch C:E:T -> gw_obs:note({crashed, facts, C, E, T})
     end.
 
