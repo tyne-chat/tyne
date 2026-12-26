@@ -24,8 +24,29 @@ function forkWasmAsUrl() {
 	};
 }
 
+// Upstream's LazyVoiceComponents imports the voice stage's loading frame directly since #4919 (2026-12-25),
+// and with it the voice engine, which reads the `Users` store as it loads. A test that starts from `Users`
+// or `Channels` then meets that store before it exists. The frame is only drawn with fluxer_voice on, so
+// here that one import is an empty component; the end-to-end suite starts the real app.
+const FORK_VOICE_STAGE_FRAME = '@app/features/voice/components/stage/VoiceStageFrame';
+const FORK_VOICE_STAGE_FRAME_STUB = '\0fork-voice-stage-frame';
+
+function forkVoiceStageFrameStub() {
+	return {
+		name: 'fork-voice-stage-frame-stub',
+		enforce: 'pre' as const,
+		resolveId(source: string, importer: string | undefined) {
+			const isLoadingFrame = source === FORK_VOICE_STAGE_FRAME && importer?.includes('/LazyVoiceComponents.tsx');
+			return isLoadingFrame ? FORK_VOICE_STAGE_FRAME_STUB : null;
+		},
+		load(id: string) {
+			return id === FORK_VOICE_STAGE_FRAME_STUB ? 'export const VoiceStageFrame = () => null;' : null;
+		},
+	};
+}
+
 export default defineConfig({
-	plugins: [forkWasmAsUrl()],
+	plugins: [forkWasmAsUrl(), forkVoiceStageFrameStub()],
 	resolve: {tsconfigPaths: true},
 	oxc: {
 		jsx: {runtime: 'automatic', importSource: 'react'},
