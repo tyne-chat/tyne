@@ -846,7 +846,8 @@ fn resume(
           presence_link.push_update(state, None)
           Ok(state)
         }
-        False -> Ok(presence_link.force_reconnect(state))
+        // Fork: not a second time while it connects.
+        False -> Ok(presence_link.resumed(state))
       }
     }
   }
