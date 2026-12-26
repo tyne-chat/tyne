@@ -319,8 +319,10 @@ function isGuildSettingsTabOffered(tab: GuildSettingsTabDescriptor): boolean {
 export const getGuildSettingsTabs = (i18n: I18n, _guildId?: string): Array<GuildSettingsTab> => {
 	const offeredTabs = GUILD_SETTINGS_TABS_DESCRIPTORS.filter(isGuildSettingsTabOffered);
 	const soundboardEnabled = isSoundboardEnabled();
-	return offeredTabs.filter((tab) => soundboardEnabled || tab.type !== 'soundboard').map((tab) => ({
-		...tab,
-		label: getGuildSettingsTabLabel(i18n, tab.type),
-	}));
+	return offeredTabs
+		.filter((tab) => soundboardEnabled || tab.type !== 'soundboard')
+		.map((tab) => ({
+			...tab,
+			label: getGuildSettingsTabLabel(i18n, tab.type),
+		}));
 };
