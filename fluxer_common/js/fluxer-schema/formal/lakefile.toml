@@ -1,0 +1,9 @@
+name = "PersonaMatcher"
+defaultTargets = ["PersonaMatcher", "cases"]
+
+[[lean_lib]]
+name = "PersonaMatcher"
+
+[[lean_exe]]
+name = "cases"
+root = "Cases"
