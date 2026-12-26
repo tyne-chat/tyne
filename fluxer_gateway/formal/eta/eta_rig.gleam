@@ -13,12 +13,12 @@ import fluxer_gateway/cluster/relay
 import fluxer_gateway/cluster/router
 import fluxer_gateway/config/rollout
 import fluxer_gateway/config/settings
+import fluxer_gateway/core/clock
 import fluxer_gateway/core/raw_json
-import fluxer_gateway/core/session.{
-  Close, DispatchFrame, ReconnectFrame, Send, SocketRef,
-}
 import fluxer_gateway/fork/guild_here
+import fluxer_gateway/gateway/socket
 import fluxer_gateway/gateway/start_gate
+import fluxer_gateway/gateway/ws/link.{type Link}
 import fluxer_gateway/guild/counts_cache
 import fluxer_gateway/guild/ets_owner
 import fluxer_gateway/guild/health
@@ -35,25 +35,28 @@ import fluxer_gateway/session/manager/transfer
 import fluxer_gateway/voice/call/manager as call_manager
 import fluxer_gateway/voice/counts as voice_counts
 import gleam/dynamic/decode
-import gleam/erlang/process
+import gleam/erlang/atom.{type Atom}
+import gleam/erlang/process.{type Selector, type Subject}
+import gleam/http/request
 import gleam/int
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/otp/static_supervisor
 import gleam/result
 import gleam/string
+import glisten
+import support/gateway_harness
 import support/guild_fixture as fixture
-import support/session_harness as h
 import support/session_move
 
 /// What a test person or the API saw, in the order it happened.
 pub type Note {
   Frame(who: Int, seq: Int, event: String, id: String)
-  Moved(who: Int, seq: Int)
-  Reattached(who: Int)
   Reconnect(who: Int)
   Closed(who: Int, code: String)
+  Dropped(who: Int)
+  Invalid(who: Int)
   Joined(who: Int, how: String)
   Booted(node: String, how: String)
   NodeDied(node: String, how: String)
@@ -146,7 +149,7 @@ pub fn guild(id: Int, users: List(Int)) -> fixture.Guild {
 }
 
 @external(erlang, "gw_obs", "get")
-fn get_guild(key: String, default: option.Option(a)) -> fixture.Guild
+fn get_guild(key: String, default: Option(a)) -> fixture.Guild
 
 pub fn answer(body: BitArray) -> Reply {
   let found = get_guild("guild", None)
@@ -164,92 +167,192 @@ pub fn answer(body: BitArray) -> Reply {
 
 // --- People ---
 
+/// One app of a person, with what it needs to come back with RESUME.
+pub type App {
+  App(user: Int, name: Int, closes_at: Option(Int), session: String, seq: Int)
+}
+
+/// What the socket sent, in place of a TCP connection (gw_stub:wire_text/2).
+pub type Received {
+  Text(String)
+  Shut(code: Int)
+}
+
+pub type Command {
+  /// The connection breaks; the app comes back at that node after so many ms.
+  Drop(node: Atom, pause_ms: Int)
+  CloseApp
+}
+
+type Event {
+  Socket(socket.Message)
+  Command(Command)
+}
+
+type Heard {
+  Heard(op: Int, seq: Option(Int), event: String, id: String, session: String)
+}
+
+@external(erlang, "gw_stub", "wire")
+fn wire() -> Link
+
+@external(erlang, "gw_stub", "received")
+fn received() -> List(Received)
+
 @external(erlang, "gw_stub", "pause")
 fn pause(ms: Int) -> Nil
 
-/// One person: a socket on this node that behaves as gateway/socket.gleam does when its session
-/// moves, and writes down every frame.
+@external(erlang, "erlang", "spawn")
+fn spawn_at(node: Atom, run: fn() -> Nil) -> process.Pid
+
+@external(erlang, "erlang", "exit")
+fn exit(reason: #(Atom, Atom)) -> Nil
+
+@external(erlang, "gw_obs", "put")
+fn remember(app: #(Atom, Int), commands: Subject(Command)) -> Nil
+
+/// One person, whose app stays open.
 pub fn join(user: Int) -> Nil {
-  connect(user, user, process.new_subject())
+  connect(App(user, user, None, "", 0))
 }
 
-/// Another app of that person, closed after so many ms. What it gets is written down as `app`'s.
-pub fn open(user: Int, app: Int, stay_ms: Int) -> Nil {
-  let closing = process.new_subject()
-  process.send_after(closing, stay_ms, Nil)
-  connect(user, app, closing)
+/// Another app of that person, closed after so many ms. What it gets is written down as `name`'s.
+pub fn open(user: Int, name: Int, stay_ms: Int) -> Nil {
+  connect(App(user, name, Some(clock.monotonic_ms() + stay_ms), "", 0))
 }
 
-fn connect(user: Int, app: Int, closing: process.Subject(Nil)) -> Nil {
-  let outbox = process.new_subject()
-  let reply = process.new_subject()
-  manager.start(
-    h.identify(int.to_string(user)),
-    session.Peer(ip: "127.0.0.1", api_version: 1),
-    SocketRef(pid: process.self(), outbox:),
-    reply,
-  )
-  case process.receive(reply, 15_000) {
-    Ok(Ok(ref)) -> {
-      note(Joined(app, "ok"))
-      listen(app, ref, outbox, closing)
+/// The gateway's own socket on this node, and the client behind it in the same process. The client
+/// does what the web app does: it answers heartbeats, and comes back with RESUME.
+fn connect(app: App) -> Nil {
+  let commands = process.new_subject()
+  remember(#(atom.create("app"), app.name), commands)
+  case app.closes_at {
+    Some(at) -> {
+      let left = int.max(0, at - clock.monotonic_ms())
+      process.send_after(commands, left, CloseApp)
+      Nil
     }
-    // The app tries again.
-    Ok(Error(session.StartUnavailable(retry_after_ms:))) -> {
-      pause(retry_after_ms)
-      connect(user, app, closing)
-    }
-    Ok(Error(reason)) -> note(Joined(app, string.inspect(reason)))
-    Error(Nil) -> note(Joined(app, "no answer"))
+    None -> Nil
   }
-}
-
-fn listen(
-  app: Int,
-  ref: session.SessionRef,
-  outbox: process.Subject(session.SocketMsg),
-  closing: process.Subject(Nil),
-) -> Nil {
-  let found =
+  let #(mailbox, messages) = socket.mailbox()
+  let selector =
     process.new_selector()
-    |> process.select_map(outbox, Some)
-    |> process.select_map(closing, fn(_) { None })
-    |> process.selector_receive_forever
-  case found {
-    None -> {
-      note(Closed(app, "by its user"))
-      session.send(ref, session.Terminate(session.TerminatedByManager))
+    |> process.select_map(commands, Command)
+    |> process.merge_selector(process.map_selector(messages, Socket))
+  let request =
+    request.new()
+    |> request.set_body(glisten.IpV4(127, 0, 0, 1))
+    |> request.set_query([#("v", "1")])
+  let token = int.to_string(app.user)
+  let first = case app.session {
+    "" -> gateway_harness.identify_payload(token)
+    session -> gateway_harness.resume_payload(token, session, app.seq)
+  }
+  socket.upgrade(request, settings.get())
+  |> socket.open(mailbox, wire())
+  |> say(first)
+  |> talk(app, selector, _)
+}
+
+fn say(state: socket.State, payload: json.Json) -> socket.State {
+  socket.receive(state, to_bits(json.to_string(payload)))
+}
+
+fn talk(app: App, selector: Selector(Event), state: socket.State) -> Nil {
+  case hear(app, state, received()), socket.closing(state) {
+    #(app, state, Some(node)), _ -> {
+      socket.terminate(state, False)
+      back(app, node, 0)
     }
-    Some(session.Moved(from:, to:, seq:, ..)) -> {
-      session.send(from, session.SocketDown(process.self()))
-      note(Moved(app, seq))
-      listen(app, to, outbox, closing)
+    #(app, state, None), True -> {
+      socket.terminate(state, False)
+      back(app, atom.create("b@sim"), 100)
     }
-    Some(Send(_, frames)) -> {
-      list.each(frames, fn(frame) {
-        case frame {
-          DispatchFrame(seq, event, payload) ->
-            note(Frame(app, seq, event, payload_id(payload)))
-          ReconnectFrame -> note(Reconnect(app))
-          _ -> Nil
+    #(app, state, None), False ->
+      case process.selector_receive_forever(selector) {
+        Socket(message) -> talk(app, selector, socket.handle(state, message))
+        Command(Drop(node, pause_ms)) -> {
+          note(Dropped(app.name))
+          socket.terminate(state, False)
+          back(app, node, pause_ms)
         }
-      })
-      listen(app, ref, outbox, closing)
+        Command(CloseApp) -> {
+          note(Closed(app.name, "by its user"))
+          socket.terminate(state, True)
+          exit(#(atom.create("shutdown"), atom.create("client_closed")))
+        }
+      }
+  }
+}
+
+fn back(app: App, node: Atom, pause_ms: Int) -> Nil {
+  spawn_at(node, fn() {
+    pause(pause_ms)
+    connect(app)
+  })
+  Nil
+}
+
+/// Takes what came; ends with the node to go to when the gateway sends the app away.
+fn hear(
+  app: App,
+  state: socket.State,
+  found: List(Received),
+) -> #(App, socket.State, Option(Atom)) {
+  case found {
+    [] -> #(app, state, None)
+    [Shut(code), ..rest] -> {
+      note(Closed(app.name, int.to_string(code)))
+      hear(app, state, rest)
     }
-    Some(Close(_, code, _)) -> {
-      note(Closed(app, string.inspect(code)))
-      listen(app, ref, outbox, closing)
-    }
-    Some(session.Reattached(..)) -> {
-      note(Reattached(app))
-      listen(app, ref, outbox, closing)
+    [Text(text), ..rest] -> {
+      let assert Ok(heard) = json.parse(text, heard())
+      case heard.op, heard.event {
+        0, event -> {
+          let seq = option.unwrap(heard.seq, 0)
+          note(Frame(app.name, seq, event, heard.id))
+          let session = case event {
+            "READY" -> {
+              note(Joined(app.name, "ok"))
+              heard.session
+            }
+            _ -> app.session
+          }
+          hear(App(..app, seq:, session:), state, rest)
+        }
+        1, _ -> {
+          let state =
+            say(state, gateway_harness.heartbeat_payload(json.int(app.seq)))
+          hear(app, state, list.append(rest, received()))
+        }
+        7, _ -> {
+          note(Reconnect(app.name))
+          #(app, state, Some(atom.create("b@sim")))
+        }
+        9, _ -> {
+          note(Invalid(app.name))
+          hear(App(..app, session: "", seq: 0), state, rest)
+        }
+        _, _ -> hear(app, state, rest)
+      }
     }
   }
 }
 
-fn payload_id(payload: raw_json.RawJson) -> String {
-  json.parse_bits(raw_json.to_bits(payload), decode.at(["id"], decode.string))
-  |> result.unwrap("")
+fn heard() -> decode.Decoder(Heard) {
+  use op <- decode.field("op", decode.int)
+  use seq <- decode.optional_field("s", None, decode.optional(decode.int))
+  use event <- decode.optional_field(
+    "t",
+    "",
+    decode.one_of(decode.string, [decode.success("")]),
+  )
+  let text = fn(name) { decode.optionally_at(["d", name], "", decode.string) }
+  use id <- decode.then(decode.one_of(text("id"), [decode.success("")]))
+  use session <- decode.then(
+    decode.one_of(text("session_id"), [decode.success("")]),
+  )
+  decode.success(Heard(op:, seq:, event:, id:, session:))
 }
 
 pub fn dispatch_body(guild: Int, number: Int) -> BitArray {
