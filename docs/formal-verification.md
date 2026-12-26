@@ -1,0 +1,192 @@
+# Formal verification in Tyne
+
+A test tries one order of events, or one input. The checks here try many of them, or all up to a limit.
+This page says when that is worth it in Tyne, which tools we use or plan to use, what we learnt about each,
+and where to look next. It assumes that you know the tools in general and holds only what is particular to
+this project.
+
+It covers this repository and [tyne-mobile](https://github.com/tyne-chat/tyne-mobile). How to run the
+gateway's checks and read a failure is in `fluxer_gateway/formal/README.md`, and what is left to do there is
+the description of tyne-chat/tyne#1339.
+
+**Keep it up to date:** when you try a tool, add a check or rule something out, change the tables below in the
+same commit.
+
+## Look for it, as you look for lint rules
+
+When you design a feature, fix a bug, review a change or audit code, ask whether the shape is one of these. In
+December 2026 this way of looking led to about 15 confirmed bugs, nearly all in code that had tests and was in
+daily use.
+
+**It fits when**
+
+- **the bug needs an order.** You explain it, or the fix, with "if B arrives between ...". So do most bugs that
+  "cannot be reproduced", and those that were fixed once and came back.
+- **state changes hands or has two copies:** gateway nodes in a deploy, two windows or devices, an optimistic
+  row and its echo, a cache and its source.
+- **something is read, awaited and then written,** without a transaction, a lock or a condition on the write.
+- **answers can come late.** The commonest bug in our clients is a late answer that overwrites newer state.
+- **a pure function has a reference to compare with:** decode undoes encode, a fast query equals a slow one, a
+  reducer equals a plain set, a parser never panics.
+- **the code argues instead of checking:** "this cannot happen, because ...", or a delay that is "long enough".
+
+**It does not fit when**
+
+- one ordinary test shows the bug. Write that test.
+- the bug has a shape in the source (a missing guard, a wrong call). A lint rule finds every other place too
+  (`AGENTS.md`, "Reviews and fixes").
+- the cause is in what a model has to assume: an operating system, a real network, a renderer, a driver, a
+  timeout chosen too short. That needs a device, a rehearsal or a fault injected on purpose.
+- the database already decides in one statement with a condition.
+- the requirement was wrong, or the text, the layout or the design.
+- it is a thin layer over somebody else's library (libvips, FFmpeg, system APIs). Use a fuzzer or a sanitizer.
+- we do not run the code: upstream's bouncer mode, for one.
+- a failure is harmless, is seen at once and heals by itself.
+
+When nothing fits, that is the usual result, and there is no need to mention it.
+
+**When something fits,** take the cheapest step that can show the bug, in this order:
+
+1. An ordinary test that tries every order of a few steps.
+2. A property test against a small reference.
+3. The real code under a scheduler or simulator that chooses the order.
+4. A model, when several parties hold state and messages can be late or lost, or when the design is not written
+   yet.
+
+Steps 1 and 2 belong in the change itself. For 3 and 4, or for a tool that the repository does not have, write a
+proposal on the issue: the property in one sentence, who takes part, the tool, and which past bug it would have
+caught. A new dependency needs a maintainer's yes first. What you do not follow up goes in "Where to look next".
+
+## The tools
+
+### In use
+
+| Question | Tool | Where |
+|---|---|---|
+| Is this design of a move or a protocol right, before it is written? | TLA+ with TLC | `fluxer_gateway/formal/tla/` |
+| Does the gateway still do what the model says? | recorded moves, checked by TLC | `fluxer_gateway/formal/trace/`; from eta and from the real nodes of the maintainers' handover rehearsal |
+| What goes wrong with the whole gateway, on two nodes, in orders nobody thought of? | eta | `fluxer_gateway/formal/eta/` |
+| Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
+| Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
+| Can two async operations in the app lose each other's write? | start the second one 0, 1, 2 ... turns after the first, on the real code | tyne-mobile, `test/core/database/daos/*_dao_fork_test.dart` |
+| Does a parser survive any bytes? | cargo-fuzz (upstream's targets; nothing here runs them regularly) | `fluxer_media_proxy/fuzz/`, `fluxer_common/js/fluxer-markdown-parser/rust/fuzz/` |
+
+### Planned
+
+Nobody has tried these on Tyne beyond what the last column says.
+
+| Tool | For | What we know |
+|---|---|---|
+| fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
+| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. |
+| CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
+| Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
+
+### Considered and left out (December 2026)
+
+Judged from their documentation and activity. None of them was run on our code.
+
+| Tool | Why |
+|---|---|
+| Quint, P, FizzBee | TLA+ does the same, the maintainers know it, and our checks of recorded moves are built on TLC. Quint could be worth it for a model that drives TypeScript or Rust code directly. |
+| Alloy | good for questions about data and permissions, poor for messages that race |
+| GLA+, lockstep, PropEr, snabbkaffe | for Erlang. The first is a prototype, the second looks stalled, PropEr is GPL-3.0, and snabbkaffe does not control the order. eta and Concuerror cover the need. |
+| Verus, Creusot, Dafny, Lean | proofs by hand cost more than any code here has justified so far |
+| Elle, Porcupine, Jepsen | check recorded histories of a database. Two connections with their steps ordered by hand say the same for our small transactions. |
+| Tools for Dart | None that proves anything. `kiri_check` has property tests with state (not tried), and `fake_async` orders timers. |
+
+## What we learnt, with any tool
+
+- **A counterexample is a bug only once a test on the real code fails too.** The first small model of the gateway
+  showed refusals that the real code retries. The test goes in the ordinary suite, where it runs every night.
+- **A pass proves nothing until the check has found a bug that you know.** Take a fix out, or break the code on
+  purpose, and see that it fails. Our own programs and recorders were often wrong at first.
+- **Say what was searched.** "Passes for one community, two nodes and three events, without crashes" is a result.
+  "Verified" is not.
+- **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,
+  and everything settles **without a timeout firing**. The last one finds what a timeout hides
+  (tyne-chat/tyne#1337).
+- **Run it again on your own fix.** Two of our fixes had bugs of their own that every test passed: the first for
+  tyne-chat/tyne#1337 lost an event in one of 600 runs, and the one for tyne-chat/tyne#1340 refused a request
+  (tyne-chat/tyne#1363).
+- **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
+  lacked, and one bug that nothing else showed. Change the model first, then the code.
+- **Read the callers before you file.** Two functions of the app failed the test for lost writes, but their only
+  caller already held a transaction.
+- **Count seeds.** Ten random runs say little: some of our bugs show once in 600.
+- **A check that draws new seeds each time only reports,** as one seed in thousands may fail for an old reason: the
+  nightly puts the gateway's on an issue and goes on. Before a push the same check has fixed seeds, and must pass.
+
+**Three outcomes**, as for lint findings:
+
+| Outcome | What to do |
+|---|---|
+| refuted, and the real code fails | fix it, or open an issue. Never suppress it. |
+| holds, within limits | write the limits next to the check |
+| unknown, or a failure we accept | write it next to the check with the reason and what it would take, as `KNOWN GAP` in `formal/tla/*.cfg` does |
+
+A vulnerability found this way goes where `.github/SECURITY.md` says, never on a public issue, in this file or
+in a commit message.
+
+## Where to look next
+
+Found by reading the code on 2026-12-24, and mostly not tried. Look at the current code first, take a line out when
+it is done, and add what you find. `#N` in the tables is tyne-chat/tyne#N: open issues first, then closed ones that
+show the kind of bug.
+
+### Gateway
+
+The list is on tyne-chat/tyne#1339: private calls, push notifications, how the nodes agree on who is up, what a
+presence tells others. Records that change shape between two builds (tyne-chat/tyne#1382, tyne-chat/tyne#1152) need
+a comparison of the two shapes, not a model.
+
+### The API (`fluxer_api/src/api/`)
+
+| Where | Should hold | Issues | How |
+|---|---|---|---|
+| `channel/repositories/message/MessageDeletionRepository.ts`, `MessageDataRepository.ts` | once quiet, the index names the bucket of every stored message | #1347; #881 | scheduler |
+| `user/services/UserChannelService.ts` | one DM for two people | #1345 | scheduler |
+| `user/services/UserAccountSettingsService.ts` | a save that is confirmed is not lost | #1346 | scheduler |
+| `persona/PersonaService.ts`, `signal_bar/SignalBarService.ts` | two changes at once both survive | #378, #307 | scheduler |
+| `channel/repositories/CountedSetStore.ts` and `fluxer_messages/src/reaction_counts.rs` | the count equals the rows, once quiet | none known | TLA+: two languages, a lock and time limits of 5 and 60 s. The best fit for a model outside the gateway. |
+| `channel/utils/RetryingLock.ts` | no write lands after a later holder's | #1010 | TLA+, once for all users: the lock lasts 5 s, and nothing stops a holder that is slower |
+| `database/PostgresKvQueryExecutor.ts` | every way of running a query gives what `matchesWhere` and `rowComparator` give, with pages too | none known | fast-check with a real PostgreSQL |
+
+**`executeVersionedUpdate` is not a compare-and-set:** it writes a new version and never checks the old one. A
+write with a condition goes through `executeConditional`.
+
+**A scheduler for the API** would sit in `test/InMemoryCassandraQueryExecutor.ts`, which already stands in for the
+database: wait for the scheduler before each query, and two requests meet at every one. The regression test of
+tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at one point chosen by hand. To watch:
+
+- its `executeBatch` ignores `_atomic` and runs one query after the other, so a batch that is atomic in PostgreSQL
+  must be one step, or the check reports bugs that cannot happen. The same goes for `advanceRows`, one statement in
+  PostgreSQL, which the executor lacks and the caller replaces by a read and a write;
+- `withRetryingLock` and `ReactionWriteLock` use real timers, which the scheduler does not see. Start with code that
+  takes no lock;
+- through HTTP, sign-in and background queries multiply the orders. Call the service, or stop only at the tables
+  that matter;
+- `test/Setup.ts` installs the executor for everybody: put it back afterwards.
+
+### The clients
+
+| Where | Should hold | Issues | How |
+|---|---|---|---|
+| web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
+| web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
+| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice and nothing deleted | #199, #212, #701, #1284 to #1287 | every order, against a small server in memory |
+| web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
+| app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
+
+### Rust and C
+
+| Where | Should hold | How |
+|---|---|---|
+| `fluxer_media_proxy/src/native_shim/gif_validation.c`, `gif_timing.c`, `apng_validation.c` | no read or write out of bounds; what passes the check can be read afterwards | CBMC |
+| `fluxer_common/js/fluxer-markdown-parser/rust/src/binary.rs` | decoding gives back what was encoded. The app reads this format in Dart; the fuzz target leaves it out. | property test, or a longer fuzz target |
+| `fluxer_media_proxy/src/media_process/fork_mp3_repair.rs` | never panics, keeps the length, a second run changes nothing | Kani on one frame, or proptest |
+| `fluxer_desktop/native/gateway-socket/`, `fluxer_media_proxy/src/coalescer/` | nobody waits for ever, and the budget is never exceeded | Loom or Shuttle |
+| `fluxer_gateway/rust/crates/perm_core/src/sharded.rs` | a reader never sees half of a change | Shuttle. Its behaviour without threads is well covered by proptest. |
+
+Not worth more work as things are: more step-by-step property tests of `perm_core`, `ml_core` and `push_core`, and
+the desktop app's bindings to the operating system.
