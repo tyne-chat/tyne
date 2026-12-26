@@ -953,6 +953,12 @@ export class PersonaStoreClass {
 		return this.latchedPersonaFor(channelId);
 	}
 
+	/**
+	 * What an edit leaves of the text, and the persona it asks for: null for the account, undefined for no change.
+	 *
+	 * tyne-mobile has the same rule (`matchEditMessage` in `persona_matcher.dart`), and neither is in the Lean model
+	 * of `matchPersona`: change the two together.
+	 */
 	matchEditMessage(
 		content: string,
 		currentSubprofile?: MessageSubprofileResponse | null,
