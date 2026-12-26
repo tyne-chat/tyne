@@ -168,6 +168,35 @@ describe('PersonaComposerPill Component', () => {
 		expect(button?.getAttribute('aria-label')).toContain('Tag Persona');
 	});
 
+	// A message is trimmed before it is sent, and a backslash sends it as the account. The button is asked with
+	// the text as typed, and names whoever that will be (tyne-chat/tyne#1395, #1396).
+	it.each([
+		['\\ hi', '@alice'],
+		[' \\ hi', '@alice'],
+		['  \\\\ hi', '@alice'],
+		[' \\t: hi', '@alice'],
+		[' t: hi', 'Tagged'],
+		['t: hi ', 'Tagged'],
+		[' hi', 'Selected'],
+	])('names who %j goes out as while a persona is selected', async (text, name) => {
+		runInAction(() => {
+			PersonaStore.setPersonas([
+				{id: 'p1', name: 'Selected', avatar_hash: null} as any,
+				{id: 'p2', name: 'Tagged', avatar_hash: null, persona_tags: [{prefix: 't:', suffix: ''}]} as any,
+			]);
+			(PersonaStore as any)._activePersonaId = 'p1';
+			(PersonaStore as any)._isPersonaLatched = true;
+		});
+
+		await act(async () => {
+			root.render(
+				<PersonaComposerPill text={text} data-flx="persona.persona-composer-pill-test.persona-composer-pill--7" />,
+			);
+		});
+
+		expect(container.querySelector('button')?.getAttribute('aria-label')).toContain(name);
+	});
+
 	// A persona kept per channel shows a channel's #, so a switch to "Everywhere" is seen (tyne-chat/tyne#1355).
 	it('marks the avatar with a # only while personas are kept per channel', async () => {
 		const mark = () => container.querySelector('[data-flx="persona.persona-composer-pill.channel-mark"]');
