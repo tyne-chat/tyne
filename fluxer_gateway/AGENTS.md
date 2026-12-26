@@ -176,6 +176,9 @@ closes these gaps (tyne-chat/tyne#905):
   one, and tells the client that it is unavailable: the client throws it away and loads it again. So
   `session/manager/transfer.gleam` waits until the sessions it is about to move are back in, 2.5 s at the
   most (`fork/rejoined_first.gleam`, tyne-chat/tyne#1378).
+- A session answers a RESUME through a process of its own, so its `Moved` can overtake that answer. The
+  client's socket keeps it until it has the session (`moved_too_soon` in `gateway/socket.gleam`); dropped,
+  the client was told a second later that its session is gone (tyne-chat/tyne#1379).
 - A node whose first DNS lookup was slow or failed took "no answer yet" for "no peers" and joined
   as a cluster of one: `cluster/discovery.gleam` tells its subscribers nothing before the first
   answer. Membership's own deadline still lets a node start without DNS (tyne-chat/tyne#1338).
