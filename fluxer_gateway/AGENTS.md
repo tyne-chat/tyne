@@ -255,6 +255,10 @@ limit.
 | `cluster/discovery.gleam` | `State.answered`: no `PeersChanged` before the first lookup has answered (tyne-chat/tyne#1338) | a field, its two values and one `case` |
 | `session/departure.gleam` | the arm for `control.PresenceMoved` and the `None` of the monitor arm call `presence_answered` and `presence_down`, and `finish` ends in `linger`, appended (tyne-chat/tyne#1337); `Late`, selected and handled like the others, calls the appended `late_answer` (tyne-chat/tyne#1369) | a constructor, two selects, three arms, one call; one fork import; appended block |
 | `session/presence_link.gleam`, `session/server.gleam` | `control.PresenceMoved` calls the appended `presence_moved` instead of `force_reconnect`; `on_reply` and `on_timeout` give up an attempt with a number below zero (tyne-chat/tyne#1370, tyne-chat/tyne#1373) | one call; two arms; fork imports; appended block |
+| `session/presence_link.gleam`, `session/server.gleam` | `connect` does nothing while an attempt is on its way, and `resume` calls the appended `resumed` instead of `force_reconnect` (tyne-chat/tyne#1380) | one arm; one call; appended block |
+| `fork/rejoined_first.gleam` | the wait until sessions are back in the communities that moved before them (tyne-chat/tyne#1378) | fork-owned |
+| `session/manager/transfer.gleam`, `session/server.gleam`, `session/state.gleam` | `export_for` takes its sessions from the appended `once_rejoined`; a session answers `Rejoining` (tyne-chat/tyne#1378) | one call; a constructor, a select and an arm; fork imports; appended block |
+| `gateway/socket.gleam` | `outbox` keeps what the appended `moved_too_soon` names with the other early messages (tyne-chat/tyne#1379) | one guard; appended block |
 | `guild/handoff/freeze.gleam` | `abandon` ends with `release_once_thawed`, appended (tyne-chat/tyne#1343) | one call; appended block |
 | `fork/guild_still_here.gleam` | a community's request that its owner answered `guild_not_found` runs on this node when the community still runs here (tyne-chat/tyne#1163) | fork-owned |
 | `rpc/server.gleam` | `execute_guild`'s forward pipes its answer through `guild_still_here.or_here` | one pipe |
