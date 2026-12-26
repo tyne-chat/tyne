@@ -15,6 +15,8 @@ stubs('fluxer_gateway@nats@pool') ->
     [{subscribe_every_slot, 3, nats_subscribe}, {subscribe, 3, nats_subscribe},
      {unsubscribe_all, 1, nats_unsubscribe}, {publish_reply, 2, nats_reply},
      {has_ready_connection, 0, nats_ready}];
+stubs('fluxer_gateway@gateway@ws@link') ->
+    [{text, 2, wire_text}, {close, 3, wire_close}];
 stubs(logging) ->
     [{log, 2, log}];
 stubs(_) ->
@@ -67,8 +69,10 @@ call_stub({function, L, Name, Arity, _}, To) ->
 
 %% After these the process may be held up, as by a busy scheduler: eta itself never stops one there.
 %% `infra:dispatch/1` looks up a community's process and then sends to it (tyne-chat/tyne#1341). The process that
-%% runs `client:connect/1` passes a presence's answer on to the session (tyne-chat/tyne#1370).
-halts() -> [{'fluxer_gateway@guild@rpc@infra', handle, 1}, {'fluxer_gateway@presence@client', connect, 1}].
+%% runs `client:connect/1` passes a presence's answer on to the session (tyne-chat/tyne#1370), and the one that
+%% runs `ask_resume/4` a session's answer to a client's socket (tyne-chat/tyne#1379).
+halts() -> [{'fluxer_gateway@guild@rpc@infra', handle, 1}, {'fluxer_gateway@presence@client', connect, 1},
+            {'fluxer_gateway@session@manager@shard', ask_resume, 4}].
 
 %% A function that gw_moves looks at runs as before, and gw_stub:watched/3 writes down what it says.
 watched({function, L, Name, Arity, Clauses} = F, Mod) ->
