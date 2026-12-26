@@ -69,6 +69,7 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 | Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
 | Can two async operations in the app lose each other's write? | start the second one 0, 1, 2 ... turns after the first, on the real code | tyne-mobile, `test/core/database/daos/*_dao_fork_test.dart` |
+| Does a small pure function with a clear rule keep it for every input, and do its copies in two languages agree? | Lean 4: a model with proofs, which writes a table of cases that the tests of both copies must match | `fluxer_common/js/fluxer-schema/formal/`: who a message goes out as (tyne-chat/tyne#1385) |
 | Does a parser survive any bytes? | cargo-fuzz (upstream's targets; nothing here runs them regularly) | `fluxer_media_proxy/fuzz/`, `fluxer_common/js/fluxer-markdown-parser/rust/fuzz/` |
 
 ### Planned
@@ -91,7 +92,7 @@ Judged from their documentation and activity. None of them was run on our code.
 | Quint, P, FizzBee | TLA+ does the same, the maintainers know it, and our checks of recorded moves are built on TLC. Quint could be worth it for a model that drives TypeScript or Rust code directly. |
 | Alloy | good for questions about data and permissions, poor for messages that race |
 | GLA+, lockstep, PropEr, snabbkaffe | for Erlang. The first is a prototype, the second looks stalled, PropEr is GPL-3.0, and snabbkaffe does not control the order. eta and Concuerror cover the need. |
-| Verus, Creusot, Dafny, Lean | proofs by hand cost more than any code here has justified so far |
+| Verus, Creusot, Dafny | proofs by hand about the code itself. Lean, on a model beside the code, was enough for the one place that justified a proof. |
 | Elle, Porcupine, Jepsen | check recorded histories of a database. Two connections with their steps ordered by hand say the same for our small transactions. |
 | Tools for Dart | None that proves anything. `kiri_check` has property tests with state (not tried), and `fake_async` orders timers. |
 
@@ -111,6 +112,21 @@ Judged from their documentation and activity. None of them was run on our code.
   (tyne-chat/tyne#1363).
 - **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
   lacked, and one bug that nothing else showed. Change the model first, then the code.
+- **Write down what everybody takes for granted, and ask what it needs to be true.** "Who speaks never depends on the
+  order of the personas" and "a match takes only the tag" sounded obvious. Neither held in the code: three bugs
+  (tyne-chat/tyne#1386, tyne-chat/tyne#1387, tyne-chat/tyne#1388).
+- **A proof is about the rule you wrote, so ask whether it is the right one.** Ours first said that between the tags 🐉
+  and `:dragon:` the one typed as saved speaks. It was proved, and wrong: a phone's emoji picker writes `:dragon:` and its
+  keyboard 🐉, so messages that look the same would have gone out as different personas. A question about web and phone
+  found that, not Lean. Before you trust a model, read what really writes its input.
+- **Check what each caller asks with, not only what the function answers.** We proved that the persona shown while typing
+  is the one that is sent, for one and the same text. The apps ask with two: the text as typed to show it, and without the
+  spaces around it to send it. So ` \ hi` showed a persona and went out as the account (tyne-chat/tyne#1395). Now the proof
+  says that those spaces never matter.
+- **Prove that something happens, too.** A matcher that never matches loses nothing and has no order to depend on.
+- **Lean suits a rule that is small, pure and ours,** where a wrong answer is costly. A property test finds most of the
+  same bugs for less; a proof covers every input, and shows which condition is missing. Not for anything with an
+  order of events.
 - **Read the callers before you file.** Two functions of the app failed the test for lost writes, but their only
   caller already held a transaction.
 - **Count seeds.** Ten random runs say little: some of our bugs show once in 600.
