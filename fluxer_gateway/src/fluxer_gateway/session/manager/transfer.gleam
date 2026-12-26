@@ -27,6 +27,9 @@ import gleam/otp/supervision.{type ChildSpecification}
 import gleam/result
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/rejoined_first
+
 fn init_timeout_ms() -> Int {
   durations.session().transfer_init_timeout_ms
 }
@@ -360,7 +363,7 @@ pub fn export_spread(targets: List(Node)) -> Int {
 }
 
 pub fn export_for(nodes: List(Node)) -> Int {
-  registry.all()
+  once_rejoined(nodes)
   |> list.fold(0, fn(count, ref) {
     let key = session.session_id_to_string(ref.id)
     case target_for(key, nodes) {
@@ -425,4 +428,15 @@ fn hand_off(target: Node, ref: session.SessionRef) -> Bool {
       False
     }
   }
+}
+
+// Fork: the sessions, once those that are to move are back in the communities
+// that moved before them (fork/rejoined_first.gleam).
+fn once_rejoined(nodes: List(Node)) -> List(session.SessionRef) {
+  registry.all()
+  |> list.filter(fn(ref) {
+    result.is_ok(target_for(session.session_id_to_string(ref.id), nodes))
+  })
+  |> rejoined_first.await
+  registry.all()
 }
