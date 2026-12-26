@@ -171,7 +171,9 @@ closes these gaps (tyne-chat/tyne#905):
   from the new one. It now waits for the outdated answer before it connects anew
   (`presence_link.presence_moved`, tyne-chat/tyne#1370). The news can also come late, by way of the
   session's old process: a session already linked to its own node's presence, on the node that owns the
-  account, stays with it (`at_home`, tyne-chat/tyne#1373).
+  account, stays with it (`at_home`, tyne-chat/tyne#1373). And a client that comes back with RESUME while
+  its session connects does not make it connect a second time (`presence_link.resumed`,
+  tyne-chat/tyne#1380): that attempt could come after the move and put the old process back.
 - A session handed over before it has rejoined a community that moved just before it arrives without that
   one, and tells the client that it is unavailable: the client throws it away and loads it again. So
   `session/manager/transfer.gleam` waits until the sessions it is about to move are back in, 2.5 s at the
