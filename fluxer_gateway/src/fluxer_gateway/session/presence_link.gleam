@@ -51,6 +51,8 @@ pub fn targets(state: State) -> Set(Int) {
 pub fn connect(state: State, attempt: Int) -> State {
   case state.presence {
     PresenceUp(_, _) -> state
+    // Fork: one attempt at a time, see `resumed`.
+    PresenceConnecting(_) -> state
     _ -> {
       let me = st.user_int(state)
       let eligible = st.eligible_partners(state)
@@ -362,6 +364,20 @@ fn at_home(state: State, link: PresenceLink) -> Bool {
 
 @external(erlang, "erlang", "node")
 fn node_of(process: process.Pid) -> Atom
+
+// A client that came back with RESUME made its session connect to its presence
+// anew if it was not connected, and so a second time if it was just connecting:
+// as it does when that presence has moved. When the session then moved as well,
+// the second attempt could reach the presence after the news of who had taken
+// over. The old process was then taken for the session, and some seconds after
+// it had ended, the user for offline (tyne-chat/tyne#1380). The answer that is
+// on its way will do: `catch_up` sends what has changed meanwhile.
+pub fn resumed(state: State) -> State {
+  case state.presence {
+    PresenceConnecting(_) -> state
+    _ -> force_reconnect(state)
+  }
+}
 
 fn connect_anew(state: State) -> State {
   st.schedule(state, 0, PresenceConnect(0))
