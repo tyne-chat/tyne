@@ -136,6 +136,7 @@ vi.mock('@app/features/voice/state/VoiceSettings', () => ({
 vi.mock('@app/features/voice/state/ParticipantVolume', () => ({
 	default: {
 		getVolume: () => 100,
+		getPan: () => 0,
 		isLocalMuted: () => false,
 		getConnectionVolume: () => 100,
 	},
