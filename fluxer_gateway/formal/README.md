@@ -2,8 +2,9 @@
 
 A test fixes one order of events. The bugs in the gateway's handover needed an order nobody had
 thought of, so these three tools search the orders instead, and the last part checks that the gateway does what
-the models say (tyne-chat/tyne#1339 has the survey, the comparison of the two cluster modes and the
-reasons).
+the models say (tyne-chat/tyne#1339 has what is left to do, the comparison of the two cluster modes and the
+reasons). `docs/formal-verification.md` is the wider view: when such a check is worth it anywhere in Tyne, the
+other tools, and where to look next.
 
 ```bash
 fluxer_gateway/formal/run.sh routine                   # what a change to the gateway needs, 7 minutes
