@@ -60,7 +60,6 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 		// The persona selected for this composer's channel: the one for every channel, or this
 		// channel's own when selections are kept per channel.
 		const activePersona = PersonaStore.latchedPersonaFor(channelId ?? null);
-		const isLatched = Boolean(activePersona);
 		const mode = PersonaStore.activePersonaMode;
 		const isPerChannel = PersonaStore.activePersonaScope === 'channel' && Boolean(channelId);
 
@@ -96,8 +95,8 @@ export const PersonaComposerPill: React.FC<PersonaComposerPillProps> = observer(
 		let tooltipText: string;
 		if (isFromTag && effectivePersona) {
 			tooltipText = i18n._(SENDING_AS_TAG_DESCRIPTOR, {name: effectivePersona.name});
-		} else if (isLatched && activePersona) {
-			tooltipText = i18n._(SENDING_AS_LATCHED_DESCRIPTOR, {name: activePersona.name, mode: modeLabel});
+		} else if (effectivePersona) {
+			tooltipText = i18n._(SENDING_AS_LATCHED_DESCRIPTOR, {name: effectivePersona.name, mode: modeLabel});
 		} else {
 			tooltipText = i18n._(SENDING_AS_ROOT_DESCRIPTOR, {username: currentUser.username, mode: modeLabel});
 		}
