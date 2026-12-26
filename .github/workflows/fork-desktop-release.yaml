@@ -804,6 +804,7 @@ jobs:
             fluxer_desktop/scripts/fork-sign-release-checksums.sh
             fluxer_desktop/scripts/fork-release-signing-keys.pem
             fluxer_desktop/scripts/fork-verify-release-signature.sh
+            fluxer_desktop/scripts/fork-check-published-signature.sh
           sparse-checkout-cone-mode: false
 
       - name: Download the published files
@@ -840,13 +841,10 @@ jobs:
 
       - name: Verify the published signature
         run: |
-          base="https://github.com/${{ github.repository }}/releases/download/desktop-v${VERSION}"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/SHA256SUMS.txt" "$base/SHA256SUMS.txt"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/SHA256SUMS.txt.sig" "$base/SHA256SUMS.txt.sig"
-          cmp "$RUNNER_TEMP/SHA256SUMS.txt" release_assets/SHA256SUMS.txt
-          source/fluxer_desktop/scripts/fork-verify-release-signature.sh \
+          source/fluxer_desktop/scripts/fork-check-published-signature.sh \
+            "https://github.com/${{ github.repository }}/releases/download/desktop-v${VERSION}" \
             source/fluxer_desktop/scripts/fork-release-signing-keys.pem \
-            "$RUNNER_TEMP/SHA256SUMS.txt" "$RUNNER_TEMP/SHA256SUMS.txt.sig"
+            release_assets/SHA256SUMS.txt
 
   # Velopack's GitHub source reads the ten newest releases and downloads the update feed of every
   # one that has it, one after another: 21 connections per check once ten desktop releases carry a
@@ -947,9 +945,6 @@ jobs:
 
       - name: Verify the published signature
         run: |
-          base="https://github.com/${{ github.repository }}/releases/download/desktop-v${VERSION}"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/SHA256SUMS.txt" "$base/SHA256SUMS.txt"
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/SHA256SUMS.txt.sig" "$base/SHA256SUMS.txt.sig"
-          source/fluxer_desktop/scripts/fork-verify-release-signature.sh \
-            source/fluxer_desktop/scripts/fork-release-signing-keys.pem \
-            "$RUNNER_TEMP/SHA256SUMS.txt" "$RUNNER_TEMP/SHA256SUMS.txt.sig"
+          source/fluxer_desktop/scripts/fork-check-published-signature.sh \
+            "https://github.com/${{ github.repository }}/releases/download/desktop-v${VERSION}" \
+            source/fluxer_desktop/scripts/fork-release-signing-keys.pem
