@@ -39,16 +39,30 @@ watch(Folder, Caller) ->
 %% which is large.
 wanted({'fluxer_gateway@session@server', arrive, 2}) ->
     [{['$1', '$2'], [], [{message, [{{state, {element, 2, '$1'}, none, {element, 4, '$1'}}}, '$2']}]}];
-wanted({_, F, 2}) when F =:= private; F =:= step -> [{['_', '$1'], [], [{message, [none, '$1']}]}];
+wanted({_, F, 2}) when F =:= private; F =:= step; F =:= resume_reply; F =:= outbox -> [{['_', '$1'], [], [{message, [none, '$1']}]}];
 wanted({_, pass, 3}) -> [{['_', '_', '$1'], [], [{message, [none, none, '$1']}]}];
-wanted({_, stop, 1}) -> [{'_', [], [{message, [none]}]}];
-wanted({_, start_moving, 2}) -> [{'_', [], [{message, [none, none]}]}];
+wanted({_, F, 1}) when F =:= stop; F =:= export -> [{'_', [], [{message, [none]}]}];
+wanted({_, F, 2}) when F =:= start_moving; F =:= send_invalid_session; F =:= terminate -> [{'_', [], [{message, [none, none]}]}];
+wanted({'fluxer_gateway@guild@client', join, 3}) -> [{['$1', '_', '_'], [], [{message, ['$1', none, none]}]}];
+wanted({'fluxer_gateway@guild@sessions@connect', _, 3}) -> [{['_', '$1', '_'], [], [{message, [none, '$1', none]}]}];
+%% Of an answer to a join, who gave it: not the whole community, which it brings.
+wanted({_, on_reply, 2}) ->
+    [{['_', {joined, '$1', '_', '_'}], [], [{message, [none, {{joined, '$1', none, none}}]}]},
+     {['_', '$1'], [], [{message, [none, {{{element, 1, '$1'}}}]}]}];
+wanted({_, late_answer, 3}) ->
+    [{['_', '_', {replied, {joined, '$1', '_', '_'}}], [], [{message, [none, none, {{replied, {{joined, '$1', none, none}}}}]}]},
+     {'_', [], [{message, false}]}];
+wanted({'fluxer_gateway@fork@late_guild_events', take, 2}) ->
+    [{['_', {request, {session_moved, '$1', '_'}}], [], [{message, [none, {{request, {{session_moved, '$1', none}}}}]}]},
+     {'_', [], [{message, false}]}];
+%% Not the client's token.
+wanted({_, resume, 5}) -> [{['$1', '_', '$2', '_', '_'], [], [{message, ['$1', none, '$2', none, none]}]}];
 wanted({_, run, 2}) -> [{'_', [], [{message, [none, none]}, {return_trace}]}];
 wanted({_, F, 2}) when F =:= spawn_presence; F =:= accept_handoff -> [{['_', '$1'], [], [{message, [none, '$1']}, {return_trace}]}];
 wanted({M, F, _}) when F =:= execute_guild; F =:= forward_payload; F =:= load_and_start; F =:= init; F =:= take;
                        M =:= 'fluxer_gateway@presence@rpc' -> [{'_', [], [{message, '$_'}]}];
 wanted(_) -> [{'_', [], [{message, '$_'}, {return_trace}]}].
-returns(Point) -> [{_, _, Actions}] = wanted(Point), lists:member({return_trace}, Actions).
+returns(Point) -> lists:any(fun({_, _, Actions}) -> lists:member({return_trace}, Actions) end, wanted(Point)).
 
 loop(S = #{file := File, calls := Calls}) ->
     receive
@@ -108,8 +122,8 @@ clock(File) ->
 
 %% Every move that the files in FOLDER tell of: each node against the one that started after it, with the
 %% communities it knew while it counted the old node as up (whose name a later node may get), and with the
-%% accounts that had an app open. Writes FOLDER/moves/<n>-<join, drain or accounts>/{Traces.tla,traces.txt},
-%% n for the replacement.
+%% accounts and sessions that had an app open. Writes FOLDER/moves/<n>-<join, drain, accounts or sessions>/
+%% {Traces.tla,traces.txt}, n for the replacement.
 moves([Folder]) ->
     Nodes = [read(F) || F <- lists:sort(filelib:wildcard(Folder ++ "/*.facts"))],
     Pairs = lists:zip(lists:droplast(Nodes), tl(Nodes)),
@@ -119,10 +133,9 @@ moves([Folder]) ->
         Traces = [gw_trace:trace(ms_since(First, Facts), G, {Old, New}, [served], ?SLACK)
             || G <- lists:usort([G || {T0, _, _, _, {view, G, Up, _, _}} <- Facts2, T0 < End, lists:member(Old, Up)])],
         [write(lists:flatten(io_lib:format("~s/moves/~b-~s/", [Folder, N, Kind])), N, gw_trace, Some) || Kind <- [join, drain], Some <- [[T || T = #{moves := K} <- Traces, K =:= Kind]], Some =/= []],
-        case gw_accounts:traces(ms_since(First, Facts), {Old, New}, End, ?SLACK) of
-            [] -> ok;
-            Accounts -> write(lists:flatten(io_lib:format("~s/moves/~b-accounts/", [Folder, N])), N, gw_accounts, Accounts)
-        end
+        [write(lists:flatten(io_lib:format("~s/moves/~b-~s/", [Folder, N, Kind])), N, By, Some)
+            || {Kind, By} <- [{accounts, gw_accounts}, {sessions, gw_sessions}],
+               Some <- [By:traces(ms_since(First, Facts), {Old, New}, End, ?SLACK)], Some =/= []]
     end, lists:enumerate(Pairs)).
 
 write(To, N, By, Traces) ->
