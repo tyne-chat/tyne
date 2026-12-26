@@ -120,6 +120,11 @@ const mocks = vi.hoisted(() => {
 		readdir: vi.fn(async () => []),
 		writeFile: vi.fn(async () => undefined),
 		mkdir: vi.fn(async () => undefined),
+		acquireCallPriority: vi.fn(),
+		releaseCallPriority: vi.fn(),
+		acquireViewerDisplayAwake: vi.fn(),
+		releaseViewerDisplayAwake: vi.fn(),
+		showWindow: vi.fn(),
 	};
 });
 
@@ -214,6 +219,18 @@ vi.mock('@electron/main/DesktopLastRoute', () => ({
 	recordDesktopLastRoute: mocks.recordDesktopLastRoute,
 }));
 
+vi.mock('@electron/main/StreamingPriority', async () => ({
+	...(await vi.importActual<typeof import('@electron/main/StreamingPriority')>('@electron/main/StreamingPriority')),
+	acquireCallPriority: mocks.acquireCallPriority,
+	releaseCallPriority: mocks.releaseCallPriority,
+}));
+
+vi.mock('@electron/main/ViewerDisplayAwake', async () => ({
+	...(await vi.importActual<typeof import('@electron/main/ViewerDisplayAwake')>('@electron/main/ViewerDisplayAwake')),
+	acquireViewerDisplayAwake: mocks.acquireViewerDisplayAwake,
+	releaseViewerDisplayAwake: mocks.releaseViewerDisplayAwake,
+}));
+
 vi.mock('@electron/main/ThemeFolderWatch', () => ({
 	createThemeFolderWatch: vi.fn(),
 	listThemeFolderCssFiles: vi.fn(async () => []),
@@ -274,7 +291,7 @@ vi.mock('@electron/main/Window', async () => {
 		setQuickCssEditorAlwaysOnTop: vi.fn(() => false),
 		setQuitting: vi.fn(),
 		setVoicePopoutAlwaysOnTop: vi.fn(() => false),
-		showWindow: vi.fn(),
+		showWindow: mocks.showWindow,
 		takeMainWindowBootFrame: vi.fn(),
 	};
 });
@@ -516,6 +533,36 @@ describe('ForkPrivilegedIpcGuard', () => {
 		const sources = await invokeHandle('get-desktop-sources', trustedAppEvent, ['screen'], undefined, {listOnly: true});
 		expect(Array.isArray(sources)).toBe(true);
 		expect(mocks.desktopCapturerGetSources).toHaveBeenCalledTimes(1);
+	});
+
+	it('takes the call, display and window requests from trusted app documents only', async () => {
+		const mainIndex = await import('@electron/main/index');
+		const {registerIpcHandlers} = await import('@electron/main/IpcHandlers');
+
+		mainIndex.initializeMainWindowStartup();
+		registerIpcHandlers();
+
+		const requests = {
+			'streaming-priority-call-acquire': mocks.acquireCallPriority,
+			'streaming-priority-call-release': mocks.releaseCallPriority,
+			'viewer-display-awake:acquire': mocks.acquireViewerDisplayAwake,
+			'viewer-display-awake:release': mocks.releaseViewerDisplayAwake,
+			'window-show': mocks.showWindow,
+		};
+		const trustedAppEvent = makeEvent({
+			url: DESKTOP_APP_LANDING_URL,
+			origin: DESKTOP_APP_ORIGIN,
+			parent: null,
+			detached: false,
+		});
+		for (const [channel, effect] of Object.entries(requests)) {
+			for (const {name, event} of untrustedSenders()) {
+				emitOn(channel, event);
+				expect(effect, `${channel} should ignore ${name}`).not.toHaveBeenCalled();
+			}
+			emitOn(channel, trustedAppEvent);
+			expect(effect, `${channel} should serve the app`).toHaveBeenCalledTimes(1);
+		}
 	});
 
 	it('keeps FORK_GUARDED_IPC_CHANNELS free of unknown or unregistered channel names', () => {
