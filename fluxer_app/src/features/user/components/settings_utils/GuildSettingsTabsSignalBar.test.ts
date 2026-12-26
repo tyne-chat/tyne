@@ -6,7 +6,10 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const runtimeConfig = vi.hoisted(() => ({signalBarGuildId: null as string | null}));
 
-vi.mock('@app/features/app/state/RuntimeConfig', () => ({default: runtimeConfig}));
+// No snapshot: upstream's soundboard tab, which asks for one, stays off.
+vi.mock('@app/features/app/state/RuntimeConfig', () => ({
+	default: Object.assign(runtimeConfig, {getSnapshotOrNull: () => null}),
+}));
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
 
 const i18n = {_: (descriptor: {message?: string}) => descriptor.message ?? ''} as unknown as I18n;
@@ -26,7 +29,7 @@ describe('community settings signal bar tab', () => {
 
 	it('always offers the Commands tab, to members who may create or manage commands', async () => {
 		const {Permissions} = await import('@fluxer/constants/src/ChannelConstants');
-		const commands = getGuildSettingsTabs(i18n).find((tab) => tab.type === 'commands');
+		const commands = getGuildSettingsTabs(i18n, GUILD_ID).find((tab) => tab.type === 'commands');
 		expect(commands?.category).toBe('message_tools');
 		expect(commands?.permission).toEqual([Permissions.CREATE_COMMANDS, Permissions.MANAGE_COMMANDS]);
 	});
