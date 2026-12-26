@@ -211,7 +211,7 @@ With **Everywhere**, you can also pick from the settings list: **Set Active** on
 
 ## Write as a persona by typing its tag
 
-<!-- checked: fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts, tyne-mobile/lib/features/profile/domain/persona_matcher.dart, tyne-mobile/lib/features/chat/utils/composer/fork_persona_tag_selection.dart, fluxer_app/src/features/persona/AGENTS.md -->
+<!-- checked: fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts, fluxer_app/src/features/persona/utils/PersonaTagEmoji.ts, tyne-mobile/lib/features/profile/domain/persona_matcher.dart, tyne-mobile/lib/features/chat/utils/composer/fork_persona_tag_selection.dart, fluxer_app/src/features/persona/AGENTS.md -->
 
 Tags work like PluralKit's proxy tags. Give a persona a prefix, a suffix or both, then wrap a
 message in them. With the prefix `a:`, sending `a: hello` sends "hello" as that persona. With the
@@ -219,7 +219,10 @@ pair `[` and `]`, sending `[hello]` does the same.
 
 - The tag is taken off the message.
 - If two personas' tags both fit, the longest tag wins.
-- Tags must match exactly, capitals included: `A:` is not `a:`.
+- Tags must match exactly, capitals included: `A:` is not `a:`. An emoji and its name count as the
+  same: the tag 🦊 also matches `:fox:`, and the reverse. So use an emoji for one persona only, not
+  the emoji for one and its name for another: the persona with the emoji itself would always win.
+- An emoji with a skin tone is an emoji of its own: the tag 👍 does not match 👍🏽.
 - Each tag can belong to only one of your personas.
 - In **Manual** mode a tag changes only that message; in **Last used** mode it also switches to
   that persona.
