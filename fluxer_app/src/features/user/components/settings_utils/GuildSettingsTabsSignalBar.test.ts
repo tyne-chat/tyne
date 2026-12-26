@@ -6,7 +6,10 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const runtimeConfig = vi.hoisted(() => ({signalBarGuildId: null as string | null}));
 
-vi.mock('@app/features/app/state/RuntimeConfig', () => ({default: runtimeConfig}));
+// No snapshot: upstream's soundboard tab, which asks for one, stays off.
+vi.mock('@app/features/app/state/RuntimeConfig', () => ({
+	default: Object.assign(runtimeConfig, {getSnapshotOrNull: () => null}),
+}));
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
 
 const i18n = {_: (descriptor: {message?: string}) => descriptor.message ?? ''} as unknown as I18n;
