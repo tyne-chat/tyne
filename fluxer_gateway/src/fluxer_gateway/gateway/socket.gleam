@@ -1078,6 +1078,10 @@ fn open_info(state: State, message: Message) -> State {
 }
 
 fn outbox(state: State, message: SocketMsg) -> State {
+  // Fork: see `moved_too_soon`.
+  use <- bool.lazy_guard(moved_too_soon(state, message), fn() {
+    hold_early(state, message)
+  })
   case state.attached, state.pending {
     Some(Attached(ref:, ..)), _ if ref.id == message.session ->
       deliver(state, message)
@@ -1611,4 +1615,19 @@ fn erlang_garbage_collect() -> Bool
 fn garbage_collect() -> Nil {
   erlang_garbage_collect()
   Nil
+}
+
+// Fork: a session answers a RESUME through a process of its own
+// (session/manager/shard.gleam), so when it moves to another node just then,
+// its `Moved` may overtake that answer. Upstream dropped `Moved` here, as the
+// socket was not attached to anything yet. The socket then attached to the old
+// process, and when that one ended, the client was told that its session was
+// gone and loaded everything again (tyne-chat/tyne#1379). Kept with the other
+// early messages, it is taken up once the socket is attached.
+fn moved_too_soon(state: State, message: SocketMsg) -> Bool {
+  case state.attached, state.pending, message {
+    None, Resuming(session: awaited, ..), session.Moved(session: moved, ..) ->
+      awaited == moved
+    _, _, _ -> False
+  }
 }
