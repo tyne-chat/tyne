@@ -69,6 +69,7 @@ Seen(l) == Known(l) /\
     [] l.o = "leaves"  -> Departs(l.s) /\ UNCHANGED num
     [] l.o = "goes"    -> OldEnds(l.s) /\ UNCHANGED num
     [] l.o = "closes"  -> Closed(l.s, l.r) /\ UNCHANGED num
+    [] l.o = "resumes" -> (Returned(l.s, l.r) \/ UNCHANGED vars) /\ UNCHANGED num
     [] l.o = "hears"   -> Hearing(l) /\ UNCHANGED num
     [] l.o = "relayed" -> so[l.s] # <<>> /\ Is(l, Head(so[l.s])) /\ NewTakes(l.s) /\ UNCHANGED num
     [] l.o = "answer"  -> Answered(l) /\ UNCHANGED num

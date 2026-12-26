@@ -315,7 +315,10 @@ old node would stop before its presences move. How the API sends the fork's even
   `fork/presence_route_test.gleam` (a lone or bouncer node keeps its presences),
   `fork/wire_records_test.gleam` (the cross-node push records, above),
   `fork/late_events_scenario_test.gleam` with `support/fork_late_events_peer.gleam` (two real nodes:
-  events sent to a moved community's and a moved presence's old process), `fork/late_load_test.gleam`
+  events sent to a moved community's and a moved presence's old process),
+  `fork/moving_session_scenario_test.gleam` with `support/fork_session_peer.gleam` (two real nodes:
+  a client sees nothing of a deploy), `fork/moved_while_resuming_test.gleam` and
+  `fork/resumed_while_connecting_test.gleam` (RESUME during a move), `fork/late_load_test.gleam`
   (a load that ends after another node took over), `fork/departure_presence_gone_test.gleam`,
   `fork/discovery_first_lookup_test.gleam`, `fork/remains_after_thaw_test.gleam`,
   `fork/entrypoint_cookie_test.gleam` with `support/fork_entrypoint.gleam` (the entrypoint starts real
@@ -345,20 +348,22 @@ traps. `formal/run.sh` starts them:
 
 | You change | Run | Takes |
 |---|---|---|
-| anything in `src/` | `run.sh routine` | 5 min |
+| anything in `src/` | `run.sh routine` | 7 min |
 | `guild/remains.gleam`, `guild/handoff/freeze.gleam` | also `run.sh long` | 10 min |
-| who owns a community or an account, or when it moves | first the model, `run.sh tla` and `run.sh tla long`; then the code; then `run.sh eta <scenario> 500` for the scenarios it touches | 3 and 16 min; 4 to 10 min each |
+| who owns a community or an account, or when it moves | first the model, `run.sh tla` and `run.sh tla long`; then the code; then `run.sh eta <scenario> 500` for the scenarios it touches | 3 and 21 min; 4 to 10 min each |
 | how a session and its presence find each other (`session/presence_link.gleam`, `session/departure.gleam`, `presence/`) | the same, with `formal/tla/Account.tla` and the scenarios `apps`, `drain`, `account_event` | the same |
+| how a session moves, rejoins its communities or takes a RESUME (`session/server.gleam`, `session/guilds.gleam`, `session/departure.gleam`, `session/manager/`, `gateway/socket.gleam`) | the same, with `formal/tla/Session.tla` and the scenarios `resume`, `drain` | the same |
 | several processes that write one ETS table, atomics or a counter | a program for it in `formal/concuerror/`, `run.sh concuerror <program>` | up to 5 min |
 
 The nightly runs `routine` after its gate, with other seeds each night; a failure opens an issue and
 never stops the rebase.
 
-- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode, and of the move of
-  an account's sessions and presence (`Account.tla`).
-- **Recorded moves** (`formal/trace/`): what the gateway did with a community and with accounts, in eta and on the
-  real nodes of the maintainers' rehearsal, must be something the membership models allow (`<scenario>-moves`,
-  `<scenario>-accounts`, `real-*`). A
+- **TLA+** (`formal/tla/`): models of a community's move, in membership and in bouncer mode, of the move of
+  an account's sessions and presence (`Account.tla`), and of a session's move while a community of it moves and its
+  client comes back with RESUME (`Session.tla`).
+- **Recorded moves** (`formal/trace/`): what the gateway did with a community, with accounts and with sessions, in
+  eta and on the real nodes of the maintainers' rehearsal, must be something the membership models allow
+  (`<scenario>-moves`, `<scenario>-accounts`, `<scenario>-sessions`, `real-*`). A
   refused move means that the code or the model is wrong, so a change to the move needs the model's step too. A
   watched function that is renamed, or a record with other fields, goes in `formal/trace/gw_moves.erl`.
 - **Concuerror** (`formal/concuerror/`): every order of a few processes over real modules on one node,

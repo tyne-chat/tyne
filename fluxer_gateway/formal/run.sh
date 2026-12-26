@@ -4,10 +4,10 @@
 # Runs the gateway's formal checks and compares each result with the one written down for it
 # (README.md). Needs Docker and git; every step runs in a container with a memory and a time limit.
 #
-#   run.sh routine [first seed]        what check.py and the nightly run, about five minutes (README.md)
+#   run.sh routine [first seed]        what check.py and the nightly run, about seven minutes (README.md)
 #   run.sh long                        the long Concuerror programs, about ten minutes
 #   run.sh tla [configuration...]      the TLA+ models and their recorded moves, three minutes; without the long ones
-#   run.sh tla long                    those, about a quarter of an hour
+#   run.sh tla long                    those, about twenty minutes
 #   run.sh concuerror [program...]     programs over real modules, in every order on one node
 #   run.sh eta [scenario [seeds]]      two whole simulated gateway nodes, seeded (default: 100 seeds)
 #   run.sh eta scenario first-last     the seeds from first to last
@@ -145,7 +145,7 @@ check_moves() {
 	fetch_tla
 	rm -f "$log" "$story"
 	if [ -f "$3" ]; then
-		case "$(grep -o -m 1 '[A-Za-z]*Trace\.tla' "$3")" in Account*) model=account ;; *) model=membership ;; esac
+		case "$(grep -o -m 1 '[A-Za-z]*Trace\.tla' "$3")" in Account*) model=account ;; Session*) model=session ;; *) model=membership ;; esac
 		capped moves "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$3:/Traces.tla:ro" -v "$jar:/tla2tools.jar:ro" \
 			-w /tmp "$java_image" sh -c 'cp /models/*.tla /models/trace-*.cfg /Traces.tla . &&
 				java -XX:+UseParallelGC -Xmx3g -cp /tla2tools.jar tlc2.TLC -workers 1 -metadir states -config "trace-$1.cfg" \
@@ -192,7 +192,7 @@ run_tla() {
 	capped tla "$limit" 4g --network none -v "$here/tla:/models:ro" -v "$work:/work" -w /tmp "$java_image" sh -c '
 		cp /models/*.tla /models/*.cfg .
 		for name in "$@"; do
-			case "$name" in account-*) model=Account ;; membership-*) model=Membership ;; *) model=Bouncer ;; esac
+			case "$name" in account-*) model=Account ;; session-*) model=Session ;; membership-*) model=Membership ;; *) model=Bouncer ;; esac
 			java -XX:+UseParallelGC -Xmx3g -cp "/work/'"$(basename "$jar")"'" tlc2.TLC -workers auto -metadir "states/$name" \
 				-config "$name.cfg" "$model.tla" >"/work/tla/$name.out" 2>&1 || true
 		done' sh "$@"
@@ -289,6 +289,7 @@ run_eta() {
 		fi
 		check_moves "$1-moves" pass "$work/traces/$1/Traces.tla" "$work/traces/$1/traces.txt"
 		check_moves "$1-accounts" pass "$work/traces/$1/accounts/Traces.tla" "$work/traces/$1/accounts/traces.txt"
+		check_moves "$1-sessions" pass "$work/traces/$1/sessions/Traces.tla" "$work/traces/$1/sessions/traces.txt"
 		shift 2
 	done
 }
@@ -320,7 +321,8 @@ routine)
 	first="${2:-1}"
 	run_concuerror $(programs_marked "")
 	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))" \
-		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))" apps "$first-$((first + 59))"
+		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))" apps "$first-$((first + 59))" \
+		resume "$first-$((first + 99))"
 	;;
 long)
 	run_concuerror $(programs_marked long)
