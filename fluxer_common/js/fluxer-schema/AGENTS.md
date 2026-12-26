@@ -159,13 +159,14 @@ names.
 - **`PersonaNameSearch.ts`:** how typed text finds a persona by its name and aliases (tyne-chat/tyne#707),
   for the server's persona-mention query and every web search. tyne-mobile repeats it in
   `lib/features/profile/domain/persona_name_search.dart`: change both together.
-- **`PersonaMatcher.ts`:** tag matching for the web composer, called only by `PersonaStore`; the
-  server never matches tags. Behaviour: `fluxer_app/src/features/persona/AGENTS.md`. tyne-mobile
-  has a Dart port (`lib/features/profile/domain/persona_matcher.dart`); `isUnfinishedPersonaTag`
-  runs the same table of cases in both tests, so change both together. The rest already differs
-  (the Dart one also reads a `:shortcode:` in a tag as its emoji). Known gap: `matchPersona` ignores
-  a latched persona with `auto_tag_disabled`, so its text goes out as the account
-  (tyne-chat/tyne#130).
+- **`PersonaMatcher.ts`:** who a message goes out as, from its persona tags. The web app asks through
+  `PersonaStore`, the server for a message sent with `use_persona_selection`. Behaviour:
+  `fluxer_app/src/features/persona/AGENTS.md`. tyne-mobile has it again in Dart
+  (`lib/features/profile/domain/persona_matcher.dart`), and `formal/` in Lean, with proofs. The Lean one
+  writes the table of cases that both others must match: to change the matcher, start there
+  (`formal/README.md`). `isUnfinishedPersonaTag` is not in the model; its table of cases is in both tests, so
+  change both together. An emoji is one character, as 🐉 or as `:dragon:`, for a caller that gives its emoji
+  table (`emoji`): the server has none and matches a tag only as it was saved (tyne-chat/tyne#1389).
 - **`PluralKitFormat.ts`:** the one mapping between personas and PluralKit's export (v2), plus the
   Tyne zip's `tyne.json`, used by the web import and the API export; the round trip is tested here.
 
