@@ -208,9 +208,11 @@ block at the end of `LocalAppCSP.ts`, one call before its `return`; tyne-chat/ty
   a Windows package or AppImage only if that signed list gives its name and SHA-256
   (`ForkReleaseSignature.ts`, called from `ShellSelfUpdate.ts`). Any new way of installing an update
   goes through the same check. Signing is `scripts/fork-sign-release-checksums.sh`; a test run from
-  `tyne` without publishing runs it too (`check-release-signing`) and keeps the signed list. The
-  public keys are in `ForkReleaseSignature.ts` and `scripts/fork-release-signing-keys.pem`, kept
-  equal by its test; rotating the key is described there.
+  `tyne` without publishing runs it too (`check-release-signing`) and keeps the signed list. After
+  publishing, `scripts/fork-check-published-signature.sh` checks the files at their public address, and
+  tries again for five minutes: adding the macOS build replaces both, and GitHub hands out the old list
+  for a moment (tyne-chat/tyne#1384). The public keys are in `ForkReleaseSignature.ts` and
+  `scripts/fork-release-signing-keys.pem`, kept equal by its test; rotating the key is described there.
 - **Breaks without a rebase conflict**: the workflow calls 15 `build-desktop --step` names from
   upstream's `tools/ci/src/desktop.rs` and copies its `vpk` arguments. Check both when upstream
   changes its desktop build.
