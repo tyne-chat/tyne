@@ -76,6 +76,13 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {ImportedDmBarrier} from '@app/features/channel/components/barriers/ForkImportedDmBarrier';
+import {SignalBar} from '@app/features/signal_bar/components/SignalBar';
+import LayoutState from '@app/features/ui/state/LayoutState';
+import {isImportedPlaceholder} from '@app/features/user/utils/ForkImportedUser';
+
 interface LiveKitDMChannelViewProps {
 	channelId: string;
 }
@@ -258,6 +265,14 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 	}, [currentChannelId]);
 	const shouldRenderMemberList = Boolean(
 		isGroupDM && isMemberListVisible && !isSearchActive && LocationSplit.visibleChannelId === null,
+	);
+	const isMemberListPeeking = Boolean(
+		isGroupDM &&
+			!isMemberListVisible &&
+			!isMobileLayout &&
+			!isSearchActive &&
+			LocationSplit.visibleChannelId === null &&
+			LayoutState.isRightHoverPeeking,
 	);
 	const callStatusLabel = useMemo(() => {
 		switch (controlsVariant) {
@@ -516,6 +531,14 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 	let channelTextarea: ReactNode;
 	if (isSystemDm) {
 		channelTextarea = <SystemDmBarrier data-flx="channel.channel-view.dm-channel-view.system-dm-barrier" />;
+	} else if (isDM && recipient && isImportedPlaceholder(recipient)) {
+		// Fork: nobody is behind a placeholder from the Discord import (tyne-chat/tyne#685).
+		channelTextarea = (
+			<ImportedDmBarrier
+				name={NicknameUtils.getNickname(recipient, null)}
+				data-flx="channel.channel-view.dm-channel-view.imported-dm-barrier"
+			/>
+		);
 	} else if (isDM && isRecipientBlocked && recipient) {
 		channelTextarea = (
 			<BlockedUserBarrier
@@ -542,6 +565,20 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 			/>
 		);
 	}
+	// Fork: the composer shows the signal bar itself; a barrier that replaces the composer keeps it above.
+	const showsSignalBarAboveBarrier =
+		!isSystemDm &&
+		((isDM && isRecipientBlocked && recipient != null) ||
+			(isCurrentUserLimited && !isPersonalNotes) ||
+			(!directMessageGate.allowed && isDM));
+	if (showsSignalBarAboveBarrier) {
+		channelTextarea = (
+			<>
+				<SignalBar channel={channel} data-flx="channel.channel-view.dm-channel-view.signal-bar" />
+				{channelTextarea}
+			</>
+		);
+	}
 	const channelChatArea = (
 		<ChannelChatLayout
 			messages={channelMessages}
@@ -565,6 +602,16 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 		);
 	} else if (shouldRenderMemberList) {
 		sidePanel = <ChannelMembers channel={channel} data-flx="channel.channel-view.dm-channel-view.channel-members" />;
+	} else if (isMemberListPeeking) {
+		sidePanel = (
+			<div
+				className={styles.memberListOverlay}
+				data-peek-drawer="right"
+				data-flx="channel.channel-view.dm-channel-view.member-list-overlay"
+			>
+				<ChannelMembers channel={channel} data-flx="channel.channel-view.dm-channel-view.channel-members--peek" />
+			</div>
+		);
 	} else {
 		sidePanel = null;
 	}
@@ -572,6 +619,8 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 		<>
 			<ChannelViewScaffold
 				className={channelGridClassName}
+				hasMemberList={Boolean(isGroupDM)}
+				showMemberListDivider={shouldRenderMemberList && !isSearchActive}
 				header={channelHeader}
 				chatArea={channelChatArea}
 				sidePanel={sidePanel}
