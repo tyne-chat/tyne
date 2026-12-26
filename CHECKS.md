@@ -108,7 +108,13 @@ fluxer_gateway/formal/run.sh long
 # account or a session, or when it moves: three minutes, and about twenty for the ones with the most states.
 fluxer_gateway/formal/run.sh tla
 fluxer_gateway/formal/run.sh tla long
+# A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
+# the table the model's? A few seconds; the first run downloads Lean (1 GB). Nothing else runs this.
+fluxer_common/js/fluxer-schema/formal/run.sh
 ```
+
+To change who a message goes out as (`PersonaMatcher.ts`), start with that model and follow "Changing the
+matcher" in `fluxer_common/js/fluxer-schema/formal/README.md`: tyne-mobile needs the new table too.
 
 `fluxer_gateway/formal/README.md` says what each formal check shows and how to read a failure. The
 nightly runs `routine` once its gate has passed, with other seeds each night; it reports a failure on
