@@ -172,6 +172,10 @@ closes these gaps (tyne-chat/tyne#905):
   (`presence_link.presence_moved`, tyne-chat/tyne#1370). The news can also come late, by way of the
   session's old process: a session already linked to its own node's presence, on the node that owns the
   account, stays with it (`at_home`, tyne-chat/tyne#1373).
+- A session handed over before it has rejoined a community that moved just before it arrives without that
+  one, and tells the client that it is unavailable: the client throws it away and loads it again. So
+  `session/manager/transfer.gleam` waits until the sessions it is about to move are back in, 2.5 s at the
+  most (`fork/rejoined_first.gleam`, tyne-chat/tyne#1378).
 - A node whose first DNS lookup was slow or failed took "no answer yet" for "no peers" and joined
   as a cluster of one: `cluster/discovery.gleam` tells its subscribers nothing before the first
   answer. Membership's own deadline still lets a node start without DNS (tyne-chat/tyne#1338).
