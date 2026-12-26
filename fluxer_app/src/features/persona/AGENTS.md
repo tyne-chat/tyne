@@ -31,7 +31,7 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
 | Deleted personas, Restore | `components/settings/DeletedPersonasSection.tsx` |
 | Blocked personas (tyne-chat/tyne#921) | `state/PersonaBlocks.ts`, `commands/PersonaBlockCommands.ts`, `utils/MessageAuthorBlocked.ts`, `utils/PersonaBlockActions.tsx` (confirmations), `components/PersonaBlockControls.tsx`: Block sits where it does for an account (tyne-chat/tyne#1234): the full profile's and phone sheet's "…" with a square Unblock while blocked, none on the popout, and **Block persona** before the account's Block in upstream's user menus and long-press sheets (one line each, held by `PersonaBlockMenuHooks.test.ts`) |
 | Persona groups (tyne-chat/tyne#829) | `state/PersonaGroups.ts`, `state/PersonaGroupFolds.ts`, `commands/PersonaGroupCommands.ts`, `utils/PersonaGroupSections.ts` (pure), `components/settings/PersonaGroupSection.tsx`, `PersonaBulkGroupActions.tsx`, `components/modals/PersonaGroupNameModal.tsx`, `PersonaGroupsField.tsx` |
-| Tag matching | `fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts` (`matchPersona`) |
+| Tag matching | `fluxer_common/js/fluxer-schema/src/domains/persona/PersonaMatcher.ts` (`matchPersona`), proved in Lean in that package's `formal/`; the emoji table it reads tags with in `utils/PersonaTagEmoji.ts` |
 
 ## Which persona: the selection
 
@@ -64,6 +64,8 @@ side is `fluxer_api/src/api/persona/`, which has its own `AGENTS.md`.
   side effects, use `previewOutgoingContent` (the text that would be sent) or
   `getEffectivePersonaForText` (who it would be sent as; `isTagUnfinished` says a prefix is still
   being typed, so typing indicators and signals stay quiet until it is complete).
+  The send trims the text and the others ask with it as typed, so the matcher and `matchEditMessage` ignore spaces
+  around a message (tyne-chat/tyne#1395).
 
 ## Sending and editing
 
