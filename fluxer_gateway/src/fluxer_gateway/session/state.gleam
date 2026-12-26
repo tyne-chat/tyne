@@ -50,6 +50,8 @@ pub type Internal {
   FlushReactions
   CallReconnect(channel: Int, attempt: Int)
   ArrivalExpired
+  // Fork: whether it waits to rejoin a community (fork/rejoined_first.gleam).
+  Rejoining(reply: Subject(Bool))
 }
 
 pub type Held {
