@@ -317,6 +317,12 @@ describe('PersonaStore', () => {
 		const added = store.matchEditMessage('\\hello', currentAliceSubprofile, {originalContent: 'hello'});
 		expect(added.finalContent).toBe('hello');
 		expect(added.subprofile).toBeNull();
+
+		// The edit is trimmed before it is saved, so a space in front of the backslash changes nothing
+		// (tyne-chat/tyne#1395).
+		const spaced = store.matchEditMessage(' \\hello', currentAliceSubprofile, {originalContent: 'hello'});
+		expect(spaced.finalContent).toBe('hello');
+		expect(spaced.subprofile).toBeNull();
 	});
 
 	it('correctly handles message editing with matchEditMessage', async () => {

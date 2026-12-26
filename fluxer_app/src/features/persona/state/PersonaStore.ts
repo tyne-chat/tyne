@@ -3,6 +3,7 @@ import i18n from '@app/app/I18n';
 import {ForkEndpoints} from '@app/features/app/constants/ForkEndpoints';
 import EmojiPins from '@app/features/emoji/state/EmojiPins';
 import {getPersonaSortName} from '@app/features/persona/utils/PersonaSortName';
+import {personaTagEmoji} from '@app/features/persona/utils/PersonaTagEmoji';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {http} from '@app/features/platform/transport/RestTransport';
 import * as Toast from '@app/features/ui/commands/ToastCommands';
@@ -800,7 +801,10 @@ export class PersonaStoreClass {
 			return {isCommand: true, handled: true};
 		}
 		if (!hasMedia) {
-			const bareTag = matchPersona(content, this.matchablePersonas(), null, false, {allowEmptyContent: true});
+			const bareTag = matchPersona(content, this.matchablePersonas(), null, false, {
+				allowEmptyContent: true,
+				emoji: personaTagEmoji,
+			});
 			if (bareTag.isFromTag && bareTag.persona && bareTag.strippedContent.trim() === '') {
 				if (this.latchedPersonaFor(channelId)?.id !== bareTag.persona.id) {
 					void this.setActivePersona(bareTag.persona.id, true, undefined, channelId);
@@ -817,7 +821,10 @@ export class PersonaStoreClass {
 	 * (`isFromTag`), and a backslash escape the account (`wasEscaped`).
 	 */
 	matchTagOnly(content: string, chosenPersonaId: string | null): MatchResult {
-		return matchPersona(content, this.matchablePersonas(), chosenPersonaId, false, {allowEmptyContent: true});
+		return matchPersona(content, this.matchablePersonas(), chosenPersonaId, false, {
+			allowEmptyContent: true,
+			emoji: personaTagEmoji,
+		});
 	}
 
 	private matchablePersonas(): Array<PersonaLike> {
@@ -846,7 +853,10 @@ export class PersonaStoreClass {
 		const personasLike = this.matchablePersonas();
 
 		const activeLatchedId = this.latchedPersonaFor(channelId)?.id ?? null;
-		const result = matchPersona(content, personasLike, activeLatchedId, hasAttachments, options);
+		const result = matchPersona(content, personasLike, activeLatchedId, hasAttachments, {
+			...options,
+			emoji: personaTagEmoji,
+		});
 
 		if (result.clearedLatch || (result.wasEscaped && this.activePersonaMode === 'last')) {
 			void this.unlatch(false, channelId);
@@ -873,7 +883,7 @@ export class PersonaStoreClass {
 			this.matchablePersonas(),
 			this.latchedPersonaFor(channelId)?.id ?? null,
 			hasAttachments,
-			options,
+			{...options, emoji: personaTagEmoji},
 		);
 		return result.matched || result.wasEscaped ? result.strippedContent : content;
 	}
@@ -891,8 +901,9 @@ export class PersonaStoreClass {
 		const personasLike = this.matchablePersonas();
 
 		const activeLatchedId = this.latchedPersonaFor(channelId)?.id ?? null;
-		const preview = previewPersona(content, personasLike, activeLatchedId, hasAttachments);
-		const isTagUnfinished = isUnfinishedPersonaTag(content, personasLike, preview.persona?.id ?? null);
+		const emoji = personaTagEmoji;
+		const preview = previewPersona(content, personasLike, activeLatchedId, hasAttachments, {emoji});
+		const isTagUnfinished = isUnfinishedPersonaTag(content, personasLike, preview.persona?.id ?? null, {emoji});
 
 		if (preview.persona) {
 			const found = this._personas.find((p) => p.id === preview.persona!.id) ?? null;
@@ -958,14 +969,16 @@ export class PersonaStoreClass {
 		// edit: only a backslash the edit adds removes the persona (tyne-chat/tyne#158, audit M3-1).
 		const originalStartsWithBackslash = options?.originalContent?.startsWith('\\') ?? false;
 
-		// If user typed \ or \\ to explicitly clear active persona / escape
-		if (content.startsWith('\\') && currentSubprofile && !originalStartsWithBackslash) {
+		// If user typed \ or \\ to explicitly clear active persona / escape. Spaces in front of it do not count,
+		// as in `matchPersona`: the edit is trimmed before it is saved (tyne-chat/tyne#1395).
+		const body = content.trim();
+		if (body.startsWith('\\') && currentSubprofile && !originalStartsWithBackslash) {
 			let strippedContent = '';
-			if (content.startsWith('\\\\')) {
-				const rawRest = content.slice(2);
+			if (body.startsWith('\\\\')) {
+				const rawRest = body.slice(2);
 				strippedContent = rawRest.startsWith(' ') ? rawRest.slice(1) : rawRest;
 			} else {
-				const rawRest = content.slice(1);
+				const rawRest = body.slice(1);
 				strippedContent = rawRest.startsWith(' ') ? rawRest.slice(1) : rawRest;
 			}
 			return {
@@ -975,7 +988,7 @@ export class PersonaStoreClass {
 		}
 
 		// In edit mode, check explicit persona tags. Pass activeLatchedPersonaId as null so it never falls back to latched persona.
-		const result = matchPersona(content, personasLike, null, true);
+		const result = matchPersona(content, personasLike, null, true, {emoji: personaTagEmoji});
 
 		// If explicit persona tags matched a persona, adopt that persona
 		if (result.matched && result.persona) {
