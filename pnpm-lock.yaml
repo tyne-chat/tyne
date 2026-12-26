@@ -232,8 +232,8 @@ catalogs:
       specifier: 0.7.0
       version: 0.7.0
     hono:
-      specifier: 4.13.23
-      version: 4.13.23
+      specifier: 4.13.26
+      version: 4.13.26
     html-entities:
       specifier: 2.6.0
       version: 2.6.0
@@ -581,7 +581,7 @@ importers:
         version: link:../fluxer_common/js/fluxer-snowflake
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@4.13.26)
       '@messageformat/core':
         specifier: 'catalog:'
         version: 3.4.1
@@ -650,7 +650,7 @@ importers:
         version: 6.207.0
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       archiver:
         specifier: 'catalog:'
         version: 8.0.0
@@ -668,7 +668,7 @@ importers:
         version: 11.0.0
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
       html-entities:
         specifier: 'catalog:'
         version: 2.6.0
@@ -778,7 +778,7 @@ importers:
         version: link:../../../fluxer_common/js/fluxer-logger
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       itty-time:
         specifier: 'catalog:'
         version: 2.0.2
@@ -1490,7 +1490,7 @@ importers:
         version: 3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       animejs:
         specifier: 5.0.0
         version: 5.0.0(@types/three@0.187.0)(three@0.187.0)
@@ -1771,7 +1771,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-constants:
     devDependencies:
@@ -1780,7 +1780,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-date-utils:
     dependencies:
@@ -1799,7 +1799,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-desktop-ipc:
     dependencies:
@@ -1833,7 +1833,7 @@ importers:
         version: link:../fluxer-schema
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1843,7 +1843,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-geo-utils:
     dependencies:
@@ -1871,10 +1871,10 @@ importers:
         version: link:../fluxer-ip-utils
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@4.13.26)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1884,7 +1884,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-i18n:
     dependencies:
@@ -1912,7 +1912,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-instance-bootstrap:
     dependencies:
@@ -1943,7 +1943,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-limits:
     dependencies:
@@ -1956,7 +1956,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-logger:
     dependencies:
@@ -1997,7 +1997,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-openapi:
     dependencies:
@@ -2080,7 +2080,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-snowflake:
     dependencies:
@@ -2099,7 +2099,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_common/js/fluxer-voice-engine-v2:
     devDependencies:
@@ -2111,7 +2111,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   fluxer_desktop:
     dependencies:
@@ -8548,10 +8548,6 @@ packages:
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
 
-  happy-dom@20.14.6:
-    resolution: {integrity: sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q==}
-    engines: {node: '>=20.0.0'}
-
   happy-dom@21.0.4:
     resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
     engines: {node: '>=20.0.0'}
@@ -8648,8 +8644,8 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.26:
+    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -14494,9 +14490,9 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/node-server@2.1.11(hono@4.13.26)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.26
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -16782,10 +16778,10 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  altcha-lib@2.10.0(h3@1.15.11)(hono@4.13.23):
+  altcha-lib@2.10.0(h3@1.15.11)(hono@4.13.26):
     optionalDependencies:
       h3: 1.15.11
-      hono: 4.13.23
+      hono: 4.13.26
 
   am-i-vibing@0.5.0:
     dependencies:
@@ -18282,20 +18278,6 @@ snapshots:
       ufo: 1.6.4
       uncrypto: 0.1.3
 
-  happy-dom@20.14.6:
-    dependencies:
-      '@types/node': 24.19.2
-      '@types/whatwg-mimetype': 3.0.2
-      '@types/ws': 8.18.1
-      buffer-image-size: 0.6.4
-      entities: 7.0.1
-      whatwg-mimetype: 3.0.0
-      ws: 8.21.3
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-    optional: true
-
   happy-dom@21.0.4:
     dependencies:
       '@types/node': 24.19.2
@@ -18524,7 +18506,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.23: {}
+  hono@4.13.26: {}
 
   hookified@1.15.1: {}
 
@@ -22180,29 +22162,6 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       '@types/node': 24.19.2
       happy-dom: 21.0.4
-    transitivePeerDependencies:
-      - msw
-
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      vite: 8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@opentelemetry/api': 1.9.1
-      '@types/node': 26.6.6
-      happy-dom: 20.14.6
     transitivePeerDependencies:
       - msw
 
