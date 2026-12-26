@@ -67,6 +67,9 @@ import gleam/result
 import gleam/set
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/rejoined_first
+
 fn init_timeout_ms() -> Int {
   durations.session().server_init_timeout_ms
 }
@@ -261,6 +264,8 @@ fn init(start: Start) -> actor.Initialised(State, Message, SessionRef) {
     |> process.select_map(inbox, Inbox)
     |> process.select_map(control.subject(process.self()), Ctl)
     |> process.select_map(internal, Tick)
+    // Fork: see fork/rejoined_first.gleam.
+    |> process.select_map(rejoined_first.subject(process.self()), Tick)
     |> process.select_map(join_replies, fn(reply) { Tick(JoinReplied(reply)) })
     |> process.select_map(presence_replies, fn(result) {
       Tick(PresenceReplied(result))
@@ -1132,6 +1137,11 @@ fn export(state: State) -> Seed {
 
 fn on_internal(state: State, message: Internal) -> Step {
   case message {
+    // Fork: see fork/rejoined_first.gleam.
+    st.Rejoining(reply) -> {
+      process.send(reply, rejoined_first.is_rejoining(state))
+      Go(state)
+    }
     ConnectGuild(guild, attempt) -> Go(guilds.connect(state, guild, attempt))
     JoinExpired(guild, token) -> next(guilds.on_expired(state, guild, token))
     JoinReplied(reply) -> next(guilds.on_reply(state, reply))
