@@ -41,7 +41,8 @@ fn statuses(
 }
 
 pub fn wide_fan_out_keeps_each_observer_in_publish_order_test() {
-  let user = 7_200_000_000_000_001
+  // Fork: not scenario_handoff_test's user (tyne#1381).
+  let user = 7_200_000_000_000_101
   let session = scn.fake_session(user, 1)
   let link = scn.connect(session, Online, [])
   scn.sync(user)
@@ -63,7 +64,8 @@ pub fn wide_fan_out_keeps_each_observer_in_publish_order_test() {
 }
 
 pub fn target_that_shrinks_to_nothing_and_grows_again_still_reaches_everyone_test() {
-  let user = 7_200_000_000_000_002
+  // Fork: not scenario_handoff_test's user (tyne#1381).
+  let user = 7_200_000_000_000_102
   let session = scn.fake_session(user, 2)
   let link = scn.connect(session, Online, [])
   scn.sync(user)
