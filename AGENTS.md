@@ -221,12 +221,16 @@ Add a request-counting test covering missing data and failing requests (`tyne-ch
 - **Turn bug classes into AST lint rules, as routine as regression tests.** When fixing a bug,
   reviewing a failure or auditing code, check if the bug class has an AST-detectable shape (or
   propose one on the issue). Add or tighten a pass in the unified pipeline
-  (`fluxer_app/scripts/fork-lint.mjs` + `scripts/fork-lint/` ESLint 10/shared-IR passes; mobile
-  `tool/fork_lint.dart` + `tool/fork_lint/`) reusing its IRs: verify it fires on real unfixed code
-  (`git show <fix>^:<file>`), save a reduced `__fixtures__/*.fixture` reproduction, add positive,
-  negative and near-miss unit tests (`try`, loops, closures, aliases), sweep `--all` (proving real
-  siblings with failing-first tests, cataloguing benign upstream idioms in `fork-lint-reviewed.json`
-  with `--check-reviewed`), and only condense prose to one line if any static gap is noted next to it.
+  (`fluxer_app/scripts/fork-lint.mjs` + `scripts/fork-lint/` ESLint 10/shared-IR passes; mobile has
+  its own) reusing its IRs: verify it fires on real unfixed code (`git show <fix>^:<file>`), save a
+  reduced `__fixtures__/*.fixture` reproduction, add positive, negative and near-miss unit tests
+  (`try`, loops, closures, aliases), sweep `--all` (proving real siblings with failing-first tests,
+  cataloguing benign upstream idioms in `fork-lint-reviewed.json` with `--check-reviewed`), and only
+  condense prose to one line if any static gap is noted next to it.
+- **Look for places for formal verification as routinely, in features too:** where the order of
+  events decides, state moves or has two copies, a read is followed by a write, an answer can come
+  late, or a pure function has a reference to compare with. `docs/formal-verification.md` says which
+  tool fits here and when none does; then skip it.
 - **Verify facts before hardening or reporting:** separate a confirmed fix from unverified extra
   fallbacks, label unverified theories explicitly, never blame the environment before reproducing
   through the failing wrapper/orchestrator (`tyne-chat/tyne#194`), and for user-specific bugs
