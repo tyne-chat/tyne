@@ -54,11 +54,15 @@ PERSONA_MATCHER_CASES=build/cases.jsonl flutter test test/features/profile/perso
 
 ## Changing the matcher
 
+Nothing runs `run.sh` by itself. The tests of both apps compare the code with the table, but only `run.sh` shows that
+the proofs still hold and that the table is the model's: run it after every change in this folder or to the table.
+
 1. Change `Model.lean` first, and add the case to `groups` in `Cases.lean`.
 2. `formal/run.sh` fails where a proof no longer holds. Either the change is wrong, or the statement was: then say so
    in the commit.
 3. `formal/run.sh write <tyne-mobile>/test/features/profile/persona_matcher_cases.jsonl` writes the table and the copy.
-4. Change the TypeScript and the Dart until their tests pass.
+   Never edit either by hand.
+4. Change the TypeScript and the Dart until their tests pass, and commit in both repositories.
 
 In VS Code, open this folder with the Lean 4 extension to see the state of a proof at each line.
 
