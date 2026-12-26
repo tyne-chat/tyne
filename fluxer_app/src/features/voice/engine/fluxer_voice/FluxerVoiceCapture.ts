@@ -5,6 +5,10 @@ import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch
 import {fluxerVoiceJoinGate} from '@fluxer/voice_client/support';
 import {compareStructural, observable, runInAction} from 'mobx';
 
+// Fork imports.
+
+import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
+
 const fluxerVoiceCaptureActive = observable.box(false);
 
 export function isFluxerVoiceCaptureActive(): boolean {
@@ -42,13 +46,15 @@ const LAST_CALL_CAPTURE_ENGINE_KEY = 'voice.last_call_capture_engine';
 export function noteConnectedCallCaptureEngine(engine: CallCaptureEngine): void {
 	if (lastCallCaptureEngine() === engine) return;
 	try {
-		window.localStorage.setItem(LAST_CALL_CAPTURE_ENGINE_KEY, engine);
+		// Fork: production builds take localStorage off window (tyne-chat/tyne#1394).
+		getProtectedLocalStorage()?.setItem(LAST_CALL_CAPTURE_ENGINE_KEY, engine);
 	} catch {}
 }
 
 export function lastCallCaptureEngine(): CallCaptureEngine | null {
 	try {
-		const stored = window.localStorage.getItem(LAST_CALL_CAPTURE_ENGINE_KEY);
+		// Fork: production builds take localStorage off window (tyne-chat/tyne#1394).
+		const stored = getProtectedLocalStorage()?.getItem(LAST_CALL_CAPTURE_ENGINE_KEY);
 		return stored === 'fluxerVoice' || stored === 'livekit' ? stored : null;
 	} catch {
 		return null;
