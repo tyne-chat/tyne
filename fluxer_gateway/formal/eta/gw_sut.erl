@@ -33,6 +33,7 @@ generate(#{script := []}, R) -> {{idle, 0, 0}, R}.
 
 %% Settles the random moments of one line of the script.
 pick({within, From, Width}, R0) -> {X, R} = rand:uniform_s(Width, R0), {From + X, R};
+pick({either, L}, R0) -> {I, R} = rand:uniform_s(length(L), R0), {lists:nth(I, L), R};
 pick({many, N, Spec}, R0) -> {L, R} = lists:mapfoldl(fun(_, R1) -> pick(Spec, R1) end, R0, lists:seq(1, N)), {lists:sort(L), R};
 pick(T, R0) when is_tuple(T) -> {L, R} = lists:mapfoldl(fun pick/2, R0, tuple_to_list(T)), {list_to_tuple(L), R};
 pick(X, R) -> {X, R}.
@@ -40,7 +41,11 @@ pick(X, R) -> {X, R}.
 execute({idle, _, _}, S) -> S;
 execute(Op, S = #{ops := Ops, script := [_ | Rest]}) ->
     Pid = eta_run:spawn_op(fun() ->
-        try perform(Op) catch C:E:T -> gw_obs:note({crashed, Op, C, E, T}) end
+        %% An app that its user closes ends this process, as a real socket ends.
+        try perform(Op) catch
+            exit:{shutdown, client_closed} -> exit({shutdown, client_closed});
+            C:E:T -> gw_obs:note({crashed, Op, C, E, T})
+        end
     end),
     case node_for(Op) of none -> ok; N -> ok = eta_net:place(N, [Pid]) end,
     S#{ops := [Pid | Ops], script := Rest}.
@@ -58,7 +63,18 @@ perform({boot, N, At}) ->
     ?RIG:boot(atom_to_binary(N), case N of ?A -> [<<"a@sim">>]; ?B -> [<<"a@sim">>, <<"b@sim">>] end);
 perform({join, User, At}) -> wait(At), ?RIG:join(User);
 %% One more app of that person, on this node, closed after Stay ms.
-perform({open, {User, App, _, Stay}, At}) -> wait(At), ?RIG:open(User, App, Stay);
+perform({open, {User, App, _, Stay}, At}) -> wait(At), gw_obs:note({opens, App, Stay}), ?RIG:open(User, App, Stay);
+%% The connection of that app breaks; it comes back at Node after Pause ms.
+perform({drop, {App, Node, Pause}, At}) ->
+    wait(At),
+    drop(App, Node, Pause);
+%% The same for everybody, Later ms after each session that rejoins its community: a drain moves the sessions as
+%% soon as the last one has.
+perform({drop_rejoined, {Node, Pause, Later}, At}) ->
+    wait(At),
+    gw_obs:put(rejoined, self()),
+    [receive rejoined -> gw_stub:pause(Later), [drop(U, Node, Pause) || U <- ?USERS] after 10000 -> ok end || _ <- ?USERS],
+    gw_obs:put(rejoined, none);
 %% What SIGTERM runs.
 perform({drain, _, At}) -> wait(At), ?RIG:drain();
 %% An event of the community, or of one account, as the API sends it.
@@ -112,6 +128,12 @@ perform({copies, N, Every}) ->
     gw_stub:pause(Every),
     perform({copies, N, Every}).
 
+drop(App, Node, Pause) ->
+    case gw_obs:get({app, App}, none) of
+        none -> ok;
+        {subject, Pid, Tag} -> Pid ! {Tag, {drop, Node, Pause}}
+    end.
+
 until(F) -> case F() of true -> ok; _ -> gw_stub:pause(100), until(F) end.
 
 wait(0) -> ok;
@@ -156,7 +178,8 @@ check_final(_Settled, S = #{config := C}) ->
     end.
 
 %% Everything answered "ok" reached the people it was for, once, with no gap in their numbering,
-%% and nothing was refused. Apps closed before the end ({open, ...}) are not held to the first.
+%% and nothing was refused. Nobody was told that a session is gone, or that the community is unavailable.
+%% RESUMED has the number of the last frame. Apps closed before the end ({open, ...}) are not held to the first.
 judge(delivery, Notes, #{script := Script}) ->
     Joined = [U || {joined, U, <<"ok">>} <- Notes],
     Stay = [U || U <- Joined, lists:member(U, ?USERS)],
@@ -168,16 +191,21 @@ judge(delivery, Notes, #{script := Script}) ->
     Due = fun(U) -> [N || N <- Acked, not lists:member(N, Personal) orelse reader(N) =:= U] end,
     Lost = [{U, L} || U <- Stay, L <- [Due(U) -- Got(U)], L =/= []],
     Twice = [{U, L} || U <- Joined, G <- [Got(U)], L <- [G -- lists:usort(G)], L =/= []],
-    Gaps = [{U, Seqs} || U <- Joined, Seqs <- [[Q || {frame, U1, Q, _, _} <- Notes, U1 =:= U]],
+    Gaps = [{U, Seqs} || U <- Joined, Seqs <- [[Q || {frame, U1, Q, E, _} <- Notes, U1 =:= U, E =/= <<"RESUMED">>]],
                          Seqs =/= [], Seqs =/= lists:seq(hd(Seqs), hd(Seqs) + length(Seqs) - 1)],
-    Expected = length(?USERS) + length([app || {open, _, _} <- Script]),
+    Gone = [U || {invalid, U} <- Notes],
+    Unavailable = [U || {frame, U, _, <<"GUILD_DELETE">>, _} <- Notes],
+    %% An app that its user closes again within a second need not have got in.
+    Late = (?USERS ++ [App || {opens, App, Ms} <- Notes, Ms >= 1000]) -- Joined,
     Sent = length([sent || {What, _, _} <- Script, What =:= dispatch orelse What =:= note]),
     if
-        length(Joined) =/= Expected -> violation(rig_not_joined, Joined);
+        Late =/= [] -> violation(rig_not_joined, Late);
         Sent =/= length(Acked) + length(Refused) -> violation(unanswered, {Acked, Refused});
         Lost =/= [] -> violation(lost, Lost);
         Twice =/= [] -> violation(delivered_twice, Twice);
         Gaps =/= [] -> violation(gap, Gaps);
+        Gone =/= [] -> violation(session_gone, Gone);
+        Unavailable =/= [] -> violation(unavailable, Unavailable);
         Refused =/= [] -> violation(refused, Refused);
         true -> ok
     end;
