@@ -23,6 +23,7 @@ CONSTANTS Events, Sessions, MaxP,
           Opens,           \* sessions that are opened meanwhile, on either node
           AtOnce,          \* also just before and while the tables disagree
           Leaves,          \* apps that are closed meanwhile
+          Returns,         \* apps whose connection breaks, and that come back with RESUME
           TakesMoved,      \* tyne#1337's fix: a leaving session takes the news of
                            \* its presence's move, or end, for the answer it needs
           SessionStays,    \* its second half: the old session's process passes on
@@ -33,8 +34,10 @@ CONSTANTS Events, Sessions, MaxP,
                            \* presence it had asked for tells it who has taken over
           AwaitsAnswer,    \* tyne#1370's: a session told that its presence has moved
                            \* before it has that one's answer waits for it, then asks anew
-          StaysLinked      \* tyne#1373's: one that hears of the move late, linked to
+          StaysLinked,     \* tyne#1373's: one that hears of the move late, linked to
                            \* the new presence already, stays with that
+          AsksOnce         \* tyne#1380's: one whose app comes back while it waits for
+                           \* an answer does not ask once more
 
 Nodes == {"A", "B"}
 Roles == {"O", "N"}
@@ -320,11 +323,11 @@ Attempt(s, r, a) ==
      /\ UNCHANGED others
 ----------------------------------------------------------------------------
 (* A presence whose owner is the other node moves there (MoveTo, start_move). *)
-(* After a refusal it tries again a second later: by then the tables agree.   *)
+(* After a refusal it tries again, and again until the other node agrees.     *)
 MoveStarts(i) ==
   /\ pres[i].st = "serving" /\ pres[i].stash = <<>>
   /\ own[pres[i].node] # pres[i].node
-  /\ move[i].st = "none" \/ (move[i].st = "refused" /\ own["A"] = own["B"])
+  /\ move[i].st \in {"none", "refused"}
   /\ Become([World EXCEPT !.pres[i].st = "moving", !.move[i] = [st |-> "asks", to |-> 0]])
   /\ UNCHANGED others
 Carried(i) == [s \in Sessions |-> pres[i].ent[s]]
@@ -435,6 +438,12 @@ Closed(s, r) ==
          w == IF i = 0 THEN World ELSE ToPresence(World, s, r, i, [k |-> "disconnect", s |-> s, r |-> r])
      IN Become(Exits(w, s, r, "closed"))
   /\ UNCHANGED <<view, own, prev, ask, sent, owed>>
+(* A session that is told of RESUME and has no presence just then asks for one *)
+(* (session/server.gleam, `resume`).                                           *)
+Returned(s, r) ==
+  /\ s \in Returns /\ proc[<<s, r>>].st \in {"up", "arriving"} /\ proc[<<s, r>>].link = 0
+  /\ AsksOnce => conn[<<s, r>>] = <<>>
+  /\ Become(Connects(World, s, r)) /\ UNCHANGED others
 ----------------------------------------------------------------------------
 (* Nothing is on its way or due: only now may a time limit run out. *)
 Still ==
@@ -467,6 +476,7 @@ Step ==
   \/ \E n \in Nodes : Learns(n)
   \/ \E s \in Sessions : HandOff(s) \/ Departs(s) \/ Departed(s) \/ NewTakes(s) \/ NewTakesHeld(s) \/ OldEnds(s)
        \/ \E r \in Roles : Opened(s, r) \/ Closed(s, r) \/ (\E i \in Pres : SessionTakes(s, r, i))
+                           \/ (Len(conn[<<s, r>>]) < 2 /\ Returned(s, r))
                            \/ (\E a \in 1..Len(conn[<<s, r>>]) : Attempt(s, r, a))
   \/ \E i \in Pres : MoveStarts(i) \/ MoveArrives(i) \/ Adopts(i) \/ MoveEnds(i) \/ PresenceTakesKept(i)
        \/ MovedEnds(i) \/ Forgets(i) \/ Idles(i) \/ (\E j \in Pres : TakesOfPresence(i, j))
@@ -481,7 +491,8 @@ Quiet ==
   /\ \A i \in Pres : pres[i].st = "gone" \/ pres[i].st = "unborn"
                      \/ (pres[i].st = "serving" /\ pres[i].node = "B" /\ \A s \in Sessions : pres[i].ent[s] # "lost")
 Next == Step \/ (Quiet /\ UNCHANGED vars)
-Spec == Init /\ [][Next]_vars /\ WF_vars(Step)
+(* Who is up gets around, however often a presence is refused meanwhile. *)
+Spec == Init /\ [][Next]_vars /\ WF_vars(Step) /\ \A n \in Nodes : WF_vars(Learns(n))
 
 (* Every session that was connected got what the API was told is delivered. *)
 NothingLost == Quiet => \A e \in Events, s \in Sessions : s \in owed[e] \ closed => got[e][s] >= 1

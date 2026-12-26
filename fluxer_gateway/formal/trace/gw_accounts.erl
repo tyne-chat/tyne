@@ -43,7 +43,7 @@ trace(U, Facts, {Old, New}, {First, End}, Slack) ->
            presences => maps:from_list([{P, 1} | lists:zip(Born, lists:seq(2, length(Born) + 1))]),
            monitors => monitors(Facts),
            %% An event that was sent twice cannot be told from its double.
-           twice => Asked -- lists:usort(Asked), events => #{}, asking => #{}, gone => [], views => #{Old => 0, New => 0}},
+           twice => Asked -- lists:usort(Asked), events => #{}, asking => #{}, left => [], gone => [], views => #{Old => 0, New => 0}},
     {Lines, #{events := Events}} = lists:foldl(fun({T1, T0, Ms, Where, F}, {Acc, S}) ->
         {Found, S1} = line(F, Where, T1, S),
         N = case Where of {Node, _} -> Node; person -> person end,
@@ -51,6 +51,12 @@ trace(U, Facts, {Old, New}, {First, End}, Slack) ->
         Late = fun(#{o := O}) -> lists:member(O, ["goes", "ends", "found"]) end,
         {[{{case Late(L) of true -> T1; false -> T0 end, T1}, Ms, N, L} || L <- Found] ++ Acc, S1}
     end, {[], S0}, After),
+    %% A session writes down that it closes before its process ends, which is at the latest when a presence
+    %% takes its end.
+    Ends = [{{A, R}, T} || {{T, _}, _, _, #{o := "takes", k := "down", s := A, r := R, how := "closed"}} <- lists:sort(Lines)],
+    Until = fun({{T0, T1}, Ms, N, L = #{o := "closes", s := A, r := R}}) ->
+                   {{T0, max(T1, proplists:get_value({A, R}, Ends, T1))}, Ms, N, L};
+               (L) -> L end,
     #{account => U, before => length(Before), join => owner(U, [Old, New]) =:= New,
       old => [maps:get(S, Apps) || S <- maps:keys(Entries)], apps => maps:values(Apps), presences => length(Born) + 2,
       events => maps:values(Events),
@@ -59,7 +65,7 @@ trace(U, Facts, {Old, New}, {First, End}, Slack) ->
           [_ | _] when map_size(Apps) =:= 1 ->
               [{E, length([x || {_, _, _, person, {frame, _, K1}} <- After, K1 =:= K])} || {K, E} <- lists:sort(maps:to_list(Events))];
           _ -> none end,
-      lines => gw_trace:ordered(lists:sort(Lines), Slack)}.
+      lines => gw_trace:ordered(lists:sort(lists:map(Until, Lines)), Slack)}.
 
 %% The last moment before First at which every session that was opened has been answered by the presence.
 start(Facts, First) -> start(Facts, First, [], nobody(), none).
@@ -112,7 +118,7 @@ owner(U, Nodes) ->
     {_, N} = lists:max([{erlang:phash2({N, Slot}, 4294967296), N} || N <- Nodes]),
     N.
 
-line({account, F}, Where = {N, Pid}, T, S = #{old := Old, new := New, stop := Stop, apps := Apps, events := Events, gone := Gone}) ->
+line({account, F}, Where = {N, Pid}, T, S = #{old := Old, new := New, stop := Stop, apps := Apps, events := Events, gone := Gone, left := Left}) ->
     Over = T > Stop,
     App = fun(Id) -> maps:get(Id, Apps) end,
     Session = fun(SessionPid) -> #{sessions := #{SessionPid := {Id, On}}} = S, {App(Id), role(On, S)} end,
@@ -126,8 +132,9 @@ line({account, F}, Where = {N, Pid}, T, S = #{old := Old, new := New, stop := St
                 _ -> One(#{o => "arrives", s => App(Id), p => case Link of none -> 0; _ -> P(Link) end})
             end;
         {session, _, Id, _} -> One(#{o => "opens", s => App(Id), r => "O"});
+        {hears, resumes} -> {A, R} = Session(Pid), {[#{o => "resumes", s => A, r => R} || not lists:member(Pid, Left)], S};
         {hears, Heard} -> {A, R} = Session(Pid), {heard(Heard, A, R, P, S), S};
-        leaves -> {A, _} = Session(Pid), One(#{o => "leaves", s => A});
+        leaves -> {A, _} = Session(Pid), {[#{o => "leaves", s => A}], S#{left := [Pid | Left]}};
         goes -> {A, _} = Session(Pid), {[#{o => "goes", s => A}], S#{gone := [Pid | Gone]}};
         closes -> {A, R} = Session(Pid), {[#{o => "closes", s => A, r => R} || not lists:member(Pid, Gone)], S};
         {starts, _, New1} -> One(#{o => "starts", n => side(N, S), p => P(New1)});
@@ -172,6 +179,7 @@ table(Nodes, N, S = #{user := U, old := Old, new := New, views := Views}) ->
     end.
 
 %% What a session's process took: from a presence, or (relayed) from the old process.
+heard({relayed, resumes}, A, R, _, _) -> [#{o => "resumes", s => A, r => R}];
 heard({relayed, H}, A, _, _, S) -> [L#{o => "relayed", s => A} || L <- message(H, S)];
 heard({done, Kept}, A, _, _, _) -> [#{o => "relayed", s => A, k => "done", kept => Kept}];
 heard({answer, none}, A, R, _, _) -> [gw_trace:other(A ++ R, answer, none)];
@@ -211,6 +219,7 @@ says(#{o := "arrives", s := A, p := 0}) -> [A, " arrives on B, without a presenc
 says(#{o := "arrives", s := A, p := P}) -> [A, " arrives on B, connected to ", presence(P)];
 says(#{o := "leaves", s := A}) -> [A, "'s old process is leaving"];
 says(#{o := "goes", s := A}) -> [A, "'s old process ends"];
+says(#{o := "resumes", s := A, r := R}) -> [A, " on ", on(R), " takes RESUME"];
 says(#{o := "closes", s := A, r := R}) -> [A, " is closed on ", on(R)];
 says(R = #{o := "hears", on := A, r := On}) -> [A, " on ", on(On), " gets ", what(R)];
 says(R = #{o := "relayed", s := A}) -> [A, " on B gets ", what(R), " from its old process"];
