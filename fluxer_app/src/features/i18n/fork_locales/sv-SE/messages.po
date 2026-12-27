@@ -1827,6 +1827,18 @@ msgstr "Filen kan inte läsas. Välj ett favoritarkiv från Tyne (.zip) eller en
 msgid "That person’s name"
 msgstr "Namnet på den personen"
 
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+msgid "The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "Certifikatet för {domain} har ändrats sedan du litade på det, så Tyne har slutat ansluta. Om instansens administratör har bytt ut det kontrollerar du det nya SHA-256-fingeravtrycket med administratören innan du litar på det. Om inte kan det vara någon som avlyssnar anslutningen."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+msgid "The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "Certifikatet för {domain} har gått ut eller gäller inte än, så Tyne kan inte lita på det. Kontrollera datum och tid på den här enheten eller be instansens administratör att förnya certifikatet."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+msgid "The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "Certifikatet för {domain} är utfärdat för en annan adress, så Tyne kan inte lita på det. Be instansens administratör om ett certifikat som gäller för {domain}."
+
 #. Help for a command script variable.
 msgid "The channel, as a mention"
 msgstr "Kanalen, som omnämnande"
@@ -1991,6 +2003,10 @@ msgstr "Visa eller dölj kanallistan"
 msgid "Total Members"
 msgstr "Totalt antal medlemmar"
 
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+msgid "Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes."
+msgstr "Om du litar på det kan Tyne ansluta till {domain} med det här certifikatet. Tyne litar inte på det för någon annan adress och meddelar dig om det ändras."
+
 #. Button in the signals-everywhere panel that turns off every signal you have on, in every chat. Keep it short.
 msgid "Turn all off"
 msgstr "Stäng av alla"
@@ -2069,6 +2085,10 @@ msgstr "Tyne kunde inte hålla ditt samtal utanför det delade ljudet."
 msgid "Tyne couldn't open this link."
 msgstr "Tyne kunde inte öppna den här länken."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+msgid "Tyne couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Tyne kunde inte verifiera certifikatet för {domain}. Kontrollera adressen och försök igen."
+
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
@@ -2095,6 +2115,10 @@ msgstr "Tyne öppnas av sig självt. Logga in, så är du klar."
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Tyne sparar varje favorit som en fil i en mapp du väljer och uppdaterar mappen när du lägger till eller tar bort favoriter. Om originalfilen till en favorit inte längre är tillgänglig kan du återställa den från den här kopian."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+msgid "Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}."
+msgstr "Tyne litar nu på det nya certifikatet. Starta om Tyne för att slutföra anslutningen till {domain}."
 
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
@@ -2487,6 +2511,10 @@ msgstr "{count} valda"
 #. Second line of the import review footer: deleted personas that are not restored
 msgid "{count} stay deleted"
 msgstr "{count} förblir borttagna"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+msgid "{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly."
+msgstr "{domain} omdirigerade begäran. Tyne behöver att /.well-known/fluxer svarar direkt."
 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."

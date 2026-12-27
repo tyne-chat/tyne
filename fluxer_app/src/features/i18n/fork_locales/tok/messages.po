@@ -1849,6 +1849,18 @@ msgstr "ilo li ken ala lukin e lipu ni. o kepeken poki pi ijo olin tan ilo Tyne 
 msgid "That person’s name"
 msgstr "nimi pi jan ni"
 
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+msgid "The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "lipu awen pi {domain} li ante. tenpo pini la sina pana e ken tawa lipu ante. tan ni la ilo Tyne li pini linja. ken la jan lawa ma li sin e ona: o lukin e nanpa SHA-256 sin lon poka pi jan lawa, o pana e ken lon tenpo kama. jan lawa li sin ala e ona la jan ike li ken lukin e linja sina."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+msgid "The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "lipu awen pi {domain} li pini lon tenpo, anu li open ala. tan ni la ilo Tyne li ken ala kepeken ona. o lukin e tenpo lon ilo ni, anu o toki tawa jan lawa ma: o sin e lipu awen."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+msgid "The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "lipu awen pi {domain} li tawa nimi ma ante. tan ni la ilo Tyne li ken ala kepeken ona. o toki tawa jan lawa ma: lipu awen li wile jo e nimi {domain}."
+
 #. Help for a command script variable.
 msgid "The channel, as a mention"
 msgstr "nimi # pi tomo toki ni"
@@ -2013,6 +2025,10 @@ msgstr "o open anu len e lipu pi tomo toki"
 msgid "Total Members"
 msgstr "nanpa jan"
 
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+msgid "Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes."
+msgstr "sina pana e ken la ilo Tyne li ken linja tawa {domain} kepeken lipu awen ni. ilo Tyne li kepeken ala ona tawa nimi ma ante. ona li ante la ilo Tyne li toki tawa sina."
+
 #. Button in the signals-everywhere panel that turns off every signal you have on, in every chat. Keep it short.
 msgid "Turn all off"
 msgstr "o pini e ale"
@@ -2091,6 +2107,10 @@ msgstr "ilo Tyne li ken ala weka e toki kalama sina tan kalama pana."
 msgid "Tyne couldn't open this link."
 msgstr "ilo Tyne li ken ala open e nasin linja ni."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+msgid "Tyne couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "ilo Tyne li ken ala sona e ni: lipu awen pi {domain} li pona. o lukin e nimi ma, o pali sin."
+
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
@@ -2117,6 +2137,10 @@ msgstr "ilo Tyne li open. o kama lon lipu jan sina. ale li pini!"
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "ilo Tyne li awen e ijo olin ale lon poki lipu pi wile sina. sina pana anu weka e ijo olin la ilo Tyne li ante e poki lipu. lipu open pi ijo olin li lon ala la sina ken kama jo sin e ona tan lipu awen ni."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+msgid "Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}."
+msgstr "ilo Tyne li ken kepeken lipu awen sin. o open sin e ilo Tyne tawa pini pi linja tawa {domain}."
 
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
@@ -2509,6 +2533,10 @@ msgstr "sina wile e {count}"
 #. Second line of the import review footer: deleted personas that are not restored
 msgid "{count} stay deleted"
 msgstr "jan insa {count} li awen weka"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+msgid "{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly."
+msgstr "{domain} li pana e wile tawa ma ante. ilo Tyne li wile e ni: /.well-known/fluxer li toki tawa ona kepeken ma ante ala."
 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."

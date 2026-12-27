@@ -1827,6 +1827,18 @@ msgstr "Αυτό το αρχείο δεν διαβάζεται. Επιλέξτε
 msgid "That person’s name"
 msgstr "Το όνομα αυτού του ατόμου"
 
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+msgid "The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "Το πιστοποιητικό για το {domain} άλλαξε από τότε που το εμπιστευτήκατε, γι' αυτό το Tyne σταμάτησε να συνδέεται. Αν το αντικατέστησε ο διαχειριστής της εγκατάστασης, επιβεβαιώστε μαζί του το νέο αποτύπωμα SHA-256 πριν εμπιστευτείτε το πιστοποιητικό. Αν όχι, κάποιος μπορεί να υποκλέπτει τη σύνδεση."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+msgid "The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "Το πιστοποιητικό για το {domain} έχει λήξει ή δεν ισχύει ακόμα, γι' αυτό το Tyne δεν μπορεί να το εμπιστευτεί. Ελέγξτε την ημερομηνία και την ώρα σε αυτήν τη συσκευή ή ζητήστε από τον διαχειριστή της εγκατάστασης να ανανεώσει το πιστοποιητικό."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+msgid "The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "Το πιστοποιητικό για το {domain} εκδόθηκε για άλλη διεύθυνση, γι' αυτό το Tyne δεν μπορεί να το εμπιστευτεί. Ζητήστε από τον διαχειριστή της εγκατάστασης ένα πιστοποιητικό που καλύπτει το {domain}."
+
 #. Help for a command script variable.
 msgid "The channel, as a mention"
 msgstr "Το κανάλι, ως αναφορά"
@@ -1991,6 +2003,10 @@ msgstr "Εναλλαγή λίστας καναλιών"
 msgid "Total Members"
 msgstr "Σύνολο μελών"
 
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+msgid "Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes."
+msgstr "Αν το εμπιστευτείτε, το Tyne θα μπορεί να συνδέεται με το {domain} με αυτό το πιστοποιητικό. Το Tyne δεν θα το εμπιστεύεται για καμία άλλη διεύθυνση και θα σας ειδοποιήσει αν αλλάξει."
+
 #. Button in the signals-everywhere panel that turns off every signal you have on, in every chat. Keep it short.
 msgid "Turn all off"
 msgstr "Απενεργοποίηση όλων"
@@ -2069,6 +2085,10 @@ msgstr "Το Tyne δεν μπόρεσε να κρατήσει την κλήση 
 msgid "Tyne couldn't open this link."
 msgstr "Το Tyne δεν μπόρεσε να ανοίξει αυτόν τον σύνδεσμο."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+msgid "Tyne couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Το Tyne δεν μπόρεσε να επαληθεύσει το πιστοποιητικό για το {domain}. Ελέγξτε τη διεύθυνση και δοκιμάστε ξανά."
+
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
@@ -2095,6 +2115,10 @@ msgstr "Το Tyne ανοίγει από μόνο του. Συνδεθείτε κ
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Το Tyne αποθηκεύει κάθε αγαπημένο ως αρχείο σε έναν φάκελο της επιλογής σας και ενημερώνει τον φάκελο όταν προσθέτετε ή αφαιρείτε αγαπημένα. Αν το αρχικό αρχείο ενός αγαπημένου δεν είναι πλέον διαθέσιμο, μπορείτε να το επαναφέρετε από αυτό το αντίγραφο."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+msgid "Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}."
+msgstr "Το Tyne εμπιστεύεται πλέον το νέο πιστοποιητικό. Επανεκκινήστε το Tyne για να ολοκληρωθεί η σύνδεση με το {domain}."
 
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
@@ -2487,6 +2511,10 @@ msgstr "{count} επιλεγμένες"
 #. Second line of the import review footer: deleted personas that are not restored
 msgid "{count} stay deleted"
 msgstr "{count, plural, one {# παραμένει διαγραμμένη} other {# παραμένουν διαγραμμένες}}"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+msgid "{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly."
+msgstr "Το {domain} ανακατεύθυνε το αίτημα. Το Tyne χρειάζεται το /.well-known/fluxer να απαντά απευθείας."
 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."

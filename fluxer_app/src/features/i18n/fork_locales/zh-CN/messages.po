@@ -1827,6 +1827,18 @@ msgstr "无法读取该文件。请选择 Tyne 收藏压缩包 (.zip) 或链接�
 msgid "That person’s name"
 msgstr "此人的名称"
 
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+msgid "The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "{domain} 的证书在你信任后发生了变化，因此 Tyne 已停止连接。如果是实例管理员更换了证书，请在信任前与对方核对新的 SHA-256 指纹。如果不是，可能有人正在拦截连接。"
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+msgid "The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "{domain} 的证书已过期或尚未生效，因此 Tyne 无法信任它。请检查此设备的日期和时间，或请实例管理员续订证书。"
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+msgid "The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "{domain} 的证书是为其他地址颁发的，因此 Tyne 无法信任它。请向实例管理员索取涵盖 {domain} 的证书。"
+
 #. Help for a command script variable.
 msgid "The channel, as a mention"
 msgstr "频道（提及形式）"
@@ -1991,6 +2003,10 @@ msgstr "切换频道列表"
 msgid "Total Members"
 msgstr "成员总数"
 
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+msgid "Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes."
+msgstr "信任后，Tyne 将使用这个证书连接到 {domain}。Tyne 不会为任何其他地址信任此证书，并会在证书变更时通知你。"
+
 #. Button in the signals-everywhere panel that turns off every signal you have on, in every chat. Keep it short.
 msgid "Turn all off"
 msgstr "全部关闭"
@@ -2069,6 +2085,10 @@ msgstr "Tyne 无法将你的通话声音排除在共享音频之外。"
 msgid "Tyne couldn't open this link."
 msgstr "Tyne 无法打开此链接。"
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+msgid "Tyne couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Tyne 无法验证 {domain} 的证书。请检查地址，然后重试。"
+
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
@@ -2095,6 +2115,10 @@ msgstr "Tyne 会自动打开。登录即可完成。"
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Tyne 会把每个收藏作为文件保存到你选择的文件夹中，并在你添加或移除收藏时更新该文件夹。如果某个收藏的原始文件已不可用，你可以从这份副本恢复。"
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+msgid "Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}."
+msgstr "Tyne 现已信任新证书。请重启 Tyne 以完成与 {domain} 的连接。"
 
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
@@ -2487,6 +2511,10 @@ msgstr "已选择 {count} 个"
 #. Second line of the import review footer: deleted personas that are not restored
 msgid "{count} stay deleted"
 msgstr "{count} 个保持删除"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+msgid "{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly."
+msgstr "{domain} 重定向了该请求。Tyne 需要 /.well-known/fluxer 直接响应。"
 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
