@@ -84,7 +84,8 @@ const FOLDER_LIMIT_DESCRIPTOR = msg({
 	comment: 'Error toast in "Your themes" when importing a folder while the most folders are already watched.',
 });
 const FOLDER_UNREADABLE_DESCRIPTOR = msg({
-	message: "Fluxer can't read this folder.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: "Tyne can't read this folder.",
 	comment: 'Error toast in "Your themes" when the chosen theme folder cannot be opened.',
 });
 const NO_THEMES_MATCH_YOUR_SEARCH_DESCRIPTOR = msg({

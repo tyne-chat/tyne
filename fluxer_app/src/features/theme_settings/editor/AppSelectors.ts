@@ -119,7 +119,8 @@ export const SEMANTIC_ATTRIBUTES: ReadonlyArray<SemanticAttribute> = [
 	{
 		name: 'data-flx-system',
 		description: msg({
-			message: 'Set on messages that Fluxer sends, such as when someone joins.',
+			// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+			message: 'Set on messages that Tyne sends, such as when someone joins.',
 			comment: 'Describes a CSS attribute in the "Reference" tab of the quick CSS editor.',
 		}),
 	},
