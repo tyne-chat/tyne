@@ -11,6 +11,7 @@ import {
 	VOICE_DEBUG_EVENT_SINK_POPOUT_KEY,
 } from '@electron/main/VoiceDebugEventSinkPopout';
 import {DESKTOP_LAST_ROUTE_CHANNEL} from '@fluxer/desktop_ipc/src/LastRouteContract';
+import {DESKTOP_APP_RELAUNCH_CHANNEL} from '@fluxer/desktop_ipc/src/RestartRequiredContract';
 import {VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL} from '@fluxer/voice_engine_v2/bridge';
 import {type IpcMain, type IpcMainEvent, type IpcMainInvokeEvent, ipcMain} from 'electron';
 
@@ -41,7 +42,7 @@ export const FORK_GUARDED_IPC_CHANNELS: ReadonlySet<string> = new Set([
 	'window-stop-flash',
 	'taskbar-progress-set',
 	'desktop-window-behavior-pending-restart',
-	'desktop-app-relaunch',
+	DESKTOP_APP_RELAUNCH_CHANNEL,
 	'desktop-window-behavior-set',
 	'popout:set-always-on-top',
 	'popout:focus',
