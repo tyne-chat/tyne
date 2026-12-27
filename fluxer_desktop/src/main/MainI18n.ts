@@ -218,9 +218,10 @@ const FALLBACK_STRINGS: Readonly<Record<string, string>> = Object.freeze({
 	'desktop.tabs.updateWithCallBody': 'Your call will end.',
 	'desktop.tabs.updateRestart': 'Restart',
 	'desktop.tabs.updateLater': 'Later',
-	'desktop.tabs.restartTitle': 'Restart Fluxer?',
-	'desktop.tabs.turnOffBody': 'Fluxer needs to restart to apply this change.',
-	'desktop.tabs.turnOffBodyWithCall': 'Fluxer needs to restart to apply this change. Your call will end.',
+	// Fork: these three say Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	'desktop.tabs.restartTitle': 'Restart Tyne?',
+	'desktop.tabs.turnOffBody': 'Tyne needs to restart to apply this change.',
+	'desktop.tabs.turnOffBodyWithCall': 'Tyne needs to restart to apply this change. Your call will end.',
 });
 const STORAGE_FILE_NAME = 'native-strings.json';
 const LOCALE_TAG_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;

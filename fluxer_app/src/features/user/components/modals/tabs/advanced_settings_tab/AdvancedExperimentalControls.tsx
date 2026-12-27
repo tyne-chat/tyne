@@ -87,15 +87,18 @@ const MULTIPLE_ACCOUNTS_LABEL_DESCRIPTOR = msg({
 	comment: 'Short label for the experimental desktop setting that keeps several accounts signed in at once.',
 });
 const RESTART_FLUXER_TITLE_DESCRIPTOR = msg({
-	message: 'Restart Fluxer?',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Restart Tyne?',
 	comment: 'Title of the dialog shown before turning desktop tabs on or off.',
 });
 const RESTART_TO_APPLY_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to apply this change.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne needs to restart to apply this change.',
 	comment: 'Body of the restart dialog shown before turning multiple accounts on or off on desktop.',
 });
 const RESTART_TO_APPLY_WITH_CALL_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to apply this change. Your call will end.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne needs to restart to apply this change. Your call will end.',
 	comment:
 		'Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.',
 });
@@ -109,29 +112,34 @@ const NOT_NOW_DESCRIPTOR = msg({
 });
 
 const TABS_DID_NOT_START_DESCRIPTOR = msg({
-	message: 'Multiple accounts could not start this time. Fluxer will try again the next time it opens.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Multiple accounts could not start this time. Tyne will try again the next time it opens.',
 	comment: 'Note under the multiple accounts setting when the setting is on but the app started with a single account.',
 });
 const TABS_STORE_UNAVAILABLE_DESCRIPTOR = msg({
-	message: 'Multiple accounts could not start because Fluxer could not open its storage on this device.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Multiple accounts could not start because Tyne could not open its storage on this device.',
 	comment:
 		'Note under the multiple accounts setting when it did not start because the local app storage could not be opened.',
 });
 const TABS_IMPORT_PENDING_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device.",
+		"Multiple accounts could not start because your accounts have not finished moving into Tyne's storage on this device.",
 	comment:
 		'Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.',
 });
 const TABS_HARVEST_PENDING_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		'Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored.',
+		'Multiple accounts could not start because settings from an older version of Tyne are still waiting to be restored.',
 	comment:
 		'Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.',
 });
 const TABS_RENDERER_UNSUPPORTED_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		'Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again.',
+		'Multiple accounts could not start because this version of Tyne does not support them yet. Update Tyne and try again.',
 	comment:
 		'Note under the multiple accounts setting when it did not start because the installed app version does not support it.',
 });
