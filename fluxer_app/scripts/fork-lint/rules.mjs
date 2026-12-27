@@ -58,6 +58,8 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		cssForkOnlyInAllSweep: false,
 	}),
 	'zoom-blind-canvas': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
+	// Fork: a text that calls this app Fluxer (tyne-chat/tyne#1401, passes/web-safety-app-name.mjs).
+	'upstream-app-name': Object.freeze({linter: 'web-safety', forkOnlyInAllSweep: false, cssForkOnlyInAllSweep: false}),
 	// Fork: a middle click that scrolls instead, on Windows (tyne-chat/tyne#1311, passes/web-safety-middle-click.mjs).
 	'middle-click-scrolls': Object.freeze({
 		linter: 'web-safety',
