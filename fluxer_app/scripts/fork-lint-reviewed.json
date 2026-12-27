@@ -1714,6 +1714,228 @@
 			"count": 2,
 			"reason": "Checked in source (at 0a49eb109d): pendingMessage goes to the debug log only (guardScreenShareEntry).",
 			"hash": ["7597e8bb2fe1740d", "cac0f7bcd40b8dce"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the seller's legal name in the Operator Pass checkout, offered only when the instance is not self-hosted (isOperatorPassAvailable; tyne-chat/tyne#1186).",
+			"hash": "7ef38e79289b74f6"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): advertises Fluxer's own mobile apps; the fork never shows this bar (forkAllowsFluxerMobileAppNagbar, tyne-chat/tyne#546).",
+			"hash": "df9666c82ff8fab5"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupBrandingAssetField.tsx",
+			"symbol": "Fluxer",
+			"count": 5,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": "b186c6b081382817"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupBrandingFields.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": "544f6a71462a8ebb"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupBrandingPreview.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": "be301e9f3dee0d63"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupEmailSteps.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": ["686404697d0473ac", "883b3d3f4fc179f6"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupIdentitySteps.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": "92a09f4cbc0b127e"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupPolicySteps.tsx",
+			"symbol": "Fluxer",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": ["678b41091081d3de", "8ed81b57a5f7be1e", "eda8ab140b9d6794"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupTokenStep.tsx",
+			"symbol": "Fluxer",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": ["177802fda4be6725", "1845cbb5d23af05f", "911d613b62b9148e"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/app/components/setup/SetupWizardSteps.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
+			"hash": ["7512787f350e39fe", "c32907d8d5b96004"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Not settled, tyne-chat/tyne#1401 stays open for it: both mean this app, so they should say Tyne. Found with the rule, outside the texts first agreed on.",
+			"hash": ["8ec184c782cdb90d", "9fc581a43f34c2fe"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx",
+			"symbol": "Fluxer",
+			"count": 5,
+			"reason": "Not settled, tyne-chat/tyne#1401 stays open for it: all five mean this app, so they should say Tyne. Found with the rule, outside the texts first agreed on.",
+			"hash": ["a8984511f20f7d83", "ade9b86e8e78db24", "b90068145e143360", "ddcafaf7e34c968f", "ee24b5153ce0c285"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts",
+			"symbol": "Fluxer",
+			"count": 6,
+			"reason": "Partly settled (tyne-chat/tyne#1401 stays open for the rest): \"a Fluxer instance\" is right, as Tyne connects to any server that speaks Fluxer's protocol, and /.well-known/fluxer is its real address. The redirect and the certificate message mean this app and should say Tyne.",
+			"hash": [
+				"36653edcaa7794de",
+				"4b06efbf6bbe489d",
+				"b15f81de606998a8",
+				"d4d31c9820748477",
+				"e197c8ee9f5dcb7f",
+				"fc9765e91b537de8"
+			]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/auth/flow/instance_selector/InstancePickerRows.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): the row for Fluxer's own instance, which is the right name; the fork does not show the row (FORK_OFFERS_OFFICIAL_INSTANCE).",
+			"hash": "e58bac7a41c0feac"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/premium/components/operator_pass/OperatorPassLabsGreetingField.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the Operator Pass, offered only when the instance is not self-hosted (isOperatorPassAvailable), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": ["49c7d1597ea111c3", "e2b0e3126c7fb7e4"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the Operator Pass, offered only when the instance is not self-hosted (isOperatorPassAvailable), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": "9e34038c7e833afc"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts",
+			"symbol": "Fluxer",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the Operator Pass, offered only when the instance is not self-hosted (isOperatorPassAvailable), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": "8e40c674cce6bffc"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts",
+			"symbol": "Fluxer",
+			"count": 3,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: shown only when the instance is not self-hosted (PlutoniumPage.tsx), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": ["0350763eeb978c83", "33adb7040d30c3ff", "9275b260ae36c6dc"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/premium/utils/PremiumMessageDescriptors.ts",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the Operator Pass, offered only when the instance is not self-hosted (isOperatorPassAvailable), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": "8241929618033b78"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): Fluxer's paid plans, sold by Fluxer: the Operator Pass, offered only when the instance is not self-hosted (isOperatorPassAvailable), which no Tyne server is (tyne-chat/tyne#1186).",
+			"hash": "17fdfcb54e7e4f99"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): shown only when a phone has sent the account's age range (hasAgeRange), which the phone app does only on Fluxer's official instance (tyne-chat/tyne#1067).",
+			"hash": ["34c1f3112019199c", "5d5ec76d61baa1e4"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): shown only to viewers in a region the server restricts by age; a self-hosted server has none unless its age_policy setting names some (buildAgePolicyConfig). If a Tyne server ever sets it, this needs a text of its own: Tyne's phone app shares no age.",
+			"hash": "ae1cc9d71bcec700"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/user/utils/UserMessageDescriptors.ts",
+			"symbol": "Fluxer",
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): \"Fluxer Sans\" is the font's name.",
+			"hash": "8ad92dc3fefaed4e"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/voice/components/VoiceQualityNotice.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): notices of upstream's own voice service (fluxer_voice), off by default (FluxerVoiceConfigSchema) and not set on Tyne's production on 2026-12-27; Tyne's calls run on LiveKit.",
+			"hash": ["44e71ae4c6c13e4e", "46374002e8f3105d"]
+		},
+		{
+			"linter": "web-safety",
+			"rule": "upstream-app-name",
+			"file": "fluxer_app/src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx",
+			"symbol": "Fluxer",
+			"count": 2,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): limits set by upstream's own voice service (fluxer_voice), off by default (FluxerVoiceConfigSchema) and not set on Tyne's production on 2026-12-27; Tyne's calls run on LiveKit.",
+			"hash": ["93285829c07ff7c9", "97fa17cda343b98f"]
 		}
 	]
 }

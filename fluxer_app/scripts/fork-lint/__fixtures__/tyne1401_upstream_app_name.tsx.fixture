@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Reduced from upstream's code before tyne-chat/tyne#1401: AdvancedExperimentalControls.tsx,
+// MentionEveryonePopout.tsx, ThemeAcceptModal.tsx and AuthLoginBrowserStep.tsx.
+
+import type {FluxerSession} from '@app/features/voice/FluxerSession';
+import {msg} from '@lingui/core/macro';
+import {Trans} from '@lingui/react/macro';
+
+const RESTART_FLUXER_TITLE_DESCRIPTOR = msg({
+	message: 'Restart Fluxer?', // finding
+	comment: 'Title of the dialog shown before turning desktop tabs on or off.',
+});
+const TABS_IMPORT_PENDING_DESCRIPTOR = msg({
+	message:
+		"Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device.", // finding
+	comment: 'Note under the multiple accounts setting.',
+});
+const THEME_FILES_DESCRIPTOR = msg({
+	message: "Fluxer won't load {count, plural, one {# file} other {# files}} that this theme links to on other sites.", // finding
+	comment: 'Note in the dialog that adds a shared theme.',
+});
+const COULD_NOT_CONNECT_DESCRIPTOR = msg({
+	message: "Couldn't connect to {instanceName}.",
+	comment: 'instanceName is the server name, such as Fluxer.',
+});
+
+export const getTokenWarningDescription = (session: FluxerSession) =>
+	session.isBot ? (
+		// prettier-ignore
+		<Trans comment="Warning text before sending a message that looks like it contains a Fluxer bot token.">This message looks like it contains a Fluxer bot token. Send it anyway?</Trans> // finding
+	) : (
+		<Trans comment="Title before sending a message that looks like it contains a Fluxer token.">Send this token?</Trans>
+	);
