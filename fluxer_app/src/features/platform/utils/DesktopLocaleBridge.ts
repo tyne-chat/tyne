@@ -200,15 +200,18 @@ const TABS_UPDATE_WITH_CALL_BODY_DESCRIPTOR = msg({
 	comment: 'Desktop tabs. Body of the update dialog shown while a call is active.',
 });
 const TABS_RESTART_TITLE_DESCRIPTOR = msg({
-	message: 'Restart Fluxer?',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Restart Tyne?',
 	comment: 'Desktop tabs. Title of the dialog shown before turning tabs off.',
 });
 const TABS_TURN_OFF_BODY_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to apply this change.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne needs to restart to apply this change.',
 	comment: 'Desktop. Body of the dialog shown before turning multiple accounts off.',
 });
 const TABS_TURN_OFF_BODY_WITH_CALL_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to apply this change. Your call will end.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne needs to restart to apply this change. Your call will end.',
 	comment: 'Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.',
 });
 const TABS_UPDATE_RESTART_DESCRIPTOR = msg({

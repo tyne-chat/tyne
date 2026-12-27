@@ -66,7 +66,8 @@ const SUPPORTS_DESCRIPTOR = msg({
 	comment: 'Completion in the quick CSS editor that inserts an @supports rule.',
 });
 const ROOT_DESCRIPTOR = msg({
-	message: 'Change Fluxer variables',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Change Tyne variables',
 	comment: 'Completion in the quick CSS editor that inserts a :root rule, where theme variables are set.',
 });
 const ASSET_DESCRIPTOR = msg({

@@ -18,7 +18,8 @@ const SCREEN_SHARE_AUDIO_LOST_DESCRIPTOR = msg({
 	context: 'screen-share',
 });
 const SCREEN_SHARE_AUDIO_REASON_PERMISSION_DESCRIPTOR = msg({
-	message: "Fluxer doesn't have permission to capture audio.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: "Tyne doesn't have permission to capture audio.",
 	comment: 'Reason in a screen share audio toast: the operating system denied audio capture.',
 	context: 'screen-share',
 });
@@ -33,13 +34,15 @@ const SCREEN_SHARE_AUDIO_REASON_OS_DESCRIPTOR = msg({
 	context: 'screen-share',
 });
 const SCREEN_SHARE_AUDIO_REASON_APP_DESCRIPTOR = msg({
-	message: "Fluxer couldn't find the audio of the shared app.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: "Tyne couldn't find the audio of the shared app.",
 	comment:
 		'Reason in a screen share audio toast: the shared app window has no process whose audio can be captured, or that app closed.',
 	context: 'screen-share',
 });
 const SCREEN_SHARE_AUDIO_REASON_SELF_DESCRIPTOR = msg({
-	message: "Fluxer couldn't keep your call out of the shared audio.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: "Tyne couldn't keep your call out of the shared audio.",
 	comment:
 		'Reason in a screen share audio toast: system audio capture could not exclude the voice call itself, so audio was left out to avoid an echo.',
 	context: 'screen-share',
