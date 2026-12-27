@@ -11,8 +11,6 @@ import {DESKTOP_APP_LANDING_URL, DESKTOP_APP_ORIGIN} from '@electron/common/Cons
 import {FORK_GUARDED_IPC_CHANNELS} from '@electron/main/ForkPrivilegedIpcGuard';
 import {VOICE_DEBUG_EVENT_SINK_POPOUT_KEY} from '@electron/main/VoiceDebugEventSinkPopout';
 import {DESKTOP_LAST_ROUTE_CHANNEL} from '@fluxer/desktop_ipc/src/LastRouteContract';
-import {DESKTOP_APP_RELAUNCH_CHANNEL} from '@fluxer/desktop_ipc/src/RestartRequiredContract';
-import {VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL} from '@fluxer/voice_engine_v2/bridge';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const MAIN_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -350,6 +348,41 @@ function emitOn(channel: string, event: unknown, ...args: Array<unknown>): void 
 	}
 }
 
+// The module a source file imports `name` from.
+function importedFrom(source: string, name: string): string | undefined {
+	for (const [, names, specifier] of source.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*'([^']+)'/g)) {
+		if (names.split(',').some((entry) => entry.trim() === name)) return specifier;
+	}
+	return undefined;
+}
+
+// Every channel name the files in main/ pass to ipcMain.handle or ipcMain.on. A name held in a constant is
+// read from the module the file imports it from, so upstream moving one there needs no change here. Only
+// the shared contracts are loaded, not other files of main/, which do work when they load. A name found
+// neither way is left out, so a guarded channel registered like that fails the test instead of passing it.
+async function registeredChannels(): Promise<Set<string>> {
+	const channels = new Set<string>();
+	for (const file of fs.readdirSync(MAIN_DIR)) {
+		if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
+		const source = fs.readFileSync(path.join(MAIN_DIR, file), 'utf8');
+		const registrations = source.matchAll(
+			/\bipcMain\s*\.(?:handle|on)\(\s*(?:'([^']+)'|([A-Z][A-Z0-9_]*)(?:\.(\w+))?)\s*,/g,
+		);
+		for (const [, literal, constant, key] of registrations) {
+			if (literal !== undefined) {
+				channels.add(literal);
+				continue;
+			}
+			const specifier = importedFrom(source, constant);
+			if (specifier === undefined || specifier.startsWith('@electron/main/')) continue;
+			const exported = ((await import(specifier)) as Record<string, unknown>)[constant];
+			const channel = key === undefined ? exported : (exported as Record<string, unknown>)[key];
+			if (typeof channel === 'string') channels.add(channel);
+		}
+	}
+	return channels;
+}
+
 describe('ForkPrivilegedIpcGuard', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -566,27 +599,11 @@ describe('ForkPrivilegedIpcGuard', () => {
 		}
 	});
 
-	it('keeps FORK_GUARDED_IPC_CHANNELS free of unknown or unregistered channel names', () => {
-		const registeredSource = fs
-			.readdirSync(MAIN_DIR)
-			.filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-			.map((name) => fs.readFileSync(path.join(MAIN_DIR, name), 'utf8'))
-			.join('\n');
-
+	it('keeps FORK_GUARDED_IPC_CHANNELS free of unknown or unregistered channel names', async () => {
+		const registered = await registeredChannels();
 		for (const channel of FORK_GUARDED_IPC_CHANNELS) {
-			const escaped = channel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-			const hasLiteralRegistration = new RegExp(`ipcMain\\.(?:handle|on)\\(\\s*['"]${escaped}['"]`).test(
-				registeredSource,
-			);
-			const hasConstantRegistration =
-				(channel === DESKTOP_APP_RELAUNCH_CHANNEL &&
-					/ipcMain\.handle\(\s*DESKTOP_APP_RELAUNCH_CHANNEL\b/.test(registeredSource)) ||
-				(channel === DESKTOP_LAST_ROUTE_CHANNEL &&
-					/ipcMain\.on\(\s*DESKTOP_LAST_ROUTE_CHANNEL\b/.test(registeredSource)) ||
-				(channel === VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL &&
-					registeredSource.includes('VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL'));
 			expect(
-				hasLiteralRegistration || hasConstantRegistration,
+				registered.has(channel),
 				`Expected ${channel} to match an actual ipcMain.handle/on registration in fluxer_desktop/src/main/`,
 			).toBe(true);
 		}
