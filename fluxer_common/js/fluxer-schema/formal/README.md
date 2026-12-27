@@ -12,6 +12,7 @@ personas (tyne-chat/tyne#1385).
 | `PersonaMatcher/Proofs.lean` | what is proved, with a list at the top |
 | `Cases.lean` | the program that writes cases with the model's answers |
 | `run.sh` | checks the proofs and the committed table; fetches Lean when it is not installed |
+| `before.mjs` | compares the TypeScript matcher with an older version of itself, without the model |
 
 ## Proved
 
@@ -52,6 +53,33 @@ PERSONA_MATCHER_CASES=$PWD/cases.jsonl pnpm exec vitest run src/domains/persona/
 PERSONA_MATCHER_CASES=build/cases.jsonl flutter test test/features/profile/persona_matcher_model_test.dart
 ```
 
+## Comparing without the model
+
+The model knows a few emoji and says what is right. These two know nothing about right, but they use the real thing.
+Nothing runs them by itself.
+
+**Web against phone.** The web app writes down its answers with its own emoji table, and the phone's matcher is asked the
+same with the phone's. Run it after a change to how either app reads emoji, or to either app's `emojis.json`:
+
+```bash
+# in fluxer_app: every emoji, saved and written in every way, and 200,000 random texts
+PERSONA_MATCHER_ANSWERS=/tmp/web.jsonl pnpm exec vitest run --config vitest.fork.config.ts src/features/persona/utils/PersonaTagEmoji.test.ts
+# in tyne-mobile, with that file copied to build/
+PERSONA_MATCHER_CASES=build/web.jsonl flutter test test/features/profile/persona_matcher_model_test.dart
+```
+
+The questions come from the web's table, so an emoji or a name that only the phone has is not asked for.
+
+**New against old.** Before a rewrite of the TypeScript matcher is pushed, compare it with the version that people have.
+Every difference it prints must be one that you meant:
+
+```bash
+node formal/before.mjs origin/tyne
+```
+
+It asks both about every short message, with every pair of short tags in plain text, and with every short tag made of
+emoji. Longer texts and three personas are left to the random cases above.
+
 ## Changing the matcher
 
 Nothing runs `run.sh` by itself. The tests of both apps compare the code with the table, but only `run.sh` shows that
@@ -62,7 +90,8 @@ the proofs still hold and that the table is the model's: run it after every chan
    in the commit.
 3. `formal/run.sh write <tyne-mobile>/test/features/profile/persona_matcher_cases.jsonl` writes the table and the copy.
    Never edit either by hand.
-4. Change the TypeScript and the Dart until their tests pass, and commit in both repositories.
+4. Change the TypeScript and the Dart until their tests pass, compare them ("Comparing without the model"), and commit in
+   both repositories.
 
 In VS Code, open this folder with the Lean 4 extension to see the state of a proof at each line.
 
