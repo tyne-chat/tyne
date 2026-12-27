@@ -96,6 +96,9 @@ jobs:
     # the model its issues name and for starting the next repository with the same agent.
     env:
       REBASE_AGENT_PROVIDER: ${{ inputs.agent }}
+      # The agents are told whether their words stay private (agent_instructions.py): true while the last
+      # steps of this job encrypt their logs.
+      REBASE_LOGS_SEALED: '1'
     steps:
       - name: Checkout tyne
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +120,8 @@ jobs:
         run: |
           mkdir -p /tmp/rebase_tools
           cp -r .shared_tools/* /tmp/rebase_tools/
-          rm -rf .shared_tools
+          # This machine runs upstream's code, which has no business with our private keys.
+          rm -rf .shared_tools /tmp/rebase_tools/keys
 
       - name: Set up Python for AI Resolver
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -510,19 +514,29 @@ jobs:
             e2e/test-results
           retention-days: 14
 
-      - name: Upload AI Agent Logs & Artifacts
+      # The repository is public and so are its artifacts: what the agents say is encrypted first, for a
+      # key only the maintainers hold (tyne-tools rebase/seal_logs.py; scripts/nightly_logs.py opens it).
+      # If that fails, nothing is uploaded.
+      - name: Encrypt the agents' logs
+        id: seal
         if: always()
+        continue-on-error: true
+        run: |
+          python3 /tmp/rebase_tools/rebase/seal_logs.py --out /tmp/rebase_logs_sealed \
+            /tmp/rebase_transcript.md \
+            /tmp/rebase_escalation_reason.md \
+            /tmp/test_failures.log \
+            /tmp/e2e_failures.log \
+            /tmp/lint_failures.log \
+            /tmp/antigravity_data
+
+      - name: Upload the agents' encrypted logs
+        if: ${{ always() && steps.seal.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rebase-agent-logs
           if-no-files-found: ignore
-          path: |
-            /tmp/rebase_transcript.md
-            /tmp/rebase_escalation_reason.md
-            /tmp/test_failures.log
-            /tmp/e2e_failures.log
-            /tmp/lint_failures.log
-            /tmp/antigravity_data
+          path: /tmp/rebase_logs_sealed
 
   # Pushes the rebased branch and the backup tag, opens the escalation and absorbed-commit issues
   # and starts the next repository's rebase: everything that needs WORKFLOW_TOKEN. It runs no code
@@ -677,6 +691,6 @@ jobs:
             gh workflow run nightly-rebase.yaml --repo "$NEXT_REPO" --ref automation $NEXT_FLAGS || true
           fi
           GH_TOKEN="${ISSUES_GH_TOKEN:-$GH_TOKEN}" gh issue create --repo tyne-chat/tyne \
-            --title "⚠️ Nightly Rebase Failed (${GITHUB_REPOSITORY#*/}): Human Intervention Required ($(date -u +%F))" \
+            --title "Nightly rebase stopped (${GITHUB_REPOSITORY#*/}): help needed ($(date -u +%F))" \
             --body "The publishing job of run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} could not check out the rebase tools, so nothing was pushed. \`gh run rerun ${GITHUB_RUN_ID} --repo ${GITHUB_REPOSITORY} --failed\` runs it again." || true
           exit 1
