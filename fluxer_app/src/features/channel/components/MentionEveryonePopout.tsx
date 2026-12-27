@@ -138,24 +138,26 @@ export const getTokenWarningTitle = () => (
 );
 export const getTokenWarningDescription = (tokenKind: AuthTokenKind) => {
 	if (tokenKind === 'bot') {
+		// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 		return (
 			<Trans comment="Warning text before sending a message that looks like it contains a Fluxer bot token.">
-				This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it
-				anyway?
+				This message looks like it contains a Tyne bot token. Anyone who sees it could control your bot. Send it anyway?
 			</Trans>
 		);
 	}
 	if (tokenKind === 'oauth2') {
+		// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 		return (
 			<Trans comment="Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.">
-				This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through
+				This message looks like it contains a Tyne app access token. Anyone who sees it could use your account through
 				that app. Send it anyway?
 			</Trans>
 		);
 	}
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	return (
 		<Trans comment="Warning text before sending a message that looks like it contains a Fluxer login token.">
-			This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?
+			This message looks like it contains a Tyne login token. Anyone who sees it could sign in as you. Send it anyway?
 		</Trans>
 	);
 };
