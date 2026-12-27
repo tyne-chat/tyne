@@ -1831,6 +1831,18 @@ msgstr "이 파일을 읽을 수 없습니다. Tyne 즐겨찾기 압축 파일(.
 msgid "That person’s name"
 msgstr "그 사람의 이름"
 
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+msgid "The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "{domain}의 인증서가 신뢰한 이후에 변경되어 Tyne이 연결을 중단했습니다. 인스턴스 관리자가 인증서를 교체했다면 신뢰하기 전에 새 SHA-256 지문을 관리자와 함께 확인하세요. 교체하지 않았다면 누군가 연결을 가로채고 있을 수 있습니다."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+msgid "The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "{domain}의 인증서가 만료되었거나 아직 유효하지 않아 Tyne에서 신뢰할 수 없습니다. 이 기기의 날짜와 시간을 확인하거나 인스턴스 관리자에게 인증서 갱신을 요청하세요."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+msgid "The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "{domain}의 인증서가 다른 주소용으로 발급되어 Tyne에서 신뢰할 수 없습니다. 인스턴스 관리자에게 {domain} 주소가 포함된 인증서를 요청하세요."
+
 #. Help for a command script variable.
 msgid "The channel, as a mention"
 msgstr "채널 멘션"
@@ -1995,6 +2007,10 @@ msgstr "채널 목록 전환"
 msgid "Total Members"
 msgstr "전체 멤버"
 
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+msgid "Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes."
+msgstr "신뢰하면 Tyne이 이 인증서로 {domain}에 연결할 수 있습니다. 다른 주소에서는 이 인증서를 신뢰하지 않으며, 인증서가 바뀌면 알려 드립니다."
+
 #. Button in the signals-everywhere panel that turns off every signal you have on, in every chat. Keep it short.
 msgid "Turn all off"
 msgstr "모두 끄기"
@@ -2073,6 +2089,10 @@ msgstr "Tyne이 공유 오디오에서 통화 소리를 제외할 수 없습니�
 msgid "Tyne couldn't open this link."
 msgstr "Tyne에서 이 링크를 열지 못했습니다."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+msgid "Tyne couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Tyne에서 {domain}의 인증서를 확인할 수 없습니다. 주소를 확인하고 다시 시도하세요."
+
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
@@ -2099,6 +2119,10 @@ msgstr "Tyne이 자동으로 열려요. 로그인하면 끝이에요."
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Tyne은 모든 즐겨찾기를 선택한 폴더에 파일로 저장하고, 즐겨찾기를 추가하거나 삭제할 때 폴더를 업데이트합니다. 즐겨찾기의 원본 파일을 더 이상 사용할 수 없으면 이 사본에서 복원할 수 있습니다."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+msgid "Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}."
+msgstr "이제 Tyne이 새 인증서를 신뢰합니다. {domain}에 연결을 마치려면 Tyne을 다시 시작하세요."
 
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
@@ -2487,6 +2511,10 @@ msgstr "{count}개 선택됨"
 #. Second line of the import review footer: deleted personas that are not restored
 msgid "{count} stay deleted"
 msgstr "{count}개는 삭제된 상태로 유지"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+msgid "{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly."
+msgstr "{domain}에서 요청을 리디렉션했습니다. Tyne은 /.well-known/fluxer가 직접 응답해야 합니다."
 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
