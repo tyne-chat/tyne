@@ -261,7 +261,7 @@
 			"target": "'window-minimize'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
@@ -271,7 +271,7 @@
 			"target": "'window-maximize'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
@@ -281,7 +281,7 @@
 			"target": "'window-close'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): operates only on the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
@@ -291,7 +291,7 @@
 			"target": "'window-is-maximized'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): reads maximized state only of the window that shows the sender (windowForAppContents(event.sender), upstream 8941d2e6b5).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
@@ -301,7 +301,7 @@
 			"target": "'window-is-shown'",
 			"count": 1,
 			"reason": "Checked in source (2026-11-30): reads only whether the window that shows the sender (windowForAppContents(event.sender)) is shown, as 'window-is-maximized' does; added by upstream 9f7b2355cf (text-to-speech stops while the window is out of sight).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
@@ -311,7 +311,7 @@
 			"target": "'set-zoom-factor'",
 			"count": 1,
 			"reason": "Checked in source (tyne-chat/tyne#955): sets only the sender's own zoom (with tabs, upstream 8941d2e6b5) or that of BrowserWindow.fromWebContents(event.sender).",
-			"hash": "e83f764168d3bf4c"
+			"hash": "494cf0383f38aebe"
 		},
 		{
 			"linter": "backend-desktop",
