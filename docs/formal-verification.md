@@ -80,6 +80,7 @@ Nobody has tried these on Tyne beyond what the last column says.
 |---|---|---|
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
 | Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. |
+| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: the gateway's permission rule (`evaluate` in `perm_core/src/eval.rs`) only translates once the loop in `grant_of` uses indexes and not two `peekable()` iterators, and a change by upstream can break the proofs. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
 | Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
 
@@ -95,6 +96,28 @@ Judged from their documentation and activity. None of them was run on our code.
 | Verus, Creusot, Dafny | proofs by hand about the code itself. Lean, on a model beside the code, was enough for the one place that justified a proof. |
 | Elle, Porcupine, Jepsen | check recorded histories of a database. Two connections with their steps ordered by hand say the same for our small transactions. |
 | Tools for Dart | None that proves anything. `kiri_check` has property tests with state (not tried), and `fake_async` orders timers. |
+
+## Keeping two things in step
+
+A model, a second implementation and an older version all say what the code should do, but only while something
+compares them with it (differential testing). Ask what can drift from what:
+
+| These two | Compare them by | Here |
+|---|---|---|
+| a model and code where the order of events matters | recording what the real code does, and asking the model whether it allows that (trace validation) | the gateway's recorded moves, `fluxer_gateway/formal/trace/` |
+| a model and a pure function | a table of cases that the model writes and the ordinary tests must match, and random cases before a larger change | the persona matcher, `fluxer_common/js/fluxer-schema/formal/` |
+| one rule written twice: web and phone, or the API and a Rust service | the same inputs to both, **without the model in between** and with each side's real data | the persona matcher ("Comparing without the model" in its `formal/README.md`): 306,370 cases over the web's whole emoji table. It found differences that the model's table could not, as that knows only a few emoji. |
+| the code before and after a rewrite | both on every small input: each difference must be one that you meant | `formal/before.mjs` for the same matcher: 71 million cases against any older commit |
+| a state machine and a simple reference that gives the same answers | a property test on random steps | `test/property/` in the gateway |
+| records of two builds that run at once | their shapes | nothing yet: tyne-chat/tyne#1382 |
+
+Keep the comparison next to the model, so that the next change can run it again. For two languages, let one side's test
+write its answers to a file, one JSON object per line, and the other side's test read them. Give both the input as it
+really arrives: the two apps' message boxes write the same emoji differently.
+
+**Known to have nothing that compares them:** `Bouncer.tla` and the gateway; editing a message, on the web
+(`matchEditMessage` in `PersonaStore.ts`) and on phones; and the counts of reactions, with code in TypeScript and in Rust
+("Where to look next").
 
 ## What we learnt, with any tool
 
