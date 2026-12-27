@@ -23,20 +23,23 @@ const CERTIFICATE_UNTRUSTED_DESCRIPTOR = msg({
 		'Instance selector message shown when the instance presents a certificate that no authority on this device vouches for, usually one the instance signed itself. The fingerprint and a button to trust the certificate follow. Domain is interpolated.',
 });
 const CERTIFICATE_CHANGED_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"The certificate for {domain} changed since you trusted it, so Fluxer stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection.",
+		"The certificate for {domain} changed since you trusted it, so Tyne stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection.",
 	comment:
 		'Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.',
 });
 const CERTIFICATE_EXPIRED_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"The certificate for {domain} has expired or isn't valid yet, so Fluxer can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate.",
+		"The certificate for {domain} has expired or isn't valid yet, so Tyne can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate.",
 	comment:
 		'Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.',
 });
 const CERTIFICATE_NAME_MISMATCH_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}.",
+		"The certificate for {domain} was issued for a different address, so Tyne can't trust it. Ask the instance's admin for a certificate that covers {domain}.",
 	comment:
 		'Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.',
 });
@@ -46,8 +49,9 @@ const CERTIFICATE_REJECTED_DESCRIPTOR = msg({
 		'Instance selector message shown when the instance certificate fails a check that cannot be overridden, such as a weak key. Domain is interpolated.',
 });
 const CERTIFICATE_TRUST_WARNING_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes.",
+		"Trusting it lets Tyne connect to {domain} with this certificate. Tyne won't trust it for any other address and tells you if it changes.",
 	comment:
 		'Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.',
 });
@@ -85,7 +89,8 @@ const CERTIFICATE_VALIDITY_RANGE_DESCRIPTOR = msg({
 	comment: 'Validity period of an instance certificate. Both values are formatted dates.',
 });
 const CERTIFICATE_RESTART_DESCRIPTOR = msg({
-	message: 'Fluxer trusts the new certificate now. Restart Fluxer to finish connecting to {domain}.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne trusts the new certificate now. Restart Tyne to finish connecting to {domain}.',
 	comment:
 		'Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.',
 });
