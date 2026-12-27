@@ -1806,33 +1806,17 @@
 			"file": "fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx",
 			"symbol": "Fluxer",
 			"count": 2,
-			"reason": "Not settled, tyne-chat/tyne#1401 stays open for it: both mean this app, so they should say Tyne. Found with the rule, outside the texts first agreed on.",
+			"reason": "Both mean this app (tyne-chat/tyne#1401). Upstream's 5c0667fb32 (2026-12-27) fills in the instance's product name instead, so they are left for the rebase that brings it; this entry goes with it.",
 			"hash": ["8ec184c782cdb90d", "9fc581a43f34c2fe"]
-		},
-		{
-			"linter": "web-safety",
-			"rule": "upstream-app-name",
-			"file": "fluxer_app/src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx",
-			"symbol": "Fluxer",
-			"count": 5,
-			"reason": "Not settled, tyne-chat/tyne#1401 stays open for it: all five mean this app, so they should say Tyne. Found with the rule, outside the texts first agreed on.",
-			"hash": ["a8984511f20f7d83", "ade9b86e8e78db24", "b90068145e143360", "ddcafaf7e34c968f", "ee24b5153ce0c285"]
 		},
 		{
 			"linter": "web-safety",
 			"rule": "upstream-app-name",
 			"file": "fluxer_app/src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts",
 			"symbol": "Fluxer",
-			"count": 6,
-			"reason": "Partly settled (tyne-chat/tyne#1401 stays open for the rest): \"a Fluxer instance\" is right, as Tyne connects to any server that speaks Fluxer's protocol, and /.well-known/fluxer is its real address. The redirect and the certificate message mean this app and should say Tyne.",
-			"hash": [
-				"36653edcaa7794de",
-				"4b06efbf6bbe489d",
-				"b15f81de606998a8",
-				"d4d31c9820748477",
-				"e197c8ee9f5dcb7f",
-				"fc9765e91b537de8"
-			]
+			"count": 4,
+			"reason": "Reviewed in source (tyne-chat/tyne#1401): \"a Fluxer instance\" is right, as Tyne connects to any server that speaks Fluxer's protocol, and /.well-known/fluxer is its real address.",
+			"hash": ["36653edcaa7794de", "4b06efbf6bbe489d", "d4d31c9820748477", "e197c8ee9f5dcb7f"]
 		},
 		{
 			"linter": "web-safety",
