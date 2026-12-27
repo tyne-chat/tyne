@@ -43,7 +43,8 @@ const INSTANCE_NEEDS_NEWER_CLIENT_DESCRIPTOR = msg({
 		'Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.',
 });
 const INSTANCE_REDIRECTED_DESCRIPTOR = msg({
-	message: '{domain} redirected the request. Fluxer needs /.well-known/fluxer to respond directly.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: '{domain} redirected the request. Tyne needs /.well-known/fluxer to respond directly.',
 	comment:
 		'Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.',
 });
@@ -64,7 +65,8 @@ const INSTANCE_API_ELSEWHERE_DESCRIPTOR = msg({
 		'Instance selector error shown when the discovery document at the address declares an API on a different address that does not point back to it. Domain is interpolated.',
 });
 const INSTANCE_CERTIFICATE_DESCRIPTOR = msg({
-	message: "Fluxer couldn't verify the certificate for {domain}. Check the address and try again.",
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: "Tyne couldn't verify the certificate for {domain}. Check the address and try again.",
 	comment:
 		'Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.',
 });
