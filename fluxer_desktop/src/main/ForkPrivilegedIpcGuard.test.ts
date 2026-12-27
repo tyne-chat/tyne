@@ -11,6 +11,7 @@ import {DESKTOP_APP_LANDING_URL, DESKTOP_APP_ORIGIN} from '@electron/common/Cons
 import {FORK_GUARDED_IPC_CHANNELS} from '@electron/main/ForkPrivilegedIpcGuard';
 import {VOICE_DEBUG_EVENT_SINK_POPOUT_KEY} from '@electron/main/VoiceDebugEventSinkPopout';
 import {DESKTOP_LAST_ROUTE_CHANNEL} from '@fluxer/desktop_ipc/src/LastRouteContract';
+import {DESKTOP_APP_RELAUNCH_CHANNEL} from '@fluxer/desktop_ipc/src/RestartRequiredContract';
 import {VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL} from '@fluxer/voice_engine_v2/bridge';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -578,6 +579,8 @@ describe('ForkPrivilegedIpcGuard', () => {
 				registeredSource,
 			);
 			const hasConstantRegistration =
+				(channel === DESKTOP_APP_RELAUNCH_CHANNEL &&
+					/ipcMain\.handle\(\s*DESKTOP_APP_RELAUNCH_CHANNEL\b/.test(registeredSource)) ||
 				(channel === DESKTOP_LAST_ROUTE_CHANNEL &&
 					/ipcMain\.on\(\s*DESKTOP_LAST_ROUTE_CHANNEL\b/.test(registeredSource)) ||
 				(channel === VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL &&
