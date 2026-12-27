@@ -10,6 +10,10 @@ msgstr ""
 msgid "(Prefix: {0})"
 msgstr "(Priešdėlis: {0})"
 
+#. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
+msgid "--{name} isn't a Tyne variable and isn't set anywhere in your CSS."
+msgstr "--{name} nėra Tyne kintamasis ir nėra nustatytas jokioje jūsų CSS vietoje."
+
 #. Install step on Linux for .deb and .rpm packages.
 msgid "<0>.deb or .rpm:</0> open the file you downloaded and click <1>Install</1>."
 msgstr "<0>.deb arba .rpm:</0> atidarykite atsisiųstą failą ir spustelėkite <1>Įdiegti</1>."
@@ -231,6 +235,10 @@ msgstr "Grąžinti"
 msgid "Bringing back"
 msgstr "Grąžinama"
 
+#. Shown during a voice call when sound from the call stopped reaching the speakers or headphones and the app reopened the audio output device to fix it. The call itself keeps going.
+msgid "Call audio stopped playing, so Tyne restarted your output device."
+msgstr "Skambučio garsas nutrūko, todėl Tyne iš naujo paleido jūsų išvesties įrenginį."
+
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 msgid "Came back without {items}: another persona has them now."
@@ -244,6 +252,10 @@ msgstr "Galima nustatyti visur iš karto"
 msgctxt "macos-first-open-dialog"
 msgid "Cancel"
 msgstr "Atšaukti"
+
+#. Completion in the quick CSS editor that inserts a :root rule, where theme variables are set.
+msgid "Change Tyne variables"
+msgstr "Keisti Tyne kintamuosius"
 
 #. Generic action label that opens the persona picker.
 msgid "Change persona"
@@ -872,6 +884,10 @@ msgstr "Palikti abi"
 msgid "Keep reviewing"
 msgstr "Tęsti peržiūrą"
 
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+msgid "Keep several accounts signed in at once, on Tyne and on other instances, with an account bar, an account switcher and one inbox for all of them. Tyne restarts to turn this on or off."
+msgstr "Būkite prisijungę prie kelių paskyrų vienu metu, Tyne ir kitose instancijose, su paskyrų juosta, paskyrų perjungikliu ir viena bendra gautųjų dėžute visoms. Tyne paleidžiamas iš naujo, kad tai įjungtų arba išjungtų."
+
 #. Badge on a collapsed persona in the import review: the file's version is added next to the app's
 msgid "Keeping both"
 msgstr "Paliekamos abi"
@@ -1008,9 +1024,33 @@ msgstr "Daugiau informacijos"
 msgid "Most used"
 msgstr "Dažniausiai naudojamos"
 
+#. Button in the quick CSS editor window that moves the editor back into a panel inside the app.
+msgid "Move back into Tyne"
+msgstr "Grąžinti į Tyne"
+
 #. Context menu action on a tab, or on a group of tabs, in the desktop app. Takes the tab out of this window and opens it in a window of its own.
 msgid "Move to new window"
 msgstr "Perkelti į naują langą"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+msgid "Multiple accounts could not start because Tyne could not open its storage on this device."
+msgstr "Kelių paskyrų nepavyko paleisti, nes Tyne nepavyko atidaryti savo saugyklos šiame įrenginyje."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+msgid "Multiple accounts could not start because settings from an older version of Tyne are still waiting to be restored."
+msgstr "Kelių paskyrų nepavyko paleisti, nes senesnės Tyne versijos nustatymai vis dar laukia atkūrimo."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+msgid "Multiple accounts could not start because this version of Tyne does not support them yet. Update Tyne and try again."
+msgstr "Kelių paskyrų nepavyko paleisti, nes ši Tyne versija jų dar nepalaiko. Atnaujinkite Tyne ir bandykite dar kartą."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+msgid "Multiple accounts could not start because your accounts have not finished moving into Tyne's storage on this device."
+msgstr "Kelių paskyrų nepavyko paleisti, nes jūsų paskyros dar nebaigtos perkelti į Tyne saugyklą šiame įrenginyje."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+msgid "Multiple accounts could not start this time. Tyne will try again the next time it opens."
+msgstr "Kelių paskyrų šį kartą nepavyko paleisti. Tyne bandys dar kartą kitą kartą atidarytas."
 
 #. Sort choice in community emoji settings: emojis in alphabetical order.
 #. Sort order of the Personas list: alphabetical by name.
@@ -1175,6 +1215,10 @@ msgstr "Viena persona visiems kanalams."
 #. Note in the persona picker when personas are remembered per channel. The persona picked here is used in the current channel only.
 msgid "Only for this channel"
 msgstr "Tik šiam kanalui"
+
+#. Warning in Settings > Themes and in the modal that applies a shared theme. Trusting a site lets quick CSS and themes load images from it, and CSS can make the browser load different images depending on what the app shows.
+msgid "Only trust sites you know. A site you trust can see your IP address, when you have Tyne open and some of what's on your screen."
+msgstr "Pasitikėkite tik svetainėmis, kurias žinote. Svetainė, kuria pasitikite, gali matyti jūsų IP adresą, kada Tyne atidarytas, ir dalį to, kas rodoma jūsų ekrane."
 
 #. Helper description for private persona visibility
 msgid "Only visible to you. Others cannot view this persona’s full bio or profile details."
@@ -1480,6 +1524,11 @@ msgstr "Atstatyti signalą visiems"
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "Nustatyti {name} skaičius iš naujo? To atšaukti negalima."
 
+#. Desktop tabs. Title of the dialog shown before turning tabs off.
+#. Title of the dialog shown before turning desktop tabs on or off.
+msgid "Restart Tyne?"
+msgstr "Iš naujo paleisti Tyne?"
+
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
 msgstr "Jei persigalvosite, atkurkite jas nustatymų skyriuje „Ištrintos personos“."
@@ -1592,6 +1641,10 @@ msgstr "Nustatyti kaip aktyvią personą"
 #. Small section heading in the signals-everywhere panel, above the signals that can be set in every chat at once. {count} is how many chats a click would change.
 msgid "Set everywhere ({count, plural, one {# chat} other {# chats}})"
 msgstr "Nustatyti visur ({count, plural, one {# pokalbis} few {# pokalbiai} many {# pokalbio} other {# pokalbių}})"
+
+#. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
+msgid "Set on messages that Tyne sends, such as when someone joins."
+msgstr "Nustatoma žinutėms, kurias siunčia Tyne, pvz., kai kas nors prisijungia."
 
 #. Tooltip and accessible label on a signal in the signals-everywhere panel. Clicking it turns this signal on in every chat where you have a signal on, and your other signals there off. {label} is the signal name, such as Sleeping.
 msgid "Set {label} everywhere"
@@ -1729,6 +1782,10 @@ msgstr "Siūloma"
 msgid "Supports PluralKit system export files"
 msgstr "Palaiko „PluralKit“ sistemos eksporto failus"
 
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Tyne restarts to apply this."
+msgstr "Visų paskyrų, prie kurių esate prisijungę, kortelės rodomos vienoje juostoje, o spustelėjus kortelę perjungiama į jos paskyrą. Tyne paleidžiamas iš naujo, kad būtų pritaikytas šis pakeitimas."
+
 #. Label of the field for a new proxy tag in the import review
 msgctxt "persona-import-field"
 msgid "Tag"
@@ -1845,6 +1902,10 @@ msgstr "Filtro {name} nėra."
 msgid "There's no tag called {name}."
 msgstr "Žymos {name} nėra."
 
+#. Shown above the list of CSS attributes in the "Reference" tab of the quick CSS editor.
+msgid "These attributes don't change between Tyne updates."
+msgstr "Šie atributai nesikeičia tarp Tyne atnaujinimų."
+
 #. Explanation at the top of the import review. {productName} is the app name
 msgid "These look like personas you already have in {productName}. For each one, pick what {productName} should have. Not sure? Leave it as it is: nothing changes."
 msgstr "Panašu, kad šias personas jau turite tarp savo „{productName}“ personų. Kiekvienai pasirinkite, kurią versiją turės „{productName}“. Nesate tikri? Palikite kaip yra: niekas nepasikeis."
@@ -1861,9 +1922,17 @@ msgstr "Šis .zip failas nėra „{productName}“ personų eksportas."
 msgid "This archive was made by a newer version of Tyne. Update the app and try again."
 msgstr "Šis archyvas sukurtas naujesne „Tyne“ versija. Atnaujinkite programą ir bandykite dar kartą."
 
+#. Notice shown when the browser refuses to store app data and the app keeps it in memory for this tab.
+msgid "This browser can't save Tyne's data. You'll need to sign in again after you close it."
+msgstr "Ši naršyklė negali išsaugoti Tyne duomenų. Ją uždarius reikės prisijungti iš naujo."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "To negalima atšaukti. Ja sukurtos žinutės vis tiek rodo, kuri komanda jas sukūrė."
+
+#. Problem shown in the quick CSS editor on a generated class name. [data-flx] is CSS code and stays in English.
+msgid "This class name changes with every Tyne update. Use a [data-flx] selector."
+msgstr "Šios klasės pavadinimas keičiasi su kiekvienu Tyne atnaujinimu. Naudokite [data-flx] selektorių."
 
 #. Empty state text in the Commands tab.
 msgid "This community doesn't have any commands yet."
@@ -1876,6 +1945,18 @@ msgstr "Šis jaustukas jau pridėtas kaip parašo jaustukas"
 msgid "This is a preview of how your display tag will look in chat."
 msgstr "Tai peržiūra, kaip jūsų rodoma žyma atrodys pokalbyje."
 
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+msgid "This message looks like it contains a Tyne app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Tyne programėlės prieigos raktas. Bet kas, kas jį pamatys, galės naudotis jūsų paskyra per tą programėlę. Vis tiek siųsti?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+msgid "This message looks like it contains a Tyne bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Tyne roboto prieigos raktas. Bet kas, kas jį pamatys, galės valdyti jūsų robotą. Vis tiek siųsti?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+msgid "This message looks like it contains a Tyne login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Tyne prisijungimo raktas. Bet kas, kas jį pamatys, galės prisijungti jūsų vardu. Vis tiek siųsti?"
+
 #. Problem in a community command script: a syntax error at the position given before this text.
 msgid "This part can't be read."
 msgstr "Šios dalies nepavyksta perskaityti."
@@ -1887,9 +1968,17 @@ msgstr "Ši dalis sustojo dėl klaidos."
 msgid "This persona’s profile is private."
 msgstr "Šios personos profilis yra privatus."
 
+#. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
+msgid "This stage can't be joined from this connection yet. Reload Tyne and try again."
+msgstr "Per šį ryšį prie šios scenos dar negalima prisijungti. Iš naujo įkelkite Tyne ir bandykite dar kartą."
+
 #. Shown instead of the preview when a command script produces no text.
 msgid "This would post nothing, so the command would fail."
 msgstr "Nieko nebūtų paskelbta, todėl komandos nepavyktų įvykdyti."
+
+#. Error in the import-template form when the desktop app loaded the template from the third-party platform named by {theOtherPlatform} but its contents were not in the expected shape.
+msgid "This {theOtherPlatform} template couldn't be read. It may use a format Tyne doesn't support yet."
+msgstr "Šablono iš {theOtherPlatform} nepavyko nuskaityti. Gali būti, kad jis naudoja formatą, kurio Tyne dar nepalaiko."
 
 #. Sentence under the signal bar editor description. The globe panel opens from the globe button at the end of the signal bar.
 msgid "Ticked signals can also be set in every chat at once, from the globe panel."
@@ -1926,6 +2015,22 @@ msgstr "Išjungti {name}"
 msgid "Turn on signal bar"
 msgstr "Įjungti signalų juostą"
 
+#. Problem shown in the quick CSS editor on a web address that the app is not allowed to load. Assets are files uploaded under "Assets".
+msgid "Tyne blocked loading {url}. Upload it as an asset."
+msgstr "Tyne užblokavo {url} įkėlimą. Įkelkite jį kaip išteklių."
+
+#. Problem shown in the quick CSS editor on an image address on a site the person has not trusted. Assets are files uploaded under "Assets". Trusting a site lets quick CSS and themes load images from it.
+msgid "Tyne blocked loading {url}. Upload the file as an asset, or trust the site it's on."
+msgstr "Tyne užblokavo {url} įkėlimą. Įkelkite failą kaip išteklių arba pasitikėkite svetaine, kurioje jis yra."
+
+#. Problem shown in the quick CSS editor on a reference to an uploaded theme asset that does not exist.
+msgid "Tyne can't find the asset \"{name}\"."
+msgstr "Tyne neranda ištekliaus „{name}“."
+
+#. Problem shown in the quick CSS editor on a reference to a file on the computer that Fluxer cannot read.
+msgid "Tyne can't find the file \"{path}\"."
+msgstr "Tyne neranda failo „{path}“."
+
 #. Error when the folder for copies of favorites is gone, for example an unplugged drive.
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "„Tyne“ neranda aplanko. Vėl prijunkite diską arba pasirinkite kitą aplanką."
@@ -1938,13 +2043,50 @@ msgstr "„Tyne“ neranda šio aplanko. Kai aplankas vėl bus pasiekiamas, temo
 msgid "Tyne can't open this folder. Import it again to keep watching it."
 msgstr "„Tyne“ negali atidaryti šio aplanko. Importuokite jį dar kartą, kad galėtumėte toliau stebėti."
 
+#. Error toast in "Your themes" when the chosen theme folder cannot be opened.
+msgid "Tyne can't read this folder."
+msgstr "Tyne negali perskaityti šio aplanko."
+
+#. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
+msgid "Tyne couldn't apply this CSS. Check it for a broken comment, string or bracket."
+msgstr "Tyne nepavyko pritaikyti šio CSS. Patikrinkite, ar nėra sugadinto komentaro, simbolių eilutės ar skliausto."
+
+#. Error shown in the desktop app when a passkey prompt starts but no security key is connected to the computer.
+msgid "Tyne couldn't find a security key on this computer. Connect your security key and try again, or open Tyne in your web browser and use your passkey there."
+msgstr "Tyne šiame kompiuteryje nerado saugos rakto. Prijunkite saugos raktą ir bandykite dar kartą arba atidarykite Tyne interneto naršyklėje ir naudokite prieigos raktą ten."
+
+#. Reason in a screen share audio toast: the shared app window has no process whose audio can be captured, or that app closed.
+msgctxt "screen-share"
+msgid "Tyne couldn't find the audio of the shared app."
+msgstr "Tyne nepavyko rasti bendrinamos programos garso."
+
+#. Reason in a screen share audio toast: system audio capture could not exclude the voice call itself, so audio was left out to avoid an echo.
+msgctxt "screen-share"
+msgid "Tyne couldn't keep your call out of the shared audio."
+msgstr "Tyne nepavyko atskirti jūsų skambučio nuo bendrinamo garso."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "„Tyne“ nepavyko atidaryti šios nuorodos."
 
+#. Reason in a screen share audio toast: the operating system denied audio capture.
+msgctxt "screen-share"
+msgid "Tyne doesn't have permission to capture audio."
+msgstr "Tyne neturi leidimo įrašyti garso."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "„Tyne“ neleidžiama rašyti į šį aplanką. Pasirinkite kitą aplanką arba pakeiskite jo leidimus."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
+msgid "Tyne needs to restart to apply this change."
+msgstr "Tyne reikia paleisti iš naujo, kad būtų pritaikytas šis pakeitimas."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
+msgid "Tyne needs to restart to apply this change. Your call will end."
+msgstr "Tyne reikia paleisti iš naujo, kad būtų pritaikytas šis pakeitimas. Jūsų skambutis baigsis."
 
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
@@ -1953,6 +2095,14 @@ msgstr "Tyne atsidarys pati. Prisijunkite – ir viskas."
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Tyne kiekvieną mėgstamą elementą įrašo kaip failą jūsų pasirinktame aplanke ir atnaujina aplanką, kai pridedate ar pašalinate mėgstamiausius. Jei mėgstamo elemento originalus failas nebepasiekiamas, galite jį atkurti iš šios kopijos."
+
+#. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
+msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
+msgstr "Tyne programėlė buvo atnaujinta, kol buvo atidaryta. Paleiskite Tyne iš naujo, kad užbaigtumėte naujinimą."
+
+#. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
+msgid "Tyne won't load {count, plural, one {# file} other {# files}} that this theme links to on other sites."
+msgstr "Tyne neįkels {count, plural, one {# failo} few {# failų} many {# failų} other {# failų}} iš kitų svetainių, į kurias nukreipia ši tema."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."

@@ -10,6 +10,10 @@ msgstr ""
 msgid "(Prefix: {0})"
 msgstr "(Unlapi: {0})"
 
+#. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
+msgid "--{name} isn't a Tyne variable and isn't set anywhere in your CSS."
+msgstr "Ang --{name} ay hindi variable ng Tyne at hindi naka-set kahit saan sa CSS mo."
+
 #. Install step on Linux for .deb and .rpm packages.
 msgid "<0>.deb or .rpm:</0> open the file you downloaded and click <1>Install</1>."
 msgstr "<0>.deb o .rpm:</0> buksan ang file na na-download mo at i-click ang <1>Install</1>."
@@ -231,6 +235,10 @@ msgstr "Ibalik"
 msgid "Bringing back"
 msgstr "Ibabalik"
 
+#. Shown during a voice call when sound from the call stopped reaching the speakers or headphones and the app reopened the audio output device to fix it. The call itself keeps going.
+msgid "Call audio stopped playing, so Tyne restarted your output device."
+msgstr "Huminto ang audio ng call, kaya ni-restart ng Tyne ang output device mo."
+
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 msgid "Came back without {items}: another persona has them now."
@@ -244,6 +252,10 @@ msgstr "Puwedeng i-set kahit saan nang sabay-sabay"
 msgctxt "macos-first-open-dialog"
 msgid "Cancel"
 msgstr "Cancel"
+
+#. Completion in the quick CSS editor that inserts a :root rule, where theme variables are set.
+msgid "Change Tyne variables"
+msgstr "Baguhin ang mga variable ng Tyne"
 
 #. Generic action label that opens the persona picker.
 msgid "Change persona"
@@ -872,6 +884,10 @@ msgstr "Panatilihin ang dalawa"
 msgid "Keep reviewing"
 msgstr "Magpatuloy sa pagsusuri"
 
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+msgid "Keep several accounts signed in at once, on Tyne and on other instances, with an account bar, an account switcher and one inbox for all of them. Tyne restarts to turn this on or off."
+msgstr "Manatiling naka-sign in sa maraming account nang sabay, sa Tyne at sa ibang mga instance, na may account bar, account switcher, at iisang inbox para sa lahat. Nagre-restart ang Tyne para i-on o i-off ito."
+
 #. Badge on a collapsed persona in the import review: the file's version is added next to the app's
 msgid "Keeping both"
 msgstr "Pananatilihin ang dalawa"
@@ -1008,9 +1024,33 @@ msgstr "Higit pang impormasyon"
 msgid "Most used"
 msgstr "Pinakaginagamit"
 
+#. Button in the quick CSS editor window that moves the editor back into a panel inside the app.
+msgid "Move back into Tyne"
+msgstr "Ibalik sa loob ng Tyne"
+
 #. Context menu action on a tab, or on a group of tabs, in the desktop app. Takes the tab out of this window and opens it in a window of its own.
 msgid "Move to new window"
 msgstr "Ilipat sa bagong window"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+msgid "Multiple accounts could not start because Tyne could not open its storage on this device."
+msgstr "Hindi nakapagsimula ang Maraming account dahil hindi mabuksan ng Tyne ang storage nito sa device na ito."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+msgid "Multiple accounts could not start because settings from an older version of Tyne are still waiting to be restored."
+msgstr "Hindi nakapagsimula ang Maraming account dahil naghihintay pang maibalik ang mga setting mula sa mas lumang bersyon ng Tyne."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+msgid "Multiple accounts could not start because this version of Tyne does not support them yet. Update Tyne and try again."
+msgstr "Hindi nakapagsimula ang Maraming account dahil hindi pa ito sinusuportahan ng bersyong ito ng Tyne. I-update ang Tyne at subukan ulit."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+msgid "Multiple accounts could not start because your accounts have not finished moving into Tyne's storage on this device."
+msgstr "Hindi nakapagsimula ang Maraming account dahil hindi pa tapos ilipat ang mga account mo sa storage ng Tyne sa device na ito."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+msgid "Multiple accounts could not start this time. Tyne will try again the next time it opens."
+msgstr "Hindi nakapagsimula ang Maraming account ngayon. Susubukan ulit ng Tyne sa susunod na pagbukas nito."
 
 #. Sort choice in community emoji settings: emojis in alphabetical order.
 #. Sort order of the Personas list: alphabetical by name.
@@ -1175,6 +1215,10 @@ msgstr "Iisang persona para sa lahat ng channel."
 #. Note in the persona picker when personas are remembered per channel. The persona picked here is used in the current channel only.
 msgid "Only for this channel"
 msgstr "Para sa channel na ito lang"
+
+#. Warning in Settings > Themes and in the modal that applies a shared theme. Trusting a site lets quick CSS and themes load images from it, and CSS can make the browser load different images depending on what the app shows.
+msgid "Only trust sites you know. A site you trust can see your IP address, when you have Tyne open and some of what's on your screen."
+msgstr "Magtiwala lang sa mga site na kilala mo. Makikita ng site na pinagkakatiwalaan mo ang IP address mo, kung kailan bukas ang Tyne mo at ang ilan sa nasa screen mo."
 
 #. Helper description for private persona visibility
 msgid "Only visible to you. Others cannot view this persona’s full bio or profile details."
@@ -1480,6 +1524,11 @@ msgstr "I-reset ang signal para sa lahat"
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "I-reset ang mga bilang ng {name}? Hindi na ito mababawi."
 
+#. Desktop tabs. Title of the dialog shown before turning tabs off.
+#. Title of the dialog shown before turning desktop tabs on or off.
+msgid "Restart Tyne?"
+msgstr "I-restart ang Tyne?"
+
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
 msgstr "Maibabalik mo sila mula sa Mga na-delete na persona sa Mga Setting kung magbago ang isip mo."
@@ -1592,6 +1641,10 @@ msgstr "Itakda bilang aktibong persona"
 #. Small section heading in the signals-everywhere panel, above the signals that can be set in every chat at once. {count} is how many chats a click would change.
 msgid "Set everywhere ({count, plural, one {# chat} other {# chats}})"
 msgstr "I-set kahit saan ({count, plural, one {# chat} other {# chat}})"
+
+#. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
+msgid "Set on messages that Tyne sends, such as when someone joins."
+msgstr "Nakatakda sa mga mensaheng ipinapadala ng Tyne, gaya ng kapag may sumali."
 
 #. Tooltip and accessible label on a signal in the signals-everywhere panel. Clicking it turns this signal on in every chat where you have a signal on, and your other signals there off. {label} is the signal name, such as Sleeping.
 msgid "Set {label} everywhere"
@@ -1729,6 +1782,10 @@ msgstr "Iminumungkahi"
 msgid "Supports PluralKit system export files"
 msgstr "Sinusuportahan ang mga export file ng system mula sa PluralKit"
 
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Tyne restarts to apply this."
+msgstr "Nasa iisang bar ang mga tab ng lahat ng naka-sign in mong account, at kapag nag-click ka ng tab, lilipat ka sa account nito. Nagre-restart ang Tyne para mailapat ito."
+
 #. Label of the field for a new proxy tag in the import review
 msgctxt "persona-import-field"
 msgid "Tag"
@@ -1845,6 +1902,10 @@ msgstr "Walang filter na tinatawag na {name}."
 msgid "There's no tag called {name}."
 msgstr "Walang tag na tinatawag na {name}."
 
+#. Shown above the list of CSS attributes in the "Reference" tab of the quick CSS editor.
+msgid "These attributes don't change between Tyne updates."
+msgstr "Hindi nagbabago ang mga attribute na ito sa pagitan ng mga update ng Tyne."
+
 #. Explanation at the top of the import review. {productName} is the app name
 msgid "These look like personas you already have in {productName}. For each one, pick what {productName} should have. Not sure? Leave it as it is: nothing changes."
 msgstr "Mukhang mga persona mo na ang mga ito sa {productName}. Sa bawat isa, piliin kung ano ang dapat nasa {productName}. Hindi sigurado? Hayaan lang ito: walang magbabago."
@@ -1861,9 +1922,17 @@ msgstr "Hindi export ng persona mula sa {productName} ang .zip file na ito."
 msgid "This archive was made by a newer version of Tyne. Update the app and try again."
 msgstr "Ginawa ang archive na ito ng mas bagong bersyon ng Tyne. I-update ang app at subukan ulit."
 
+#. Notice shown when the browser refuses to store app data and the app keeps it in memory for this tab.
+msgid "This browser can't save Tyne's data. You'll need to sign in again after you close it."
+msgstr "Hindi kayang i-save ng browser na ito ang data ng Tyne. Kailangan mong mag-sign in ulit pagkatapos mo itong isara."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "Hindi na ito mababawi. Makikita pa rin sa mga mensaheng ginawa nito kung aling command ang gumawa sa kanila."
+
+#. Problem shown in the quick CSS editor on a generated class name. [data-flx] is CSS code and stays in English.
+msgid "This class name changes with every Tyne update. Use a [data-flx] selector."
+msgstr "Nagbabago ang class name na ito sa bawat update ng Tyne. Gumamit ng [data-flx] na selector."
 
 #. Empty state text in the Commands tab.
 msgid "This community doesn't have any commands yet."
@@ -1876,6 +1945,18 @@ msgstr "Naidagdag na ang emoji na ito bilang natatanging emoji"
 msgid "This is a preview of how your display tag will look in chat."
 msgstr "Ito ang preview ng magiging hitsura ng iyong ipinapakitang tag sa chat."
 
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+msgid "This message looks like it contains a Tyne app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "Mukhang may app access token ng Tyne ang mensaheng ito. Puwedeng gamitin ng sinumang makakita nito ang account mo sa pamamagitan ng app na iyon. Ipadala pa rin?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+msgid "This message looks like it contains a Tyne bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "Mukhang may bot token ng Tyne ang mensaheng ito. Puwedeng kontrolin ng sinumang makakita nito ang bot mo. Ipadala pa rin?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+msgid "This message looks like it contains a Tyne login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "Mukhang may login token ng Tyne ang mensaheng ito. Puwedeng mag-sign in bilang ikaw ang sinumang makakita nito. Ipadala pa rin?"
+
 #. Problem in a community command script: a syntax error at the position given before this text.
 msgid "This part can't be read."
 msgstr "Hindi mabasa ang bahaging ito."
@@ -1887,9 +1968,17 @@ msgstr "Huminto nang may error ang bahaging ito."
 msgid "This persona’s profile is private."
 msgstr "Pribado ang profile ng personang ito."
 
+#. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
+msgid "This stage can't be joined from this connection yet. Reload Tyne and try again."
+msgstr "Hindi pa masasalihan ang stage na ito mula sa koneksyong ito. I-reload ang Tyne at subukan ulit."
+
 #. Shown instead of the preview when a command script produces no text.
 msgid "This would post nothing, so the command would fail."
 msgstr "Walang maipo-post dito, kaya mabibigo ang command."
+
+#. Error in the import-template form when the desktop app loaded the template from the third-party platform named by {theOtherPlatform} but its contents were not in the expected shape.
+msgid "This {theOtherPlatform} template couldn't be read. It may use a format Tyne doesn't support yet."
+msgstr "Hindi mabasa ang template na ito mula sa {theOtherPlatform}. Baka gumagamit ito ng format na hindi pa sinusuportahan ng Tyne."
 
 #. Sentence under the signal bar editor description. The globe panel opens from the globe button at the end of the signal bar.
 msgid "Ticked signals can also be set in every chat at once, from the globe panel."
@@ -1926,6 +2015,22 @@ msgstr "I-off para kay {name}"
 msgid "Turn on signal bar"
 msgstr "I-on ang hanay ng signal"
 
+#. Problem shown in the quick CSS editor on a web address that the app is not allowed to load. Assets are files uploaded under "Assets".
+msgid "Tyne blocked loading {url}. Upload it as an asset."
+msgstr "Hinarang ng Tyne ang pag-load ng {url}. I-upload ito bilang asset."
+
+#. Problem shown in the quick CSS editor on an image address on a site the person has not trusted. Assets are files uploaded under "Assets". Trusting a site lets quick CSS and themes load images from it.
+msgid "Tyne blocked loading {url}. Upload the file as an asset, or trust the site it's on."
+msgstr "Hinarang ng Tyne ang pag-load ng {url}. I-upload ang file bilang asset, o pagkatiwalaan ang site kung saan ito naroon."
+
+#. Problem shown in the quick CSS editor on a reference to an uploaded theme asset that does not exist.
+msgid "Tyne can't find the asset \"{name}\"."
+msgstr "Hindi mahanap ng Tyne ang asset na \"{name}\"."
+
+#. Problem shown in the quick CSS editor on a reference to a file on the computer that Fluxer cannot read.
+msgid "Tyne can't find the file \"{path}\"."
+msgstr "Hindi mahanap ng Tyne ang file na \"{path}\"."
+
 #. Error when the folder for copies of favorites is gone, for example an unplugged drive.
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Hindi mahanap ng Tyne ang folder. Ikonekta ulit ang drive o pumili ng ibang folder."
@@ -1938,13 +2043,50 @@ msgstr "Hindi mahanap ng Tyne ang folder na ito. Ilo-load ulit nito ang mga tema
 msgid "Tyne can't open this folder. Import it again to keep watching it."
 msgstr "Hindi mabuksan ng Tyne ang folder na ito. I-import ito ulit para patuloy itong mabantayan."
 
+#. Error toast in "Your themes" when the chosen theme folder cannot be opened.
+msgid "Tyne can't read this folder."
+msgstr "Hindi mabasa ng Tyne ang folder na ito."
+
+#. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
+msgid "Tyne couldn't apply this CSS. Check it for a broken comment, string or bracket."
+msgstr "Hindi mailapat ng Tyne ang CSS na ito. Tingnan kung may sirang comment, string o bracket."
+
+#. Error shown in the desktop app when a passkey prompt starts but no security key is connected to the computer.
+msgid "Tyne couldn't find a security key on this computer. Connect your security key and try again, or open Tyne in your web browser and use your passkey there."
+msgstr "Walang mahanap na security key ang Tyne sa computer na ito. Ikonekta ang security key mo at subukan ulit, o buksan ang Tyne sa web browser mo at doon gamitin ang passkey mo."
+
+#. Reason in a screen share audio toast: the shared app window has no process whose audio can be captured, or that app closed.
+msgctxt "screen-share"
+msgid "Tyne couldn't find the audio of the shared app."
+msgstr "Hindi mahanap ng Tyne ang audio ng ibinabahaging app."
+
+#. Reason in a screen share audio toast: system audio capture could not exclude the voice call itself, so audio was left out to avoid an echo.
+msgctxt "screen-share"
+msgid "Tyne couldn't keep your call out of the shared audio."
+msgstr "Hindi maihiwalay ng Tyne ang call mo sa ibinabahaging audio."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Hindi nabuksan ng Tyne ang link na ito."
 
+#. Reason in a screen share audio toast: the operating system denied audio capture.
+msgctxt "screen-share"
+msgid "Tyne doesn't have permission to capture audio."
+msgstr "Walang pahintulot ang Tyne na mag-capture ng audio."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Walang pahintulot ang Tyne na magsulat sa folder na ito. Pumili ng ibang folder o baguhin ang mga pahintulot nito."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
+msgid "Tyne needs to restart to apply this change."
+msgstr "Kailangang mag-restart ng Tyne para mailapat ang pagbabagong ito."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
+msgid "Tyne needs to restart to apply this change. Your call will end."
+msgstr "Kailangang mag-restart ng Tyne para mailapat ang pagbabagong ito. Matatapos ang tawag mo."
 
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
@@ -1953,6 +2095,14 @@ msgstr "Kusang magbubukas ang Tyne. Mag-sign in at tapos ka na."
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Sine-save ng Tyne ang bawat favorite bilang file sa folder na pipiliin mo at ina-update ang folder kapag nagdagdag o nag-alis ka ng favorite. Kung hindi na available ang orihinal na file ng isang favorite, maaari mo itong i-restore mula sa kopyang ito."
+
+#. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
+msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
+msgstr "Na-update ang Tyne habang nakabukas ito. I-restart ang Tyne para matapos ang pag-update."
+
+#. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
+msgid "Tyne won't load {count, plural, one {# file} other {# files}} that this theme links to on other sites."
+msgstr "Hindi ilo-load ng Tyne ang {count, plural, one {# file} other {# file}} na naka-link ng temang ito sa ibang site."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."

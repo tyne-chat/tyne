@@ -10,6 +10,10 @@ msgstr ""
 msgid "(Prefix: {0})"
 msgstr "(Πρόθεμα: {0})"
 
+#. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
+msgid "--{name} isn't a Tyne variable and isn't set anywhere in your CSS."
+msgstr "Το --{name} δεν είναι μεταβλητή του Tyne και δεν έχει οριστεί πουθενά στο CSS σας."
+
 #. Install step on Linux for .deb and .rpm packages.
 msgid "<0>.deb or .rpm:</0> open the file you downloaded and click <1>Install</1>."
 msgstr "<0>.deb ή .rpm:</0> ανοίξτε το αρχείο που κατεβάσατε και κάντε κλικ στην <1>Εγκατάσταση</1>."
@@ -231,6 +235,10 @@ msgstr "Επαναφορά"
 msgid "Bringing back"
 msgstr "Επανέρχεται"
 
+#. Shown during a voice call when sound from the call stopped reaching the speakers or headphones and the app reopened the audio output device to fix it. The call itself keeps going.
+msgid "Call audio stopped playing, so Tyne restarted your output device."
+msgstr "Ο ήχος της κλήσης σταμάτησε να αναπαράγεται, οπότε το Tyne επανεκκίνησε τη συσκευή εξόδου σας."
+
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 #. Import warning for a restored persona whose proxy tags or signature emojis another persona took meanwhile
 msgid "Came back without {items}: another persona has them now."
@@ -244,6 +252,10 @@ msgstr "Μπορεί να οριστεί παντού με μία κίνηση"
 msgctxt "macos-first-open-dialog"
 msgid "Cancel"
 msgstr "Ακύρωση"
+
+#. Completion in the quick CSS editor that inserts a :root rule, where theme variables are set.
+msgid "Change Tyne variables"
+msgstr "Αλλαγή μεταβλητών Tyne"
 
 #. Generic action label that opens the persona picker.
 msgid "Change persona"
@@ -872,6 +884,10 @@ msgstr "Κράτησε και τις δύο"
 msgid "Keep reviewing"
 msgstr "Συνέχεια ελέγχου"
 
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+msgid "Keep several accounts signed in at once, on Tyne and on other instances, with an account bar, an account switcher and one inbox for all of them. Tyne restarts to turn this on or off."
+msgstr "Μείνετε συνδεδεμένοι σε πολλούς λογαριασμούς ταυτόχρονα, στο Tyne και σε άλλες εγκαταστάσεις, με μια γραμμή λογαριασμών, έναν εναλλάκτη λογαριασμών και ένα κοινό εισερχόμενο για όλους. Το Tyne κάνει επανεκκίνηση για να το ενεργοποιήσει ή να το απενεργοποιήσει."
+
 #. Badge on a collapsed persona in the import review: the file's version is added next to the app's
 msgid "Keeping both"
 msgstr "Κρατιούνται και οι δύο"
@@ -1008,9 +1024,33 @@ msgstr "Περισσότερες πληροφορίες"
 msgid "Most used"
 msgstr "Οι πιο χρησιμοποιημένες"
 
+#. Button in the quick CSS editor window that moves the editor back into a panel inside the app.
+msgid "Move back into Tyne"
+msgstr "Επιστροφή στο Tyne"
+
 #. Context menu action on a tab, or on a group of tabs, in the desktop app. Takes the tab out of this window and opens it in a window of its own.
 msgid "Move to new window"
 msgstr "Μετακίνηση σε νέο παράθυρο"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+msgid "Multiple accounts could not start because Tyne could not open its storage on this device."
+msgstr "Οι πολλαπλοί λογαριασμοί δεν μπόρεσαν να ξεκινήσουν επειδή το Tyne δεν μπόρεσε να ανοίξει τον χώρο αποθήκευσής του σε αυτή τη συσκευή."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+msgid "Multiple accounts could not start because settings from an older version of Tyne are still waiting to be restored."
+msgstr "Οι πολλαπλοί λογαριασμοί δεν μπόρεσαν να ξεκινήσουν επειδή ρυθμίσεις από παλαιότερη έκδοση του Tyne περιμένουν ακόμη να επαναφερθούν."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+msgid "Multiple accounts could not start because this version of Tyne does not support them yet. Update Tyne and try again."
+msgstr "Οι πολλαπλοί λογαριασμοί δεν μπόρεσαν να ξεκινήσουν επειδή αυτή η έκδοση του Tyne δεν τους υποστηρίζει ακόμη. Ενημερώστε το Tyne και δοκιμάστε ξανά."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+msgid "Multiple accounts could not start because your accounts have not finished moving into Tyne's storage on this device."
+msgstr "Οι πολλαπλοί λογαριασμοί δεν μπόρεσαν να ξεκινήσουν επειδή οι λογαριασμοί σας δεν έχουν ολοκληρώσει τη μεταφορά στον χώρο αποθήκευσης του Tyne σε αυτή τη συσκευή."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+msgid "Multiple accounts could not start this time. Tyne will try again the next time it opens."
+msgstr "Οι πολλαπλοί λογαριασμοί δεν μπόρεσαν να ξεκινήσουν αυτή τη φορά. Το Tyne θα δοκιμάσει ξανά την επόμενη φορά που θα ανοίξει."
 
 #. Sort choice in community emoji settings: emojis in alphabetical order.
 #. Sort order of the Personas list: alphabetical by name.
@@ -1175,6 +1215,10 @@ msgstr "Μία persona για όλα τα κανάλια."
 #. Note in the persona picker when personas are remembered per channel. The persona picked here is used in the current channel only.
 msgid "Only for this channel"
 msgstr "Μόνο για αυτό το κανάλι"
+
+#. Warning in Settings > Themes and in the modal that applies a shared theme. Trusting a site lets quick CSS and themes load images from it, and CSS can make the browser load different images depending on what the app shows.
+msgid "Only trust sites you know. A site you trust can see your IP address, when you have Tyne open and some of what's on your screen."
+msgstr "Να εμπιστεύεστε μόνο ιστότοπους που γνωρίζετε. Ένας ιστότοπος που εμπιστεύεστε μπορεί να δει τη διεύθυνση IP σας, πότε έχετε ανοιχτό το Tyne και μέρος από όσα εμφανίζονται στην οθόνη σας."
 
 #. Helper description for private persona visibility
 msgid "Only visible to you. Others cannot view this persona’s full bio or profile details."
@@ -1480,6 +1524,11 @@ msgstr "Επαναφορά σήματος για όλους"
 msgid "Reset the counts of {name}? This can't be undone."
 msgstr "Επαναφορά των μετρήσεων του {name}; Αυτό δεν αναιρείται."
 
+#. Desktop tabs. Title of the dialog shown before turning tabs off.
+#. Title of the dialog shown before turning desktop tabs on or off.
+msgid "Restart Tyne?"
+msgstr "Επανεκκίνηση του Tyne;"
+
 #. Explanation of the "Still deleted" line of the import result
 msgid "Restore them from Deleted personas in Settings if you change your mind."
 msgstr "Αν αλλάξετε γνώμη, επαναφέρετέ τες από τις «Διαγραμμένες persona» στις Ρυθμίσεις."
@@ -1592,6 +1641,10 @@ msgstr "Ορισμός ως ενεργής persona"
 #. Small section heading in the signals-everywhere panel, above the signals that can be set in every chat at once. {count} is how many chats a click would change.
 msgid "Set everywhere ({count, plural, one {# chat} other {# chats}})"
 msgstr "Ορισμός παντού ({count, plural, one {# συνομιλία} other {# συνομιλίες}})"
+
+#. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
+msgid "Set on messages that Tyne sends, such as when someone joins."
+msgstr "Ορίζεται σε μηνύματα που στέλνει το Tyne, π.χ. όταν κάποιος μπαίνει."
 
 #. Tooltip and accessible label on a signal in the signals-everywhere panel. Clicking it turns this signal on in every chat where you have a signal on, and your other signals there off. {label} is the signal name, such as Sleeping.
 msgid "Set {label} everywhere"
@@ -1729,6 +1782,10 @@ msgstr "Προτεινόμενα"
 msgid "Supports PluralKit system export files"
 msgstr "Υποστηρίζει αρχεία εξαγωγής συστήματος PluralKit"
 
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Tyne restarts to apply this."
+msgstr "Οι καρτέλες όλων των συνδεδεμένων λογαριασμών σας βρίσκονται σε μία γραμμή και, όταν κάνετε κλικ σε μια καρτέλα, γίνεται εναλλαγή στον λογαριασμό της. Το Tyne κάνει επανεκκίνηση για να εφαρμόσει την αλλαγή."
+
 #. Label of the field for a new proxy tag in the import review
 msgctxt "persona-import-field"
 msgid "Tag"
@@ -1845,6 +1902,10 @@ msgstr "Δεν υπάρχει φίλτρο με το όνομα {name}."
 msgid "There's no tag called {name}."
 msgstr "Δεν υπάρχει ετικέτα με το όνομα {name}."
 
+#. Shown above the list of CSS attributes in the "Reference" tab of the quick CSS editor.
+msgid "These attributes don't change between Tyne updates."
+msgstr "Αυτά τα χαρακτηριστικά δεν αλλάζουν μεταξύ ενημερώσεων του Tyne."
+
 #. Explanation at the top of the import review. {productName} is the app name
 msgid "These look like personas you already have in {productName}. For each one, pick what {productName} should have. Not sure? Leave it as it is: nothing changes."
 msgstr "Αυτά τα μέλη μοιάζουν με persona που έχετε ήδη στο {productName}. Για καθένα, επιλέξτε τι θα έχει το {productName}. Έχετε αμφιβολίες; Αφήστε το όπως είναι: δεν αλλάζει τίποτα."
@@ -1861,9 +1922,17 @@ msgstr "Αυτό το αρχείο .zip δεν είναι εξαγωγή persona
 msgid "This archive was made by a newer version of Tyne. Update the app and try again."
 msgstr "Αυτό το αρχείο συμπίεσης δημιουργήθηκε από νεότερη έκδοση του Tyne. Ενημερώστε την εφαρμογή και δοκιμάστε ξανά."
 
+#. Notice shown when the browser refuses to store app data and the app keeps it in memory for this tab.
+msgid "This browser can't save Tyne's data. You'll need to sign in again after you close it."
+msgstr "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να αποθηκεύσει τα δεδομένα του Tyne. Θα πρέπει να συνδεθείτε ξανά αφού το κλείσετε."
+
 #. Body of the dialog confirming that a command is deleted.
 msgid "This can't be undone. Messages made with it still show which command made them."
 msgstr "Αυτό δεν μπορεί να αναιρεθεί. Τα μηνύματα που δημιουργήθηκαν με αυτήν εξακολουθούν να δείχνουν ποια εντολή τα δημιούργησε."
+
+#. Problem shown in the quick CSS editor on a generated class name. [data-flx] is CSS code and stays in English.
+msgid "This class name changes with every Tyne update. Use a [data-flx] selector."
+msgstr "Αυτό το όνομα κλάσης αλλάζει σε κάθε ενημέρωση του Tyne. Χρησιμοποιήστε έναν επιλογέα [data-flx]."
 
 #. Empty state text in the Commands tab.
 msgid "This community doesn't have any commands yet."
@@ -1876,6 +1945,18 @@ msgstr "Αυτό το emoji έχει ήδη προστεθεί ως χαρακτ
 msgid "This is a preview of how your display tag will look in chat."
 msgstr "Αυτή είναι μια προεπισκόπηση του πώς θα φαίνεται η ετικέτα εμφάνισής σας στη συνομιλία."
 
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+msgid "This message looks like it contains a Tyne app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "Αυτό το μήνυμα φαίνεται να περιέχει ένα token πρόσβασης εφαρμογής του Tyne. Όποιος το δει θα μπορούσε να χρησιμοποιήσει τον λογαριασμό σας μέσω αυτής της εφαρμογής. Να σταλεί παρ' όλα αυτά;"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+msgid "This message looks like it contains a Tyne bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "Αυτό το μήνυμα φαίνεται να περιέχει ένα token bot του Tyne. Όποιος το δει θα μπορούσε να ελέγξει το bot σας. Να σταλεί παρ' όλα αυτά;"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+msgid "This message looks like it contains a Tyne login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "Αυτό το μήνυμα φαίνεται να περιέχει ένα token σύνδεσης του Tyne. Όποιος το δει θα μπορούσε να συνδεθεί ως εσείς. Να σταλεί παρ' όλα αυτά;"
+
 #. Problem in a community command script: a syntax error at the position given before this text.
 msgid "This part can't be read."
 msgstr "Αυτό το τμήμα δεν μπορεί να διαβαστεί."
@@ -1887,9 +1968,17 @@ msgstr "Αυτό το τμήμα σταμάτησε με σφάλμα."
 msgid "This persona’s profile is private."
 msgstr "Το προφίλ αυτής της persona είναι ιδιωτικό."
 
+#. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
+msgid "This stage can't be joined from this connection yet. Reload Tyne and try again."
+msgstr "Δεν είναι ακόμη δυνατή η συμμετοχή σε αυτήν τη σκηνή από αυτήν τη σύνδεση. Φορτώστε ξανά το Tyne και δοκιμάστε ξανά."
+
 #. Shown instead of the preview when a command script produces no text.
 msgid "This would post nothing, so the command would fail."
 msgstr "Αυτό δεν θα δημοσίευε τίποτα, οπότε η εντολή θα αποτύγχανε."
+
+#. Error in the import-template form when the desktop app loaded the template from the third-party platform named by {theOtherPlatform} but its contents were not in the expected shape.
+msgid "This {theOtherPlatform} template couldn't be read. It may use a format Tyne doesn't support yet."
+msgstr "Δεν ήταν δυνατή η ανάγνωση αυτού του προτύπου από το {theOtherPlatform}. Μπορεί να χρησιμοποιεί μια μορφή που το Tyne δεν υποστηρίζει ακόμη."
 
 #. Sentence under the signal bar editor description. The globe panel opens from the globe button at the end of the signal bar.
 msgid "Ticked signals can also be set in every chat at once, from the globe panel."
@@ -1926,6 +2015,22 @@ msgstr "Απενεργοποίηση {name}"
 msgid "Turn on signal bar"
 msgstr "Ενεργοποίηση γραμμής σημάτων"
 
+#. Problem shown in the quick CSS editor on a web address that the app is not allowed to load. Assets are files uploaded under "Assets".
+msgid "Tyne blocked loading {url}. Upload it as an asset."
+msgstr "Το Tyne μπλόκαρε τη φόρτωση του {url}. Μεταφορτώστε το ως στοιχείο."
+
+#. Problem shown in the quick CSS editor on an image address on a site the person has not trusted. Assets are files uploaded under "Assets". Trusting a site lets quick CSS and themes load images from it.
+msgid "Tyne blocked loading {url}. Upload the file as an asset, or trust the site it's on."
+msgstr "Το Tyne μπλόκαρε τη φόρτωση του {url}. Μεταφορτώστε το αρχείο ως στοιχείο ή ορίστε ως αξιόπιστο τον ιστότοπο όπου βρίσκεται."
+
+#. Problem shown in the quick CSS editor on a reference to an uploaded theme asset that does not exist.
+msgid "Tyne can't find the asset \"{name}\"."
+msgstr "Το Tyne δεν βρίσκει το στοιχείο «{name}»."
+
+#. Problem shown in the quick CSS editor on a reference to a file on the computer that Fluxer cannot read.
+msgid "Tyne can't find the file \"{path}\"."
+msgstr "Το Tyne δεν βρίσκει το αρχείο «{path}»."
+
 #. Error when the folder for copies of favorites is gone, for example an unplugged drive.
 msgid "Tyne can't find the folder. Reconnect the drive or choose another folder."
 msgstr "Το Tyne δεν βρίσκει τον φάκελο. Συνδέστε ξανά τη μονάδα ή επιλέξτε άλλο φάκελο."
@@ -1938,13 +2043,50 @@ msgstr "Το Tyne δεν βρίσκει αυτόν τον φάκελο. Θα φ�
 msgid "Tyne can't open this folder. Import it again to keep watching it."
 msgstr "Το Tyne δεν μπορεί να ανοίξει αυτόν τον φάκελο. Εισάγετέ τον ξανά για να συνεχίσετε την παρακολούθηση."
 
+#. Error toast in "Your themes" when the chosen theme folder cannot be opened.
+msgid "Tyne can't read this folder."
+msgstr "Το Tyne δεν μπορεί να διαβάσει αυτόν τον φάκελο."
+
+#. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
+msgid "Tyne couldn't apply this CSS. Check it for a broken comment, string or bracket."
+msgstr "Το Tyne δεν μπόρεσε να εφαρμόσει αυτό το CSS. Ελέγξτε το για σχόλιο, συμβολοσειρά ή αγκύλη που δεν έχει κλείσει σωστά."
+
+#. Error shown in the desktop app when a passkey prompt starts but no security key is connected to the computer.
+msgid "Tyne couldn't find a security key on this computer. Connect your security key and try again, or open Tyne in your web browser and use your passkey there."
+msgstr "Το Tyne δεν βρήκε κλειδί ασφαλείας σε αυτόν τον υπολογιστή. Συνδέστε το κλειδί ασφαλείας σας και δοκιμάστε ξανά ή ανοίξτε το Tyne στο πρόγραμμα περιήγησής σας και χρησιμοποιήστε εκεί το κλειδί πρόσβασής σας."
+
+#. Reason in a screen share audio toast: the shared app window has no process whose audio can be captured, or that app closed.
+msgctxt "screen-share"
+msgid "Tyne couldn't find the audio of the shared app."
+msgstr "Το Tyne δεν βρήκε τον ήχο της εφαρμογής που μοιράζεστε."
+
+#. Reason in a screen share audio toast: system audio capture could not exclude the voice call itself, so audio was left out to avoid an echo.
+msgctxt "screen-share"
+msgid "Tyne couldn't keep your call out of the shared audio."
+msgstr "Το Tyne δεν μπόρεσε να κρατήσει την κλήση σας εκτός του κοινόχρηστου ήχου."
+
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 msgid "Tyne couldn't open this link."
 msgstr "Το Tyne δεν μπόρεσε να ανοίξει αυτόν τον σύνδεσμο."
 
+#. Reason in a screen share audio toast: the operating system denied audio capture.
+msgctxt "screen-share"
+msgid "Tyne doesn't have permission to capture audio."
+msgstr "Το Tyne δεν έχει άδεια καταγραφής ήχου."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Το Tyne δεν επιτρέπεται να γράψει σε αυτόν τον φάκελο. Επιλέξτε άλλο φάκελο ή αλλάξτε τα δικαιώματά του."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
+msgid "Tyne needs to restart to apply this change."
+msgstr "Το Tyne πρέπει να κάνει επανεκκίνηση για να εφαρμόσει αυτή την αλλαγή."
+
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
+msgid "Tyne needs to restart to apply this change. Your call will end."
+msgstr "Το Tyne πρέπει να κάνει επανεκκίνηση για να εφαρμόσει αυτή την αλλαγή. Η κλήση σας θα τερματιστεί."
 
 #. Last install step: the app starts after installing.
 msgid "Tyne opens by itself. Sign in and you're done."
@@ -1953,6 +2095,14 @@ msgstr "Το Tyne ανοίγει από μόνο του. Συνδεθείτε κ
 #. Description of the switch that keeps copies of favorites on this computer.
 msgid "Tyne saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
 msgstr "Το Tyne αποθηκεύει κάθε αγαπημένο ως αρχείο σε έναν φάκελο της επιλογής σας και ενημερώνει τον φάκελο όταν προσθέτετε ή αφαιρείτε αγαπημένα. Αν το αρχικό αρχείο ενός αγαπημένου δεν είναι πλέον διαθέσιμο, μπορείτε να το επαναφέρετε από αυτό το αντίγραφο."
+
+#. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
+msgid "Tyne was updated while it was open. Restart Tyne to finish updating."
+msgstr "Το Tyne ενημερώθηκε ενώ ήταν ανοιχτό. Επανεκκινήστε το Tyne για να ολοκληρωθεί η ενημέρωση."
+
+#. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
+msgid "Tyne won't load {count, plural, one {# file} other {# files}} that this theme links to on other sites."
+msgstr "Αυτό το θέμα παραπέμπει σε {count, plural, one {# αρχείο} other {# αρχεία}} σε άλλους ιστότοπους, που το Tyne δεν θα φορτώσει."
 
 #. Placeholder in the empty command script editor. {output} and {tag} are the characters to type; preserve them.
 msgid "Type {output} or {tag} for suggestions."
