@@ -16,8 +16,9 @@ const MULTIPLE_ACCOUNTS_DESCRIPTOR = msg({
 	comment: 'Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.',
 });
 const MULTIPLE_ACCOUNTS_DESCRIPTION_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		'Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off.',
+		'Keep several accounts signed in at once, on Tyne and on other instances, with an account bar, an account switcher and one inbox for all of them. Tyne restarts to turn this on or off.',
 	comment:
 		'Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.',
 });
@@ -46,8 +47,9 @@ const GLOBAL_TABS_DESCRIPTOR = msg({
 		'Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.',
 });
 const GLOBAL_TABS_DESCRIPTION_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		'Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this.',
+		'Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Tyne restarts to apply this.',
 	comment: 'Settings entry description for the desktop setting that shows the tabs of every account in one bar.',
 });
 const NEW_TABS_OPEN_DESCRIPTOR = msg({

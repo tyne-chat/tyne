@@ -14,7 +14,8 @@ import {useState} from 'react';
 const logger = new Logger('DesktopUpdatedNagbar');
 
 const DESKTOP_UPDATED_MESSAGE_DESCRIPTOR = msg({
-	message: 'Fluxer was updated while it was open. Restart Fluxer to finish updating.',
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
+	message: 'Tyne was updated while it was open. Restart Tyne to finish updating.',
 	comment:
 		'Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.',
 });

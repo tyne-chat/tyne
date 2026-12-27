@@ -24,8 +24,9 @@ const PASSKEY_ALREADY_REGISTERED_DESCRIPTOR = msg({
 	comment: 'Error shown when adding a passkey with an authenticator that already holds one for this account.',
 });
 const PASSKEY_NO_AUTHENTICATOR_DESCRIPTOR = msg({
+	// Fork: says Tyne, not upstream's app name (tyne-chat/tyne#1401).
 	message:
-		"Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there.",
+		"Tyne couldn't find a security key on this computer. Connect your security key and try again, or open Tyne in your web browser and use your passkey there.",
 	comment:
 		'Error shown in the desktop app when a passkey prompt starts but no security key is connected to the computer.',
 });
