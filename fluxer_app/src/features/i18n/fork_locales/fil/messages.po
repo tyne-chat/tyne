@@ -2572,10 +2572,6 @@ msgstr "Ginagamit na ng iba ang tag ni {name}"
 msgid "{position} of {total}"
 msgstr "{position} sa {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "Tumigil ang {productName} sa pagsusuri kung inaprubahan ng browser ang pag-sign in na ito. Hindi nawala ang code mo."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} pampubliko, {unlistedCount} hindi nakalista, {privateCount} pribado"
 

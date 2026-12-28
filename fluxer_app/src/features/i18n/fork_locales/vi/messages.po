@@ -2572,10 +2572,6 @@ msgstr "Thẻ của {name} đã được dùng"
 msgid "{position} of {total}"
 msgstr "{position} / {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} đã ngừng kiểm tra xem trình duyệt có phê duyệt đăng nhập này không. Mã của bạn vẫn còn nguyên."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} công khai, {unlistedCount} không được liệt kê, {privateCount} riêng tư"
 

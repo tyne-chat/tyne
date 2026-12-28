@@ -2572,10 +2572,6 @@ msgstr "Oznaka člana {name} već je zauzeta"
 msgid "{position} of {total}"
 msgstr "{position} od {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} je prestao provjeravati je li preglednik odobrio ovu prijavu. Nije izgubio vaš kod."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} javnih, {unlistedCount} nenavedenih, {privateCount} privatnih"
 

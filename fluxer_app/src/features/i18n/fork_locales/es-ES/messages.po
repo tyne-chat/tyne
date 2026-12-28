@@ -2572,10 +2572,6 @@ msgstr "La etiqueta de {name} ya está en uso"
 msgid "{position} of {total}"
 msgstr "{position} de {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} dejó de comprobar si el navegador aprobaba este inicio de sesión. No perdió tu código."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} públicas, {unlistedCount} ocultas, {privateCount} privadas"
 

@@ -2572,10 +2572,6 @@ msgstr "แท็กของ {name} ถูกใช้ไปแล้ว"
 msgid "{position} of {total}"
 msgstr "{position} จาก {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} หยุดตรวจสอบว่าเบราว์เซอร์อนุมัติการลงชื่อเข้านี้หรือไม่ ไม่ได้ลบโค้ดของคุณไป"
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "สาธารณะ {publicCount}, ไม่แสดงในรายการ {unlistedCount}, ส่วนตัว {privateCount}"
 

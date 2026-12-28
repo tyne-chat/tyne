@@ -2572,10 +2572,6 @@ msgstr "{name} adlı üyenin etiketi zaten kullanılıyor"
 msgid "{position} of {total}"
 msgstr "{position}/{total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName}, tarayıcının bu oturum açma işlemini onaylayıp onaylamadığını kontrol etmeyi bıraktı. Kodunuzu kaybetmedi."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} herkese açık, {unlistedCount} liste dışı, {privateCount} gizli"
 

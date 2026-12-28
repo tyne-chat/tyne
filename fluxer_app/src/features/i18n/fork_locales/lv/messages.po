@@ -2572,10 +2572,6 @@ msgstr "Dalībnieka {name} birka jau ir aizņemta"
 msgid "{position} of {total}"
 msgstr "{position} no {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} pārtrauca pārbaudīt, vai pārlūks apstiprināja šo pierakstīšanos. Jūsu kods nav zaudēts."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} publiskas, {unlistedCount} ārpus saraksta, {privateCount} privātas"
 
