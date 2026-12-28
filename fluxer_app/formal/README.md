@@ -43,7 +43,7 @@ value is what the apps do. "Which copy of a message is newer" in the guides of b
 | `AnswerRule` | `version`; `same edit`, `always` | `Answered` | `forkHandleSendAnswer`, `Message.withUpdates` | `forkSettleEdit`, `MessageRepository` |
 | `PageRule` | `version`; `replay`, `replace` | `Paged` | `forkWithoutDeletedMessages`, `forkNewsForPage` | `_forkCatchUpPage` |
 | `OwnEdits` | `on top`; `mixed in` | `Mixed`, `LayMine` | no such thing | `ForkOwnEdits` |
-| `LateSend` | `checked`; `shown` | `lost` in `Answered` | `forkHandleSendAnswer` | `shown`, a known gap (tyne-chat/tyne#1413) |
+| `LateSend` | `asks`; `shown` | `Doubtful` | no such thing: `forkHandleSendAnswer` leaves it to the page | `ForkOvertakenSends` |
 
 Each `tla/*.cfg` is one question. Its first line is the expected result: `pass`, or the property that must fail.
 `long` in the second line keeps it out of a plain `run.sh tla`.
@@ -53,7 +53,6 @@ Each `tla/*.cfg` is one question. Its first line is the expected result: `pass`,
 - `before-<issue>` switches the fix of tyne-chat/tyne#`<issue>` off and must fail. If one passes, the model no longer
   sees that bug. `run.sh story` tells how it happened; compare that with the issue.
 - `*-reached` must fail: they show that the checks do get to the end of a run in which everything happened.
-- `phone-late-send` is a `KNOWN GAP`, and `phone-late-send-kept` shows that only a deletion brings it out.
 
 **Reading the notation.** `x' = ...` is `x` after the step, and `UNCHANGED` lists what stays as it is. An action
 (`Announce`, `HearLive`) is a condition for a step and what the step changes; `Next` lists them all.
@@ -115,23 +114,25 @@ Either the app or the model is wrong. Say what the model would have shown there,
 - **The model is wrong:** then all it has shown so far is about some other app. Correct it and run `run.sh tla`, with
   `long`. A step that it lacked can bring out a bug that nobody recorded.
 - **Nearly every run is refused:** suspect the recorder, or `Seen` in `ShownTrace.tla`, before either.
-- `CameBack` in `ShownTrace.tla` lets one line pass that the model does not explain, because of tyne-chat/tyne#1413. It goes when
-  that is fixed.
 
 **A check that never refuses says nothing**, so here is what it does with a wrong rule (seed 1, 2026-12-28):
 
 | Rule in place of the apps' | Web, 2,000 runs | Phone, 1,000 runs | Real server, 75 runs |
 |---|---|---|---|
 | none | all allowed | all allowed | all allowed |
-| `EventRule = "last"` | 1,044 refused | 382 | 15 |
-| `AnswerRule = "same edit"` | 29 | 16 | 4 |
-| `AnswerRule = "always"` | 65 | 22 | not tried |
-| `PageRule = "replay"` | 8 | 3 | not tried |
-| `PageRule = "replace"` | 340 | 176 | 13 |
-| `OwnEdits = "mixed in"` | | 241 | |
-| `LateSend = "checked"` | | 3 | |
+| `EventRule = "last"` | 1,044 refused | 418 | 15 |
+| `AnswerRule = "same edit"` | 29 | 31 | 4 |
+| `AnswerRule = "always"` | 65 | 44 | not tried |
+| `PageRule = "replay"` | 8 | 6 | not tried |
+| `PageRule = "replace"` | 340 | 146 | 13 |
+| `OwnEdits = "mixed in"` | | 187 | |
+| `LateSend = "shown"` | | 42 | |
 
 So a few hundred phone runs may miss a small difference. Record a thousand after a change.
+
+**All runs allowed can also mean that what you changed never happened in them.** For tyne-chat/tyne#1413 the first thousand runs were
+allowed although the recorder had missed the phone's new question in every one. Count the steps you care about, and
+try the old rule on the same recording.
 
 **The examples** in `tla/recorded/` keep the model honest where no app can be run. Each file names its model and its expected
 result in the first lines. `*-before` come from the apps before the fixes, and every run in them must be refused.
@@ -153,6 +154,9 @@ kind of step in them, and copy the header.
 
 - One message, in one app, with the reader at the newest message. No reactions, and nothing about which stretch of the
   history is loaded: the phone asks only about its own stretch after a reconnect, and tyne-chat/tyne#1409 was there.
+- The phone's question about a send from before a new session (`LateSend`) is always answered in the model. When the phone
+  cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
+  deleted meanwhile is back until the next reload.
 - Lists with requests of their own (pins, search results, mentions, saved messages) are not in it (tyne-chat/tyne#1412),
   nor is the end of a call (tyne-chat/tyne#1414).
 - That the model passes is about its rules, at these sizes. That recorded runs fit is about those runs. Neither is a
@@ -166,4 +170,6 @@ The model alone, before any of it was recorded, showed tyne-chat/tyne#1402, tyne
 answers, pages and announcements that undo newer news. Recording the real code, and asking why the model refused a run,
 showed tyne-chat/tyne#1406 to tyne-chat/tyne#1411, and more than a dozen things that the model had wrong. The first recording
 of the repaired phone app had 476 of 1,000 runs refused: one mistake in the comparison, three in the model, and five in the
-repair itself. tyne-chat/tyne#1412 to tyne-chat/tyne#1414 are open.
+repair itself. Then the model refused the first idea for tyne-chat/tyne#1413 before it was written: "ask only if the database
+does not have the message" fails when a pin is announced after the deletion, which stores the message again.
+tyne-chat/tyne#1412 and tyne-chat/tyne#1414 are open.

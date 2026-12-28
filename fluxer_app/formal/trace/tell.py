@@ -33,7 +33,7 @@ def fields(text, names):
 def requests(value):
     """`2:edit/answered v2(text 2) news <<v3(text 3)>>`: the second request, with the copy in its answer and the live
     events that came meanwhile."""
-    names = "kind|stage|copy|news|paged|was|edits|again|had|away"
+    names = "kind|stage|copy|news|was|edits|again|had|away"
     told = []
     for number, record in enumerate(re.findall(rf"\[ ?((?:{names}) \|-> .*?) ?\](?=, \[| ?>>$|, \d+ \|->|\)|$)", value), 1):
         found = fields(record, names)
