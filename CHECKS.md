@@ -109,6 +109,12 @@ fluxer_gateway/formal/run.sh long
 # account or a session, or when it moves: three minutes, and about twenty for the ones with the most states.
 fluxer_gateway/formal/run.sh tla
 fluxer_gateway/formal/run.sh tla long
+# A change to what an app shows of a message (messaging/{commands,events,models,state,utils} in the web app), or to
+# fluxer_app/formal/. First, in the dev container, write down random runs of the web app:
+#   cd fluxer_app && SHOWN_OUT=formal/.runs pnpm exec vitest run --config vitest.fork.config.ts src/features/messaging/state/ForkShownRuns.test.ts
+# Then: does the model allow them, and does it still say what it said? Under a minute in all.
+fluxer_app/formal/run.sh runs fluxer_app/formal/.runs/web.tla
+fluxer_app/formal/run.sh tla
 # A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
 # the table the model's? A few seconds; the first run downloads Lean (1 GB). Nothing else runs this.
 fluxer_common/js/fluxer-schema/formal/run.sh
@@ -117,6 +123,9 @@ fluxer_common/js/fluxer-schema/formal/run.sh
 To change who a message goes out as (`PersonaMatcher.ts`), start with that model and follow "Changing the
 matcher" in `fluxer_common/js/fluxer-schema/formal/README.md`: tyne-mobile needs the new table too.
 
-`fluxer_gateway/formal/README.md` says what each formal check shows and how to read a failure. The
+To change which copy of a message an app shows, start with the model in `fluxer_app/formal/tla/Shown.tla` and follow
+"Changing something" in `fluxer_app/formal/README.md`: tyne-mobile records its own runs for the same model.
+
+`fluxer_gateway/formal/README.md` says what each of the gateway's checks shows and how to read a failure. The
 nightly runs `routine` once its gate has passed, with other seeds each night; it reports a failure on
 an issue and never stops the rebase.
