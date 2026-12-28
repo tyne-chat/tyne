@@ -2572,10 +2572,6 @@ msgstr "Тег {name} уже занят"
 msgid "{position} of {total}"
 msgstr "{position} из {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} перестал проверять, одобрил ли браузер этот вход. Ваш код не потерян."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} публичных, {unlistedCount} скрытых, {privateCount} приватных"
 

@@ -2572,10 +2572,6 @@ msgstr "Značka člena {name} je už obsadená"
 msgid "{position} of {total}"
 msgstr "{position} z {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "Aplikácia {productName} prestala kontrolovať, či prehliadač schválil toto prihlásenie. Váš kód sa nestratil."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "Verejné: {publicCount}, nezaradené: {unlistedCount}, súkromné: {privateCount}"
 
