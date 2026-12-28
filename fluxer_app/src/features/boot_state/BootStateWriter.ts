@@ -76,6 +76,10 @@ import {ThemeTypes} from '@fluxer/constants/src/UserConstants';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {reaction} from 'mobx';
 
+// Fork imports.
+
+import {forkWithoutVersion} from '@app/features/messaging/state/ForkMessageNews';
+
 const logger = new Logger('BootStateWriter');
 
 const FIRST_WRITE_DELAY_MS = 5_000;
@@ -237,7 +241,9 @@ function serializableWindow(
 ): BootStateMessageWindow<BootStateSerializableMessage> {
 	return {
 		...window,
-		messages: window.messages.map((message) => ({toBootStateJSON: () => bootStateMessageJSON(message)})),
+		messages: window.messages.map((message) => ({
+			toBootStateJSON: () => forkWithoutVersion(bootStateMessageJSON(message)),
+		})),
 	};
 }
 

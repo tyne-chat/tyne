@@ -6,6 +6,7 @@ import * as CommandUtils from '@app/features/devtools/utils/CommandUtils';
 import GuildCommandsStore from '@app/features/guild_commands/state/GuildCommandsStore';
 import * as DraftCommands from '@app/features/messaging/commands/DraftCommands';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
+import {forkHandleSendAnswer} from '@app/features/messaging/state/ForkLateAnswers';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -93,6 +94,7 @@ export async function runForkGuildCommand(params: {
 	}
 	if (inFlight.has(channelId)) return true;
 	inFlight.add(channelId);
+	const session = Messages.cacheGeneration;
 	try {
 		const res = await http.post<WireMessage>(ForkEndpoints.CHANNEL_GUILD_COMMAND(channelId, command.id), {
 			body: {
@@ -102,7 +104,7 @@ export async function runForkGuildCommand(params: {
 			},
 		});
 		if (!res.ok) throw res;
-		if (res.body) Messages.handleIncomingMessage({channelId, message: res.body});
+		if (res.body) forkHandleSendAnswer(channelId, res.body, session);
 		lastAttempt.delete(channelId);
 		params.setValue('');
 		params.clearSegments();
