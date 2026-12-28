@@ -964,6 +964,7 @@ msgid "Manage commands"
 msgstr "Gestionează comenzile"
 
 #. Button in one’s own Personas list that opens the persona settings.
+#. Title of the personas.write scope row on the app consent screen.
 msgid "Manage personas"
 msgstr "Gestionează personas"
 
@@ -1343,6 +1344,7 @@ msgid "Persona visibility"
 msgstr "Vizibilitatea persona"
 
 #. Section header in the message search popout listing matching personas for from: / mentions: filters.
+#. Title of the personas.read scope row on the app consent screen.
 #. User settings tab for personas.
 msgid "Personas"
 msgstr "Personas"
