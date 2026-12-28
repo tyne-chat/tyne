@@ -12,114 +12,18 @@
 #   run.sh runs [--without rule]... file...   does the model allow these recorded runs?
 #   run.sh examples                  those in recorded/
 #
-# The first run also fetches and builds Lean, Veil and its solver: about five minutes and 7 GB.
+# The first run also builds Veil (tools/formal/veil/veil.sh, which this script goes on from): five minutes and 7 GB.
 # Ends with 0 when every result is the expected one, 1 when one is not, and 3 when a check could not run.
 #
-# LEAN_WORK      where all that and the results go (default: ~/.cache/tyne-lean), in history/
+# LEAN_WORK      where all that and the results go (default: ~/.cache/tyne-lean), in veil/<versions>/history/
 # FORMAL_LIMIT   seconds for one step (default: 2400)
 # FORMAL_CPUS    how many processors to use (default: 8)
 
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-work="${LEAN_WORK:-$HOME/.cache/tyne-lean}/history"
-limit="${FORMAL_LIMIT:-2400}"
-image="tyne-app-formal:$(sha256sum <"$here/Dockerfile" | cut -c 1-12)"
+. "$here/../../../tools/formal/veil/veil.sh"
 rules="pageMustFit pageKeepsNews pageKeepsGone oldPagesDropped placed presentChecks"
-
-say() { printf '%s\n' "$*" >&2; }
-
-running="" judged=""
-ended() {
-	local status=$?
-	[ -z "$running" ] || docker kill "$running" >/dev/null 2>&1 || true
-	[ "$status" -eq 0 ] || [ -n "$judged" ] || exit 3
-}
-trap ended EXIT
-
-# lean NETWORK LOG COMMAND...: in the project's folder. The answer is the command's.
-lean() {
-	local network="$1" log="$2" status=0
-	shift 2
-	running="tyne-formal-history-$$"
-	timeout "$limit" docker run --rm --name "$running" --memory 16g --memory-swap 16g --cpus "${FORMAL_CPUS:-8}" \
-		--user "$(id -u):$(id -g)" --network "$network" -e HOME=/tmp -v "$work/project:/project" -w /project \
-		"$image" "$@" >"$log" 2>&1 || status=$?
-	docker kill "$running" >/dev/null 2>&1 || true
-	running=""
-	[ "$status" -ne 124 ] || say "stopped after $limit s; the log is $log"
-	return "$status"
-}
-
-prepare() {
-	local file
-	mkdir -p "$work/project"
-	if ! docker image inspect "$image" >/dev/null 2>&1; then
-		say "building $image"
-		docker buildx build --load -t "$image" - <"$here/Dockerfile" >&2
-	fi
-	for file in lakefile.toml lake-manifest.json lean-toolchain History.lean Runs.lean; do
-		cmp -s "$here/$file" "$work/project/$file" || cp "$here/$file" "$work/project/$file"
-	done
-	if ! cmp -s "$here/lake-manifest.json" "$work/ready"; then
-		say "fetching and building Veil; the log is $work/veil.log"
-		lean bridge "$work/veil.log" lake build Veil || { tail -n 20 "$work/veil.log" >&2 && exit 3; }
-		cp "$here/lake-manifest.json" "$work/ready"
-	fi
-}
-
-wrong=0
-# verdict NAME EXPECTED GOT DETAIL LOG
-verdict() {
-	if [ "$2" = "$3" ]; then
-		printf 'as expected  %-20s %-15s %s\n' "$1" "$3" "$4"
-	else
-		printf 'UNEXPECTED   %-20s %-15s %s; expected %s. The end of %s:\n' "$1" "$3" "$4" "$2" "$5"
-		tail -n 40 "$5" 2>/dev/null || true
-		wrong=1
-	fi
-}
-
-# proved NAME LOG STATUS: every step keeps every theorem and invariant, as Veil's list says
-proved() {
-	local holds fails got=pass
-	holds="$(grep -c '✅' "$2" || true)"
-	fails="$(grep -cE '❌|❓' "$2" || true)"
-	[ "$fails" -eq 0 ] || got=fail
-	[ "$got" != pass ] || { [ "$3" -eq 0 ] && [ "$holds" -gt 0 ]; } || got=broken
-	verdict "$1" pass "$got" "$holds of $((holds + fails)) conditions hold" "$2"
-}
-
-proof() {
-	local status=0
-	lean none "$work/proof.log" lake build History || status=$?
-	proved proof "$work/proof.log" "$status"
-}
-
-# Lean checks the solver's proofs too, and every theorem may use Lean's three usual axioms and nothing else:
-# `sorry`, which is what a believed answer is, would be one more.
-kernel() {
-	local log="$work/kernel.log" status=0
-	{
-		sed -e 's/^set_option veil\.smt\.trust true$/set_option veil.smt.trust false/' \
-			-e 's/^#gen_executable$/#gen_theorems/' "$here/History.lean"
-		cat <<-'END'
-
-			open Lean Elab Command in
-			run_cmd do
-			  let mut (count, axioms) := (0, ({} : NameSet))
-			  for (name, info) in (← getEnv).constants.map₂.toList do
-			    if (`History).isPrefixOf name && !name.isInternalDetail then
-			      if let .thmInfo _ := info then
-			        count := count + 1
-			        for one in ← liftCoreM (collectAxioms name) do axioms := axioms.insert one
-			  IO.println s!"{count} theorems use {axioms.toList.mergeSort (·.toString ≤ ·.toString)}"
-		END
-	} >"$work/project/Kernel.lean"
-	lean none "$log" lake build Kernel || status=$?
-	grep -qE '(^|[^0-9])[1-9][0-9]* theorems use \[Classical\.choice, Quot\.sound, propext\]$' "$log" || status=1
-	proved kernel "$log" "$status"
-}
 
 listed() { grep -v '^#' "$here/questions.txt"; }
 
@@ -155,7 +59,7 @@ questions() {
 		log="$work/questions.log"
 		[ "$group" != reached ] || log="$work/reached.log"
 		ask $group >"$work/project/Questions.lean"
-		lean none "$log" lake env lean Questions.lean || true
+		lean "$log" lake env lean Questions.lean || true
 		while read -r name got detail; do
 			verdict "$name" "$(listed | sed -n "s/^$name  *\([a-z_]*\) .*/\1/p")" "$got" "$detail" \
 				"$work/$name.out"
@@ -168,7 +72,7 @@ check_runs() {
 	local name="$1" expected="$2" file="$3" log="$work/runs.log" got=broken detail=""
 	shift 3
 	cp "$file" "$work/project/recording.txt"
-	if lean none "$log" lake env lean --run Runs.lean "$@" recording.txt; then
+	if lean "$log" lake env lean --run Runs.lean "$@" recording.txt; then
 		got="$(sed -n '1s/:.*//p' "$log")"
 		detail="$(sed -n '1s/^[a-z-]*: //p' "$log")"
 	fi
@@ -176,7 +80,7 @@ check_runs() {
 	verdict "$name" "$expected" "$got" "$detail" "$log"
 }
 
-built() { lean none "$work/proof.log" lake build History || { tail -n 20 "$work/proof.log" >&2 && exit 3; }; }
+built() { lean "$work/proof.log" lake build History || { tail -n 20 "$work/proof.log" >&2 && exit 3; }; }
 
 examples() {
 	local file
@@ -186,29 +90,22 @@ examples() {
 	done
 }
 
-# One run at a time: the folder is shared.
-mkdir -p "$work"
-if command -v flock >/dev/null; then
-	exec 9>"$work/lock"
-	flock -n 9 || { say "waiting for another run in $work"; flock 9; }
-fi
-
 case "${1:-all}" in
-all) prepare; proof; questions; examples ;;
-proof) prepare; proof ;;
-kernel) prepare; kernel ;;
-questions) shift; prepare; questions "$@" ;;
-examples) prepare; examples ;;
+all) prepare "$here"; proof History; questions; examples ;;
+proof) prepare "$here"; proof History ;;
+kernel) prepare "$here"; kernel History ;;
+questions) shift; prepare "$here"; questions "$@" ;;
+examples) prepare "$here"; examples ;;
 runs)
 	shift
 	without=()
 	while [ "${1:-}" = --without ]; do without+=("$1" "${2:?which rule?}") && shift 2; done
 	[ "$#" -gt 0 ] || { say "which file?" && judged=1 && exit 2; }
-	prepare
+	prepare "$here"
 	built
 	for file in "$@"; do check_runs "$(basename "$file" .txt)" pass "$(realpath "$file")" "${without[@]}"; done
 	;;
-story) cat "$work/${2:?a question that run.sh questions has asked}.out" ;;
+story) prepare "$here"; cat "$work/${2:?a question that run.sh questions has asked}.out" ;;
 *)
 	sed -n '3,22s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 	judged=1

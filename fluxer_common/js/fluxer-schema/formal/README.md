@@ -82,8 +82,9 @@ emoji. Longer texts and three personas are left to the random cases above.
 
 ## Changing the matcher
 
-Nothing runs `run.sh` by itself. The tests of both apps compare the code with the table, but only `run.sh` shows that
-the proofs still hold and that the table is the model's: run it after every change in this folder or to the table.
+The tests of both apps compare the code with the table, but only `run.sh` shows that the proofs still hold and that the
+table is the model's: run it after every change in this folder or to the table. The maintainers' check before a push does
+that too; the nightly rebase does not, as nothing else can break a proof.
 
 1. Change `Model.lean` first, and add the case to `groups` in `Cases.lean`.
 2. `formal/run.sh` fails where a proof no longer holds. Either the change is wrong, or the statement was: then say so
