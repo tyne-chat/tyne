@@ -2594,7 +2594,7 @@ msgstr "jan ante li jo e nimi lili pi {name}"
 msgid "{position} of {total}"
 msgstr "{position}/{total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
+#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the app name, such as Fluxer.
 msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr "ilo {productName} li pini lukin e ni: ilo linluwi li ken ala ken e kama sina? nanpa sina li weka ala."
 

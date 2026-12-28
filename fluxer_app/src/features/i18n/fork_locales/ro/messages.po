@@ -2572,10 +2572,6 @@ msgstr "Eticheta lui {name} este deja folosită"
 msgid "{position} of {total}"
 msgstr "{position} din {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} a încetat să mai verifice dacă browserul a aprobat această autentificare. Nu și-a pierdut codul."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} publice, {unlistedCount} nelistate, {privateCount} private"
 
