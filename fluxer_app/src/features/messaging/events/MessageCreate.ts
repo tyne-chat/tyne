@@ -17,7 +17,13 @@ import TtsUtils from '@app/features/voice/utils/VoiceTtsUtils';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {Message} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
+// Fork imports.
+
+import {forkHearCreate} from '@app/features/messaging/state/ForkMessageNews';
+
 export function handleMessageCreate(data: Message, _context: GatewayHandlerContext): void {
+	// Fork: for a page of the channel that is on its way and was read before this (tyne-chat/tyne#1403).
+	forkHearCreate(data);
 	if (data.guild_id && data.member) {
 		GuildMembers.hydrateIfMissing(data.guild_id, {
 			...data.member,
