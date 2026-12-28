@@ -22,8 +22,9 @@
 // The voice requests that a community set aside during its move follow it in the
 // same way (`held`): one in the form of another build stops the community that
 // gets it (tyne-chat/tyne#1416). What waited for a call or a presence goes out as
-// it is: upstream writes a call's messages for the other node's epoch, and a
-// presence's are the ones that nodes send each other at any time.
+// it is: upstream writes a call's messages for the other node's epoch
+// (`fork/peer_epoch.gleam`), and a presence's are the ones that nodes send each
+// other at any time.
 //
 // Other builds call `versions`, `read` and `read_held` by name: keep their
 // names, their arguments and the shape of their answers.
