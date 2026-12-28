@@ -257,7 +257,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
 | web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. What it shows of one message is done (`fluxer_app/formal/`); the holes are not. | #1405; #199, #212, #701, #1409 | TLA+ with stretches of the history, and recorded runs |
-| both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412, #1413 | the model of one message, with one more kind of page |
+| both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
 
