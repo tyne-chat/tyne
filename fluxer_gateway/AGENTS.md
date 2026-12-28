@@ -192,11 +192,14 @@ closes these gaps (tyne-chat/tyne#905):
 
 Before changing drain, handoff or ownership, change the model of it in `formal/tla/` and run that;
 after it, eta with more seeds ("Formal checks", below). Rehearse the change with the maintainers' rehearsal before deploying it. A
-handoff between two builds also needs every record it carries to keep its shape: a deploy rehearses
-that handoff first (tyne-chat/tyne#1147). Upstream translates a community's records only in bouncer
-mode's format; for membership mode, `fork/transfer_from_peer.gleam` brings an older build's into this
-one's shape as they arrive (tyne-chat/tyne#1152). When a rebase changes a record in `Transfer`, add a
-step there, or the deploy restarts the gateway.
+deploy also hands over between two builds, and rehearses that first (tyne-chat/tyne#1147). In
+membership mode upstream sends a community, a call and a presence as the records of its own build,
+which another build can misread. `fork/peer_form.gleam` puts them through upstream's versioned formats
+(each area's `handoff/codec.gleam`) in the newest version that both builds know, and has the other node
+read them, so an older or a newer build both work (tyne-chat/tyne#1152). Other builds call its `versions`
+and `read` by name: do not rename them. Still sent as they are: sessions (upstream's `seed.from_wire` and
+`for_peer`) and the push records ("Gleam traps", below). When a rebase changes a record inside one of the formats
+without a new version, the rehearsal finds it.
 
 ## Network calls
 
@@ -252,7 +255,9 @@ limit.
 | `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
-| `fork/transfer_from_peer.gleam` | a community that an older build's node hands over in membership mode is brought into this build's records (tyne-chat/tyne#1152) | fork-owned |
+| `fork/peer_form.gleam` | what a node hands over in membership mode goes out as a record of the other node's build, which that node makes from upstream's versioned format (tyne-chat/tyne#1152) | fork-owned |
+| `guild/handoff/freeze.gleam`, `voice/call/manager.gleam`, `presence/server.gleam` | `start_on`, `adopt` and `start_move` pass what they send through `peer_form` | one line each (`start_move` two, and its `request.user`); fork imports |
+| `fork/transfer_from_peer.gleam` | a community from a build older than `fork/peer_form.gleam` is brought into this build's records; both can go once production's gateway has that module (tyne-chat/tyne#1152) | fork-owned |
 | `guild/manager/shard.gleam` | `launch_transfer`'s worker calls `transfer_from_peer.upgraded` | one line |
 | `fork/late_guild_events.gleam`, `fork/late_presence_inputs.gleam` | what reaches a community's or presence's old process just after it moved goes on to the new one for 1 s (tyne-chat/tyne#1341, #1342) | fork-owned |
 | `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`, and takes the sessions' delay from `late_guild_events.rejoin`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; two calls |
