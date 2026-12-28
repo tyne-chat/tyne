@@ -3,33 +3,40 @@
 How to sign in on each app, use passkeys and two-factor authentication, manage the devices signed
 in to your account, and get back in when something goes wrong.
 
-<!-- checked: fluxer_app/src/features/auth/components/pages/LoginPage.tsx, fluxer_app/src/features/auth/flow/AuthLoginLayout.tsx, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx, fluxer_app/src/features/auth/AuthMessageDescriptors.ts -->
+<!-- checked: fluxer_app/src/features/auth/components/pages/LoginPage.tsx, fluxer_app/src/features/auth/flow/AuthLoginLayout.tsx, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx, fluxer_app/src/features/auth/flow/identifier_first/AuthIdentifierOtherWaysStep.tsx, fluxer_app/src/features/auth/flow/OtherDeviceSignInStep.tsx, fluxer_app/src/features/auth/AuthMessageDescriptors.ts -->
 ## Sign in on the web
 
-Open https://temple.hypersystem.xyz. It shows a single **Email** field (the second case below);
-other Tyne servers may show buttons instead:
+1. Open https://temple.hypersystem.xyz. The page says **Sign in**.
+2. Enter your **Email** and click **Next**.
+3. On **Welcome back**, enter your **Password** and click **Sign in**. If your account signs in with
+   emailed codes instead, the page says **Check your email**: enter the 6-digit code from the email.
+   If it doesn't arrive, check your spam folder, or click **send a new code** under the boxes.
 
-- **Welcome back, with buttons.** Click **Sign in with email**, enter your **Email** and
-  **Password**, and click **Sign in**. **Sign in with a passkey** is another button on this screen.
-- **Sign in or create an account, with one Email field.** Enter your email and click **Continue**.
-  On the next step, enter your password (**Enter your password**) and click **Sign in**, or enter
-  the code Tyne emailed you (**Check your email**). Use **Send a new code** if the code doesn't
-  arrive. **Use a different email** takes you back.
+To use another account, click your email above the password field.
 
-If your account uses two-factor authentication, a **Two-factor authentication** step follows (see
+**Other ways to sign in**, on the first step, opens **Choose how to sign in**:
+
+- **Sign in with a passkey** (see [Passkeys](#passkeys)).
+- **Use another device:** the page shows a code. On a phone or computer where you're already signed
+  in to Tyne, open the address the page shows, enter the code and approve the sign-in.
+
+Other Tyne servers may ask for the email and the password on one page.
+
+If your account uses two-factor authentication, a **Two-step verification** step follows (see
 [Sign in with two-factor authentication](#sign-in-with-two-factor-authentication)).
 
-<!-- checked: fluxer_desktop/src/common/Constants.ts, fluxer_app/src/features/auth/flow/AuthInstanceHint.tsx, fluxer_app/src/features/auth/PasskeyAvailability.ts, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx, fluxer_app/src/features/auth/flow/HandoffApprovalFlow.tsx, fluxer_app/src/features/auth/flow/browser_handoff/BrowserHandoffDescriptors.ts -->
+<!-- checked: fluxer_desktop/src/common/Constants.ts, fluxer_app/src/features/auth/flow/AuthFooter.tsx, fluxer_app/src/features/auth/flow/AuthLoginLayout.tsx, fluxer_app/src/features/auth/PasskeyAvailability.ts, fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx, fluxer_app/src/features/auth/flow/HandoffApprovalFlow.tsx, fluxer_app/src/features/auth/flow/browser_handoff/BrowserHandoffDescriptors.ts -->
 ## Sign in on the desktop app
 
-The desktop app signs in to Tyne's server; its address, `temple.hypersystem.xyz`, is shown under
-the title. You have two ways in:
+The desktop app signs in to Tyne's server; its address is shown in small text at the bottom of the
+window (**Server: temple.hypersystem.xyz**). You have two ways in:
 
-- **Sign in with email** (or the single **Email** field), as on the web.
-- **Sign in with your browser.** The app opens your web browser. Approve the sign-in there (sign in
-  on the web first if you need to), then go back to the app, which finishes by itself. If the link
-  opens a different app, select **Signing in on another device?** and type the code the app shows
-  into your browser instead. The code expires after a short time; the app shows how long is left.
+- **With your email,** as on the web.
+- **With your browser:** click **Other ways to sign in**, then **Sign in with your browser**. The app
+  opens your web browser. Sign in there if you need to, and click **Approve** on **Approve
+  sign-in?**; then go back to the app, which finishes by itself. If the link opens a different app,
+  select **Signing in on another device?** and type the code the app shows into your browser instead.
+  The code expires after a short time; the app shows how long is left.
 
 The desktop app does not show **Sign in with a passkey** for Tyne. To sign in with a passkey, use
 **Sign in with your browser** and use the passkey in the browser.
@@ -58,7 +65,8 @@ Tyne hasn't seen for your account, Tyne may email you a link to approve the sign
 **Check your email**. Open the link in the email; the app continues by itself.
 
 - The link works for 15 minutes. If it expired, sign in again.
-- Use **Resend email** if it doesn't arrive.
+- If it doesn't arrive, check your spam folder, or click **send the email again** (on a phone,
+  **Resend email**).
 - With two-factor authentication turned on, Tyne doesn't ask for this.
 
 
@@ -92,8 +100,8 @@ app with **Sign in with your browser** to use one.
 
 ### Sign in with a passkey
 
-- **Web:** click **Sign in with a passkey**. In some browsers, your passkey is also offered when you
-  click the **Email** field.
+- **Web:** click **Other ways to sign in**, then **Sign in with a passkey**. In some browsers, your
+  passkey is also offered when you click the **Email** field.
 - **Android:** tap **Log in with a passkey**.
 - **Desktop app and iPhone:** use **Sign in with your browser**.
 
@@ -141,10 +149,10 @@ passkey as your second factor** also makes a new set.
 
 ### Sign in with two-factor authentication
 
-After your password, the **Two-factor authentication** step asks for a code:
-
-- enter the 6-digit code from your authenticator app, or one of your backup codes;
-- or choose **Try security key / passkey instead** to use a passkey or security key.
+On the web and in the desktop app, the **Two-step verification** step follows your password. Enter
+the 6-digit code from your authenticator app, or click **Use security key** if that is what it asks
+for. **Try another way** opens **Choose how to verify**, with the other ways your account has:
+**Authenticator app**, **Security key or passkey** and **Backup code**.
 
 On Android and iPhone, **Try another method** lets you switch between **Authenticator app** and
 **Security key / passkey**, and **Use a backup code** lets you type a backup code. The iPhone app
@@ -211,11 +219,11 @@ At the bottom of the settings list, choose **Sign out**.
 <!-- checked: fluxer_app/src/features/auth/flow/ForgotPasswordForm.tsx, fluxer_app/src/features/auth/components/pages/ResetPasswordPage.tsx, fluxer_api/src/api/auth/AuthPassword.ts, fluxer_app/src/features/user/components/modals/EmailChangeModal.tsx, fluxer_app/src/features/user/components/modals/PasswordChangeModal.tsx, fluxer_api/src/api/user/controllers/UserAccountController.ts, fluxer_api/src/api/auth/AuthEmailRevert.ts, fluxer_app/src/features/auth/components/pages/EmailRevertPage.tsx, fluxer_api/src/api/auth/AuthUtility.ts, fluxer_app/src/features/auth/components/modals/AccountDisableModal.tsx, tyne-mobile: lib/features/auth/presentation/widgets/forgot_password_screen.dart -->
 ## Forgot your password
 
-1. On the sign-in screen, choose **Forgot your password?**
-2. Enter your email and choose **Send reset link**.
-3. Open the link in the email. It works for 1 hour; if it expired, choose **Request a new reset
-   link**.
-4. Enter your **New password** twice and choose **Reset password**.
+1. **Web or desktop:** enter your email, click **Next**, then **Forgot password?**
+   **Android or iPhone:** tap **Forgot your password?** on the sign-in screen.
+2. Enter your email and choose **Send link** (on a phone, **Send reset link**).
+3. Open the link in the email. It works for 1 hour; if it expired, ask for a new one.
+4. Choose a new password.
 
 Resetting your password signs you out on all your devices.
 
@@ -285,13 +293,14 @@ it keeps failing, try the other app (web, desktop or phone).
 
 ### The email didn't arrive
 
-Check your spam folder. Use **Resend email** (or **Send a new code**) once; if you ask too often, Tyne
-makes you wait.
+Check your spam folder. Send it again once (**send the email again**, **send a new code** or **Resend
+email**); if you ask too often, Tyne makes you wait.
 
 ### No "Sign in with a passkey" button
 
 - **Desktop app and iPhone:** this is expected. Use **Sign in with your browser**.
-- **Web:** your browser can't use passkeys. Update it or try another browser.
+- **Web:** it is under **Other ways to sign in**. If it isn't there either, your browser can't use
+  passkeys: update it or try another browser.
 - **Add passkey is greyed out:** confirm your email first, or you already have 10 passkeys.
 
 ### Signing in with a passkey fails
