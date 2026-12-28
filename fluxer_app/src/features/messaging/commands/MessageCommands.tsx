@@ -101,7 +101,13 @@ import {
 	dropMessagePageThatNoLongerFits,
 	messageLoadGeneration,
 } from '@app/features/messaging/commands/ForkMessagePageFit';
-import {forkHandleEditAnswer, forkHandleSendAnswer} from '@app/features/messaging/state/ForkLateAnswers';
+import {
+	forkHandleEditAnswer,
+	forkHandleSendAnswer,
+	forkNewsForPage,
+	forkWithoutDeletedMessages,
+} from '@app/features/messaging/state/ForkLateAnswers';
+import {forkNewsMark} from '@app/features/messaging/state/ForkMessageNews';
 import type {MessageEditPayload, MessageEditRequest} from '@app/features/messaging/utils/MessageRequestUtils';
 import {
 	type ForwardAs,
@@ -380,7 +386,9 @@ function handleMessageFetchSuccess(
 	cached: boolean,
 	jump: JumpOptions | undefined,
 	reconcileSeeded: FetchMessagesOptions['reconcileSeeded'],
+	forkAsked: number,
 ): void {
+	const forkApplyNews = forkNewsForPage(channelId, forkAsked);
 	if (ThreadGuilds.anyActive) {
 		ChannelThreads.ingestMessageThreads(messages);
 	}
@@ -409,6 +417,8 @@ function handleMessageFetchSuccess(
 		messages,
 	});
 	MessageReferences.handleMessagesFetchSuccess(messages);
+	// Fork: what came by the gateway while the page was on its way stays (tyne-chat/tyne#1403).
+	forkApplyNews();
 	void requestMissingGuildMembers(channelId, messages);
 }
 
@@ -541,7 +551,9 @@ export async function fetchMessages(
 	jump?: JumpOptions,
 	options?: FetchMessagesOptions,
 ): Promise<Array<WireMessage>> {
-	const key = makeFetchKey(channelId, before, after, limit, jump, options);
+	// Fork: a new session throws away the pages that the one before it asked for, so it asks for its own
+	// instead of waiting for one of those (tyne-chat/tyne#1406).
+	const key = `${Messages.cacheGeneration}:${makeFetchKey(channelId, before, after, limit, jump, options)}`;
 	const inFlight = pendingFetchPromises.get(key);
 	const preflightDecision = resolveMessageFetchPreflightDecision({
 		hasInFlightRequest: inFlight != null,
@@ -591,6 +603,7 @@ export async function fetchMessages(
 		}
 		// Fork: the load this request belongs to, for the page-fit check below (tyne-chat/tyne#212).
 		const forkLoadGeneration = messageLoadGeneration(channelId);
+		const forkAsked = forkNewsMark();
 		const connectedAtRequest = GatewaySessions.foregroundConnection.isConnected;
 		const epochAtRequest = GatewaySessions.foregroundConnection.connectionEpoch;
 		try {
@@ -631,11 +644,12 @@ export async function fetchMessages(
 				runInAction(() =>
 					handleMessageFetchSuccess(
 						channelId,
-						messages,
+						forkWithoutDeletedMessages(channelId, messages),
 						pageState,
 						options?.reconcileSeeded ? false : cached,
 						jump,
 						options?.reconcileSeeded,
+						forkAsked,
 					),
 				);
 			};
@@ -746,6 +760,7 @@ function nextChannelOrder(channelId: string): number {
 
 export async function send(channelId: string, params: SendMessageParams): Promise<WireMessage | null> {
 	const accountKey = SessionManager.currentAccountKey;
+	const forkSession = Messages.cacheGeneration;
 	if (!MessageQueue.consumeLocalSendReservation(channelId, params.nonce)) {
 		MessageQueue.rejectLocalRateLimitedSend(channelId, params.nonce, params.hasAttachments);
 		return null;
@@ -784,7 +799,8 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 			: await MessageQueue.sendImmediately(payload);
 		if (result?.body) {
 			logger.debug(`Attachment message sent successfully in channel ${channelId}`);
-			Messages.handleIncomingMessage({channelId, message: result.body});
+			// Fork: as for a message without files, below (tyne-chat/tyne#1407).
+			forkHandleSendAnswer(channelId, result.body, forkSession);
 			return result.body;
 		}
 		return null;
@@ -795,7 +811,7 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 			if (result?.body) {
 				logger.debug(`Message sent successfully in channel ${channelId}`);
 				// Fork: a late answer keeps the gateway's copy, or its deletion (tyne-chat/tyne#1285, #1287).
-				forkHandleSendAnswer(channelId, result.body);
+				forkHandleSendAnswer(channelId, result.body, forkSession);
 				resolve(result.body);
 			} else {
 				if (error) {

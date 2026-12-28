@@ -18,7 +18,7 @@ import TtsUtils from '@app/features/voice/utils/VoiceTtsUtils';
 
 // Fork imports.
 
-import {forkRememberDeletedMessages} from '@app/features/messaging/state/ForkLateAnswers';
+import {forkRememberDeletedMessages} from '@app/features/messaging/state/ForkMessageNews';
 
 interface MessageDeletePayload {
 	id: string;
@@ -26,7 +26,7 @@ interface MessageDeletePayload {
 }
 
 export function handleMessageDelete(data: MessageDeletePayload, _context: GatewayHandlerContext): void {
-	// Fork: a send's late answer does not bring a deleted message back (tyne-chat/tyne#1287).
+	// Fork: no late answer or page brings a deleted message back (tyne-chat/tyne#1287, #1403).
 	forkRememberDeletedMessages(data.channel_id, [data.id]);
 	SavedMessageState.handleMessagesDelete([data.id]);
 	BookmarkCommands.markMessagesGone([data.id]);

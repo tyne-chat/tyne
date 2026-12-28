@@ -13,6 +13,10 @@ import CallState from '@app/features/voice/state/CallState';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {Message} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
+// Fork imports.
+
+import {forkHearUpdate} from '@app/features/messaging/state/ForkMessageNews';
+
 interface MessageUpdatePayload {
 	id: string;
 	channel_id?: string;
@@ -20,6 +24,8 @@ interface MessageUpdatePayload {
 
 export function handleMessageUpdate(data: MessageUpdatePayload, _context: GatewayHandlerContext): void {
 	const message = data as Message;
+	// Fork: an update announced after a newer one changes nothing any more (tyne-chat/tyne#1404).
+	if (!forkHearUpdate(message)) return;
 	if (message.guild_id && message.member) {
 		GuildMembers.hydrateIfMissing(message.guild_id, {
 			...message.member,
