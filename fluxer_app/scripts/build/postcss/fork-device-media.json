@@ -4,13 +4,6 @@
 	"files": {
 		"src/app/BootShell.css": [
 			{
-				"media": "app-viewport (max-width: 68.75rem)",
-				"selector": ".fluxer-boot-fr-side",
-				"kind": "window",
-				"why": "Loading-screen copy of the Friends page Active Now sidebar (ActiveNowSidebar 1100px rule): hides a fixed-width side column when the window has no room.",
-				"hash": "c3d5e76eb9c9b1db"
-			},
-			{
 				"media": "app-viewport (min-width: 48rem)",
 				"selector": ".fluxer-boot-chat",
 				"kind": "device",
@@ -59,32 +52,46 @@
 				"hash": "7fa0b8f7a1c2c7ea"
 			},
 			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".fluxer-boot-auth-card[data-split='1']",
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": "html #fluxer-boot-shell.fluxer-boot-auth",
 				"kind": "window",
-				"why": "Two-column split auth card (brand 18rem + form, max 50rem) only where the window is wide enough; boot-shell.js also gates it on matchMedia(min-width:55rem).",
-				"hash": "6942e036ed32dbbe"
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "00acfe01ecf7dccc"
 			},
 			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-brand",
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": "html.theme-light #fluxer-boot-shell.fluxer-boot-auth",
 				"kind": "window",
-				"why": "Brand column of the split auth card; needs the 55rem of room.",
-				"hash": "26be1d1c264c7be7"
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "2e12ef3b1c2c8958"
 			},
 			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-form",
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".fluxer-boot-auth-card",
 				"kind": "window",
-				"why": "Form column of the split auth card; needs the 55rem of room.",
-				"hash": "c5ab90eaccfdce05"
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "4859f1f3ade43eaa"
 			},
 			{
-				"media": "app-viewport (min-width: 55rem) and (max-height: 40rem)",
-				"selector": ".fluxer-boot-auth-card[data-split='1']",
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".fluxer-boot-auth-center",
 				"kind": "window",
-				"why": "Drops the split card min-height on short windows.",
-				"hash": "bd4cd88be59a3ae4"
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "e9ad8707aa1cb2cb"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": "html #fluxer-boot-shell .fluxer-boot-auth-card",
+				"kind": "window",
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "4f64611677e190f2"
+			},
+			{
+				"media": "(prefers-color-scheme: light) and (max-width: 40rem)",
+				"selector": "html #fluxer-boot-shell.fluxer-boot-auth",
+				"kind": "window",
+				"why": "Loading-screen copy of AuthLayout's narrow window: the sign-in card fills it without its frame. Phones and tablets are told apart by data-mobile, not by this.",
+				"hash": "6c5f59620a5da5b8"
 			}
 		],
 		"src/app/globals.css": [
@@ -238,39 +245,39 @@
 		],
 		"src/features/app/components/layout/AuthLayout.module.css": [
 			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".cardSplit",
+				"media": "(max-height: 47.5rem) and (min-width: 40.0625rem)",
+				"selector": ".cardMotionWrap",
 				"kind": "window",
-				"why": "Split auth card (row, max 50rem) only where the window has room for both columns.",
-				"hash": "7e142dbd08350e8c"
+				"why": "Short windows: less space round and inside the sign-in card.",
+				"hash": "2eed8742a26c2655"
 			},
 			{
 				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".cardSplit.cardCompact",
+				"selector": ".cardMotionWrap:has([data-auth-step='split'])",
 				"kind": "window",
-				"why": "Compact split card width; part of the 55rem split.",
-				"hash": "a473ba7cbdff2954"
+				"why": "The sign-in card is wider, with more padding, only where the window has room for two columns.",
+				"hash": "cbb4e976e01d7419"
+			},
+			{
+				"media": "app-viewport (min-width: 40.0625rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .fullscreenContent",
+				"kind": "window",
+				"why": "Text colours on the coloured backdrop, which shows only when the window is wider than the full-window card.",
+				"hash": "8afb96c9335634c4"
 			},
 			{
 				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".cardSplit .formSide",
+				"selector": ".card:has([data-auth-step])",
 				"kind": "window",
-				"why": "Form side of the split card; part of the 55rem split.",
-				"hash": "9e756f8212d01a3b"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem) and (max-height: 40rem)",
-				"selector": ".cardSplit",
-				"kind": "window",
-				"why": "Short windows: drop the split card min-height.",
-				"hash": "4c75087e609d833f"
+				"why": "The sign-in card is wider, with more padding, only where the window has room for two columns.",
+				"hash": "460576702ee38aa0"
 			},
 			{
 				"media": "app-viewport (max-width: 40rem)",
 				"selector": ".cardMotionWrap",
 				"kind": "window",
 				"why": "Less padding round the desktop auth card in narrow windows; the card never renders in the mobile experience (AuthLayout.tsx uses .mobileContainer), so converting would only delete it.",
-				"hash": "a3d51231107f5e45"
+				"hash": "e6842eeab97a3741"
 			},
 			{
 				"media": "app-viewport (max-width: 40rem)",
@@ -285,6 +292,69 @@
 				"kind": "window",
 				"why": "Smaller card padding in narrow windows to give the form room (desktop-only card).",
 				"hash": "1562f6cc81fef28f"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop))",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "246de97169a0826c"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .container",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "3fd1e804265834fa"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ":global(.theme-light) .scrollerWrapper:not(:has(.splashBackdrop)) .container",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "be45989299c48952"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .cardMotionWrap",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "a9ceabc69e111aa6"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .cardMotionWrap::before,\n\t.scrollerWrapper:not(:has(.splashBackdrop)) .cardMotionWrap::after",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "e9cd916ab07e5231"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .cardMotionWrap > :global(flx-auth-footer)",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "2aae8092bcf3e92f"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .card",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "15e56861345596da"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".cardMotionWrap:has([data-auth-step='single']) > .cardContainerInMotion",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "cdb6843e9daea797"
+			},
+			{
+				"media": "app-viewport (max-width: 40rem)",
+				"selector": ".scrollerWrapper:not(:has(.splashBackdrop)) .formSide",
+				"kind": "window",
+				"why": "In a narrow window the sign-in card fills the window without its frame, for room (desktop-only card: phones and tablets get .mobileContainer, so converting would only delete it).",
+				"hash": "099f555f4279c6fd"
 			},
 			{
 				"media": "app-viewport (min-width: 100rem)",
@@ -341,6 +411,13 @@
 				"kind": "window",
 				"why": "RTL mirror of the very-wide alignment.",
 				"hash": "4a0be547e6128748"
+			},
+			{
+				"media": "(max-height: 47.5rem) and (min-width: 40.0625rem)",
+				"selector": ".card:has([data-auth-step])",
+				"kind": "window",
+				"why": "Short windows: less space round and inside the sign-in card.",
+				"hash": "b5970602fcc0709c"
 			}
 		],
 		"src/features/app/components/layout/UserArea.module.css": [
@@ -509,13 +586,6 @@
 				"on": "desktop",
 				"why": "Hides the desktop-variant back button placeholder on desktop; mirrors ChannelHeader .backButtonDesktop.",
 				"hash": "aec3de8224ded2a3"
-			},
-			{
-				"media": "app-viewport (max-width: 68.75rem)",
-				"selector": ".sidebar",
-				"kind": "window",
-				"why": "Hides the fixed-width Active Now sidebar when the window has no room (mirror of ActiveNowSidebar).",
-				"hash": "08bf5d8456d9e7af"
 			}
 		],
 		"src/features/app/components/skeleton/ScrollFillerSkeleton.module.css": [
@@ -583,71 +653,6 @@
 				"hash": "e6446ae6180c189b"
 			}
 		],
-		"src/features/auth/components/AuthBrandPanel.module.css": [
-			{
-				"media": "app-viewport (max-width: 40rem)",
-				"selector": ".card .host",
-				"kind": "window",
-				"why": "Hides the host line in the desktop card brand header in narrow windows to save room; the mobile experience uses the .mobile variant, so converting would only delete it.",
-				"hash": "1cb952a3e90cfdf2"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split",
-				"kind": "window",
-				"why": "Brand column of the split auth card; needs 55rem of room.",
-				"hash": "57fc607f1b9cddf0"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split .identity",
-				"kind": "window",
-				"why": "Split brand column layout.",
-				"hash": "4b9f27aa8708fdda"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split .logo",
-				"kind": "window",
-				"why": "Large logo in the split brand column.",
-				"hash": "6f9fb45b54b28afc"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split:has(.logo[data-pending]) > *",
-				"kind": "window",
-				"why": "Split brand column: hide until logo loads.",
-				"hash": "40a775182005d042"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split .wordmark",
-				"kind": "window",
-				"why": "Split brand column wordmark width.",
-				"hash": "b04e729c46b56835"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split img.wordmark,\n\t.split svg.wordmark",
-				"kind": "window",
-				"why": "Split brand column wordmark size.",
-				"hash": "b18bc29ae7324e48"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split span.wordmark",
-				"kind": "window",
-				"why": "Split brand column wordmark size.",
-				"hash": "a5af69b4b2416cc6"
-			},
-			{
-				"media": "app-viewport (min-width: 55rem)",
-				"selector": ".split .host",
-				"kind": "window",
-				"why": "Split brand column host spacing.",
-				"hash": "662b07d91d51cec4"
-			}
-		],
 		"src/features/auth/components/modals/BackupCodesModal.module.css": [
 			{
 				"media": "app-viewport (min-width: 40rem)",
@@ -694,10 +699,10 @@
 		"src/features/auth/components/pages/RecoverAccountPage.module.css": [
 			{
 				"media": "app-viewport (max-width: 30rem)",
-				"selector": ".form .keyInput",
+				"selector": ".keyInput",
 				"kind": "window",
 				"why": "Smaller, untracked font so the long recovery key fits the input in narrow windows.",
-				"hash": "d3f165fb2d7b0e0e"
+				"hash": "f04a29438b097de8"
 			}
 		],
 		"src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.module.css": [
@@ -723,38 +728,6 @@
 				"hash": "67e921466fdf53bc"
 			}
 		],
-		"src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.module.css": [
-			{
-				"media": "app-viewport (max-width: 30rem)",
-				"selector": ".footer",
-				"kind": "window",
-				"why": "Footer buttons stack when there is no room.",
-				"hash": "226e5644264d588f"
-			},
-			{
-				"media": "app-viewport (max-width: 30rem)",
-				"selector": ".footer > *",
-				"kind": "window",
-				"why": "Full-width stacked footer buttons.",
-				"hash": "9ad6d84b34e36581"
-			}
-		],
-		"src/features/auth/flow/auth_login_core/AuthLoginMethodPicker.module.css": [
-			{
-				"media": "app-viewport (max-width: 30rem)",
-				"selector": ".methodSecondaryGrid,\n\t.methodFooter",
-				"kind": "window",
-				"why": "Secondary method grid and footer go to one column when there is no room.",
-				"hash": "aa612507f13573e2"
-			},
-			{
-				"media": "app-viewport (max-width: 30rem)",
-				"selector": ".methodFooter > *",
-				"kind": "window",
-				"why": "Full-width stacked footer buttons.",
-				"hash": "613c031599af263a"
-			}
-		],
 		"src/features/auth/flow/client_intro/AuthClientPreferencesStep.module.css": [
 			{
 				"media": "app-viewport (max-width: 30rem)",
@@ -773,32 +746,18 @@
 		],
 		"src/features/auth/flow/DateOfBirthField.module.css": [
 			{
-				"media": "app-viewport (max-width: 45rem)",
-				"selector": ".fieldsRow",
+				"media": "(max-width: 400px)",
+				"selector": ".dayField input,\n\t.yearField input",
 				"kind": "window",
-				"why": "Date fields wrap when there is no room for three in a row.",
-				"hash": "fb0b26ada068302f"
+				"why": "Tighter date fields so that all three fit in one row in a very narrow window.",
+				"hash": "8c30d06bf7e6aee2"
 			},
 			{
-				"media": "app-viewport (max-width: 45rem)",
-				"selector": ".monthField,\n\t.dayField,\n\t.yearField",
+				"media": "(max-width: 400px)",
+				"selector": ".monthField",
 				"kind": "window",
-				"why": "Two date fields per row (min 10rem) when narrow.",
-				"hash": "dc07d7b293432138"
-			},
-			{
-				"media": "app-viewport (max-width: 45rem)",
-				"selector": ".yearField",
-				"kind": "window",
-				"why": "Year on its own row when narrow.",
-				"hash": "327e9154b96299e6"
-			},
-			{
-				"media": "app-viewport (max-width: 32.5rem)",
-				"selector": ".monthField,\n\t.dayField,\n\t.yearField",
-				"kind": "window",
-				"why": "One date field per row when very narrow.",
-				"hash": "8d7e83be039a4ec5"
+				"why": "Tighter date fields so that all three fit in one row in a very narrow window.",
+				"hash": "508fb8d4b7282d15"
 			}
 		],
 		"src/features/auth/flow/InstanceSelector.module.css": [
@@ -850,15 +809,6 @@
 				"kind": "window",
 				"why": "Spacing between the stacked certificate terms.",
 				"hash": "db8c72401dd10b64"
-			}
-		],
-		"src/features/channel/components/active_now/ActiveNowSidebar.module.css": [
-			{
-				"media": "app-viewport (max-width: 68.75rem)",
-				"selector": ".sidebar",
-				"kind": "window",
-				"why": "Hides the fixed-width Active Now sidebar when the window has no room for it beside the friends list.",
-				"hash": "08bf5d8456d9e7af"
 			}
 		],
 		"src/features/channel/components/barriers/BarrierComponents.module.css": [
@@ -1804,15 +1754,6 @@
 				"hash": "8abeba4847a17439"
 			}
 		],
-		"src/features/moderation/components/pages/ReportPage.module.css": [
-			{
-				"media": "app-viewport (min-width: 40rem)",
-				"selector": ".actionRow",
-				"kind": "window",
-				"why": "Action buttons in a row only when there is room; stacked below 640px.",
-				"hash": "ebcd404007c20d23"
-			}
-		],
 		"src/features/theme_settings/components/TokenRow.module.css": [
 			{
 				"media": "app-viewport (max-width: 45rem)",
@@ -2669,6 +2610,217 @@
 				"kind": "window",
 				"why": "Upstream's redesigned crash screen (#4707): a smaller illustration, closer to the text, when the window is short.",
 				"hash": "950944c03bf08cd1"
+			}
+		],
+		"src/features/auth/flow/AuthStep.module.css": [
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) .step[data-auth-step='split']",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "63a4ee88cfb5fb30"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .head",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "cafdbba2d78530af"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .head > .headAside",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "7cf109e1e8577d2b"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .body",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "80ce2227b95c5e88"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .body > form > flx-auth-actions:last-child,\n\t:global(flx-auth-card-surface) [data-auth-step='split'] > .body > flx-auth-actions:last-child",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "511ee988990fb7a3"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .body > :first-child,\n\t:global(flx-auth-card-surface) [data-auth-step='split'] > .body > form > :first-child",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "96324a8dad5c44f1"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] > .foot",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "32089745dee91976"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) [data-auth-step='split'] .actions",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "0c3a9a80c76df8d0"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(flx-auth-card-surface) .title",
+				"kind": "window",
+				"why": "Two columns (and the larger title beside them) only where the window has room for both; inside the desktop card only.",
+				"hash": "b8420fd89439d719"
+			},
+			{
+				"media": "app-viewport (min-width: 37.5rem) and (max-width: 54.9375rem)",
+				"selector": ":global(flx-auth-card-surface) .title",
+				"kind": "window",
+				"why": "Title size between the narrow and the two-column window; inside the desktop card only.",
+				"hash": "3f4333f6c3111640"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".mark:not(.media),\n\t.mark:not(.media) img,\n\t.mark:not(.media) svg",
+				"kind": "window",
+				"why": "Smaller logo when there is little room.",
+				"hash": "7fb10d8379f1e538"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".actions",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "cd41f8348470af15"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".actionsSecondaryOnly",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "83b3cb3a56af63ee"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".primary,\n\t.primary button",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "f463ae546b999e6c"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".secondary",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "c58c7c62e1a0e4ca"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".foot",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "f3b57faf7588a6cc"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".foot > :is([data-flx$='.focus-ring'], .textButton)",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "abc0bd0362e8b86f"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".foot:has(> .footExit)",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "07fddca044612b1d"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".footExit",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "2de81f077faa382b"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".codeTileRow",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "c078001928268dd5"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".codeTileRow > :last-child:not(:first-child)",
+				"kind": "window",
+				"why": "Buttons, links and code tiles stack, full width, when there is no room for them in a row.",
+				"hash": "e9c87a9c01cd3326"
+			}
+		],
+		"src/features/auth/flow/AuthFooter.module.css": [
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".footer",
+				"kind": "window",
+				"why": "Footer: the language picker gets its own row and the links wrap below it when there is no room for one row.",
+				"hash": "2e3794e9ddd4074f"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".language",
+				"kind": "window",
+				"why": "Footer: the language picker gets its own row and the links wrap below it when there is no room for one row.",
+				"hash": "63614694c0ea8ac5"
+			},
+			{
+				"media": "app-viewport (max-width: 37.4375rem)",
+				"selector": ".links",
+				"kind": "window",
+				"why": "Footer: the language picker gets its own row and the links wrap below it when there is no room for one row.",
+				"hash": "106532b7b9f0b58a"
+			}
+		],
+		"src/features/auth/flow/AuthHeroShapes.module.css": [
+			{
+				"media": "app-viewport (min-width: 40.0625rem)",
+				"selector": ".shapes",
+				"kind": "window",
+				"why": "Decorative shapes only where the window has room beside the sign-in card.",
+				"hash": "0ccc010d5fbaf537"
+			},
+			{
+				"media": "app-viewport (min-width: 72rem)",
+				"selector": ".shapes",
+				"kind": "window",
+				"why": "Decorative shapes only where the window has room beside the sign-in card.",
+				"hash": "f35efce9c7f90258"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem)",
+				"selector": ":global(html.auth-page):has([data-auth-step='split']) .shapes",
+				"kind": "window",
+				"why": "Decorative shapes only where the window has room beside the sign-in card.",
+				"hash": "76ea058bf0177a93"
+			},
+			{
+				"media": "app-viewport (min-width: 55rem) and (max-width: 71.9375rem)",
+				"selector": ":global(html.auth-page):has([data-auth-step='split']) .shapes",
+				"kind": "window",
+				"why": "Decorative shapes only where the window has room beside the sign-in card.",
+				"hash": "044b5f21e50a1726"
+			}
+		],
+		"src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.module.css": [
+			{
+				"media": "(max-width: 600px)",
+				"selector": ".formAfterHeader",
+				"kind": "window",
+				"why": "Less space above the form in a narrow window (cosmetic, 1rem).",
+				"hash": "c263fa64249783e9"
 			}
 		]
 	}
