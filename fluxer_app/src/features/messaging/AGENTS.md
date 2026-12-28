@@ -97,6 +97,10 @@ New code that puts a message from a response into a store goes through these, or
 `forkIsOlderCopy` and `forkWasDeleted` itself. The lists of pins, mentions and saved messages have requests
 of their own and do not yet (tyne-chat/tyne#1412).
 
+**To change one of these rules, change the model first** (`fluxer_app/formal/tla/Shown.tla`; "Changing something" in
+`fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of everything that can happen to a
+message, and what it records is compared with the model before a push.
+
 ## Sending: composer to echo
 
 1. The composer (`channel/components/LexicalChannelTextareaContent.tsx`) calls `useTextareaSubmit`:
@@ -269,6 +273,8 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   does; it holds each request until the test answers it, so the test sets the order things land in.
 - `ForkLatePages.test.ts` holds pages, answers and events and lets them land in each order, with and
   without versions; a change to the rules above adds its order there.
+- `ForkShownRuns.test.ts` does it in random orders from a fixed seed, and names each run in which the app ends with
+  something else than the server has. `fluxer_app/formal/README.md`, "Recorded runs", says how to see its steps.
 - No unit test covers `useMessageSubmission`, the queue's failure and 429 paths, presigned
   uploads, or `ReactionCommands`' retry and revert. End to end: `e2e/web/desktop/persona-*.spec.ts`.
 
