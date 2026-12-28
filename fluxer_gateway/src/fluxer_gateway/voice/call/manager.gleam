@@ -27,6 +27,9 @@ import gleam/otp/supervision.{type ChildSpecification}
 import gleam/result
 import gleam/string
 
+// Fork imports.
+import fluxer_gateway/fork/peer_form
+
 fn init_timeout_ms() -> Int {
   durations.voice().manager_init_timeout_ms
 }
@@ -646,6 +649,8 @@ fn handoff(channel: ChannelId, subject: CallRef, target: Node) -> Bool {
 
 fn adopt(target: Node, channel: ChannelId, call: Call) -> Result(CallRef, Nil) {
   let reply = process.new_subject()
+  // Fork: in the records of the other node's build (tyne-chat/tyne#1152).
+  let call = peer_form.call(call, target)
   use Nil <- result.try(send_to(target, Adopt(channel, call, reply)))
   case process.receive(reply, adopt_timeout_ms()) {
     Ok(adopted) -> adopted

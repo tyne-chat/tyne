@@ -456,3 +456,63 @@ pub fn a_request_that_waited_for_a_late_load_reaches_the_owner_test() {
   peers.stop(peer_old)
   peers.stop(peer_new)
 }
+
+fn call_request(peer: Peer, method: String, fields) -> String {
+  execute(
+    peer,
+    method,
+    json.object([#("channel_id", json.string("5601")), ..fields]),
+  )
+}
+
+// `call.get`: the call's region and who it rings.
+fn call(peer: Peer) -> Result(#(String, List(String)), String) {
+  let body = call_request(peer, "call.get", [])
+  let found = {
+    use region <- decode.field("region", decode.string)
+    use ringing <- decode.field("ringing", decode.list(decode.string))
+    decode.success(#(region, ringing))
+  }
+  case json.parse(body, decode.at(["result"], found)) {
+    Ok(found) -> Ok(found)
+    Error(_) -> Error(body)
+  }
+}
+
+// A private call goes to the new node by way of fork/peer_form.gleam
+// (tyne-chat/tyne#1152), and lives there once the old node is gone.
+pub fn a_private_call_moves_with_the_old_nodes_drain_test() {
+  use api <- guild_api.with_api_for(120_000)
+  let old = peers.unique_name("fork_cold")
+  let new = peers.unique_name("fork_cnew")
+  let both = list.sort([old, new], string.compare)
+  let peer_old = boot(old, [old], api.url)
+  let users = json.array(["1", "2"], json.string)
+  let created =
+    call_request(peer_old, "call.create", [
+      #("message_id", json.string("6601")),
+      #("region", json.string("us-east")),
+      #("ringing", users),
+      #("recipients", users),
+    ])
+  assert string.starts_with(created, "{\"ok\":true") as created
+  let assert Ok(#("us-east", ringing)) = call(peer_old)
+  assert list.sort(ringing, string.compare) == ["1", "2"]
+
+  let peer_new = boot(new, [old, new], api.url)
+  assert peers.wait_until(30_000, fn() {
+    serving(peer_old) == both && serving(peer_new) == both
+  })
+  let _ = on(peer_old, "support@fork_handover_peer", "drain_start", [])
+  let _ = on(peer_old, "support@fork_handover_peer", "prep_stop", [])
+  peers.stop(peer_old)
+  let assert Ok(#("us-east", ringing)) = call(peer_new)
+  assert list.sort(ringing, string.compare) == ["1", "2"]
+  let moved =
+    call_request(peer_new, "call.update_region", [
+      #("region", json.string("eu-west")),
+    ])
+  assert string.starts_with(moved, "{\"ok\":true") as moved
+  let assert Ok(#("eu-west", _)) = call(peer_new)
+  peers.stop(peer_new)
+}
