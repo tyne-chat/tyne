@@ -201,6 +201,27 @@ fn reactions_list_only_the_viewers_own_personas() {
     assert!(mapped[0].persona_reactions.is_none());
 }
 
+#[test]
+fn a_response_names_the_version_of_its_row() {
+    // tyne-chat/tyne#1404: the apps keep the copy with the higher version.
+    let version_of = |fields: serde_json::Value| {
+        let response = shard().map_message_response(
+            &message(fields),
+            &options(),
+            &ResponseContext::default(),
+            true,
+        );
+        serde_json::to_value(response)
+            .unwrap()
+            .get("version")
+            .cloned()
+    };
+    assert_eq!(version_of(json!({"version": 7})), Some(json!(7)));
+    // Unknown, not zero: rows from before versions were kept.
+    assert_eq!(version_of(json!({"version": null})), None);
+    assert_eq!(version_of(json!({"version": 0})), None);
+}
+
 #[tokio::test]
 async fn escape_markdown_escapes_each_text_with_the_parsers_escaper() {
     // tyne-chat/tyne#1200: server commands print names through this, so a name shows as typed.

@@ -26162,6 +26162,11 @@
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/MessageSubprofileResponseSchema"}
 					},
+					"version": {
+						"description": "Rises every time the message is changed: of two copies of it, the one with the higher number is newer. Reactions, poll votes, and a new name or picture of its author or persona do not raise it. Absent when unknown",
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+					},
 					"id": {
 						"description": "The unique identifier (snowflake) for this message",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
@@ -26336,6 +26341,11 @@
 								"nullable": true,
 								"type": "array",
 								"items": {"$ref": "#/components/schemas/MessageSubprofileResponseSchema"}
+							},
+							"version": {
+								"description": "Rises every time the message is changed: of two copies of it, the one with the higher number is newer. Reactions, poll votes, and a new name or picture of its author or persona do not raise it. Absent when unknown",
+								"nullable": true,
+								"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
 							},
 							"id": {
 								"description": "The unique identifier (snowflake) for this message",

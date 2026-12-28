@@ -1682,6 +1682,7 @@ impl<T: Transport> MessagesShard<T> {
         ApiMessageResponse {
             persona_id: message.persona_id.map(|id| id.to_string()),
             persona_mentions: persona_mentions(message_mentions),
+            version: (message.version > 0).then_some(message.version),
             id: message.message_id.to_string(),
             channel_id: message.channel_id.to_string(),
             author,
