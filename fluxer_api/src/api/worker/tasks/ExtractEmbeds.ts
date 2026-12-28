@@ -377,6 +377,8 @@ async function updateMessageEmbeds(
 	}
 	const messageWithEmbeds = new Message({
 		...freshMessage.toRow(),
+		// Fork: like every other change of the message, embeds raise its version (tyne-chat/tyne#1404).
+		version: (freshMessage.version ?? 0) + 1,
 		embeds: nextEmbeds.length > 0 ? nextEmbeds : null,
 	});
 	await channelRepository.messages.updateEmbeds(messageWithEmbeds);

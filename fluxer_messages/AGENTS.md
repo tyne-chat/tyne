@@ -5,6 +5,7 @@ or asks it to read them, and gets back the message objects of REST responses and
 also finds the mentions in a text. It is upstream's. The fork makes it pass on the persona ids it
 finds: a message's `persona_id`, the `<@user:persona>` pairs in its text, and which of the viewer's
 identities (the account, its personas) reacted with each emoji. It checks no ownership and builds no persona objects: the API does both.
+The fork also sends each message's `version` (below).
 
 ## Where things are
 
@@ -93,6 +94,15 @@ separate processes, so for a while either may run an older build than the other.
     key prefix and so finds every persona's row (tyne-chat/tyne#1134);
   - the rows themselves (`map_reactions`) for a message not counted yet, or with counting `off`.
 
+## The version of a message
+
+`ApiMessageResponse.version` is the row's `version`, left out when it is absent or 0 (unknown). Every
+change of the row raises it, so an app that holds two copies of a message knows which is newer: its
+events, answers and pages do not arrive in the order the server read them (tyne-chat/tyne#1404,
+tyne-chat/tyne#1405). Reactions, poll votes and a renamed author or persona are not in the row and do not
+raise it, so of two copies with the same version either can be the later. What raises it, and what the apps
+do with it: `fluxer_api/src/api/channel/AGENTS.md`, "The version of a message".
+
 ## Rules and traps
 
 - **The service reports what rows say.** Access, ownership and persona objects are the API's; do
@@ -136,12 +146,12 @@ upstream's files:
 
 - `types.rs`: the fields on `Message`, `ApiMessageReactionResponse`, `ApiMessageResponse` and
   `ExtractedMentionsResponse` (and its `From`). `ApiPersonaReactionEntry`, `ApiPersonaMention` and
-  `sorted_persona_mentions` sit between upstream's items.
+  `sorted_persona_mentions` sit between upstream's items. `version` follows the persona fields.
 - `shard_impl.rs`, upstream's most-changed file here: a `// Fork imports.` group; `persona_id` in
   `MESSAGE_COLUMNS`, `MessageDbRow`, the three reaction row structs, their decoders and
   `From<MessageDbRow>`; `embed_personas` threaded through `build_mention_context_entry` and the
-  signatures of `collect_user_ids_from_embed` and `collect_user_ids_from_embed_child`; two lines at
-  the end of `map_message_response`; `map_reactions` rewritten (`Group`, both closures, the mapping),
+  signatures of `collect_user_ids_from_embed` and `collect_user_ids_from_embed_child`; three lines in
+  `map_message_response`'s response; `map_reactions` rewritten (`Group`, both closures, the mapping),
   the largest edit; the appended `persona_mentions` and `mod fork_tests`.
 - `mention_extractor.rs`: `MessageMentions.personas`, one line in `extend_mentions_from_markdown`,
   the `User` arm of `collect_mention_kind`, and `insert_persona`.
@@ -168,7 +178,7 @@ authors, no `mention_channels`, no `reactions`); a failed message or decay read 
 - **Upstream's:** inline `mod tests` in the four source files; `shard_impl.rs` uses in-memory
   storages and a stub `svc.users` on `InMemoryTransport`.
 - **The fork's:** `src/fork_shard_tests.rs` (`persona_mentions` from content, embeds, forwards and
-  replies, through `map_message_response`) and `tests/fork_persona_mentions.rs` (pairs, zero and
+  replies, and `version`, through `map_message_response`) and `tests/fork_persona_mentions.rs` (pairs, zero and
   non-numeric ids, `ExtractMentions` order and omission). New fork tests go in these files.
 - **Run:** `cargo test -p fluxer-messages` needs no database or network. Before committing, run the
   full list in `CHECKS.md`: a change here touches messaging. It includes `cargo fmt`, Clippy with
