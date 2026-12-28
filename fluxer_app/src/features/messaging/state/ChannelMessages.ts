@@ -23,6 +23,10 @@ import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/Me
 import {compare as compareMessageIds} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {compareStructural} from 'mobx';
 
+// Fork imports.
+
+import {forkIsOlderCopy} from '@app/features/messaging/state/ForkMessageNews';
+
 const IS_MOBILE_CLIENT = /Mobi|Android/i.test(navigator.userAgent);
 
 export interface JumpOptions {
@@ -95,6 +99,9 @@ function hydrateMessage(
 	} else if (missingReactions === 'empty') {
 		MessageReactions.hydrateMessageReactions(wire.id, []);
 	}
+	// Fork: an older page or answer leaves the newer copy that is shown (tyne-chat/tyne#1403).
+	const forkShown = channelMessages.get(wire.id, true);
+	if (forkShown !== undefined && forkIsOlderCopy(wire, forkShown)) return forkShown;
 	const current = channelMessages.get(wire.id);
 	const incoming =
 		raw instanceof Message
@@ -707,6 +714,14 @@ export class ChannelMessages {
 		// Fork (tyne-chat/tyne#701): only a pending copy of the same send (its own nonce is this one) is
 		// replaced; a confirmed message whose id happens to equal the nonce stays.
 		const forkIsPendingCopy = hasNonceMatch && previous.nonce === possibleNonce;
+		// Fork (tyne-chat/tyne#1408): a page brought the message before the copy that names its nonce came. Only
+		// the pending copy goes: put in its place, the message would be there twice.
+		if (forkIsPendingCopy && this.has(wire.id)) {
+			const forkRest = this.remove(possibleNonce as string);
+			return forkIsOlderCopy(this.get(wire.id, true) as Message, wire)
+				? forkRest.replace(wire.id, new Message(wire, {missingReactions: 'preserve'}))
+				: forkRest;
+		}
 		const decision = resolveChannelIncomingMessageDecision({
 			hasNonceMatch: forkIsPendingCopy,
 			isUploadPlaceholder: previous != null && isUploadPlaceholder(previous),
