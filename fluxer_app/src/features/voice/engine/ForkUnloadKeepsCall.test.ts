@@ -9,6 +9,10 @@ import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import voiceEngineV2AppConnectionHostAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppConnectionHostAdapter';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+// Creating the engine starts loading the rest of the voice code, interface and texts included. Nothing here needs
+// it, and since fluxerapp/fluxer#4960 it reaches a text macro, which only a real build can import.
+vi.mock('@app/features/voice/engine/VoiceRuntimeModule', () => ({}));
+
 describe('a call while the page may go', () => {
 	const endTransports = vi.fn();
 
