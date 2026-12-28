@@ -1,0 +1,14 @@
+# What `run.sh questions` asks the model, one question a line: its name, the expected answer, how many messages and
+# requests there are, the rule that is switched off, and the longest run to try if not all.
+#
+# `before-<issue>` switches that issue's rule off. The theorem that is named must break; if none does, the model no
+# longer sees that bug. `small` tries every order there is. `reached` must fail: it shows that the checks do get to a
+# window with something in both buffers.
+before-212           empty_is_empty   3 1 pageMustFit
+before-1403-created  empty_is_empty   3 1 pageKeepsNews
+before-1403-deleted  nothing_gone     3 1 pageKeepsGone
+before-1406          empty_is_empty   3 1 oldPagesDropped
+before-1424          in_order         3 1 placed
+before-1426          end_is_the_end   3 1 presentChecks
+small                pass             2 1 -
+reached              reached          3 1 -

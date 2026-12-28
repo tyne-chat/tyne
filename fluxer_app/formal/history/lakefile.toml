@@ -1,0 +1,14 @@
+name = "history"
+defaultTargets = ["History"]
+
+[[require]]
+name = "veil"
+git = "https://github.com/verse-lab/veil.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "History"
+
+# Written by `run.sh kernel`.
+[[lean_lib]]
+name = "Kernel"
