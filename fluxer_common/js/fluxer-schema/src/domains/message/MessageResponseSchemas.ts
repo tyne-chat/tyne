@@ -155,6 +155,10 @@ const MessageBaseResponseSchema = z.object({
 		.describe(
 			'The personas mentioned in the message, its embeds or what it forwards, shown as a message sent as them would show them; absent when there are none',
 		),
+	// Fork: which of two copies of a message is newer (tyne-chat/tyne#1404).
+	version: Int32Type.nullish().describe(
+		'Rises every time the message is changed: of two copies of it, the one with the higher number is newer. Reactions, poll votes, and a new name or picture of its author or persona do not raise it. Absent when unknown',
+	),
 	id: SnowflakeStringType.describe('The unique identifier (snowflake) for this message'),
 	channel_id: SnowflakeStringType.describe('The ID of the channel this message was sent in'),
 	author: z.lazy(() => UserPartialResponse).describe('The author of the message'),
@@ -435,6 +439,7 @@ export interface Message {
 	readonly _pollRequest?: MessageCreatePoll;
 	readonly subprofile?: MessageSubprofileResponse | null;
 	readonly mention_personas?: ReadonlyArray<MessageSubprofileResponse> | null;
+	readonly version?: number | null;
 	readonly command?: MessageGuildCommandResponse | null;
 }
 
