@@ -3,19 +3,16 @@
 // Fork: a community that a node of an older build hands over in membership mode
 // (tyne-chat/tyne#1152).
 //
-// Bouncer mode sends a community in a versioned format, and upstream translates
-// older versions as it reads them (`guild/handoff/codec.gleam`). Membership mode,
-// which production runs, sends the records of the node's own build as they are
-// (`Transfer`). When a build changes one of them, the new node takes one field
-// for another, cannot start the community, and its live events are lost until
-// the old node stops. So the new node brings what it receives into its own
+// Since `fork/peer_form.gleam`, a node hands a community over in the records of
+// the node that takes it. A build older than that sends its own records
+// (`Transfer`). When a later build changed one of them, the new node takes one
+// field for another, cannot start the community, and its live events are lost
+// until the old node stops. So the new node brings what it receives into its own
 // shape first, with upstream's translations where there are any.
 //
 // Every step looks at the size of the record, so it leaves this build's own
-// records alone. A step can go once production's gateway is newer than the
-// change it is for, which is named there. A record that changes without one is
-// found by the rehearsal of a deploy (tyne-chat/tyne#1147), which hands over
-// from production's gateway.
+// records alone. This module can go, with its call in `guild/manager/shard.gleam`,
+// once production's gateway has `fork/peer_form.gleam`.
 
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/raw_json
