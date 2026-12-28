@@ -70,7 +70,17 @@ const SCOPE_TITLE_BOT_DESCRIPTOR = msg({
 	message: 'Join a community',
 	comment: 'Title of the bot scope row on the app consent screen.',
 });
+const SCOPE_TITLE_PERSONAS_DESCRIPTOR = msg({
+	message: 'Personas',
+	comment: 'Title of the personas.read scope row on the app consent screen.',
+});
+const SCOPE_TITLE_MANAGE_PERSONAS_DESCRIPTOR = msg({
+	message: 'Manage personas',
+	comment: 'Title of the personas.write scope row on the app consent screen.',
+});
 const OAuth2ScopeTitleDescriptorsInternal: Record<OAuth2Scope, MessageDescriptor> = {
+	'personas.read': SCOPE_TITLE_PERSONAS_DESCRIPTOR,
+	'personas.write': SCOPE_TITLE_MANAGE_PERSONAS_DESCRIPTOR,
 	identify: SCOPE_TITLE_PROFILE_DESCRIPTOR,
 	email: SCOPE_TITLE_EMAIL_DESCRIPTOR,
 	guilds: SCOPE_TITLE_COMMUNITIES_DESCRIPTOR,
