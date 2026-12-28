@@ -2572,10 +2572,6 @@ msgstr "De tag van {name} is al in gebruik"
 msgid "{position} of {total}"
 msgstr "{position} van {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} is gestopt met controleren of de browser deze aanmelding goedkeurde. Je code is niet verloren gegaan."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} openbaar, {unlistedCount} niet vermeld, {privateCount} privé"
 

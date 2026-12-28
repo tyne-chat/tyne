@@ -2572,10 +2572,6 @@ msgstr "L’etiqueta de {name} ja és en ús"
 msgid "{position} of {total}"
 msgstr "{position} de {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} ha deixat de comprovar si el navegador ha aprovat aquest inici de sessió. No ha perdut el teu codi."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "Públiques: {publicCount}, no llistades: {unlistedCount}, privades: {privateCount}"
 

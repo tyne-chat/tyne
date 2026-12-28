@@ -2572,10 +2572,6 @@ msgstr "Tagget for {name} er allerede optaget"
 msgid "{position} of {total}"
 msgstr "{position} af {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName} stoppede med at tjekke, om browseren godkendte dette login. Den mistede ikke din kode."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} offentlige, {unlistedCount} skjulte, {privateCount} private"
 
