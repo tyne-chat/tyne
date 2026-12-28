@@ -1,35 +1,27 @@
 import {expect, type Page, test} from '@playwright/test';
 
-const EMAIL_INPUT_SELECTOR = 'input[type="email"], input[name="email"], input[autocomplete="email"]';
-
-/**
- * Opens the login page and gets to the email and password form. The page may first ask how to
- * sign in; if it does, choose email.
- */
+/** Opens the login page, which asks for the email first and for the password after Next. */
 export async function openEmailSignIn(page: Page): Promise<void> {
 	await page.goto('/login');
-	const emailInput = page.locator(EMAIL_INPUT_SELECTOR).first();
-	const signInWithEmail = page.getByRole('button', {name: /sign in with email/i}).first();
-	await expect(emailInput.or(signInWithEmail).first()).toBeVisible({timeout: 15_000});
-	if (!(await emailInput.isVisible())) {
-		await signInWithEmail.click();
-	}
+	await expect(page.locator('[data-flx="auth.flow.identifier-first.email-form"]')).toBeVisible({timeout: 15_000});
+}
+
+/** From the open login page: the email, Next, the password, Sign in, and into the app. */
+export async function signInWithEmail(page: Page, email: string, password: string): Promise<void> {
+	const emailForm = page.locator('[data-flx="auth.flow.identifier-first.email-form"]');
+	await emailForm.locator('input[name="email"]').fill(email);
+	await emailForm.locator('button[type="submit"]').click();
+
+	const passwordForm = page.locator('[data-flx="auth.flow.identifier-first.password-form"]');
+	await passwordForm.locator('input[name="password"]').fill(password, {timeout: 15_000});
+	await passwordForm.locator('button[type="submit"]').click();
+
+	await expect(page).toHaveURL(/.*channels.*/, {timeout: 20_000});
 }
 
 export async function loginAs(page: Page, email: string, password = 'TestPassword123!'): Promise<void> {
 	await openEmailSignIn(page);
-
-	const emailInput = page.locator(EMAIL_INPUT_SELECTOR).first();
-	const passwordInput = page.locator('input[type="password"]').first();
-	const submitButton = page.locator('button[type="submit"]').first();
-
-	await expect(emailInput).toBeVisible({timeout: 15_000});
-	await emailInput.fill(email);
-	await passwordInput.fill(password);
-	await submitButton.click();
-
-	// Wait until navigated to the authenticated dashboard
-	await expect(page).toHaveURL(/.*channels.*/, {timeout: 20_000});
+	await signInWithEmail(page, email, password);
 }
 
 export async function openUserSettings(page: Page): Promise<void> {
