@@ -1,0 +1,385 @@
+------------------------------- MODULE Shown -------------------------------
+(***************************************************************************)
+(* One message, and what one open app shows of it.                         *)
+(*                                                                         *)
+(* The server changes the message. The app hears of it in three ways:      *)
+(*   - live events, over the gateway, in the order they were announced;    *)
+(*   - the answer to its own request (a send, an edit), over HTTP;         *)
+(*   - a page of the channel, over HTTP.                                   *)
+(* Answers and pages are pictures of the past: true when the server made   *)
+(* them, and possibly old when they arrive.                                *)
+(*                                                                         *)
+(* The question: once everything has arrived, does the app show what the   *)
+(* server has?                                                             *)
+(*                                                                         *)
+(* Messages do not influence each other here, so one is enough. What it    *)
+(* says is not modelled: every change gives it a new number, `v`.          *)
+(*                                                                         *)
+(* The apps' rules are switches, so that a fix can be taken out again. The *)
+(* apps as they are: "newer" events, "version" for answers and pages, and  *)
+(* "on top" for the phone's own edits.                                     *)
+(***************************************************************************)
+EXTENDS Naturals, Sequences, FiniteSets
+
+CONSTANTS
+  App,          \* "web" or "phone"
+  Changes,      \* how often the message changes, its sending included
+  Requests,     \* the app's requests, as numbers: 1..3
+  Breaks,       \* how often the connection breaks so long that events are lost
+  Happens,      \* the kinds of change that others make, and "refusal"; the app itself can send and edit
+  EventRule,    \* what the app does with a live event: "last" (the last one counts) or "newer"
+  AnswerRule,   \* what it does with an answer: "always", "same edit" or "version"
+  PageRule,     \* what it does with a page: "replace", "replay" or "version"
+  OwnEdits,     \* the phone's own unanswered edits: "mixed in" with the server's copy, or "on top" of it
+  LateSend      \* under "version", a send's answer from before a new session: "checked" against that session's page, or "shown"
+
+VARIABLES
+  row,          \* the message in the server's database
+  due,          \* changes that are stored but not announced yet
+  live,         \* live events on their way to the app, first in, first out
+  online,       \* the app has a gateway connection
+  breaks,       \* how often it broke so far
+  request,      \* the app's requests
+  screen,       \* what the app shows of the message
+  store,        \* the copy in the phone's database; the web has none
+  opened,       \* the channel is open: a page has arrived
+  gone          \* the app has heard that the message was deleted
+
+vars == <<row, due, live, online, breaks, request, screen, store, opened, gone>>
+
+----------------------------------------------------------------------------
+(* A copy of the message.  v: how many changes it has seen.  text: the     *)
+(* change that last touched its text, which is what `edited_timestamp`     *)
+(* tells the app.  An embed or a pin raises v and leaves text alone.       *)
+
+Copy    == [v: 1..Changes, text: 1..Changes, there: BOOLEAN]
+Nothing == [v |-> 0, text |-> 0, there |-> FALSE]   \* no such message
+
+Kinds   == {"send", "edit", "embed", "pin", "delete"}
+\* news: the live events that came while the request was out.  paged: so did a page.
+\* away: the app started a new session meanwhile.
+\* The phone only.  was: the text that my edit replaced.  edits: my edits that were answered while the page was out.
+\* again: the connection was lost meanwhile, so another page is asked for after this one.
+\* had: the database had the message when the page was asked for.
+Idle    == [kind |-> "none", stage |-> "free", copy |-> Nothing, news |-> <<>>, paged |-> FALSE,
+            was |-> 0, edits |-> {}, again |-> FALSE, had |-> FALSE, away |-> FALSE]
+
+\* A request that is done. The rest of it is not needed any more: without this, TLC looks at many times more situations.
+Closed(q) == [Idle EXCEPT !.kind = q.kind, !.stage = "done", !.copy = q.copy]
+
+\* Requests that are still out.
+Out     == {r \in Requests : request[r].stage \in {"asked", "stored", "answered"}}
+PageOut == \E r \in Out : request[r].kind = "page"
+
+\* The phone shows my edit at once, before the server has it. This is the text of my edit `r` until then.
+Mine(r) == Changes + r
+
+Init ==
+  /\ row = Nothing /\ due = {} /\ live = <<>>
+  /\ online = TRUE /\ breaks = 0
+  /\ request = [r \in Requests |-> Idle]
+  /\ screen = Nothing /\ store = Nothing /\ opened = FALSE /\ gone = FALSE
+
+----------------------------------------------------------------------------
+(* What the phone does differently                                         *)
+(*   - It shows my edit at once, "on top" of the server's copy. `screen`  *)
+(*     is that copy: what is on top goes with the answer. Upstream writes  *)
+(*     my edit into the message ("mixed in"), lays it over every page      *)
+(*     until it is answered, and takes it back when it is refused.         *)
+(*   - It holds live events back while a page is out.                      *)
+(*   - It has a database, and prefers that copy to an answer's.            *)
+(*   - After a lost connection it keeps what it shows, and lets a page     *)
+(*     that is still out arrive before it asks for another.                *)
+
+Mixed == App = "phone" /\ OwnEdits = "mixed in"
+
+\* My edits that a page `p` gets on top: those without an answer when it was asked. The last one counts.
+Over(p) == {r \in Out : request[r].kind = "edit"} \cup request[p].edits
+LayMine(c, p) ==
+  IF ~Mixed \/ ~c.there \/ Over(p) = {} THEN c
+  ELSE [c EXCEPT !.text = Mine(CHOOSE r \in Over(p) : \A s \in Over(p) : s <= r)]
+
+\* A later edit of mine is on its way, or a page is that it must be laid over.
+MineAfter(r) ==
+  \E s \in Requests : /\ s > r
+                      /\ \/ s \in Out /\ request[s].kind = "edit"
+                         \/ \E p \in Out : s \in request[p].edits
+
+\* When my edit is refused, the text from before it comes back.
+Refused(r) ==
+  IF Mixed /\ screen.there /\ screen.text = Mine(r) /\ ~MineAfter(r)
+    THEN [screen EXCEPT !.text = request[r].was] ELSE screen
+
+\* The database keeps the copy with the newer text, or with the higher version.
+Stored(c) ==
+  LET older == IF AnswerRule = "version" THEN store.v > c.v ELSE store.text > c.text IN
+  IF App = "web" \/ (c.there /\ gone) \/ (c.there /\ store.there /\ older) THEN store ELSE c
+
+----------------------------------------------------------------------------
+(* The server                                                              *)
+
+After(kind) ==
+  [v     |-> row.v + 1,
+   text  |-> IF kind \in {"send", "edit"} THEN row.v + 1 ELSE row.text,
+   there |-> kind /= "delete"]
+
+Possible(kind) ==
+  /\ row.v < Changes
+  \* Nobody knows of the message before it is announced.
+  \* (Somebody who loads a page just then does. That is left out.)
+  /\ IF kind = "send" THEN row = Nothing ELSE row.there /\ \A d \in due : d.made /= 1
+  \* The worker that adds the embed gets its job once the text is announced.
+  /\ kind = "embed" => \A d \in due : d.made /= row.text
+
+\* `r` is the app's request that made the change, or 0 when somebody else did.
+Store(kind, r) ==
+  /\ Possible(kind)
+  /\ row' = After(kind)
+  /\ IF kind = "embed"                              \* the embed is announced while the message is still locked
+       THEN /\ live' = IF online THEN Append(live, After(kind)) ELSE live
+            /\ UNCHANGED due
+       ELSE /\ due' = due \cup {[made |-> row.v + 1, copy |-> After(kind), read |-> FALSE, by |-> r]}
+            /\ UNCHANGED live
+
+ChangeByOthers(kind) ==
+  /\ Store(kind, 0)
+  /\ kind = "send" => \A r \in Out : request[r].kind /= "send"      \* there is one message: mine or theirs
+  /\ UNCHANGED <<online, breaks, request, screen, store, opened, gone>>
+
+\* Everything else is announced later, when others may have changed the message again. A pin or a delete announces the copy
+\* it made. A send or an edit handles the mentions first, then reads the message again, and announces that copy a little later.
+MustRead(d) == d.copy.there /\ d.made = d.copy.text
+
+ReadAgain(d) ==
+  /\ MustRead(d) /\ ~d.read
+  /\ LET c == IF row.there THEN row ELSE d.copy IN
+     /\ due' = (due \ {d}) \cup {[d EXCEPT !.copy = c, !.read = TRUE]}
+     \* The request is answered with the same copy.
+     /\ request' = IF d.by = 0 THEN request ELSE [request EXCEPT ![d.by].copy = c]
+  /\ UNCHANGED <<row, live, online, breaks, screen, store, opened, gone>>
+
+Announce(d) ==
+  /\ d.read \/ ~MustRead(d)
+  /\ due' = due \ {d}
+  /\ live' = IF online THEN Append(live, d.copy) ELSE live
+  \* The request is answered after its announcement.
+  /\ request' = IF d.by = 0 THEN request
+                ELSE [request EXCEPT ![d.by].stage = "answered"]
+  /\ UNCHANGED <<row, online, breaks, screen, store, opened, gone>>
+
+Serve(r) ==
+  /\ request[r].stage = "asked"
+  /\ \/ /\ request[r].kind = "page"
+        /\ request' = [request EXCEPT ![r].stage = "answered", ![r].copy = row]
+        /\ UNCHANGED <<row, due, live, screen>>
+     \/ /\ request[r].kind \in {"send", "edit"}
+        /\ Store(request[r].kind, r)
+        /\ request' = [request EXCEPT ![r].copy = After(request[r].kind), ![r].stage = "stored"]
+        /\ UNCHANGED screen
+     \/ \* An edit can be refused: the message is gone, or there were too many requests.
+        /\ request[r].kind = "edit" /\ "refusal" \in Happens
+        /\ request' = [request EXCEPT ![r] = Closed(@)]
+        /\ screen' = Refused(r)
+        /\ UNCHANGED <<row, due, live>>
+  /\ UNCHANGED <<online, breaks, store, opened, gone>>
+
+----------------------------------------------------------------------------
+(* The app asks                                                            *)
+
+Fresh(kind, stored) == [Idle EXCEPT !.kind = kind, !.stage = "asked", !.had = kind = "page" /\ App = "phone" /\ stored.there]
+Asked(r, kind)      == [request EXCEPT ![r] = Fresh(kind, store)]
+
+\* Requests are taken in order, as it does not matter which one is which.
+\* One stays free for each break to come, as the app asks for a page after it.
+Free  == {r \in Requests : request[r].stage = "free"}
+Spare == Cardinality(Free) > Breaks - breaks + (IF online THEN 0 ELSE 1) + Cardinality({r \in Out : request[r].again})
+Next1 == {r \in Requests : /\ request[r].stage = "free"
+                           /\ \A s \in Requests : s < r => request[s].stage /= "free"}
+
+Ask(kind) ==
+  /\ Spare
+  /\ CASE kind = "page" -> online /\ ~PageOut
+       [] kind = "send" -> opened /\ row.v = 0 /\ \A s \in Out : request[s].kind /= "send"
+       [] kind = "edit" -> screen.there /\ row.v < Changes
+  /\ \E r \in Next1 :
+       IF Mixed /\ kind = "edit"
+         THEN /\ request' = [Asked(r, kind) EXCEPT ![r].was = screen.text]
+              /\ screen' = [screen EXCEPT !.text = Mine(r)]
+         ELSE request' = Asked(r, kind) /\ UNCHANGED screen
+  /\ UNCHANGED <<row, due, live, online, breaks, store, opened, gone>>
+
+----------------------------------------------------------------------------
+(* The app hears                                                           *)
+
+Newer(a, b) == IF b.v > a.v THEN b ELSE a
+
+\* The newest copy that an answer or a page has brought: the phone remembers it.
+Told == LET copies == {request[r].copy : r \in {q \in Requests : request[q].stage = "done"}} \cup {Nothing} IN
+        CHOOSE c \in copies : \A d \in copies : d.there => c.there /\ c.v >= d.v
+
+\* What the screen shows after a live event. An event always carries the whole message.
+AfterEvent(shown, c) ==
+  IF ~c.there THEN Nothing                          \* MESSAGE_DELETE
+  ELSE IF c.v = 1 /\ shown.there /\ App = "phone" THEN shown      \* MESSAGE_CREATE of a message that is shown
+  ELSE IF c.v > 1 /\ ~shown.there THEN shown        \* MESSAGE_UPDATE of a message that is not shown
+  ELSE IF EventRule = "last" THEN c                 \* before #1404
+  ELSE Newer(IF App = "phone" /\ ~shown.there THEN Told ELSE shown, c)
+
+RECURSIVE Replay(_, _)
+Replay(shown, events) ==
+  IF events = <<>> THEN shown ELSE Replay(AfterEvent(shown, Head(events)), Tail(events))
+
+HearLive ==
+  /\ live /= <<>>
+  /\ LET c == Head(live) IN
+     /\ live' = Tail(live)
+     /\ gone' = (gone \/ ~c.there)
+     /\ screen' = IF opened /\ ~(App = "phone" /\ PageOut) THEN AfterEvent(screen, c) ELSE screen
+     /\ store' = Stored(c)
+     /\ request' = [r \in Requests |->
+          IF r \in Out THEN [request[r] EXCEPT !.news = Append(@, c)] ELSE request[r]]
+  /\ UNCHANGED <<row, due, online, breaks, opened>>
+
+\* The phone's database has what the answer tells already, and maybe something newer: it keeps its copy.
+Has(q) == store.there /\ IF AnswerRule = "version" THEN store.v >= q.copy.v
+                                                   ELSE q.kind = "send" \/ store.text = q.copy.text
+
+\* The newest copy among some live events.
+RECURSIVE Latest(_)
+Latest(events) ==
+  IF events = <<>> THEN Nothing
+  ELSE LET rest == Latest(Tail(events)) IN IF Head(events).there THEN Newer(rest, Head(events)) ELSE rest
+
+\* The answer to a send or an edit.
+Answered(q) ==
+  LET told == IF App = "phone" /\ Has(q) THEN store ELSE q.copy
+      \* The phone also remembers the events that it holds back for a page.
+      c == IF App = "phone" /\ AnswerRule = "version" THEN Newer(told, Latest(q.news)) ELSE told
+      \* Nothing is shown in a channel that is not open, nor does an edit bring back a message that is not shown.
+      known == IF q.kind = "send" THEN opened ELSE screen.there
+  IN
+  CASE AnswerRule = "always" ->                     \* before #1285, #1286 and #1287
+         IF known THEN c ELSE screen
+    [] AnswerRule = "same edit" ->                  \* before #1402
+         IF q.kind = "send"
+           THEN IF ~known \/ gone \/ screen.there THEN screen ELSE c
+           ELSE IF ~known \/ screen.text = c.text THEN screen ELSE c
+    [] AnswerRule = "version" ->
+         \* The message is not shown. It was deleted, if a live event had brought it before. It can be, if the app was
+         \* away meanwhile. Otherwise the answer is the first to bring it.
+         LET lost == IF App = "phone" THEN LateSend = "checked" /\ q.away /\ q.paged ELSE q.news /= <<>> \/ q.away
+             \* The phone leaves a message that it shows already as it is: what it holds back for a page comes with the page.
+             shown == App = "phone" /\ q.kind = "send" /\ screen.there
+         IN
+         IF ~known \/ shown \/ (~screen.there /\ (gone \/ lost)) THEN screen ELSE Newer(screen, c)
+
+\* A page, which has the message or lacks it.
+Paged(r) ==
+  LET q == request[r]
+      c == IF q.copy.there THEN q.copy ELSE Nothing
+      new == \E i \in 1..Len(q.news) : q.news[i].v = 1    \* sent while the page was on its way
+  IN
+  CASE PageRule = "replace" -> c                    \* the web, before #1403
+    [] PageRule = "replay"  -> Replay(LayMine(c, r), q.news)    \* the phone, before #1402
+    [] PageRule = "version" ->
+         IF gone THEN Nothing
+         ELSE Replay(IF c.there \/ new THEN Newer(screen, c) ELSE Nothing, q.news)
+
+HearAnswer(r) ==
+  /\ request[r].stage = "answered"
+  /\ LET q == request[r] IN
+     IF q.kind = "page"
+       THEN /\ screen' = Paged(r)
+            \* The phone drops what the page lacks from its database, unless it only came while the page was out.
+            /\ store' = IF q.copy.there THEN Stored(q.copy) ELSE IF q.had THEN Nothing ELSE store
+            /\ opened' = TRUE
+            /\ request' = [s \in Requests |->
+                 IF s = r THEN Closed(q)
+                 ELSE IF q.again /\ s \in Next1 THEN Fresh("page", store')
+                 ELSE IF s \in Out THEN [request[s] EXCEPT !.paged = TRUE] ELSE request[s]]
+       ELSE /\ screen' = IF Mixed /\ q.kind = "edit" /\ MineAfter(r) THEN screen ELSE Answered(q)
+            /\ store' = IF Has(q) THEN store ELSE Stored(q.copy)
+            /\ UNCHANGED opened
+            /\ request' = [s \in Requests |->
+                 IF s = r THEN Closed(q)
+                 ELSE IF Mixed /\ q.kind = "edit" /\ s \in Out /\ request[s].kind = "page"
+                   THEN [request[s] EXCEPT !.edits = @ \cup {r}] ELSE request[s]]
+  /\ UNCHANGED <<row, due, live, online, breaks, gone>>
+
+----------------------------------------------------------------------------
+(* A short break loses nothing: RESUME brings the rest, so it is no more   *)
+(* than a delay. After a long one the web empties the channel and loads it *)
+(* again, and gives up a page that it asked for before.                    *)
+
+Break ==
+  /\ online /\ breaks < Breaks
+  /\ online' = FALSE /\ breaks' = breaks + 1 /\ live' = <<>>
+  /\ UNCHANGED <<row, due, request, screen, store, opened, gone>>
+
+ReconnectWeb ==
+  /\ \E r \in Next1 :
+       request' = [q \in Requests |->
+         IF q = r THEN [Idle EXCEPT !.kind = "page", !.stage = "asked"]
+         ELSE IF q \in Out /\ request[q].kind = "page" THEN Closed(request[q])
+         ELSE IF q \in Out THEN [request[q] EXCEPT !.away = TRUE] ELSE request[q]]
+  /\ opened' = FALSE /\ screen' = Nothing
+
+ReconnectPhone ==
+  /\ LET left == [q \in Requests |-> IF q \in Out THEN [request[q] EXCEPT !.away = TRUE, !.paged = FALSE] ELSE request[q]] IN
+     IF PageOut
+       THEN request' = [q \in Requests |-> IF q \in Out /\ request[q].kind = "page" THEN [left[q] EXCEPT !.again = TRUE] ELSE left[q]]
+     ELSE IF opened THEN \E r \in Next1 : request' = [left EXCEPT ![r] = Fresh("page", store)]
+     ELSE request' = left
+  /\ UNCHANGED <<opened, screen>>
+
+Reconnect ==
+  /\ ~online /\ online' = TRUE
+  /\ IF App = "web" THEN ReconnectWeb ELSE ReconnectPhone
+  /\ UNCHANGED <<row, due, live, breaks, store, gone>>
+
+----------------------------------------------------------------------------
+ServerReadsAgain == \E d \in due : ReadAgain(d)
+ServerAnnounces  == \E d \in due : Announce(d)
+
+Next ==
+  \/ \E kind \in Happens \cap Kinds : ChangeByOthers(kind)
+  \/ ServerReadsAgain \/ ServerAnnounces
+  \/ \E kind \in {"page", "send", "edit"} : Ask(kind)
+  \/ \E r \in Requests : Serve(r)
+  \/ \E r \in Requests : HearAnswer(r)
+  \/ HearLive \/ Break \/ Reconnect
+
+\* Whatever is on its way arrives in the end.
+Spec == Init /\ [][Next]_vars
+             /\ WF_vars(ServerReadsAgain \/ ServerAnnounces) /\ WF_vars(\E r \in Requests : Serve(r))
+             /\ WF_vars(HearLive) /\ WF_vars(\E r \in Requests : HearAnswer(r)) /\ WF_vars(Reconnect)
+
+----------------------------------------------------------------------------
+(* What should hold                                                        *)
+
+Quiet == due = {} /\ live = <<>> /\ online /\ Out = {}
+\* My own text counts as the text that the server stored for it.
+Text(c) == IF c.text > Changes THEN request[c.text - Changes].copy.text ELSE c.text
+Right == [screen EXCEPT !.text = Text(screen)] = (IF row.there THEN row ELSE Nothing)
+
+\* Safety: once nothing is on its way any more, the app shows what the server has.
+SettledRight == (opened /\ Quiet) => Right
+
+\* Safety: a message that was deleted, and has left the screen, does not come back, not even for a moment.
+StaysDeleted == [][(gone /\ ~screen.there) => ~screen'.there]_vars
+
+\* Safety: a newer copy on the screen never gives way to an older one, not even for a moment.
+NeverOlder == [][(screen.there /\ screen'.there) => screen'.v >= screen.v]_vars
+
+\* Liveness: whatever happens, in the end the app shows what the server has, and goes on doing so.
+EndsRight == [](opened => <>[]Right)
+
+\* Must fail. Shows that the checks above get as far as they should.
+NotReached == ~(opened /\ Quiet /\ row.v = Changes /\ breaks = Breaks
+                /\ \A r \in Requests : request[r].stage = "done")
+
+TypeOK ==
+  /\ row \in Copy \cup {Nothing} /\ store \in Copy \cup {Nothing}
+  /\ screen.v \in 0..Changes /\ screen.text \in 0..Changes + Cardinality(Requests)
+  /\ \A d \in due : d.copy \in Copy /\ d.by \in Requests \cup {0}
+=============================================================================
