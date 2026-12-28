@@ -16,6 +16,11 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useState} from 'react';
 
+// Fork imports.
+// RuntimeConfig.productName is the server's name; the button opens this app (tyne-chat/tyne#1401).
+
+import {PRODUCT_NAME} from '@app/features/app/config/ProductConstants';
+
 export type DesktopDeepLinkKind = 'invite' | 'gift' | 'theme';
 
 interface DesktopDeepLinkPromptProps {
@@ -87,7 +92,7 @@ export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = obser
 				data-flx="auth.flow.desktop-deep-link-prompt.cta.open"
 			>
 				<ArrowSquareOutIcon weight="bold" className={styles.icon} data-flx="auth.flow.desktop-deep-link-prompt.icon" />
-				{i18n._(OPEN_IN_DESKTOP_PRODUCT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+				{i18n._(OPEN_IN_DESKTOP_PRODUCT_DESCRIPTOR, {productName: PRODUCT_NAME})}
 			</QuietButton>
 			{error ? (
 				<p className={styles.error} role="alert" data-flx="auth.flow.desktop-deep-link-prompt.error">
