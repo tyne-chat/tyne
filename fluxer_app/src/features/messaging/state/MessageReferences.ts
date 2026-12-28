@@ -8,6 +8,10 @@ import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {makeAutoObservable} from 'mobx';
 
+// Fork imports.
+
+import {forkIsOlderCopy, forkWasDeleted} from '@app/features/messaging/state/ForkMessageNews';
+
 export const MessageReferenceState = {
 	LOADED: 'LOADED',
 	NOT_LOADED: 'NOT_LOADED',
@@ -79,6 +83,8 @@ class MessageReferences {
 	}
 
 	private setCachedMessage(refChannelId: string, refMessageId: string, message: MessageInput): boolean {
+		// Fork: the page or answer was read before the deletion (tyne-chat/tyne#1403).
+		if (forkWasDeleted(refChannelId, refMessageId)) return this.markReferenceDeleted(refChannelId, refMessageId);
 		const key = this.getKey(refChannelId, refMessageId);
 		const wire = toWireMessage(message);
 		const existingSubprofile =
@@ -87,6 +93,7 @@ class MessageReferences {
 			wire.subprofile == null && existingSubprofile != null ? {...wire, subprofile: existingSubprofile} : wire;
 		const nextMessage = new MessageRecord(effectiveWire, {missingReactions: 'preserve'});
 		const currentMessage = this.cachedMessages.get(key);
+		if (forkIsOlderCopy(wire, currentMessage)) return false; // Fork: as Message.withUpdates (tyne-chat/tyne#1404).
 		if (this.deletedMessageIds.has(key)) {
 			this.deletedMessageIds.delete(key);
 		} else if (currentMessage?.equals(nextMessage)) {

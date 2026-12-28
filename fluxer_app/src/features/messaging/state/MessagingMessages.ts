@@ -29,6 +29,7 @@ import {makeAutoObservable, reaction, runInAction} from 'mobx';
 
 // Fork imports.
 
+import {forkForgetMessageNews} from '@app/features/messaging/state/ForkMessageNews';
 import {rememberMentionedPersonas} from '@app/features/persona/utils/MentionedPersonas';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
@@ -771,6 +772,8 @@ class Messages {
 	}
 
 	handleSessionInvalidated(): boolean {
+		// Fork: copies of the former session are not compared with those of the next (tyne-chat/tyne#1405).
+		forkForgetMessageNews();
 		resetBootHydration();
 		const channelIds: Array<string> = [];
 		ChannelMessages.forEach((messages) => {
