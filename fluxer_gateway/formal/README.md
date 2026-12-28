@@ -154,7 +154,9 @@ what each of its sessions' processes got is known, not what their sockets did wi
 
 The recorder can be wrong too. The first sessions recorded on real nodes were nearly all refused, because a client
 got the same news from several communities at once, and because a trace ended between the events that a RESUME
-brings and its answer. When a check refuses almost every trace, look there first.
+brings and its answer. When a check refuses almost every trace, look there first. A single refused trace can be the
+recorder too: one ended right after that answer, 0.02 ms before the client was told of its community
+(tyne-chat/tyne#1420). Look in the raw recording for what the trace lacks.
 
 On real nodes `gw_watch.erl` starts before the gateway, whose code and image stay as they are:
 `ERL_AFLAGS="-pa <folder> -run gw_watch start <folder>"`, with the folder's `.erl` files compiled in it, writable,

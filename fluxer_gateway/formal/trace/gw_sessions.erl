@@ -76,7 +76,9 @@ start([Fact = {T, _, _, _, _} | Rest], First, S, Best) when T < First ->
 start(_, _, _, Best) -> Best.
 %% The facts up to the moment at which a trace ends.
 until([Fact = {T, _, _, _, _} | Rest], End, S, Acc) ->
-    case End =/= infinity andalso T > End + 1000000000 andalso calm(S) andalso maps:get(done, S) of
+    %% What a RESUME brings comes right after its answer, and belongs to the trace too (tyne-chat/tyne#1420).
+    Last = max(End, maps:get(answered, S, End)),
+    case End =/= infinity andalso T > Last + 1000000000 andalso calm(S) andalso maps:get(done, S) of
         true -> lists:reverse(Acc);
         false -> until(Rest, End, next(Fact, S), [Fact | Acc])
     end;
@@ -85,7 +87,7 @@ until([], _, _, Acc) -> lists:reverse(Acc).
 %% due: events that a copy of the community has taken and the client has not got. back: a connection that came back
 %% and has no answer yet, which what the client missed can overtake.
 calm(#{in := In, socket := K, due := Due}) -> In andalso K =/= none andalso Due =:= [].
-next({_, _, _, {_, Pid}, F}, S = #{g := G, who := Of, due := Due, in := In, back := Back}) ->
+next({T, _, _, {_, Pid}, F}, S = #{g := G, who := Of, due := Due, in := In, back := Back}) ->
     case {maps:get(Pid, Of), F} of
         {"S1", {session, {here, _, L}}} when is_list(L) -> S#{in := lists:member(G, L)};
         {"S1", {session, {let_in, G, _}}} -> S#{in := true};
@@ -95,7 +97,7 @@ next({_, _, _, {_, Pid}, F}, S = #{g := G, who := Of, due := Due, in := In, back
         {socket, {session, {gets, _, _, _}}} when Pid =:= Back -> S;
         {socket, {session, {gets, _, _, {event, K}}}} -> S#{socket := Pid, due := lists:delete(K, Due)};
         {socket, {session, {gets, _, _, _}}} -> S#{socket := Pid};
-        {socket, {session, {answered, _}}} -> S#{socket := Pid, back := none};
+        {socket, {session, {answered, _}}} -> (S#{socket := Pid, back := none})#{answered => T};
         {socket, {session, {comes_back, _, _}}} -> S#{socket := none, back := Pid};
         {socket, {session, hangs_up}} -> S#{socket := none};
         _ -> S
