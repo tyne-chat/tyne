@@ -36,6 +36,7 @@ export type MessagePoll = Omit<MessagePollResponse, 'results'>;
 
 // Fork imports.
 
+import {forkIsOlderCopy} from '@app/features/messaging/state/ForkMessageNews';
 import {rememberMentionedPersonas} from '@app/features/persona/utils/MentionedPersonas';
 import {isMessageAuthorBlocked} from '@app/features/persona/utils/MessageAuthorBlocked';
 import type {MessageGuildCommandResponse} from '@fluxer/schema/src/domains/guild_command/MessageGuildCommandSchemas';
@@ -189,6 +190,7 @@ export class Message {
 	readonly stickers?: ReadonlyArray<MessageStickerItem>;
 	readonly subprofile?: MessageSubprofileResponse | null;
 	readonly command?: MessageGuildCommandResponse | null;
+	readonly version?: number | null;
 
 	constructor(message: MessageInput, options?: MessageRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
@@ -269,6 +271,7 @@ export class Message {
 		this.stickers = message.stickers ? Object.freeze(message.stickers) : undefined;
 		this.subprofile = message.subprofile;
 		this.command = message.command;
+		this.version = message.version;
 		// Fork: the personas the message mentions, kept as upstream keeps the users it mentions above.
 		if (!options?.skipUserCache) {
 			rememberMentionedPersonas(message.content, message.mention_personas);
@@ -347,6 +350,8 @@ export class Message {
 	}
 
 	withUpdates(updates: Partial<WireMessage>): Message {
+		// Fork: an older copy never takes the place of a newer one (tyne-chat/tyne#1404).
+		if (forkIsOlderCopy(updates, this)) return this;
 		if ('reactions' in updates) {
 			MessageReactions.hydrateMessageReactions(this.id, updates.reactions ?? []);
 		}
@@ -354,6 +359,7 @@ export class Message {
 			{
 				subprofile: 'subprofile' in updates ? updates.subprofile : this.subprofile,
 				command: 'command' in updates ? updates.command : this.command,
+				version: updates.version ?? this.version,
 				id: this.id,
 				channel_id: this.channelId,
 				guild_id: updates.guild_id ?? this.guildId,
@@ -554,6 +560,7 @@ export class Message {
 			}
 		}
 		if ((this.command?.id ?? null) !== (other.command?.id ?? null)) return false;
+		if ((this.version ?? null) !== (other.version ?? null)) return false;
 		return true;
 	}
 
@@ -590,6 +597,7 @@ export class Message {
 			_pollRequest: this._pollRequest,
 			subprofile: this.subprofile,
 			command: this.command,
+			version: this.version,
 		};
 	}
 
