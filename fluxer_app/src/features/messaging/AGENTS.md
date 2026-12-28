@@ -122,6 +122,11 @@ that the server sends (`forkPlaceIncoming`):
 - **"Jump to present" uses the buffer only while the window is `ready`,** as otherwise nobody adds the news to it, and
   does not forget that there is more above (tyne-chat/tyne#1426).
 
+That no message is ever missing between two that are shown is proved for the model in `fluxer_app/formal/history/`,
+for any number of messages. `state/ForkHistoryRuns.test.ts` plays 1,000 random orders of everything that can happen to
+a channel, and what it records is compared with the model. **To change when a page is applied, what a buffer claims or
+where a message goes, change that model first** (its README, "Changing something").
+
 ## Sending: composer to echo
 
 1. The composer (`channel/components/LexicalChannelTextareaContent.tsx`) calls `useTextareaSubmit`:
@@ -299,9 +304,9 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   without versions; a change to the rules above adds its order there.
 - `ForkShownRuns.test.ts` does it in random orders from a fixed seed, and names each run in which the app ends with
   something else than the server has. `fluxer_app/formal/README.md`, "Recorded runs", says how to see its steps.
-- `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", with
-  `state/__fixtures__/MessageListTestBootstrap.ts`: the real events, commands and store, with a server and a gateway that
-  the test plays.
+- `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", and `ForkHistoryRuns.test.ts` the
+  random orders, with pages of four messages. Both use `state/__fixtures__/MessageListTestBootstrap.ts`: the real
+  events, commands and store, with a server and a gateway that the test plays.
 - No unit test covers `useMessageSubmission`, the queue's failure and 429 paths, presigned
   uploads, or `ReactionCommands`' retry and revert. End to end: `e2e/web/desktop/persona-*.spec.ts`.
 

@@ -115,6 +115,12 @@ fluxer_gateway/formal/run.sh tla long
 # Then: does the model allow them, and does it still say what it said? Under a minute in all.
 fluxer_app/formal/run.sh runs fluxer_app/formal/.runs/web.tla
 fluxer_app/formal/run.sh tla
+# A change to which messages the web app shows (when a page is applied, what a buffer claims, where a message goes:
+# messaging/{commands,events,state}), or to fluxer_app/formal/history/. First, in the dev container:
+#   cd fluxer_app && HISTORY_RUNS=2000 HISTORY_OUT=formal/history/.runs/web.txt pnpm exec vitest run --config vitest.fork.config.ts src/features/messaging/state/ForkHistoryRuns.test.ts
+# Then: does the model allow them, and, for a change to the model, does its proof hold? The first run builds Veil (five minutes, 7 GB).
+fluxer_app/formal/history/run.sh runs fluxer_app/formal/history/.runs/web.txt
+fluxer_app/formal/history/run.sh && fluxer_app/formal/history/run.sh kernel
 # A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
 # the table the model's? A few seconds; the first run downloads Lean (1 GB). Nothing else runs this.
 fluxer_common/js/fluxer-schema/formal/run.sh
@@ -124,7 +130,8 @@ To change who a message goes out as (`PersonaMatcher.ts`), start with that model
 matcher" in `fluxer_common/js/fluxer-schema/formal/README.md`: tyne-mobile needs the new table too.
 
 To change which copy of a message an app shows, start with the model in `fluxer_app/formal/tla/Shown.tla` and follow
-"Changing something" in `fluxer_app/formal/README.md`: tyne-mobile records its own runs for the same model.
+"Changing something" in `fluxer_app/formal/README.md`: tyne-mobile records its own runs for the same model. To change
+which messages it shows, start with `fluxer_app/formal/history/History.lean` and its README.
 
 `fluxer_gateway/formal/README.md` says what each of the gateway's checks shows and how to read a failure. The
 nightly runs `routine` once its gate has passed, with other seeds each night; it reports a failure on
