@@ -6,8 +6,8 @@ and where to look next. It assumes that you know the tools in general and holds 
 this project.
 
 It covers this repository and [tyne-mobile](https://github.com/tyne-chat/tyne-mobile). How to run the
-gateway's checks and read a failure is in `fluxer_gateway/formal/README.md`, and what is left to do there is
-the description of tyne-chat/tyne#1339.
+gateway's checks and read a failure is in `fluxer_gateway/formal/README.md`, for a message on the screen in
+`fluxer_app/formal/README.md`. What is left to do there is on tyne-chat/tyne#1339 and tyne-chat/tyne#1405.
 
 **Keep it up to date:** when you try a tool, add a check or rule something out, change the tables below in the
 same commit.
@@ -65,6 +65,7 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 |---|---|---|
 | Is this design of a move or a protocol right, before it is written? | TLA+ with TLC | `fluxer_gateway/formal/tla/` |
 | Does the gateway still do what the model says? | recorded moves, checked by TLC | `fluxer_gateway/formal/trace/`; from eta and from the real nodes of the maintainers' handover rehearsal |
+| Does an app show what the server has, in whatever order its news arrives? | TLA+ with TLC, and recorded runs of both apps and of the real server | `fluxer_app/formal/` |
 | What goes wrong with the whole gateway, on two nodes, in orders nobody thought of? | eta | `fluxer_gateway/formal/eta/` |
 | Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
@@ -104,7 +105,7 @@ compares them with it (differential testing). Ask what can drift from what:
 
 | These two | Compare them by | Here |
 |---|---|---|
-| a model and code where the order of events matters | recording what the real code does, and asking the model whether it allows that (trace validation) | the gateway's recorded moves, `fluxer_gateway/formal/trace/` |
+| a model and code where the order of events matters | recording what the real code does, and asking the model whether it allows that (trace validation: "A model in TLA+ and its recorded runs", below) | the gateway's moves, `fluxer_gateway/formal/trace/`; a message on the screen, `fluxer_app/formal/` |
 | a model and a pure function | a table of cases that the model writes and the ordinary tests must match, and random cases before a larger change | the persona matcher, `fluxer_common/js/fluxer-schema/formal/` |
 | one rule written twice: web and phone, or the API and a Rust service | the same inputs to both, **without the model in between** and with each side's real data | the persona matcher ("Comparing without the model" in its `formal/README.md`): 306,370 cases over the web's whole emoji table. It found differences that the model's table could not, as that knows only a few emoji. |
 | the code before and after a rewrite | both on every small input: each difference must be one that you meant | `formal/before.mjs` for the same matcher: 71 million cases against any older commit |
@@ -114,6 +115,45 @@ compares them with it (differential testing). Ask what can drift from what:
 Keep the comparison next to the model, so that the next change can run it again. For two languages, let one side's test
 write its answers to a file, one JSON object per line, and the other side's test read them. Give both the input as it
 really arrives: the two apps' message boxes write the same emoji differently.
+
+### A model in TLA+ and its recorded runs
+
+A TLA+ model is checked in together with what compares it with the code. Without that it says only what somebody once
+read in the code, and it is out of date at the next change. `fluxer_app/formal/` is the smaller of our two, and the one to
+copy from. The parts:
+
+| Part | What it is | There |
+|---|---|---|
+| the model | the rules as switches (`CONSTANTS`), so that a fix can be taken out again | `tla/Shown.tla` |
+| its questions | one `.cfg` each, with the expected result in the first line: the code as it is; each bug that was fixed, which must fail; one that must fail to show that the checks get to the end | `tla/*.cfg` |
+| the recorder | an ordinary fork test that drives the real code in random orders from a fixed seed, plays the other side by the model's rules, and asserts the property itself. With a variable set (`SHOWN_OUT`) it also writes every step to a file. | `ForkShownRuns.test.ts`, and its twin in tyne-mobile |
+| the trace check | a module that extends the model: one line of the recording is one step of the model, and afterwards both must show the same | `tla/ShownTrace.tla`, `tla/trace-*.cfg` |
+| examples | a few short recorded runs that must be allowed, and a few from before the fixes that must be refused | `tla/recorded/` |
+| one command | runs the questions and the examples, compares recordings, and tells a refused run in words | `run.sh`, `trace/tell.py` |
+| its place in the routine | the recorder is in the ordinary suite; the check before a push also records and compares when the recorded code, the model or the recorder changes | `CHECKS.md` |
+
+How to get there, and what went wrong for us on the way:
+
+- **Write the recording in the model's words** (`ask`, `serve`, `hear`, with the copy that is shown), not in the code's. Then
+  the trace check is a list of "this line is that action", and a refused run can be read by somebody who knows the model.
+- **Record a step where nothing else can come between,** and what is visible after it. Then there is one way at most
+  through the model for each run, and a thousand runs take seconds. When you can only watch from outside, as with a real
+  server or real nodes, leave out what you did not see and let TLC look for it (`ServerTrace.tla`,
+  `MembershipTrace.tla`). That takes more time and refuses less.
+- **Let the recorder's steps be as free as the model's.** What the recorder never does is not compared. Count how often each
+  kind of step was recorded.
+- **A refused run is a question, not a bug report.** Either the code or the model is wrong, and the first time it is
+  usually the model or the recorder. All that the model has shown so far is about some other program until you have corrected
+  it, so run its questions again.
+- **See it refuse.** Switch each rule in the trace check's `.cfg` to its old value, and record the code from before the fix.
+  Both must be refused, or the check says nothing. Write down how many runs it takes: the rarest of ours shows in
+  3 of 1,000, so ten runs would have proved nothing.
+- **Correct the model, not the check.** An exception in the trace check hides whatever else looks like it. If you need one,
+  give it an issue and a `KNOWN GAP`.
+- **Record again after the repair.** That is when it earned most: the first recording of the repaired phone app had 476 of
+  1,000 runs refused, and five of the reasons were mistakes in the repair.
+- **Clear what is not read any more** (`Closed` in `Shown.tla`). TLC takes two states for different ones if a finished
+  request still remembers its news. Clearing that made the phone's model five times smaller.
 
 **Known to have nothing that compares them:** `Bouncer.tla` and the gateway; editing a message, on the web
 (`matchEditMessage` in `PersonaStore.ts`) and on phones; and the counts of reactions, with code in TypeScript and in Rust
@@ -134,7 +174,10 @@ really arrives: the two apps' message boxes write the same emoji differently.
   tyne-chat/tyne#1337 lost an event in one of 600 runs, and the one for tyne-chat/tyne#1340 refused a request
   (tyne-chat/tyne#1363).
 - **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
-  lacked, and one bug that nothing else showed. Change the model first, then the code.
+  lacked, and one bug that nothing else showed. For a message on the screen they corrected the model in more than a dozen
+  places and showed six bugs of the apps. Change the model first, then the code.
+- **Switch off one fix at a time, and read the counterexample.** Three of our "must fail" questions failed, but with a
+  neighbour's bug. The steps have to tell the story of the issue in the file's name.
 - **Write down what everybody takes for granted, and ask what it needs to be true.** "Who speaks never depends on the
   order of the personas" and "a match takes only the tag" sounded obvious. Neither held in the code: three bugs
   (tyne-chat/tyne#1386, tyne-chat/tyne#1387, tyne-chat/tyne#1388).
@@ -213,7 +256,8 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 |---|---|---|---|
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
-| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice and nothing deleted | #199, #212, #701, #1284 to #1287 | every order, against a small server in memory |
+| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. What it shows of one message is done (`fluxer_app/formal/`); the holes are not. | #1405; #199, #212, #701, #1409 | TLA+ with stretches of the history, and recorded runs |
+| both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412, #1413 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
 
