@@ -18,6 +18,9 @@ import gleam/dynamic/decode
 import gleam/erlang/process.{type Subject}
 import gleam/result
 
+// Fork imports.
+import fluxer_gateway/fork/peer_form
+
 fn freeze_timeout_ms() -> Int {
   durations.guild().freeze_timeout_ms
 }
@@ -213,6 +216,8 @@ fn start_on(
   let ack = process.new_subject()
   let name = shard_name(guild)
   let window_ms = server.init_timeout_ms()
+  // Fork: in the records of the other node's build (tyne-chat/tyne#1152).
+  let moved = peer_form.community(moved, target)
   case
     cluster_remote.send_named(
       target,

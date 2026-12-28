@@ -50,6 +50,7 @@ import gleam/result
 
 // Fork imports.
 import fluxer_gateway/fork/late_presence_inputs
+import fluxer_gateway/fork/peer_form
 
 fn init_timeout_ms() -> Int {
   durations.presence().server_init_timeout_ms
@@ -1232,6 +1233,9 @@ fn start_move(
   let _ =
     process.spawn_unlinked(fn() {
       let manager = route.name(route.Manager, route.shard(request.user))
+      // Fork: in the records of the other node's build (tyne-chat/tyne#1152).
+      let user = request.user
+      let request = peer_form.presence(request, target)
       let result =
         remote.call(target, manager, handoff_timeout_ms(), fn(reply) {
           protocol.StartHandoff(request, reply)
@@ -1243,12 +1247,7 @@ fn start_move(
         Ok(Error(Nil)) -> Error(Nil)
         Error(remote.CallTimeout) ->
           case
-            confirm_handoff(
-              target,
-              manager,
-              request.user,
-              handoff_confirm_attempts,
-            )
+            confirm_handoff(target, manager, user, handoff_confirm_attempts)
           {
             Ok(inbox) -> adopt_at(inbox, request, max_adopt_hops)
             Error(Nil) -> Error(Nil)
