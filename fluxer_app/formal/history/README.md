@@ -19,8 +19,9 @@ fluxer_app/formal/history/run.sh runs file...            # does the model allow 
 ```
 
 It needs Docker and Python. The first run builds an image with Lean and then Veil, about five minutes and 7 GB, of
-which 2 GB are in `~/.cache/tyne-lean/history` (`LEAN_WORK`). Nothing of it lands in the checkout. The versions are
-pinned in `Dockerfile`, `lean-toolchain` and `lake-manifest.json`. Each result is compared with the one that is
+which 2 GB are in `~/.cache/tyne-lean/veil` (`LEAN_WORK`). `tools/formal/veil/veil.sh` does that, and any other model in
+Veil shares it. Nothing of it lands in the checkout. The versions are pinned in `lean-toolchain`, `lake-manifest.json` and
+that folder's `Dockerfile`. Each result is compared with the one that is
 written down for it. `UNEXPECTED` marks one that differs; the exit status is 1 then, and 3 when a check could not run.
 
 ## The theorems
@@ -154,8 +155,8 @@ out of both, all is allowed again. But a model without a rule can also just allo
 
 - **A step that the model does not have** shows as a refused run, or as `no such step`. Count the kinds of steps in
   the second line of the log: what the recorder never does is not compared.
-- **A new version of Veil** changes `Dockerfile` (Lean's), `lean-toolchain`, `lakefile.toml` and `lake-manifest.json`
-  together. `Runs.lean` uses names that are Veil's own business.
+- **A new version of Veil** changes `lean-toolchain`, `lakefile.toml` and `lake-manifest.json` here and Lean's version in
+  `tools/formal/veil/Dockerfile` together, and those of every other model with them. `Runs.lean` uses names that are Veil's own business.
 - **An action with a mistake in it is left out by Veil,** which goes on with the others. `run.sh` calls that `broken`,
   but an editor shows ticks below the error.
 - Everything that an action assigns comes one after the other: `again M := … ¬ kept M` below `shown M := …` asks about

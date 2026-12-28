@@ -128,6 +128,38 @@ What to know before you use Veil:
 - It is young and changes every week, so pin a release. It takes 2 GB besides a Lean of its own version. Its licence is
   Apache 2.0; the solver that it downloads (cvc5) is BSD, with GMP (LGPL) and CaDiCaL (MIT) inside.
 
+### Starting a new Veil model
+
+```bash
+tools/formal/veil/veil.sh new fluxer_app/formal/drafts Drafts          # the files, with a small model that holds
+tools/formal/veil/veil.sh proof fluxer_app/formal/drafts/Drafts.lean   # the first run builds Veil: five minutes, 7 GB
+tools/formal/veil/veil.sh ask fluxer_app/formal/drafts/Try.lean        # what does this file say?
+tools/formal/veil/veil.sh kernel fluxer_app/formal/drafts/Drafts.lean
+```
+
+It needs Docker and Python. The folder can be anywhere, also outside the repository for a first try. It is an ordinary
+Lake project with its versions pinned, so an editor with Lean opens it too (and builds a Veil of its own there). All
+models with the same versions share one Veil, and a small one is proved in seconds.
+
+`ask` is for `#model_check`, which shows the steps to a failure, and `#updr`, which looks for invariants. Both need the
+model in the same file, so copy it for that, without `#check_invariants`. For questions with an expected answer, and
+for recorded runs, `fluxer_app/formal/history/run.sh` goes on from `veil.sh`: copy what you need. A model that stays gets
+a line in `CHECKS.md`, and a step in whatever runs the checks before a push.
+
+### Where the tools come from
+
+Each folder's `run.sh` fetches its tools on the first run, at a pinned version, and keeps them outside the checkout. Do
+the same for a new one: a checksum for a download, a digest for an image, a commit for a repository.
+
+| Tool | Pinned in | Fetched to |
+|---|---|---|
+| TLC | `fluxer_gateway/formal/run.sh`, also for `fluxer_app/formal/` | `~/.cache/tyne-gateway-formal` |
+| eta, Concuerror | the same, with our patches next to it. | the same |
+| Lean for the persona matcher | `lean-toolchain` and `run.sh` in `fluxer_common/js/fluxer-schema/formal/` | `~/.cache/tyne-lean` |
+| Lean and Veil | `tools/formal/veil/Dockerfile`; `lean-toolchain` and `lake-manifest.json` of each model | a Docker image, and `~/.cache/tyne-lean/veil` |
+
+The two versions of Lean differ because each release of Veil asks for one of its own.
+
 ### Considered and left out (December 2026)
 
 Judged from their documentation and activity. None of them was run on our code.
