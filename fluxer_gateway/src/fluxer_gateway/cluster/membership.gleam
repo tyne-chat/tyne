@@ -25,6 +25,9 @@ import gleam/otp/supervision.{type ChildSpecification}
 import gleam/result
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/peer_epoch
+
 fn init_timeout_ms() -> Int {
   durations.cluster().membership_init_timeout_ms
 }
@@ -316,6 +319,8 @@ fn add_moves(current: State, subscriber: Subject(Move)) -> State {
 }
 
 fn step(current: State, event: state.Event, now: Int) -> State {
+  // Fork: ask a new node which epoch it speaks (fork/peer_epoch.gleam).
+  peer_epoch.observe(event)
   let #(membership, decisions) = state.step(current.membership, event, now)
   run(State(..current, membership:), decisions)
 }
