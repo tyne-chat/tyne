@@ -31,7 +31,8 @@ CONSTANTS
   AnswerRule,   \* what it does with an answer: "always", "same edit" or "version"
   PageRule,     \* what it does with a page: "replace", "replay" or "version"
   OwnEdits,     \* the phone's own unanswered edits: "mixed in" with the server's copy, or "on top" of it
-  LateSend      \* under "version", a send's answer from before a new session: "checked" against that session's page, or "shown"
+  LateSend      \* what the phone does with the answer to a send from before a new session: "asks" the server whether it still
+                \* has the message, or "shown"
 
 VARIABLES
   row,          \* the message in the server's database
@@ -56,13 +57,15 @@ Copy    == [v: 1..Changes, text: 1..Changes, there: BOOLEAN]
 Nothing == [v |-> 0, text |-> 0, there |-> FALSE]   \* no such message
 
 Kinds   == {"send", "edit", "embed", "pin", "delete"}
-\* news: the live events that came while the request was out.  paged: so did a page.
+\* What the app asks: "page", "send", "edit". On the phone also "look": it asks for the one message as it is now, before it
+\* believes the answer to a send, which ends as this request.
+\* news: the live events that came while the request was out.
 \* away: the app started a new session meanwhile.
 \* The phone only.  was: the text that my edit replaced.  edits: my edits that were answered while the page was out.
 \* again: the connection was lost meanwhile, so another page is asked for after this one.
 \* had: the database had the message when the page was asked for.
-Idle    == [kind |-> "none", stage |-> "free", copy |-> Nothing, news |-> <<>>, paged |-> FALSE,
-            was |-> 0, edits |-> {}, again |-> FALSE, had |-> FALSE, away |-> FALSE]
+Idle    == [kind |-> "none", stage |-> "free", copy |-> Nothing, news |-> <<>>, was |-> 0,
+            edits |-> {}, again |-> FALSE, had |-> FALSE, away |-> FALSE]
 
 \* A request that is done. The rest of it is not needed any more: without this, TLC looks at many times more situations.
 Closed(q) == [Idle EXCEPT !.kind = q.kind, !.stage = "done", !.copy = q.copy]
@@ -169,7 +172,7 @@ Announce(d) ==
 
 Serve(r) ==
   /\ request[r].stage = "asked"
-  /\ \/ /\ request[r].kind = "page"
+  /\ \/ /\ request[r].kind \in {"page", "look"}
         /\ request' = [request EXCEPT ![r].stage = "answered", ![r].copy = row]
         /\ UNCHANGED <<row, due, live, screen>>
      \/ /\ request[r].kind \in {"send", "edit"}
@@ -229,15 +232,17 @@ RECURSIVE Replay(_, _)
 Replay(shown, events) ==
   IF events = <<>> THEN shown ELSE Replay(AfterEvent(shown, Head(events)), Tail(events))
 
+\* The app hears that the message is now `c`, or that it is gone.
+Hear(c) ==
+  /\ gone' = (gone \/ ~c.there)
+  \* A look can have found the message gone before its MESSAGE_CREATE comes.
+  /\ screen' = IF ~opened \/ (App = "phone" /\ PageOut) \/ (c.there /\ gone) THEN screen ELSE AfterEvent(screen, c)
+  /\ store' = Stored(c)
+Heard(c) == [r \in Requests |-> IF r \in Out THEN [request[r] EXCEPT !.news = Append(@, c)] ELSE request[r]]
+
 HearLive ==
   /\ live /= <<>>
-  /\ LET c == Head(live) IN
-     /\ live' = Tail(live)
-     /\ gone' = (gone \/ ~c.there)
-     /\ screen' = IF opened /\ ~(App = "phone" /\ PageOut) THEN AfterEvent(screen, c) ELSE screen
-     /\ store' = Stored(c)
-     /\ request' = [r \in Requests |->
-          IF r \in Out THEN [request[r] EXCEPT !.news = Append(@, c)] ELSE request[r]]
+  /\ live' = Tail(live) /\ Hear(Head(live)) /\ request' = Heard(Head(live))
   /\ UNCHANGED <<row, due, online, breaks, opened>>
 
 \* The phone's database has what the answer tells already, and maybe something newer: it keeps its copy.
@@ -250,13 +255,17 @@ Latest(events) ==
   IF events = <<>> THEN Nothing
   ELSE LET rest == Latest(Tail(events)) IN IF Head(events).there THEN Newer(rest, Head(events)) ELSE rest
 
-\* The answer to a send or an edit.
+\* The message was sent before a new session began, which may have cost the phone the news that it was deleted. A copy in
+\* the database proves nothing: a pin can be announced after the deletion, and put the message there again.
+Doubtful(q) == App = "phone" /\ LateSend = "asks" /\ q.kind \in {"send", "look"} /\ q.copy.there /\ q.away
+
+\* The answer to a send, a look or an edit.
 Answered(q) ==
   LET told == IF App = "phone" /\ Has(q) THEN store ELSE q.copy
       \* The phone also remembers the events that it holds back for a page.
       c == IF App = "phone" /\ AnswerRule = "version" THEN Newer(told, Latest(q.news)) ELSE told
       \* Nothing is shown in a channel that is not open, nor does an edit bring back a message that is not shown.
-      known == IF q.kind = "send" THEN opened ELSE screen.there
+      known == IF q.kind = "edit" THEN screen.there ELSE opened
   IN
   CASE AnswerRule = "always" ->                     \* before #1285, #1286 and #1287
          IF known THEN c ELSE screen
@@ -266,12 +275,9 @@ Answered(q) ==
            ELSE IF ~known \/ screen.text = c.text THEN screen ELSE c
     [] AnswerRule = "version" ->
          \* The message is not shown. It was deleted, if a live event had brought it before. It can be, if the app was
-         \* away meanwhile. Otherwise the answer is the first to bring it.
-         LET lost == IF App = "phone" THEN LateSend = "checked" /\ q.away /\ q.paged ELSE q.news /= <<>> \/ q.away
-             \* The phone leaves a message that it shows already as it is: what it holds back for a page comes with the page.
-             shown == App = "phone" /\ q.kind = "send" /\ screen.there
-         IN
-         IF ~known \/ shown \/ (~screen.there /\ (gone \/ lost)) THEN screen ELSE Newer(screen, c)
+         \* away meanwhile; the web leaves it to the page then. Otherwise the answer is the first to bring it.
+         LET lost == App = "web" /\ (q.news /= <<>> \/ q.away) IN
+         IF ~known \/ (~screen.there /\ (gone \/ lost)) THEN screen ELSE Newer(screen, c)
 
 \* A page, which has the message or lacks it.
 Paged(r) ==
@@ -294,17 +300,20 @@ HearAnswer(r) ==
             /\ store' = IF q.copy.there THEN Stored(q.copy) ELSE IF q.had THEN Nothing ELSE store
             /\ opened' = TRUE
             /\ request' = [s \in Requests |->
-                 IF s = r THEN Closed(q)
-                 ELSE IF q.again /\ s \in Next1 THEN Fresh("page", store')
-                 ELSE IF s \in Out THEN [request[s] EXCEPT !.paged = TRUE] ELSE request[s]]
+                 IF s = r THEN Closed(q) ELSE IF q.again /\ s \in Next1 THEN Fresh("page", store') ELSE request[s]]
+            /\ UNCHANGED gone
+     ELSE IF Doubtful(q)
+       THEN request' = Asked(r, "look") /\ UNCHANGED <<screen, store, opened, gone>>
+     ELSE IF ~q.copy.there                          \* the look finds no message: as good as a MESSAGE_DELETE
+       THEN Hear(q.copy) /\ request' = [Heard(q.copy) EXCEPT ![r] = Closed(q)] /\ UNCHANGED opened
        ELSE /\ screen' = IF Mixed /\ q.kind = "edit" /\ MineAfter(r) THEN screen ELSE Answered(q)
             /\ store' = IF Has(q) THEN store ELSE Stored(q.copy)
-            /\ UNCHANGED opened
+            /\ UNCHANGED <<opened, gone>>
             /\ request' = [s \in Requests |->
                  IF s = r THEN Closed(q)
                  ELSE IF Mixed /\ q.kind = "edit" /\ s \in Out /\ request[s].kind = "page"
                    THEN [request[s] EXCEPT !.edits = @ \cup {r}] ELSE request[s]]
-  /\ UNCHANGED <<row, due, live, online, breaks, gone>>
+  /\ UNCHANGED <<row, due, live, online, breaks>>
 
 ----------------------------------------------------------------------------
 (* A short break loses nothing: RESUME brings the rest, so it is no more   *)
@@ -325,7 +334,7 @@ ReconnectWeb ==
   /\ opened' = FALSE /\ screen' = Nothing
 
 ReconnectPhone ==
-  /\ LET left == [q \in Requests |-> IF q \in Out THEN [request[q] EXCEPT !.away = TRUE, !.paged = FALSE] ELSE request[q]] IN
+  /\ LET left == [q \in Requests |-> IF q \in Out THEN [request[q] EXCEPT !.away = TRUE] ELSE request[q]] IN
      IF PageOut
        THEN request' = [q \in Requests |-> IF q \in Out /\ request[q].kind = "page" THEN [left[q] EXCEPT !.again = TRUE] ELSE left[q]]
      ELSE IF opened THEN \E r \in Next1 : request' = [left EXCEPT ![r] = Fresh("page", store)]

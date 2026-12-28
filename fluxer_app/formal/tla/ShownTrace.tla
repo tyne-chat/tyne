@@ -6,8 +6,7 @@
 EXTENDS Shown, TLC, Traces
 
 VARIABLES t,       \* which trace
-          next,    \* its first line that is not done yet
-          bare     \* the message came back with the late answer to its send
+          next     \* its first line that is not done yet
 
 Lines == Traces[t]
 
@@ -19,11 +18,7 @@ Seen ==
   IF App = "phone" /\ OwnEdits = "on top" /\ screen.there /\ OnTop /= {}
     THEN [screen EXCEPT !.text = Mine(CHOOSE r \in OnTop : \A s \in OnTop : s <= r)] ELSE screen
 
-\* KNOWN GAP (tyne-chat/tyne#1413): a message that a page has taken away can come back with the late answer to its send, and
-\* then my unanswered edits may be missing on top of it.
-CameBack(l) == l.o = "answer" /\ request[l.r].kind = "send" /\ ~screen.there
-
-TraceInit == t \in 1..Len(Traces) /\ next = 1 /\ bare = FALSE /\ TLCSet(t, 0) /\ Init
+TraceInit == t \in 1..Len(Traces) /\ next = 1 /\ TLCSet(t, 0) /\ Init
 
 Step(l) ==
   CASE l.o = "change"    -> ChangeByOthers(l.k)
@@ -41,8 +36,7 @@ TraceNext ==
   /\ next <= Len(Lines)
   /\ Step(Lines[next])
   /\ opened' = Lines[next].open
-  /\ bare' = (screen'.there /\ (bare \/ CameBack(Lines[next])))
-  /\ opened' => Seen' = Lines[next].seen \/ (App = "phone" /\ bare' /\ screen' = Lines[next].seen)
+  /\ opened' => Seen' = Lines[next].seen
   /\ next' = next + 1 /\ UNCHANGED t
 
 \* Prints how far each trace gets, and where the app came to rest with something wrong on its screen.
@@ -50,5 +44,5 @@ Progress ==
   /\ IF next > TLCGet(t) THEN TLCSet(t, next) /\ PrintT(<<"reached", t, next, Len(Lines) + 1>>) ELSE TRUE
   /\ IF SettledRight THEN TRUE ELSE PrintT(<<"wrong", t, next - 1>>)
 
-TraceSpec == TraceInit /\ [][TraceNext]_<<vars, t, next, bare>>
+TraceSpec == TraceInit /\ [][TraceNext]_<<vars, t, next>>
 =============================================================================
