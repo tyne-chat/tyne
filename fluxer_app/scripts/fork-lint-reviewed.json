@@ -531,7 +531,7 @@
 			"symbol": "subscribe()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): the effect returns DownloadsStore.unsubscribe, bound by MobX autoBind, which stops the listener; the root component. The rule misses this shape (tyne-chat/tyne#1016).",
-			"hash": "cb97f3b091dd7d4e"
+			"hash": "805c7c1c9cf6d479"
 		},
 		{
 			"linter": "web-safety",
@@ -878,6 +878,14 @@
 			"symbol": "apps.apple.com/app/id6761338365",
 			"reason": "Reviewed in source (tyne-chat/tyne#1018): APP_STORE_URL is used only by the merged mobile app nagbar, which the fork switches off (forkAllowsFluxerMobileAppNagbar, tyne-chat/tyne#546).",
 			"hash": "d04c01cfc4837afc"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "web-upstream-branding",
+			"file": "fluxer_app/src/features/auth/flow/OtherDeviceSignInStep.tsx",
+			"symbol": "web.fluxer.app",
+			"reason": "Reviewed in source (tyne-chat/tyne#1018, #1418): a translator comment in <Trans>, never shown; the address the text shows is the instance's own (RuntimeConfig.webAppEndpoint).",
+			"hash": "c30c315d8f0a3bfe"
 		},
 		{
 			"linter": "web-safety",
@@ -1423,6 +1431,22 @@
 			"hash": "3aba6ef327541e9e"
 		},
 		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/app/components/layout/AuthLayout.tsx",
+			"target": "matchMedia (max-width: 40rem)",
+			"reason": "Checked in source (tyne-chat/tyne#1418; upstream's redesign, fluxerapp/fluxer#4950): the desktop sign-in card fills a window this narrow (the same 40rem in AuthLayout.module.css), so its height animation is skipped there: fitting. The device decides first: with isMobileExperienceEnabled() there is no card, only .mobileContainer.",
+			"hash": "eefecbeef082df9e"
+		},
+		{
+			"linter": "device-media",
+			"rule": "device-media-code",
+			"file": "fluxer_app/src/features/auth/flow/DesktopDeepLinkPrompt.tsx",
+			"target": "Window.designSize.width < DESKTOP_PROMPT_MIN_WIDTH",
+			"reason": "Checked in source (tyne-chat/tyne#1418; upstream's redesign, fluxerapp/fluxer#4950): hides the offer to open the desktop app where the window has no room for it: fitting. The device is decided beside it, by isTouchDevice() and isDesktop().",
+			"hash": "589b7b4d20353088"
+		},
+		{
 			"linter": "web-safety",
 			"rule": "missing-observer",
 			"file": "fluxer_app/src/features/favorites/components/FavoritesGrid.tsx",
@@ -1470,6 +1494,15 @@
 			"target": "fluxer_app/src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.module.css",
 			"reason": "Checked in source (2026-12-13, tyne-chat/tyne#1215): GuildAuditLogTab.module.css defines no target_ class under any spelling (no targetX either), so upstream's styles[targetClassKey] has always been undefined and clsx drops it; nothing is lost on screen. Its sibling type_${…} lost the action colours and is fixed through ForkGuildAuditLogEntryTone.",
 			"hash": "d4ef2198ef34d4c4"
+		},
+		{
+			"linter": "web-safety",
+			"rule": "css-module-unescaped-selector",
+			"file": "fluxer_app/src/features/auth/flow/AuthStep.tsx",
+			"target": "fluxer_app/src/features/auth/flow/AuthStep.module.css",
+			"count": 1,
+			"reason": "Checked in source (2026-12-28, tyne-chat/tyne#1418): the lookup never finds a code tile, but it only asks whether a sign-in step has two or more fields or lists (SPLIT_MIN_CONTENT). The pages with a tile have at most that one, and the device facts inside it are found by their own dl, so the layout is the same with the name escaped.",
+			"hash": "37838989cf5bfd96"
 		},
 		{
 			"linter": "web-safety",
@@ -1799,15 +1832,6 @@
 			"count": 2,
 			"reason": "Reviewed in source (tyne-chat/tyne#1401): first-run setup of a new self-hosted instance (SelfHostedSetupWizardGate), shown in a browser only until the instance is set up (RuntimeConfig.requiresSelfHostedSetup); Tyne's servers are set up.",
 			"hash": ["7512787f350e39fe", "c32907d8d5b96004"]
-		},
-		{
-			"linter": "web-safety",
-			"rule": "upstream-app-name",
-			"file": "fluxer_app/src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx",
-			"symbol": "Fluxer",
-			"count": 2,
-			"reason": "Both mean this app (tyne-chat/tyne#1401). Upstream's 5c0667fb32 (2026-12-27) fills in the instance's product name instead, so they are left for the rebase that brings it; this entry goes with it.",
-			"hash": ["8ec184c782cdb90d", "9fc581a43f34c2fe"]
 		},
 		{
 			"linter": "web-safety",
