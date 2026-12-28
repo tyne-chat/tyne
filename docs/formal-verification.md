@@ -154,7 +154,7 @@ the same for a new one: a checksum for a download, a digest for an image, a comm
 | Tool | Pinned in | Fetched to |
 |---|---|---|
 | TLC | `fluxer_gateway/formal/run.sh`, also for `fluxer_app/formal/` | `~/.cache/tyne-gateway-formal` |
-| eta, Concuerror | the same, with our patches next to it. | the same |
+| eta, Concuerror | the same, with our patches next to it. They live in personal repositories, so the script falls back to a fork in `tyne-chat`. | the same |
 | Lean for the persona matcher | `lean-toolchain` and `run.sh` in `fluxer_common/js/fluxer-schema/formal/` | `~/.cache/tyne-lean` |
 | Lean and Veil | `tools/formal/veil/Dockerfile`; `lean-toolchain` and `lake-manifest.json` of each model | a Docker image, and `~/.cache/tyne-lean/veil` |
 
