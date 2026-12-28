@@ -75,7 +75,8 @@ toolchain() {
 	fi
 }
 
-# A tool at one commit, with our patches: sets `tool` to its folder.
+# A tool at one commit, with our patches: sets `tool` to its folder. Both tools live in personal repositories, so
+# when one does not answer, the fork in tyne-chat has to have it.
 fetch_tool() {
 	local name="$1" repo="$2" commit="$3" patch="$4"
 	tool="$work/$name-${commit:0:8}-$(sha256sum "$patch" | cut -c 1-8)"
@@ -83,7 +84,11 @@ fetch_tool() {
 	say "fetching $repo at ${commit:0:8}"
 	rm -rf "$tool.part"
 	git init -q "$tool.part"
-	git -C "$tool.part" fetch -q --depth 1 "$repo" "$commit"
+	if ! GIT_TERMINAL_PROMPT=0 git -C "$tool.part" fetch -q --depth 1 "$repo" "$commit"; then
+		repo="https://github.com/tyne-chat/$(basename "$repo")"
+		say "trying $repo"
+		GIT_TERMINAL_PROMPT=0 git -C "$tool.part" fetch -q --depth 1 "$repo" "$commit"
+	fi
 	git -C "$tool.part" checkout -q FETCH_HEAD
 	git -C "$tool.part" apply "$patch"
 	mv "$tool.part" "$tool"
