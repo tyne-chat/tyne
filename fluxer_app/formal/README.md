@@ -153,7 +153,9 @@ kind of step in them, and copy the header.
 ## What this does not say
 
 - One message, in one app, with the reader at the newest message. No reactions, and nothing about which stretch of the
-  history is loaded: the phone asks only about its own stretch after a reconnect, and tyne-chat/tyne#1409 was there.
+  history is loaded. For the web app that is in `history/`, a model and a proof of its own: no message is missing
+  between two that are shown. For the phone app it is nowhere yet: it asks only about its own stretch after a
+  reconnect, and tyne-chat/tyne#1409 was there.
 - The phone's question about a send from before a new session (`LateSend`) is always answered in the model. When the phone
   cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
   deleted meanwhile is back until the next reload.
