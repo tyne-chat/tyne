@@ -2572,10 +2572,6 @@ msgstr "علامة {name} مستخدمة بالفعل"
 msgid "{position} of {total}"
 msgstr "{position} من {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "توقف {productName} عن التحقق مما إذا كان المتصفح قد وافق على تسجيل الدخول هذا. لم يفقد رمزك."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount} عامة، {unlistedCount} غير مدرجة، {privateCount} خاصة"
 
