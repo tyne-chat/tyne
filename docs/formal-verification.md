@@ -82,8 +82,40 @@ Nobody has tried these on Tyne beyond what the last column says.
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
 | Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. |
 | [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: the gateway's permission rule (`evaluate` in `perm_core/src/eval.rs`) only translates once the loop in `grant_of` uses indexes and not two `peekable()` iterators, and a change by upstream can break the proofs. |
+| [Veil](https://github.com/verse-lab/veil) 2.0 | a design whose rule must hold for any number of messages, devices or nodes | Models like TLA+'s, inside Lean 4. Tried on 2026-12-28 with a toy: "TLA+, Veil or plain Lean?", below. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
 | Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
+
+### TLA+, Veil or plain Lean?
+
+The toy was a small version of the next model, "no holes in the history" (tyne-chat/tyne#1405): messages come and go,
+the connection drops, pages arrive late, the reader jumps. It is in no repository. Veil v4.36.0 on Lean 4.36.0, and TLC
+on the same model with 8 cores; both found the same number of states.
+
+| | TLC | Veil | plain Lean |
+|---|---|---|---|
+| finds the order that breaks a rule | yes, up to a size (6 messages: 4 s) | yes, up to a size (6 messages: 12 s, with `compiled`) | no |
+| proves a rule for any size | no | yes: the toy in 7 s, checked by Lean's kernel. Both bugs made on purpose were refused, at the step that causes them. | yes, by hand |
+| finds the invariants that the proof needs | no | `#updr` found all seven in 3½ minutes, from the two rules alone | no |
+| "in the end, ..." | up to a size | up to a size (`#temporal_check`); for any size by hand | by hand |
+| checks recorded runs | yes, ours are built on it | nothing ready-made. 15 lines of Lean over the model's own steps did it for the toy (1,000 runs of 30 steps in 5 s), with names that Veil may change. | a table of cases |
+
+- **Veil** when "for any number of" matters and the rule can be said with "for all" over relations and an order. Best
+  first: the history without holes. Not tried, but of the same kind: synced settings on any number of devices,
+  `RetryingLock.ts` with any number of holders, and how the gateway's nodes agree on who is up.
+- **TLA+** when few parties take part and the difficulty is in mailboxes, timers and crashes, as in the gateway's models.
+  Nothing we have needs to move.
+- **Plain Lean** for a pure function, and for counts, such as reactions: by its guide, Veil's search for invariants only finds
+  "for all" clauses, and a count is not one. Not tried.
+
+What to know before you use Veil:
+
+- Without `set_option veil.smt.trust false` **at the top of the file** it believes its solver, and such theorems contain
+  `sorry`. Further down, even right before `#check_invariants`, the option does nothing and says nothing.
+- An action with a type error is left out, and the checks go on and tick the rest. Only the failed build tells you.
+- A liveness check needs its fairness assumptions, as in TLA+. Its counterexample shows states, not the names of the steps.
+- It is young and changes every week, so pin a release. It takes 2 GB besides a Lean of its own version. Its licence is
+  Apache 2.0; the solver that it downloads (cvc5) is BSD, with GMP (LGPL) and CaDiCaL (MIT) inside.
 
 ### Considered and left out (December 2026)
 
@@ -255,7 +287,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 |---|---|---|---|
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
-| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. What it shows of one message is done (`fluxer_app/formal/`); the holes are not. | #1405; #199, #212, #701, #1409 | TLA+ with stretches of the history, and recorded runs |
+| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. What it shows of one message is done (`fluxer_app/formal/`); the holes are not. | #1405; #199, #212, #701, #1409 | Veil, for a history of any length, or TLA+; and recorded runs |
 | both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
