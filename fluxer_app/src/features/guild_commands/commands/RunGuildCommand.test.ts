@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 	markStale: vi.fn(),
 	createOptimistic: vi.fn(),
 	deleteDraft: vi.fn(),
-	handleIncomingMessage: vi.fn(),
+	handleSendAnswer: vi.fn(),
 }));
 
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
@@ -23,9 +23,8 @@ vi.mock('@app/features/persona/state/PersonaStore', () => ({
 }));
 vi.mock('@app/features/messaging/commands/MessageCommands', () => ({createOptimistic: mocks.createOptimistic}));
 vi.mock('@app/features/messaging/commands/DraftCommands', () => ({deleteDraft: mocks.deleteDraft}));
-vi.mock('@app/features/messaging/state/MessagingMessages', () => ({
-	default: {handleIncomingMessage: mocks.handleIncomingMessage},
-}));
+vi.mock('@app/features/messaging/state/MessagingMessages', () => ({default: {cacheGeneration: 3}}));
+vi.mock('@app/features/messaging/state/ForkLateAnswers', () => ({forkHandleSendAnswer: mocks.handleSendAnswer}));
 vi.mock('@app/features/typing/rolling/RollingTypingSender', () => ({default: {stopTyping: () => {}}}));
 vi.mock('@app/features/devtools/utils/CommandUtils', () => ({
 	createSystemMessage: (_channelId: string, text: string) => ({toJSON: () => ({content: text})}),
@@ -80,6 +79,8 @@ describe('runForkGuildCommand', () => {
 		expect(mocks.post.mock.calls[0]![1].body).toMatchObject({input: '<@2:3> please', persona_id: 'p1'});
 		expect(setValue).toHaveBeenCalledWith('');
 		expect(mocks.deleteDraft).toHaveBeenCalled();
+		// The answer may come after the gateway's news of the message, as a send's may (tyne-chat/tyne#1407).
+		expect(mocks.handleSendAnswer).toHaveBeenCalledWith('c', {id: 'm1'}, 3);
 	});
 
 	it('sends once when Enter is pressed twice while the first run is out', async () => {

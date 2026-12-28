@@ -36,8 +36,10 @@ vi.mock('@app/features/channel/state/Channels', () => ({
 const {default: Messages} = await import('@app/features/messaging/state/MessagingMessages');
 const {ChannelMessages} = await import('@app/features/messaging/state/ChannelMessages');
 const {newLocalMessageId} = await import('@app/features/messaging/utils/ForkLocalMessageId');
-const {forkForgetDeletedMessages, forkHandleEditAnswer, forkHandleSendAnswer, forkRememberDeletedMessages} =
-	await import('@app/features/messaging/state/ForkLateAnswers');
+const {forkHandleEditAnswer, forkHandleSendAnswer} = await import('@app/features/messaging/state/ForkLateAnswers');
+const {forkForgetDeletedMessages, forkRememberDeletedMessages} = await import(
+	'@app/features/messaging/state/ForkMessageNews'
+);
 
 const CHANNEL = 'channel-1284';
 const ME = '1546500000000000005';
@@ -181,7 +183,7 @@ describe('late answers (tyne-chat/tyne#1285, #1286, #1287)', () => {
 		expect(message(id)?.editedTimestamp?.toISOString()).toBe(EDITED_AT);
 	});
 
-	it("applies an edit's answer over a copy with the same content edited at another moment", () => {
+	it("applies an edit's answer over a copy with the same content from an earlier edit", () => {
 		const {id, nonce} = sendDeliveredByGateway();
 		Messages.handleMessageUpdate({
 			message: wire(id, LINK, nonce, {edited_timestamp: '2026-12-19T20:39:59.999Z', embeds: [EMBED]}),
@@ -191,6 +193,17 @@ describe('late answers (tyne-chat/tyne#1285, #1286, #1287)', () => {
 
 		expect(message(id)?.editedTimestamp?.toISOString()).toBe(EDITED_AT);
 		expect(message(id)?.embeds).toHaveLength(0);
+	});
+
+	it("keeps the gateway's copy of a later edit when an earlier edit's answer arrives (tyne-chat/tyne#1402)", () => {
+		const {id, nonce} = sendDeliveredByGateway();
+		Messages.handleMessageUpdate({
+			message: wire(id, 'edited on the phone', nonce, {edited_timestamp: '2026-12-19T20:40:00.124Z'}),
+		});
+
+		forkHandleEditAnswer(wire(id, LINK, nonce, {edited_timestamp: EDITED_AT}));
+
+		expect(message(id)?.content).toBe('edited on the phone');
 	});
 
 	it('remembers the last thousand deletions', () => {
