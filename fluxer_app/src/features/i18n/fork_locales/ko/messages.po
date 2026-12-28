@@ -2572,10 +2572,6 @@ msgstr "{name}의 태그는 이미 사용 중이에요"
 msgid "{position} of {total}"
 msgstr "{position} / {total}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "{productName}가 브라우저에서 이 로그인을 승인했는지 확인을 중단했습니다. 코드는 잃지 않았습니다."
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "공개 {publicCount}개, 일부 공개 {unlistedCount}개, 비공개 {privateCount}개"
 

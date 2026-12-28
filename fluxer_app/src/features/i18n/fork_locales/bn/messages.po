@@ -2572,10 +2572,6 @@ msgstr "{name}-এর ট্যাগ ইতিমধ্যে অন্য ক�
 msgid "{position} of {total}"
 msgstr "{total}টির মধ্যে {position}"
 
-#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the name of this app.
-msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
-msgstr "ব্রাউজার এই সাইন-ইন অনুমোদন করেছে কি না, {productName} তা যাচাই করা বন্ধ করেছে। আপনার কোডটি হারায়নি।"
-
 msgid "{publicCount} public, {unlistedCount} unlisted, {privateCount} private"
 msgstr "{publicCount}টি সর্বজনীন, {unlistedCount}টি তালিকার বাইরে, {privateCount}টি ব্যক্তিগত"
 
