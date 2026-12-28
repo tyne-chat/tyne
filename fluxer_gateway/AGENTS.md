@@ -197,10 +197,12 @@ membership mode upstream sends a community, a call and a presence as the records
 which another build can misread. `fork/peer_form.gleam` puts them through upstream's versioned formats
 (each area's `handoff/codec.gleam`) in the newest version that both builds know, and has the other node
 read them, so an older or a newer build both work (tyne-chat/tyne#1152). The voice requests that waited for a
-community go the same way (tyne-chat/tyne#1416). Other builds call its `versions`, `read` and `read_held` by
-name: do not rename them. Still sent as they are: sessions (upstream's `seed.from_wire` and
-`for_peer`) and the push records ("Gleam traps", below). When a rebase changes a record inside one of the formats
-without a new version, the rehearsal finds it.
+community go the same way (tyne-chat/tyne#1416). For everything else that crosses nodes, upstream writes the
+older form when the other node's wire epoch is older (`cluster/wire.gleam`); the bouncer tells it the epochs, and
+in membership mode `fork/peer_epoch.gleam` asks each node (tyne-chat/tyne#1415). Other builds call `versions`,
+`read`, `read_held` and `own` by name: do not rename them. Not covered: the push records ("Gleam traps",
+below), a record that a rebase changes inside one of the formats without a new version, and builds more than
+one epoch apart, which bouncer mode refuses (here a warning in the log); the rehearsal finds those.
 
 ## Network calls
 
@@ -258,6 +260,8 @@ limit.
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
 | `fork/peer_form.gleam` | what a node hands over in membership mode goes out as a record of the other node's build, which that node makes from upstream's versioned format (tyne-chat/tyne#1152) | fork-owned |
 | `guild/handoff/freeze.gleam`, `voice/call/manager.gleam`, `presence/server.gleam` | `start_on`, `adopt` and `start_move` pass what they send through `peer_form` | one line each (`start_move` two, and its `request.user`); fork imports |
+| `fork/peer_epoch.gleam` | in membership mode, asks each node it connects to for its wire epoch and keeps the answer until that node goes (tyne-chat/tyne#1415) | fork-owned |
+| `cluster/wire.gleam`, `cluster/membership.gleam` | `epoch_of` without a bouncer answers from `peer_epoch.of`; `step` shows it every membership event | one line each; fork imports |
 | `fork/transfer_from_peer.gleam` | a community from a build older than `fork/peer_form.gleam` is brought into this build's records; both can go once production's gateway has that module (tyne-chat/tyne#1152) | fork-owned |
 | `guild/manager/shard.gleam` | `launch_transfer`'s worker calls `transfer_from_peer.upgraded` | one line |
 | `fork/late_guild_events.gleam`, `fork/late_presence_inputs.gleam` | what reaches a community's or presence's old process just after it moved goes on to the new one for 1 s (tyne-chat/tyne#1341, #1342) | fork-owned |

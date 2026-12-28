@@ -19,6 +19,9 @@ import gleam/order
 import gleam/string
 import logging
 
+// Fork imports.
+import fluxer_gateway/fork/peer_epoch
+
 pub type Bridge {
   Bridge(from: Int, types: List(#(String, String)))
 }
@@ -96,7 +99,7 @@ pub fn epoch_of(peer: Node) -> Int {
     False, Error(Nil) ->
       case option.is_some(settings.get().bouncer) {
         True -> floor()
-        False -> build_info.wire_epoch
+        False -> peer_epoch.of(peer)
       }
   }
 }
