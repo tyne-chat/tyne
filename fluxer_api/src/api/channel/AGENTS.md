@@ -96,6 +96,9 @@ put a copy with a lower version in the place of a higher one (tyne-chat/tyne#140
   picture. An event with the same version is applied.
 - **A version means something only within one run of the database.** Restoring a backup sets it back, so an
   app does not trust a version it kept from an earlier session over what the server says now.
+- **When a change is announced and a request answered** is in a model of both apps (`fluxer_app/formal/tla/Shown.tla`,
+  "The server"), and their tests play the server by it. Change it there too; only a recording of the real server
+  shows whether the two still agree (`fluxer_app/formal/README.md`, "Changing something").
 - Tests: `tests/ForkMessageVersion.test.ts`. The rules come from a TLA+ model (tyne-chat/tyne#1405).
 
 ## Reactions
