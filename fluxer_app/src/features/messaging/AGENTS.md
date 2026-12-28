@@ -101,6 +101,27 @@ of their own and do not yet (tyne-chat/tyne#1412).
 `fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of everything that can happen to a
 message, and what it records is compared with the model before a push.
 
+## Where a message stands (fork)
+
+The window claims to have everything from its first message to its last, and to the channel's start or end where
+`hasMoreBefore` or `hasMoreAfter` is false. News does not come in the order of the ids: the server gives a message its
+id first and announces it last, after handling its files. Upstream put each at the end of the list
+(tyne-chat/tyne#1424). `state/ForkMessagePlace.ts` has the rules, and `applyIncomingMessage` applies them to all
+that the server sends (`forkPlaceIncoming`):
+
+- **Between older and newer messages that are shown, it goes there.** Newer than all, it goes to the end, below
+  messages that are not sent yet; the app's own, when it is confirmed, stays above those written after it.
+- **Beyond an end where the channel goes on, it is left out,** and comes with the next page. The buffer on that side
+  then no longer counts as reaching the channel's start or end (`isBoundary`), and is emptied if the message belongs
+  inside it.
+- **If no message of the server is shown to compare it with,** and that is not the whole channel (all on the screen
+  were deleted), the window turns not `ready`, and the list asks for the newest page (`windowNeedsPage` in
+  `channel/components/ChannelMessages.tsx`).
+- **The app's own ids say nothing about order.** A message not sent yet, a failed one and a local notice have their
+  nonce for an id, made from this device's clock (`forkIsLocalMessage`).
+- **"Jump to present" uses the buffer only while the window is `ready`,** as otherwise nobody adds the news to it, and
+  does not forget that there is more above (tyne-chat/tyne#1426).
+
 ## Sending: composer to echo
 
 1. The composer (`channel/components/LexicalChannelTextareaContent.tsx`) calls `useTextareaSubmit`:
@@ -131,7 +152,8 @@ Callers that skip `reserveSend` (voice messages, `UploadManager`, share menus) a
   message appended. When the message itself is already in the window, brought by a page before the event,
   only the pending copy goes (fork, tyne-chat/tyne#1408); otherwise it would be there twice. A second event
   or a page merges by real id: `hydrateMessage` keeps the current object if the two are structurally equal,
-  or if the incoming copy is older (fork).
+  or if the incoming copy is older (fork). A copy whose place turns out to be another one moves there ("Where a
+  message stands").
 - `createOptimistic` goes through `handleIncomingMessage`, which ignores a window that is not
   `ready`: the request goes out, but no pending row shows. A pending copy already in a window that is then
   loaded again would stay for good, so the send's answer removes it (fork, tyne-chat/tyne#1408).
@@ -202,17 +224,17 @@ a message older than the file's lifetime the worker deletes it.
 Fork-owned: `state/MessageChangePersona.ts`, `state/InlineEditUploads.ts`,
 `utils/ExpressionDraftPersona.ts`,
 `utils/PlainPasteUtils.ts`, `utils/MarkdownPersonaMentionSegments.ts`, `commands/ForkMessagePageFit.ts`,
-`commands/ForkBookmarkRemoval.tsx`, `state/ForkMessageNews.ts`, `state/ForkLateAnswers.ts` and the fork
-tests. Inside upstream's files, under `// Fork imports.`:
+`commands/ForkBookmarkRemoval.tsx`, `state/ForkMessageNews.ts`, `state/ForkLateAnswers.ts`,
+`state/ForkMessagePlace.ts` and the fork tests. Inside upstream's files, under `// Fork imports.`:
 
 | File | Fork change |
 |---|---|
 | `favorites/components/BookmarkCard.tsx` (the bookmarks list of the inbox, the bookmarks page and the phone layout's bookmarks sheet, since fluxerapp/fluxer#4771) | `runBookmarkAction`'s remove (the ×, the card's menu, a missing bookmark's remove) calls `requestRemoveBookmarkItem`: removing a bookmark asks first, as the pins list's × does (tyne-chat/tyne#742). The card does not pass on the click, so Shift does not skip the question there; the message menu and the shortcut keep the Shift skip (`channel/AGENTS.md`) |
 | `useMessageSubmission.tsx`, `useTextareaSubmit.ts`, `useTextareaExpressionHandlers.ts` | persona blocks in both send callbacks; `matchEditMessage` around the edit calls; the draft kept on expression sends (a favourite's read before its link is refreshed) |
-| `MessageCommands.tsx` | `subprofile` on `SendMessageParams`; `SignalBarStore.affirmPersona` in `send`; `forward`'s `forwardAs` and its persona per send (tyne-chat/tyne#817); `edit`'s last parameter and response block; the page-fit check in `fetchMessages`; the session in the key of a shared fetch, and the page caught up in `handleMessageFetchSuccess`; both ways of sending hand their answer to `forkHandleSendAnswer`; `editWithFiles` appended |
+| `MessageCommands.tsx` | `subprofile` on `SendMessageParams`; `SignalBarStore.affirmPersona` in `send`; `forward`'s `forwardAs` and its persona per send (tyne-chat/tyne#817); `edit`'s last parameter and response block; the page-fit check in `fetchMessages`; the session in the key of a shared fetch, and the page caught up in `handleMessageFetchSuccess`; both ways of sending hand their answer to `forkHandleSendAnswer`; `jumpToLiveEdge` asks whether the window is ready; `editWithFiles` appended |
 | `MessageRequestUtils.ts`, `MessageSubmitUtils.ts`, `MessageRetryUtils.ts`, `MessageQueue.tsx` | `persona_id` in requests; `subprofile` carried through |
 | `MessageCreate.ts`, `MessageUpdate.ts`, `MessageDelete.ts`, `MessageDeleteBulk.ts` | one statement at the top: the news is remembered, an update older than the last is dropped |
-| `MessagingMessage.ts`, `ChannelMessages.ts` | `version` beside `subprofile`; `withUpdates` and `hydrateMessage` keep the newer copy; the pending copy of a message already shown (`applyIncomingMessage`); `subprofile` in constructor, `withUpdates`, `equals`, `toJSON`; `mention_personas` → `PersonaStore.recordKnownPersona`; `skipReactionHydration` |
+| `MessagingMessage.ts`, `ChannelMessages.ts` | `version` beside `subprofile`; `withUpdates` and `hydrateMessage` keep the newer copy; the pending copy of a message already shown, and each message at its place (`applyIncomingMessage`, `forkPlaceIncoming` appended); `jumpToLiveEdge` keeps `hasMoreBefore`; `subprofile` in constructor, `withUpdates`, `equals`, `toJSON`; `mention_personas` → `PersonaStore.recordKnownPersona`; `skipReactionHydration` |
 | `components/pages/MessageListPage.module.css` | appended block: the Saved messages and Recent mentions titles end in an ellipsis (tyne-chat/tyne#505) |
 | `MessagingMessages.ts` | persona index inside upstream's index methods; `patchPersonaMessages` (a copy of `patchAuthorMessages`); `handlePersonaUpdate`, `handleAuthorDisplayTagUpdate` (from `persona/events/PersonaEvents.ts`) |
 | `CountedSetStateMachine.ts`, `CountedSetManager.ts`, `ReactionUsersStateMachine.ts`, `MessageReactions.ts`, `ReactionCommands.tsx`, reaction events, `ReactionUtils.ts` | `forkTransition` hands persona reactions to the fork's `PersonaReactionStateMachine.ts`; `forkMemberIdOf` and the manager's fork block key members `user:persona`; upstream's functions rewritten for persona reactors; widened signatures; `MessageReactionsModal.tsx`, `EmojiRenderer.tsx` pass ids to "React as…" |
@@ -249,6 +271,8 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
 - **Scrolling:** one page GET per load, none when the buffers hold the page. A dropped page is asked
   for again by a later scroll, once the buffer no longer holds what lies before it: one more GET
   for the same messages. Nothing re-asks by itself.
+- **Jump to present:** none if the window is ready and its buffer reaches the channel's end, else one page GET.
+- **News:** none, but for a window without anything to compare it with ("Where a message stands"): one page GET.
 - **Send:** one POST; with files, first a plan request and one PUT per file or part. A 429 costs at
   most two more. Sending as another persona re-points one's lit signals in the channel, one request
   for all of them (`SignalBarStore.affirmPersona`).
@@ -264,7 +288,7 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   Before committing, the full list in `CHECKS.md`.
 - Upstream removed its messaging tests on 2026-10-21; every test here is the fork's: the
   `*Persona.test.ts(x)` files, `ForkMessagePageFit`, `ForkLatePages`, `ForkMessageNews`,
-  `ForkLateAnswers`, `ForkBookmarkRemoval`, `ReactionUsersStateMachine`,
+  `ForkLateAnswers`, `ForkMessagePlace`, `ForkMessageOrder`, `ForkBookmarkRemoval`, `ReactionUsersStateMachine`,
   `MessageSubmitUtils`, `MessageRetryUtils`, `MessageGroupingUtils`, and the emoji, autocomplete,
   paste and parser tests. Several carry names upstream could take; name a new one
   `<File>Persona.test.ts`, or `Fork<Name>.test.ts` when it is not about personas.
@@ -275,6 +299,9 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   without versions; a change to the rules above adds its order there.
 - `ForkShownRuns.test.ts` does it in random orders from a fixed seed, and names each run in which the app ends with
   something else than the server has. `fluxer_app/formal/README.md`, "Recorded runs", says how to see its steps.
+- `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", with
+  `state/__fixtures__/MessageListTestBootstrap.ts`: the real events, commands and store, with a server and a gateway that
+  the test plays.
 - No unit test covers `useMessageSubmission`, the queue's failure and 429 paths, presigned
   uploads, or `ReactionCommands`' retry and revert. End to end: `e2e/web/desktop/persona-*.spec.ts`.
 

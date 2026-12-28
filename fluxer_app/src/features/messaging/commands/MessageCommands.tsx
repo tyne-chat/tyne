@@ -462,7 +462,8 @@ export function jumpToLiveEdge(channelId: string, limit = MAX_MESSAGES_PER_CHANN
 	const jump: JumpOptions = {
 		present: true,
 	};
-	if (Messages.hasNewestMessages(channelId)) {
+	// Fork: a window that is being loaded again takes no news, so its newest messages may be old (tyne-chat/tyne#1426).
+	if (Messages.getMessages(channelId).ready && Messages.hasNewestMessages(channelId)) {
 		Messages.handleLoadMessagesSuccessCached({channelId, jump, limit});
 	} else {
 		fetchMessages(channelId, null, null, limit, jump);
