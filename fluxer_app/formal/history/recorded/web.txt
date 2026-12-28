@@ -1,0 +1,119 @@
+# expect: pass
+#
+# The web app of 2026-12-28 (HISTORY_SEED=1): a few runs that have every kind of step.
+# ../README.md, "Recorded runs", says how to read a line.
+
+run 851
+post 1 false | moreAbove |  |  |
+post 3 false | moreAbove |  |  |
+post 4 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+post 11 false | moreAbove |  |  |
+post 12 false | moreAbove |  |  |
+post 13 false | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+hearCreate 13 | moreAbove |  |  |
+read 0 0 4 | moreAbove |  |  |
+applyWhole 0 | ready moreBelow | 1 3 4 |  |
+placeAgain 13 | ready moreBelow | 1 3 4 |  |
+ask 0 newer 4 | ready moreBelow | 1 3 4 |  |
+read 0 0 15 | ready moreBelow | 1 3 4 |  |
+hearCreate 11 | ready moreBelow | 1 3 4 |  |
+hearCreate 12 | ready moreBelow | 1 3 4 |  |
+reload, ask 1 whole 0 | moreBelow | 1 3 4 |  |
+giveUp 0 | moreBelow | 1 3 4 |  |
+read 1 4 15 | moreBelow | 1 3 4 |  |
+applyWhole 1 | ready moreAbove | 4 11 12 13 |  |
+ask 0 older 4 | ready moreAbove | 4 11 12 13 |  |
+read 0 0 15 | ready moreAbove | 4 11 12 13 |  |
+post 14 false | ready moreAbove | 4 11 12 13 |  |
+applyOlder 0 | ready | 1 3 4 11 12 13 |  |
+delete 14 | ready | 1 3 4 11 12 13 |  |
+ | ready | 1 3 4 11 12 13 |  |
+post 8 true | ready | 1 3 4 11 12 13 |  |
+hearCreate 8 | ready | 1 3 4 8 11 12 13 |  |
+hearCreate 14 | ready | 1 3 4 8 11 12 13 14 |  |
+post 15 false | ready | 1 3 4 8 11 12 13 14 |  |
+hearAnswer 8 | ready | 1 3 4 8 11 12 13 14 |  |
+hearDelete 14 | ready | 1 3 4 8 11 12 13 |  |
+hearCreate 15 | ready moreAbove aboveStart | 8 11 12 13 15 | 1 3 4 |
+drainAbove 1 | ready | 1 3 4 8 11 12 13 15 |  |
+ | ready moreAbove aboveStart | 11 12 13 15 | 1 3 4 8 |
+
+run 292
+post 0 false | moreAbove |  |  |
+post 2 false | moreAbove |  |  |
+post 3 false | moreAbove |  |  |
+post 5 false | moreAbove |  |  |
+post 7 false | moreAbove |  |  |
+post 8 false | moreAbove |  |  |
+post 9 false | moreAbove |  |  |
+post 10 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+read 0 7 15 | moreAbove |  |  |
+ | moreAbove |  |  |
+ | moreAbove |  |  |
+applyWhole 0 | ready moreAbove | 7 8 9 10 |  |
+ | ready moreAbove | 7 8 9 10 |  |
+ask 0 older 7 | ready moreAbove | 7 8 9 10 |  |
+read 0 0 15 | ready moreAbove | 7 8 9 10 |  |
+post 11 true | ready moreAbove | 7 8 9 10 |  |
+hearAnswer 11 | ready moreAbove | 7 8 9 10 11 |  |
+applyOlder 0 | ready moreAbove moreBelow belowEnd | 0 2 3 5 7 |  | 8 9 10 11
+drainBelow 11 | ready moreAbove | 7 8 9 10 11 | 0 2 3 5 |
+drainAbove 0 | ready moreAbove moreBelow belowEnd | 0 2 3 5 7 |  | 8 9 10 11
+ask 0 older 0 | ready moreAbove moreBelow belowEnd | 0 2 3 5 7 |  | 8 9 10 11
+read 0 0 15 | ready moreAbove moreBelow belowEnd | 0 2 3 5 7 |  | 8 9 10 11
+present 8 | ready moreAbove | 8 9 10 11 | 0 2 3 5 7 |
+hearCreate 11 | ready moreAbove | 8 9 10 11 | 0 2 3 5 7 |
+giveUp 0 | ready moreAbove | 8 9 10 11 | 0 2 3 5 7 |
+drainAbove 2 | ready moreAbove | 2 3 5 7 8 9 10 11 | 0 |
+forget | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+read 0 8 15 | moreAbove |  |  |
+ | moreAbove |  |  |
+post 13 false | moreAbove |  |  |
+hearCreate 13 | moreAbove |  |  |
+post 15 false | moreAbove |  |  |
+applyWhole 0 | ready moreAbove | 8 9 10 11 |  |
+placeAgain 13 | ready moreAbove | 8 9 10 11 13 |  |
+hearCreate 15 | ready moreAbove | 8 9 10 11 13 15 |  |
+post 14 false | ready moreAbove | 8 9 10 11 13 15 |  |
+ | ready moreAbove | 8 9 10 11 13 15 |  |
+hearCreate 14 | ready moreAbove | 11 13 14 15 | 8 9 10 |
+drainAbove 8 | ready moreAbove | 8 9 10 11 13 14 15 |  |
+ask 0 older 8 | ready moreAbove | 8 9 10 11 13 14 15 |  |
+read 0 2 15 | ready moreAbove | 8 9 10 11 13 14 15 |  |
+ | ready moreAbove | 13 14 15 | 8 9 10 11 |
+drainAbove 8 | ready moreAbove | 8 9 10 11 13 14 15 |  |
+
+run 33
+post 1 false | moreAbove |  |  |
+post 11 false | moreAbove |  |  |
+post 12 false | moreAbove |  |  |
+post 13 false | moreAbove |  |  |
+post 15 false | moreAbove |  |  |
+post 2 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+read 0 12 15 | moreAbove |  |  |
+post 4 false | moreAbove |  |  |
+ask 1 whole 0 | moreAbove |  |  |
+read 1 0 11 | moreAbove |  |  |
+ | moreAbove |  |  |
+applyWhole 1 | ready moreAbove moreBelow | 1 2 4 11 |  |
+ask 1 newer 11 | ready moreAbove moreBelow | 1 2 4 11 |  |
+read 1 0 15 | ready moreAbove moreBelow | 1 2 4 11 |  |
+applyNewer 1 | ready moreAbove | 1 2 4 11 12 13 15 |  |
+hearCreate 4 | ready moreAbove | 4 11 12 13 15 | 1 2 |
+delete 11 | ready moreAbove | 4 11 12 13 15 | 1 2 |
+applyWhole 0 | ready moreAbove | 12 13 15 |  |
+placeAgain 4 | ready moreAbove | 12 13 15 |  |
+post 3 false | ready moreAbove | 12 13 15 |  |
+ask 0 older 12 | ready moreAbove | 12 13 15 |  |
+read 0 0 15 | ready moreAbove | 12 13 15 |  |
+post 6 false | ready moreAbove | 12 13 15 |  |
+hearCreate 3 | ready moreAbove | 12 13 15 |  |
+ | ready moreAbove | 12 13 15 |  |
+ | ready moreAbove | 12 13 15 |  |

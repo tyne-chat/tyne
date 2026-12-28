@@ -1,0 +1,109 @@
+# expect: refused
+#
+# The web app of 2026-12-28 (HISTORY_SEED=1) with one of its rules taken out at a time, up to the line that the model has
+# no way past. ../README.md, "Recorded runs", says how to read a line.
+
+# Without `pageMustFit` (tyne-chat/tyne#212)
+run 1858
+post 0 false | moreAbove |  |  |
+post 1 false | moreAbove |  |  |
+post 15 false | moreAbove |  |  |
+post 8 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+read 0 0 8 | moreAbove |  |  |
+applyWhole 0 | ready moreBelow | 0 1 8 |  |
+post 4 false | ready moreBelow | 0 1 8 |  |
+ask 0 newer 8 | ready moreBelow | 0 1 8 |  |
+hearCreate 4 | ready moreBelow | 0 1 4 8 |  |
+reload, ask 1 whole 0 | moreBelow | 0 1 4 8 |  |
+read 0 0 15 | moreBelow | 0 1 4 8 |  |
+applyNewer 0 | ready | 15 |  |
+
+# Without `pageKeepsNews` (tyne-chat/tyne#1403)
+run 1006
+post 10 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+post 12 false | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+ | moreAbove |  |  |
+delete 12 | moreAbove |  |  |
+read 0 0 15 | moreAbove |  |  |
+hearCreate 12 | moreAbove |  |  |
+applyWhole 0 | ready | 10 |  |
+hearDelete 12 | ready | 10 |  |
+
+# Without `pageKeepsGone` (tyne-chat/tyne#1403)
+run 1981
+post 3 false | moreAbove |  |  |
+post 15 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+ | moreAbove |  |  |
+read 0 0 15 | moreAbove |  |  |
+ | moreAbove |  |  |
+delete 15 | moreAbove |  |  |
+hearDelete 15 | moreAbove |  |  |
+applyWhole 0 | ready | 3 15 |  |
+
+# Without `oldPagesDropped` (tyne-chat/tyne#1406)
+run 1811
+post 0 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+ | moreAbove |  |  |
+ | moreAbove |  |  |
+ | moreAbove |  |  |
+ | moreAbove |  |  |
+read 0 0 15 | moreAbove |  |  |
+newSession, ask 1 whole 0 | moreAbove |  |  |
+applyWhole 0 | ready | 0 |  |
+
+# Without `placed` (tyne-chat/tyne#1424)
+run 1832
+post 0 false | moreAbove |  |  |
+post 1 false | moreAbove |  |  |
+post 15 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+read 0 0 15 | moreAbove |  |  |
+post 9 false | moreAbove |  |  |
+applyWhole 0 | ready | 0 1 15 |  |
+hearCreate 9 | ready | 0 1 15 9 |  |
+
+# Without `presentChecks` (tyne-chat/tyne#1426)
+run 1478
+post 0 false | moreAbove |  |  |
+post 2 false | moreAbove |  |  |
+post 6 false | moreAbove |  |  |
+post 7 false | moreAbove |  |  |
+newSession | moreAbove |  |  |
+ask 0 whole 0 | moreAbove |  |  |
+ | moreAbove |  |  |
+post 8 false | moreAbove |  |  |
+post 10 false | moreAbove |  |  |
+read 0 6 15 | moreAbove |  |  |
+hearCreate 10 | moreAbove |  |  |
+hearCreate 8 | moreAbove |  |  |
+applyWhole 0 | ready moreAbove | 6 7 8 10 |  |
+ask 0 older 6 | ready moreAbove | 6 7 8 10 |  |
+ | ready moreAbove | 6 7 8 10 |  |
+ | ready moreAbove | 6 7 8 10 |  |
+read 0 0 15 | ready moreAbove | 6 7 8 10 |  |
+post 11 true | ready moreAbove | 6 7 8 10 |  |
+applyOlder 0 | ready | 0 2 6 7 8 10 |  |
+hearCreate 11 | ready | 0 2 6 7 8 10 11 |  |
+delete 10 | ready | 0 2 6 7 8 10 11 |  |
+post 12 false | ready | 0 2 6 7 8 10 11 |  |
+hearDelete 10 | ready | 0 2 6 7 8 11 |  |
+hearCreate 12 | ready moreAbove aboveStart | 7 8 11 12 | 0 2 6 |
+post 14 false | ready moreAbove aboveStart | 7 8 11 12 | 0 2 6 |
+hearCreate 14 | ready moreAbove aboveStart | 8 11 12 14 | 0 2 6 7 |
+post 15 true | ready moreAbove aboveStart | 8 11 12 14 | 0 2 6 7 |
+hearCreate 15 | ready moreAbove aboveStart | 8 11 12 14 15 | 0 2 6 7 |
+drainAbove 0 | ready moreBelow belowEnd | 0 2 6 7 8 |  | 11 12 14 15
+reload, ask 0 whole 0 | moreBelow belowEnd | 0 2 6 7 8 |  | 11 12 14 15
+post 13 false | moreBelow belowEnd | 0 2 6 7 8 |  | 11 12 14 15
+hearCreate 13 | moreBelow belowEnd | 0 2 6 7 8 |  | 11 12 14 15
+hearAnswer 11 | moreBelow belowEnd | 0 2 6 7 8 |  | 11 12 14 15
+present 11 | ready moreAbove | 11 12 14 15 | 0 2 6 7 8 |
