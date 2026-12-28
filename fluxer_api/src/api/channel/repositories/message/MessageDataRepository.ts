@@ -850,6 +850,8 @@ export class MessageDataRepository {
 					message_id: message.id,
 				},
 				{
+					// Fork: the caller raised it with the embeds, so a copy without them is the older one (tyne-chat/tyne#1404).
+					version: Db.set(message.version),
 					embeds: Db.set(message.embeds.length > 0 ? message.embeds.map((e) => e.toMessageEmbed()) : null),
 				},
 			),

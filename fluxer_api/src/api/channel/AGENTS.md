@@ -79,6 +79,25 @@ which cannot change its persona. The author's edit writes through
   exists; the owner is kept in the fork's tables, sent as `owner_persona_id` (`ThreadMappers`), and
   the "thread created" system message carries `persona_id`.
 
+## The version of a message
+
+Upstream's rows have a `version`, raised by each write; the fork sends it on every copy of a message
+(`fluxer_messages`, `MessageResponseSchemas.ts`). Copies reach an app out of order: an event can overtake
+the answer or the page that was read before it, and two changes made at almost the same time can be
+announced the wrong way round, because the announcement is built after the lock is released. The apps never
+put a copy with a lower version in the place of a higher one (tyne-chat/tyne#1402, #1403, #1404). So:
+
+- **Every write that changes what a message shows raises the version**, in the same write.
+  `upsertMessage` does it by itself and returns the message with its new number: dispatch that one, not the
+  row handed in. `updateEmbeds`, which writes a link's embeds alone (`worker/tasks/ExtractEmbeds.ts`),
+  gets the new number from its caller; upstream leaves it as it was. A write that forgets it is taken for
+  the same copy, and an app may keep the one without the change.
+- **What is not in the row does not raise it:** reactions, poll votes, a thread's counts, a new name or
+  picture. An event with the same version is applied.
+- **A version means something only within one run of the database.** Restoring a backup sets it back, so an
+  app does not trust a version it kept from an earlier session over what the server says now.
+- Tests: `tests/ForkMessageVersion.test.ts`. The rules come from a TLA+ model (tyne-chat/tyne#1405).
+
 ## Reactions
 
 - **The key:** `message_reactions` is keyed `(channel_id, bucket, message_id, emoji_id, emoji_name,
@@ -153,6 +172,8 @@ Fork-owned: `controllers/ChannelPersonaMentionController.ts` (one line in `contr
 - `MessageContentService.isNSFWContentAllowed` reads a community's stored `explicit_content_filter`
   also when it is listed in Explore; upstream forces "Filter everyone" on every listed community
   (tyne-chat/tyne#1049; `MessageContentServiceExploreFilter.test.ts`).
+- `MessageDataRepository.updateEmbeds` and `worker/tasks/ExtractEmbeds.ts`: one line each, raising the
+  version ("The version of a message").
 - Smaller hand-overs: `MessageEditService.ts`, `MessagePersistenceService.ts`, `MessageRepository`,
   `MessageAuthorRepository.anonymizeMessage` (account deletion), typing, the thread files (imports
   under `// Fork: threads started as a persona.`, elsewhere `// Fork imports.`), and an `orderBy` in
@@ -199,7 +220,7 @@ and keeps them: `ForkDmThreadViewer.ts` marks its viewer in `viewerFromCtx`, and
 - Fork tests: `tests/MessagePersona.test.ts` (send, edit, ownership, hydration, replies, forum
   posts, threads), `MessagePersonaMentions.test.ts`, `MessageReactionPersona.test.ts`,
   `ChannelPersonaMentions.test.ts`, `MessageAuthorRepository.test.ts`,
-  `services/message/MessageValidationServicePersona.test.ts`; typing is in
+  `services/message/MessageValidationServicePersona.test.ts`, `tests/ForkMessageVersion.test.ts`; typing is in
   `../persona/tests/TypingPersona.test.ts`.
 - A new fork test goes in a fork-owned file: `tests/<Feature>Persona.test.ts`, or
   `<UpstreamFile>Persona.test.ts` next to an upstream unit test. One file:
