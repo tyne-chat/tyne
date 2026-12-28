@@ -19,8 +19,14 @@
 // node's build is older than this module, or has no version in common with this
 // one. `fork/transfer_from_peer.gleam` reads a community that arrives so.
 //
-// Other builds call `versions` and `read` by name: keep their names, their
-// arguments and the shape of their answers.
+// The voice requests that a community set aside during its move follow it in the
+// same way (`held`): one in the form of another build stops the community that
+// gets it (tyne-chat/tyne#1416). What waited for a call or a presence goes out as
+// it is: upstream writes a call's messages for the other node's epoch, and a
+// presence's are the ones that nodes send each other at any time.
+//
+// Other builds call `versions`, `read` and `read_held` by name: keep their
+// names, their arguments and the shape of their answers.
 
 import bouncer_proto/codec_range.{type CodecRange}
 import bouncer_proto/key
@@ -34,11 +40,15 @@ import fluxer_gateway/presence/handoff/codec as presence_codec
 import fluxer_gateway/presence/protocol.{type StartRequest}
 import fluxer_gateway/voice/call/handoff/codec as call_codec
 import fluxer_gateway/voice/call/state.{type Call}
+import fluxer_gateway/voice/guild_handler.{type VoiceRequest}
+import gleam/bool
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/erlang/atom.{type Atom}
+import gleam/erlang/process.{type Pid, type Subject}
 import gleam/int
+import gleam/list
 import gleam/option.{None}
 import gleam/result
 import gleam/string
@@ -49,6 +59,9 @@ const module = "fluxer_gateway@fork@peer_form"
 const versions_timeout_ms = 2000
 
 const read_timeout_ms = 5000
+
+@external(erlang, "erlang", "node")
+fn node_of(pid: Pid) -> Atom
 
 @external(erlang, "gleam_stdlib", "identity")
 fn opaque_record(value: a) -> Dynamic
@@ -71,6 +84,56 @@ pub fn presence(request: StartRequest, target: Atom) -> StartRequest {
   let target = node.from_atom(target)
   in_form_of(target, presence_codec.tail(), request)
   |> or_as_it_is(request, target, "a presence")
+}
+
+// The requests in the order they came. One for which the other build has no form
+// is refused instead, as in bouncer mode.
+pub fn held(
+  requests: List(VoiceRequest),
+  target: Subject(VoiceRequest),
+) -> List(VoiceRequest) {
+  case process.subject_owner(target) {
+    Error(Nil) -> requests
+    Ok(pid) -> {
+      let target = node.from_atom(node_of(pid))
+      isolated.run(
+        fn() { held_in_form_of(target, requests) },
+        Error("the translation crashed"),
+      )
+      |> or_as_it_is(requests, target, "a community's held voice requests")
+    }
+  }
+}
+
+fn held_in_form_of(
+  target: Node,
+  requests: List(VoiceRequest),
+) -> Result(#(Int, Dynamic), String) {
+  let format = guild_codec.inbox()
+  use version <- result.try(version_for(target, format))
+  let #(forms, without) = held_forms(requests, version)
+  use found <- result.map(ask(
+    target,
+    "read_held",
+    [remote.arg(format.ns), remote.arg(forms)],
+    read_timeout_ms,
+  ))
+  list.each(without, guild_handler.refuse_for_peer)
+  #(version, found)
+}
+
+// Also the requests for which `version` has no form.
+pub fn held_forms(
+  requests: List(VoiceRequest),
+  version: Int,
+) -> #(List(BitArray), List(VoiceRequest)) {
+  let #(forms, without) =
+    list.map(requests, fn(request) {
+      written(guild_codec.inbox(), guild_codec.VoiceOp(request), version)
+      |> result.replace_error(request)
+    })
+    |> result.partition
+  #(list.reverse(forms), list.reverse(without))
 }
 
 pub fn community_tail(moved: Transfer) -> guild_codec.Tail {
@@ -124,6 +187,23 @@ pub fn read(ns: Int, bytes: BitArray) -> Result(Dynamic, String) {
   }
 }
 
+// Called by the other node: the messages that waited, as records of this build.
+pub fn read_held(
+  ns: Int,
+  messages: List(BitArray),
+) -> Result(List(Dynamic), String) {
+  use <- bool.guard(
+    ns != key.guild,
+    Error("unknown namespace " <> int.to_string(ns)),
+  )
+  use bytes <- list.try_map(messages)
+  use found <- result.try(decoded(guild_codec.inbox(), bytes))
+  case found {
+    guild_codec.VoiceOp(request) -> Ok(opaque_record(request))
+    _ -> Error("not a voice request")
+  }
+}
+
 fn decoded(format: Codec(value), bytes: BitArray) -> Result(value, String) {
   codec.decode(format, bytes)
   |> result.map(fn(found) { found.1 })
@@ -157,11 +237,7 @@ fn in_form_of(
 ) -> Result(#(Int, Dynamic), String) {
   isolated.run(
     fn() {
-      use theirs <- result.try(their_versions(target, format.ns))
-      use version <- result.try(
-        shared(format.range, theirs)
-        |> result.replace_error("no version in common"),
-      )
+      use version <- result.try(version_for(target, format))
       use bytes <- result.try(written(format, value, version))
       use found <- result.map(ask(
         target,
@@ -173,6 +249,11 @@ fn in_form_of(
     },
     Error("the translation crashed"),
   )
+}
+
+fn version_for(target: Node, format: Codec(value)) -> Result(Int, String) {
+  use theirs <- result.try(their_versions(target, format.ns))
+  shared(format.range, theirs) |> result.replace_error("no version in common")
 }
 
 fn their_versions(target: Node, ns: Int) -> Result(#(Int, Int), String) {
