@@ -118,11 +118,12 @@ fluxer_app/formal/run.sh tla
 # A change to which messages the web app shows (when a page is applied, what a buffer claims, where a message goes:
 # messaging/{commands,events,state}), or to fluxer_app/formal/history/. First, in the dev container:
 #   cd fluxer_app && HISTORY_RUNS=2000 HISTORY_OUT=formal/history/.runs/web.txt pnpm exec vitest run --config vitest.fork.config.ts src/features/messaging/state/ForkHistoryRuns.test.ts
-# Then: does the model allow them, and, for a change to the model, does its proof hold? The first run builds Veil (five minutes, 7 GB).
+# Then: does the model allow them, and, for a change to the model or to tools/formal/veil/, does its proof hold? The
+# first run builds Veil (five minutes, 7 GB). For another model in Veil: tools/formal/veil/veil.sh proof <file>.
 fluxer_app/formal/history/run.sh runs fluxer_app/formal/history/.runs/web.txt
 fluxer_app/formal/history/run.sh && fluxer_app/formal/history/run.sh kernel
 # A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
-# the table the model's? A few seconds; the first run downloads Lean (1 GB). Nothing else runs this.
+# the table the model's? A few seconds; the first run downloads Lean (1 GB). The nightly does not run this.
 fluxer_common/js/fluxer-schema/formal/run.sh
 ```
 
