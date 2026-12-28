@@ -170,3 +170,63 @@
 	width: 1.25rem;
 	margin-block: 0.125rem;
 }
+
+/* Fork: upstream folds the tabs that do not fit into a menu, but never below the active tab, "Add
+   friend" and the menu. A computer keeps this header at any window width, so those scroll where
+   even they do not fit, and the edge that has more to scroll fades (tyne-chat/tyne#504), as
+   upstream's account switcher does for its list. */
+@property --friends-tabs-fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --friends-tabs-fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+.tabsWrapper {
+	--friends-tabs-fade-direction: to right;
+	overflow: auto hidden;
+	scrollbar-width: none;
+	mask-image: linear-gradient(
+		var(--friends-tabs-fade-direction),
+		transparent 0,
+		#000 var(--friends-tabs-fade-start),
+		#000 calc(100% - var(--friends-tabs-fade-end)),
+		transparent 100%
+	);
+	animation:
+		friends-tabs-fade-start linear both,
+		friends-tabs-fade-end linear both;
+	animation-timeline: scroll(self inline), scroll(self inline);
+	animation-range:
+		0 2rem,
+		calc(100% - 2rem) 100%;
+}
+
+.tabsWrapper:dir(rtl) {
+	--friends-tabs-fade-direction: to left;
+}
+
+@keyframes friends-tabs-fade-start {
+	from {
+		--friends-tabs-fade-start: 0px;
+	}
+
+	to {
+		--friends-tabs-fade-start: 2rem;
+	}
+}
+
+@keyframes friends-tabs-fade-end {
+	from {
+		--friends-tabs-fade-end: 2rem;
+	}
+
+	to {
+		--friends-tabs-fade-end: 0px;
+	}
+}
