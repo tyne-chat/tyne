@@ -511,6 +511,9 @@ pub struct ApiMessageResponse {
     pub persona_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub persona_mentions: Option<Vec<ApiPersonaMention>>,
+    // Fork: the row's version, so an app can tell which of two copies is newer (tyne-chat/tyne#1404).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<i32>,
     pub id: String,
     pub channel_id: String,
     pub author: ApiUserPartial,
@@ -969,6 +972,7 @@ mod tests {
         ApiMessageResponse {
             persona_id: None,
             persona_mentions: None,
+            version: None,
             id: "2".to_string(),
             channel_id: "3".to_string(),
             author,
