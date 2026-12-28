@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
 import {InstanceBrandMark} from '@app/features/auth/components/InstanceBrandMark';
 import {AuthStep} from '@app/features/auth/flow/AuthStep';
@@ -52,6 +51,11 @@ import {
 } from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState} from 'react';
+
+// Fork imports.
+// RuntimeConfig.productName is the server's name; the texts here that take productName mean this app (tyne-chat/tyne#1401).
+
+import {PRODUCT_NAME} from '@app/features/app/config/ProductConstants';
 
 const OPEN_BROWSER_AGAIN_DESCRIPTOR = msg({
 	message: 'Open browser again',
@@ -274,7 +278,7 @@ function WaitingContent({handoff, instanceName, onOtherDevice}: WaitingContentPr
 					className={textClassName}
 					data-flx="auth.flow.auth-login-core.auth-login-browser-step.wrong-app-hint"
 				>
-					{i18n._(BROWSER_WRONG_APP_HINT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+					{i18n._(BROWSER_WRONG_APP_HINT_DESCRIPTOR, {productName: PRODUCT_NAME})}
 				</flx-auth-login-browser-step-status-text>
 			) : null}
 			<FocusRing offset={-2} data-flx="auth.flow.auth-login-core.auth-login-browser-step.focus-ring.other-device">
@@ -303,11 +307,11 @@ function StoppedWaitingText({
 }): ReactElement {
 	const {i18n} = useLingui();
 	if (handoff.stopReason === BrowserLoginHandoffStopReason.UNREACHABLE) {
-		return <>{i18n._(BROWSER_WAIT_UNREACHABLE_DESCRIPTOR, {instanceName, productName: RuntimeConfig.productName})}</>;
+		return <>{i18n._(BROWSER_WAIT_UNREACHABLE_DESCRIPTOR, {instanceName, productName: PRODUCT_NAME})}</>;
 	}
 	return (
 		<>
-			{i18n._(BROWSER_WAIT_STOPPED_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+			{i18n._(BROWSER_WAIT_STOPPED_DESCRIPTOR, {productName: PRODUCT_NAME})}
 			{handoff.error ? (
 				<>
 					<br data-flx="auth.flow.auth-login-core.auth-login-browser-step.stopped-waiting-text.br" />
