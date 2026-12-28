@@ -49,6 +49,7 @@ import logging
 
 // Fork imports.
 import fluxer_gateway/fork/dispatch_trace
+import fluxer_gateway/fork/transfer_from_peer
 
 fn init_timeout_ms() -> Int {
   durations.guild().shard_init_timeout_ms
@@ -1253,6 +1254,8 @@ fn launch_transfer(
   let index = state.index
   let worker =
     watched(fn() {
+      // Fork: a node of an older build sends its own records (tyne-chat/tyne#1152).
+      let moved = transfer_from_peer.upgraded(moved)
       process.send(
         shard,
         Started(

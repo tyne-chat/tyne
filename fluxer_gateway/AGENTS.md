@@ -193,7 +193,10 @@ closes these gaps (tyne-chat/tyne#905):
 Before changing drain, handoff or ownership, change the model of it in `formal/tla/` and run that;
 after it, eta with more seeds ("Formal checks", below). Rehearse the change with the maintainers' rehearsal before deploying it. A
 handoff between two builds also needs every record it carries to keep its shape: a deploy rehearses
-that handoff first (tyne-chat/tyne#1147, #1152).
+that handoff first (tyne-chat/tyne#1147). Upstream translates a community's records only in bouncer
+mode's format; for membership mode, `fork/transfer_from_peer.gleam` brings an older build's into this
+one's shape as they arrive (tyne-chat/tyne#1152). When a rebase changes a record in `Transfer`, add a
+step there, or the deploy restarts the gateway.
 
 ## Network calls
 
@@ -249,6 +252,8 @@ limit.
 | `fork/rpc_drain.gleam` | a draining node leaves the API's queue group as its drain starts while another reachable node runs communities, and listens again after an undrain (`ForkListenAgain`, appended to `rpc/server.gleam`); hooked in `app/drain.gleam` `announce` and `undrain` (tyne-chat/tyne#1138) | fork-owned, plus three hooks |
 | `fork/rpc_join_gate.gleam` | a clustered node (or a bouncer worker) subscribes to the API's queue group only once it has joined; until then the subscription waits for the server's retry (`server_subscribe_retry_ms`, 2 s), logged every 30 s (tyne-chat/tyne#905) | fork-owned |
 | `fork/dispatch_trace.gleam` | while the node is connected to another gateway node, logs where a community's requests went: a dispatch forwarded to its owner on a peer and what came back (other requests only when that failed), a community not registered here and what `start_or_lookup` gave, and before a start whether a peer runs it, and a refused request run here; at most 25 lines a second, nothing on a lone node. The `handle` line of a request forwarded from a peer appears in that peer's log, with a remote pid such as `<26456.1027.0>`, because the call keeps its caller's group leader; the `incumbent` line, from the shard's worker, stays in the owner's log (tyne-chat/tyne#1163) | fork-owned |
+| `fork/transfer_from_peer.gleam` | a community that an older build's node hands over in membership mode is brought into this build's records (tyne-chat/tyne#1152) | fork-owned |
+| `guild/manager/shard.gleam` | `launch_transfer`'s worker calls `transfer_from_peer.upgraded` | one line |
 | `fork/late_guild_events.gleam`, `fork/late_presence_inputs.gleam` | what reaches a community's or presence's old process just after it moved goes on to the new one for 1 s (tyne-chat/tyne#1341, #1342) | fork-owned |
 | `guild/server.gleam`, `presence/server.gleam` | `Moved` ends in the step `HandedOver`, which calls `late_guild_events.pass_on` after upstream's `Stop`, and takes the sessions' delay from `late_guild_events.rejoin`; `step` calls `late_presence_inputs.pass_on` before it stops | one constructor, its arm and its use; two calls |
 | `guild/manager/shard.gleam` | `load_and_start` asks `router.start_allowed` again before it starts what it loaded (tyne-chat/tyne#1340) | one `case` around upstream's call |
