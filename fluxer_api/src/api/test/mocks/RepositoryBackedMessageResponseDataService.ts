@@ -338,6 +338,7 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			this.mapPoll(message, options.includeReactions ? options.currentUserId : undefined),
 		]);
 		const responseFields = {
+			...(message.version > 0 ? {version: message.version} : {}),
 			id: message.id.toString(),
 			channel_id: message.channelId.toString(),
 			author,
