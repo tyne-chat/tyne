@@ -110,7 +110,7 @@ compares them with it (differential testing). Ask what can drift from what:
 | one rule written twice: web and phone, or the API and a Rust service | the same inputs to both, **without the model in between** and with each side's real data | the persona matcher ("Comparing without the model" in its `formal/README.md`): 306,370 cases over the web's whole emoji table. It found differences that the model's table could not, as that knows only a few emoji. |
 | the code before and after a rewrite | both on every small input: each difference must be one that you meant | `formal/before.mjs` for the same matcher: 71 million cases against any older commit |
 | a state machine and a simple reference that gives the same answers | a property test on random steps | `test/property/` in the gateway |
-| records of two builds that run at once | their shapes | nothing yet: tyne-chat/tyne#1382 |
+| records of two builds that run at once | writing and reading each version of the format that both know, and a real handover between the two builds | what a deploy moves: `fluxer_gateway/test/fluxer_gateway/fork/peer_form_test.gleam`, and the rehearsal before each deploy (tyne-chat/tyne#1152) |
 
 Keep the comparison next to the model, so that the next change can run it again. For two languages, let one side's test
 write its answers to a file, one JSON object per line, and the other side's test read them. Give both the input as it
@@ -219,8 +219,7 @@ show the kind of bug.
 ### Gateway
 
 The list is on tyne-chat/tyne#1339: private calls, push notifications, how the nodes agree on who is up, what a
-presence tells others. Records that change shape between two builds (tyne-chat/tyne#1382, tyne-chat/tyne#1152) need
-a comparison of the two shapes, not a model.
+presence tells others.
 
 ### The API (`fluxer_api/src/api/`)
 
