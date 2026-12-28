@@ -108,6 +108,7 @@ import logging
 
 // Fork imports.
 import fluxer_gateway/fork/late_guild_events
+import fluxer_gateway/fork/peer_form
 
 const inline_drain_mailbox = 64
 
@@ -2164,7 +2165,8 @@ fn hand_over_voice(frozen: Frozen) -> Nil {
           successor_timeout_ms(),
         )
       {
-        Ok(target) -> list.each(requests, process.send(target, _))
+        Ok(target) ->
+          list.each(peer_form.held(requests, target), process.send(target, _))
         Error(Nil) -> Nil
       }
   }
