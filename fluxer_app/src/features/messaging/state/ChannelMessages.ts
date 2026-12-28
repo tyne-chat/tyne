@@ -26,6 +26,7 @@ import {compareStructural} from 'mobx';
 // Fork imports.
 
 import {forkIsOlderCopy} from '@app/features/messaging/state/ForkMessageNews';
+import {forkIsLocalMessage, forkPlaceOf, forkStandsRight} from '@app/features/messaging/state/ForkMessagePlace';
 
 const IS_MOBILE_CLIENT = /Mobi|Android/i.test(navigator.userAgent);
 
@@ -634,6 +635,8 @@ export class ChannelMessages {
 			draft.clearAllMessages();
 			draft.mergeInto(visible);
 			draft.hasMoreBefore = draft.beforeBuffer.size > 0;
+			// Fork: when all that was shown is deleted, nothing may be left to buffer (tyne-chat/tyne#1426).
+			if (this.hasMoreBefore) draft.hasMoreBefore = true;
 			draft.hasJumped = true;
 			draft.jumpDestinationId = null;
 			draft.jumpDestinationOffset = 0;
@@ -721,6 +724,10 @@ export class ChannelMessages {
 			return forkIsOlderCopy(this.get(wire.id, true) as Message, wire)
 				? forkRest.replace(wire.id, new Message(wire, {missingReactions: 'preserve'}))
 				: forkRest;
+		}
+		// Fork: what the server has goes to its place, not to the end (tyne-chat/tyne#1424).
+		if (this.ready && !forkIsLocalMessage(wire)) {
+			return this.forkPlaceIncoming(wire, forkIsPendingCopy ? previous : null, truncateFromTop);
 		}
 		const decision = resolveChannelIncomingMessageDecision({
 			hasNonceMatch: forkIsPendingCopy,
@@ -1025,5 +1032,57 @@ export class ChannelMessages {
 		}
 		clone.version = this.version + 1;
 		return clone;
+	}
+
+	// Fork: the rules are in ForkMessagePlace.ts (tyne-chat/tyne#1424). `pending` is this send's copy in the window.
+	private forkPlaceIncoming(wire: WireMessage, pending: Message | null, truncateFromTop: boolean): ChannelMessages {
+		if (pending !== null) {
+			const confirmed = new Message(wire, {missingReactions: 'preserve'});
+			const index = this.messageList.indexOf(pending);
+			if (index !== -1 && forkStandsRight(wire.id, index, this.forkShown())) return this.replace(pending.id, confirmed);
+			return this.remove(pending.id).forkPlace(confirmed, true);
+		}
+		if (this.get(wire.id) !== undefined) return this.appendIncomingMessage(wire, truncateFromTop);
+		const message = hydrateMessage(this, wire, 'preserve');
+		if (this.has(wire.id)) return this.update(wire.id, () => message);
+		const placed = this.forkPlace(message, false);
+		if (!placed.has(wire.id)) return placed;
+		// Trimmed as in appendIncomingMessage.
+		const kept = IS_MOBILE_CLIENT ? MAX_MESSAGES_PER_CHANNEL : TRUNCATED_MESSAGE_VIEW_SIZE;
+		if (truncateFromTop) return placed.trimOldest(kept, false);
+		return this.length > MAX_LOADED_MESSAGES ? placed.trimNewest(kept, false) : placed;
+	}
+
+	private forkShown() {
+		return {list: this.messageList, hasMoreBefore: this.hasMoreBefore, hasMoreAfter: this.hasMoreAfter};
+	}
+
+	private forkPlace(message: Message, confirmed: boolean): ChannelMessages {
+		const place = forkPlaceOf(message.id, this.forkShown(), confirmed);
+		if (place.kind === 'shown') {
+			return this.cloneAnd((draft) => {
+				draft.messageList.splice(place.index, 0, message);
+				draft.messageIndex[message.id] = message;
+			}, true);
+		}
+		if (place.kind === 'unknown') {
+			return this.cloneAnd((draft) => {
+				draft.beforeBuffer.clear();
+				draft.afterBuffer.clear();
+				draft.ready = false;
+			}, true);
+		}
+		// The buffer on that side no longer has everything: at its end, or in its midst, and then it goes.
+		const above = place.kind === 'above';
+		const buffer = above ? this.beforeBuffer : this.afterBuffer;
+		const isInside = buffer.messages.some(
+			(other) => !forkIsLocalMessage(other) && compareMessageIds(other.id, message.id) > 0 !== above,
+		);
+		if (!isInside && !buffer.isBoundary) return this;
+		return this.cloneAnd((draft) => {
+			const changed = above ? draft.beforeBuffer : draft.afterBuffer;
+			if (isInside) changed.clear();
+			changed.isBoundary = false;
+		}, true);
 	}
 }
