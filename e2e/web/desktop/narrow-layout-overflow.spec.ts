@@ -132,6 +132,17 @@ test.describe('Nothing overflows a narrow window', () => {
 		await expectNoSidewaysScroll(page);
 	}
 
+	/** The Friends tabs that do not fit scroll into view with the wheel, up to the menu at their end (tyne-chat/tyne#504). */
+	async function checkFriendsTabsScroll(page: Page): Promise<void> {
+		const menuButton = page.locator('[data-flx="channel.direct-message.dm-friends-view.more-tabs"]');
+		await friendsTabs(page).hover();
+		await page.mouse.wheel(400, 0);
+		await expectInside(menuButton, friendsTabs(page));
+		await menuButton.click();
+		await expect(page.getByRole('menuitem', {name: 'Pending'})).toBeVisible();
+		await page.keyboard.press('Escape');
+	}
+
 	async function checkOtherPages(page: Page, guildId: string): Promise<void> {
 		await page.goto(`/channels/${guildId}/members`);
 		await expectInsideWindow(page, page.locator('[data-flx="channel.channel-page-header-title.header-label"]'));
@@ -195,6 +206,7 @@ test.describe('Nothing overflows a narrow window', () => {
 
 		await openFriends(page);
 		await checkFriends(page);
+		await checkFriendsTabsScroll(page);
 		await checkOtherPages(page, guildId);
 		await checkDialogs(page);
 		await page.goto(`/channels/${guildId}/${channelId}`);
