@@ -1,8 +1,9 @@
 ---- MODULE Traces ----
 \* expect: pass
 \* model: phone
-\* Five runs of the phone app: three in which nearly everything happens, and two in which it asks the server for a
-\* message of mine that a new session has overtaken (the second `serve` of the same request). In the first of these it is gone.
+\* Six runs of the phone app: three in which nearly everything happens, two in which it asks the server for a message of mine
+\* that a new session has overtaken (the second `serve` of the same request; in the first of these it is gone), and one in which
+\* a page lacks a message that the app heard of before it lost the connection.
 EXTENDS Naturals
 Traces == <<
 <<
@@ -140,6 +141,17 @@ Traces == <<
   [o |-> "hear", open |-> TRUE, seen |-> [v |-> 1, text |-> 1, there |-> TRUE]],
   [o |-> "hear", open |-> TRUE, seen |-> [v |-> 1, text |-> 1, there |-> TRUE]],
   [o |-> "serve", r |-> 4, open |-> TRUE, seen |-> [v |-> 1, text |-> 1, there |-> TRUE]],
-  [o |-> "answer", r |-> 4, open |-> TRUE, seen |-> [v |-> 5, text |-> 1, there |-> TRUE]]>>
+  [o |-> "answer", r |-> 4, open |-> TRUE, seen |-> [v |-> 5, text |-> 1, there |-> TRUE]]>>,
+<<
+  [o |-> "change", k |-> "send", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "reread", v |-> 1, open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "announce", v |-> 1, open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "change", k |-> "delete", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "ask", k |-> "page", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "hear", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "break", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "serve", r |-> 1, open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "reconnect", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "answer", r |-> 1, open |-> TRUE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE]]>>
 >>
 ====
