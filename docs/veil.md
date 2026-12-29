@@ -10,7 +10,9 @@ tried" or "says Veil's guide". Whether Veil is the right tool is in
 [`formal-verification.md`](formal-verification.md), "TLA+, Veil or plain Lean?".
 
 - **Our models:** the history of a channel, without holes, in the web app (`fluxer_app/formal/history/`: 20 steps, 672
-  conditions) and in the phone app (`fluxer_app/formal/phone-history/`: 29 steps, 1,410 conditions).
+  conditions) and in the phone app (`fluxer_app/formal/phone-history/`: 29 steps, 1,440 conditions); and that the
+  phone's chat comes to rest, for any number of loads (`fluxer_app/formal/phone-rest/`: 31 steps, 736 conditions, and a
+  proof of "in the end").
 - **Version:** v4.36.0 of December 2026, on Lean 4.36.0. Veil changes every week, so a trap may be gone in the next
   one, and names that we use of its inner parts may be too. Each model pins its versions.
 - **Veil's own guides** are good, and come with it: `docs/DSL-Reference.md` for the language, and one each for the
@@ -45,8 +47,14 @@ It needs Docker and Python. The folder can be anywhere, also outside the reposit
 Lake project with its versions pinned, so an editor with Lean opens it too (and builds a Veil of its own there). All
 models with the same versions share one Veil, and a small one is proved in seconds.
 
-`ask` is for `#model_check`, which shows the steps to a failure, and for experiments. A Veil module cannot be opened
-again in another file, so a question needs the model in the same file: copy it, without `#check_invariants`.
+`ask` is for `#model_check`, which shows the steps to a failure, and for experiments. A question needs the model in the
+same file: copy it, without `#check_invariants`.
+
+**A module in several files.** At `end`, Veil forgets what it knows of a module, and another file that writes `veil module
+Rest` gets a new, empty one of that name ("specification … has not been finalized"). `Rest.lean` has five lines before its
+`end` that keep it. With `public import Rest` and `veil module Rest`, `Steps.lean` then goes on where it stopped. That is
+for proofs, as nothing can be added to the model any more. It pays: Lake builds only what has changed, so the last
+proof can be tried again in seconds, and not after the eight minutes that everything before it takes.
 
 For questions with an expected answer, and for recorded runs, add a `run.sh` of three lines like those of `history/`
 and `phone-history/`: `tools/formal/veil/model.sh` does the work, and its head says which files it looks for.
@@ -56,8 +64,10 @@ gets a line in `CHECKS.md`, and a step in whatever runs the checks before a push
 **The order that works**, cheapest first:
 
 1. Write the steps and the promises (`safety`), as the code is today, with each rule or planned fix as a switch.
-2. `#model_check` with two or three messages. Read what it finds, and try each on the real code with a test.
-3. Compare recorded runs of the code, if you can. This corrects the model, so do it before the proof is finished.
+2. `#model_check` with two or three messages. Read what it finds, and try each on the real code with a test. If something
+   has to happen in the end, ask `#temporal_check` as well, before any proof.
+3. Compare recorded runs of the code, if you can. This corrects the model, so do it before the proof is finished, and
+   think of it when you choose the steps: each must be something that a recorder can see. `phone-rest/` has none yet.
 4. Prove it. Most of the time goes into the invariants.
 5. `kernel`, once, before a push.
 
@@ -78,7 +88,7 @@ The order matters, and a wrong one gives errors about something else:
 | `after_init { … }`, `action`, `procedure` | give every variable its first value, or `#updr` warns |
 | `safety`, `invariant` | |
 | `#gen_spec` | without it, "specification … has not been finalized" |
-| `#check_invariants`, `#model_check`, `#gen_executable`, `#gen_theorems` | `kernel` puts `#gen_theorems` in the place of `#gen_executable`, so keep that line |
+| `#check_invariants`, `#model_check`, `#gen_executable`, `#gen_theorems`, `prove_temporal_by` | `kernel` puts `#gen_theorems` in the place of `#gen_executable`, so keep that line |
 
 ## Writing steps
 
@@ -173,6 +183,9 @@ where the ordinary proof takes 2, and 30 where that takes 5.
 It keeps all proofs in memory: about 1,300 conditions did not fit into 16 GB, and the process was killed ("137") after
 20 minutes. `FORMAL_PARTS=5` in the model's `run.sh` does them in parts. The parts use functions from inside Veil.
 
+`kernel` does this for the conditions of `#check_invariants`. For facts about "in the end" it is much dearer: see "For any
+size", below.
+
 ## When Lean gives up, or never ends
 
 | It says | It was | Do |
@@ -185,6 +198,8 @@ It keeps all proofs in memory: about 1,300 conditions did not fit into 16 GB, an
 | "Error in action", "unable to generate wp_local_eq", "Unknown constant … wp_local_eq.pred" | the step has an error, and is left out | look further up for the first message about it |
 | "Could not find native implementation of external declaration 'cvc5…'" | `lake env lean` cannot call the solver | files with `#check_invariants` are built with `lake build`. `veil.sh` does |
 | "Aborting evaluation since the expression depends on the 'sorry' axiom" | something above it failed | the first error in the file |
+| "Type mismatch … Stage" at a `procedure` or step | it has the name of a value of an `enum` (`free`) | another name |
+| "failed to synthesize Decidable", in a step with a long `require` | an `if` or `∃` in it, or an `if` on a ghost that uses other ghosts | two steps, one for each case; or a Bool as argument, with `require (b → …) ∧ (¬ b → …)` |
 | time-outs in a plain Lean file that uses the model | it lacks the limits that Veil sets inside a module | `maxHeartbeats 500000`, `maxRecDepth 1024`, `synthInstance.maxSize 4096`, as in `Runs.lean` |
 
 **To find the slow place:** end the file after the step in question (`end Name`), with `set_option profiler true` and
@@ -193,15 +208,99 @@ Look at the processors: one busy is Lean thinking, all busy is the solver at wor
 
 ## "In the end, …": `#temporal_check`, and invariants by themselves: `#updr`
 
-- A liveness check is for one size, and it looks at every state of it. It worked for the first small model. On the
-  web's history, with two messages and one request, it had not finished after 28 minutes. That was with the defaults,
-  and we have not asked TLC the same.
-- It needs fairness, as in TLA+: `𝒲ℱ step`, `𝒮ℱ step`. With an argument left out it means "for some". One variable for
-  each `∀`.
-- Its counterexample shows the states and not the names of the steps.
+`#temporal_check` (Lasso) looks for a run that never gets to what should happen in the end. It is for one size, and it
+looks at every state of it. `fluxer_app/formal/phone-rest/` is the example: does the phone's chat come to rest?
+
+**Split the question first.** "It comes to rest" can fail in two ways, and only the second needs Lasso:
+
+1. **It stops, and not at rest.** That is an ordinary `safety`: "nothing can go on any more → all is well".
+   `#model_check` answers it, sooner, with the shortest way there.
+2. **It goes on for ever.** Only `#temporal_check` finds that. Its ways are not the shortest: one of ours had 92,988
+   steps, 12.7 MB of text. So ask it when the first question passes, and with few kinds of steps if it finds something.
+
+**Cut off the outside.** People and networks go on for ever, so nothing ever comes to rest while they may. We have a
+step `calm` that sets `quiet`, and every step from outside requires `¬ quiet`. The theorem then begins with `quiet`.
+
+**Say the fairness once, and not for each step.** What we need to assume is "something goes on for as long as something
+can". One `𝒲ℱ` for each of 15 steps says more than that, and each makes the search larger. One condition does it (from
+Veil's example `EWD687a`):
+
+```lean
+temporal (only := check) [comes_to_rest]
+  (□ ◇ ((⟨tick⟩ ∨ ⟨apply⟩ ∨ …) ∨ ¬ (Enabled tick ∨ Enabled apply ∨ …)))
+  → □ (⌜ quiet ⌝ → ◇ □ ⌜ rest ⌝)
+```
+
+List every step that goes on by itself, and none from outside. One that is missing there can be put off for ever, and
+gives a false alarm.
+
+- **Many counterexamples are mistakes of the model.** Read each against the code, and then try it with a test on the
+  real code. A bug is one that fails there too.
+- **How long:** with two loads at once and 25 million product states, a quarter of an hour, after two minutes of
+  compiling, and nearly all of our 16 GB. On the web's history, with two messages and one request, it had not finished
+  after 28 minutes.
+- **Many questions in one file** share the compiling. `questions.txt` does it for you: write `in-the-end` in place of the
+  longest run.
+- With an argument left out, `𝒲ℱ step`, `⟨step⟩` and `Enabled step` mean "for some". One variable for each `∀`.
 - "is only proved, since its model-checking definition fails to elaborate", or "No temporal property of this module is
-  model checked": nothing was checked.
-- For any size, a proof by hand in Lean is needed, with something that gets smaller with every step.
+  model checked": nothing was checked. Often a step above has an error, and was left out.
+
+### For any size
+
+`#temporal_check` is for one size. For any, you prove the same property in Lean. `fluxer_app/formal/phone-rest/` is the
+example, for any number of loads at once.
+
+**Find what gets less with every step.** That is the whole idea, and the rest is work. Ours are six things, of which the
+first that changes decides (its README lists them). Ask the solver early: "every step makes it less" is one property,
+`gets_less`, and where it fails, the counterexample says what you have forgotten. Two hints:
+
+- A count of all loads is not something that the solver can do. But one step changes at most two, so ask only about
+  those: "for all `a` and `b`, if the others stay as they are, …". The sum over all is then ordinary Lean
+  (`Descent.lean`).
+- What is not a number, such as "is a check on its way that will bring the answer?", can be in the list too. It gets less
+  when it goes from true to false.
+
+**Divide the work.** The solver is good at one step and knows nothing of runs. Lean is good at the rest. So:
+
+1. One `temporal (only := verify) [name] …` for each fact about one step, and `prove_temporal_by [name] …` for its proof
+   (`Steps.lean`). The proof starts with `hInit`, `hNext` and `hInv`: the start, the steps, and all invariants. That
+   these are right is what `#check_invariants` shows.
+2. One for the theorem itself, whose proof leaves Veil's language (`texit`), and works with the run as a function from
+   numbers to states (`Settles.lean`). A fact is there as `gets_less._proof th hass e i run`.
+
+**A fact speaks about two states,** and the solver has to see both at once. Give what is there before the step a name, for
+all values: `∀ (w : load → Int), □ (⌜ ∀ l, weight l = w l ⌝ → ◯ ⌜ … weight l … w l … ⌝)`.
+
+**Give a run a step in which nothing happens,** `action idle { pure () }`. For Veil every run goes on for ever. Without
+`idle`, one that has come to rest is no run at all, and the theorem says nothing about it. Then show that no other step
+does nothing, or it could be mistaken for one that did (`steps_look`).
+
+**See it fail,** as with every other check. Without the rule `leavesIt` in `assumption [rules]`, all 736 conditions
+still hold, and so do all facts but one: `gets_less` fails, with a check in the counterexample that has lost its turn and
+asks for another one. That is the bug that the rule stands for (tyne-chat/tyne#1459).
+
+| It says | It was | Do |
+|---|---|---|
+| "cannot translate Type", or "cannot translate fun s s'", at the solver | an action with its arguments left out, `⟨tick⟩` or `Enabled tick` | name them: `∀ (l : load), … ⟨tick l⟩ …`, `∃ (l : load), Enabled (tick l)` |
+| "cannot translate fun n __veil_theory __veil_state => Classical.propDecidable …" | the goal is an "and". Veil takes it apart and prepares the first part only | several facts, or `¬ ¬ (…)` around it, or a "for all" in front |
+| "unable to prove locality", "failed to synthesize Decidable", at a `ghost function` | an `if` on a ghost that has an "exists" in it | give the function the answer as an argument, `left (d : Bool)`, and say elsewhere that `unsure ↔ d = true` |
+| `veil_solve_temporal` ends with "cannot translate" all the same | a second goal, or a `Decidable` in the way | the macro `one_step` in `Steps.lean`: the same, with a few steps more |
+| "maximum number of heartbeats (500000)", though the file sets more | `veil module` has set its own | `set_option maxHeartbeats` after that line |
+| "137", the process was killed | Lean proves the facts side by side, each with a copy of all steps | `set_option Elab.async false`: one after the other, our fifteen take six minutes and 5 GB, and not more than 16 |
+| "failed to synthesize Decidable … timeout at `typeclass`", in ordinary Lean after `classical` | Lean tries all of Veil's ways first | `set_option synthInstance.maxHeartbeats 1000000` |
+| an error at a ghost with a parameter `st` | Veil calls the state so | another name |
+
+- **The kernel's word** is dear here. Each of these facts is one theorem with a case for every step, and Lean keeps what it
+  built until the theorem is done. With `veil.smt.trust false` most took one to four minutes and up to 13 GB, each in a
+  file of its own. `gets_less` did not fit into 16 GB: a single one of its 30 cases took minutes and gigabytes. So `kernel`
+  leaves these facts to the solver, and the model's README says so.
+- There is no Mathlib, so some tactics are missing, such as `beta_reduce`. `omega`, `simp` and `grind` are there.
+- **What it cost:** under three hours for the first one, much of it with the messages above. It was that quick because
+  `#temporal_check` had shown the bugs before. Do that first: nobody can prove that a chat comes to rest when it does not.
+- **What it adds** to two loads at once: that a third changes nothing. It found no further bug.
+
+### Invariants by themselves
+
 - `#updr certify` looks for the invariants. For the first small model it found all seven in 3½ minutes. By its guide
   it finds only "for all" clauses. We wrote those of the real models by hand, from what failed.
 
