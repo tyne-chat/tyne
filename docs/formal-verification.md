@@ -1,9 +1,9 @@
 # Formal verification in Tyne
 
-A test tries one order of events, or one input. The checks here try many of them, or all up to a limit.
-This page says when that is worth it in Tyne, which tools we use or plan to use, what we learnt about each,
-and where to look next. It assumes that you know the tools in general and holds only what is particular to
-this project.
+A test tries one order of events, or one input. The checks here try many of them, or all up to a limit. This page says
+when that is worth it in Tyne, which tools we use or plan to use, what we learnt about each, and where to look next.
+It assumes that you know the tools in general and holds only what is particular to this project. Veil, which needs
+more explaining, has a page of its own: [`veil.md`](veil.md).
 
 It covers this repository and [tyne-mobile](https://github.com/tyne-chat/tyne-mobile). How to run the gateway's checks
 and read a failure is in `fluxer_gateway/formal/README.md`, for a message on the screen in
@@ -67,7 +67,7 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 | Is this design of a move or a protocol right, before it is written? | TLA+ with TLC | `fluxer_gateway/formal/tla/` |
 | Does the gateway still do what the model says? | recorded moves, checked by TLC | `fluxer_gateway/formal/trace/`; from eta and from the real nodes of the maintainers' handover rehearsal |
 | Does an app show what the server has, in whatever order its news arrives? | TLA+ with TLC, and recorded runs of both apps and of the real server | `fluxer_app/formal/` |
-| Does a rule hold for any number of messages, and is that rule what the app does? | Veil: a model in Lean 4 with a proof, and recorded runs of the web app, which the same model checks as a program | `fluxer_app/formal/history/`: no message is missing between two that are shown (tyne-chat/tyne#1405) |
+| Does a rule hold for any number of messages, and is that rule what the app does? | Veil: a model in Lean 4 with a proof, and recorded runs of the app, which the same model checks as a program | no message is missing between two that are shown: `fluxer_app/formal/history/` for the web app (tyne-chat/tyne#1405), `fluxer_app/formal/phone-history/` for the phone app (tyne-chat/tyne#1425) |
 | What goes wrong with the whole gateway, on two nodes, in orders nobody thought of? | eta | `fluxer_gateway/formal/eta/` |
 | Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
@@ -90,14 +90,14 @@ Nobody has tried these on Tyne beyond what the last column says.
 ### TLA+, Veil or plain Lean?
 
 [Veil](https://github.com/verse-lab/veil) 2.0 has models like TLA+'s, inside Lean 4. The first real one is "no holes
-in the history" (`fluxer_app/formal/history/`): 20 actions, six theorems and 25 invariants. Before it came a toy with
-the same question, for a comparison: Veil v4.36.0 on Lean 4.36.0, and TLC on the same model with 8 cores; both found
-the same number of states.
+in the history" (`fluxer_app/formal/history/`): 20 actions, six theorems and 25 invariants. The second, the same for
+the phone app (`phone-history/`), is about twice that. Before them came a toy with the same question, for a
+comparison: Veil v4.36.0 on Lean 4.36.0, and TLC on the same model with 8 cores; both found the same number of states.
 
 | | TLC | Veil | plain Lean |
 |---|---|---|---|
-| finds the order that breaks a rule | yes, up to a size (6 messages: 4 s) | yes, up to a size (6 messages: 12 s, with `compiled`) | no |
-| proves a rule for any size | no | yes: the toy in 7 s, the history in two minutes, or six if Lean checks the solver's proofs too | yes, by hand |
+| finds the order that breaks a rule | yes, up to a size (7 messages: 26 s) | yes, up to a size (7 messages: 20 s, 16 with other settings, after about 10 s of compiling) | no |
+| proves a rule for any size | no | yes: the toy in 7 s, the history in two minutes, or six if Lean checks the solver's proofs too, and the phone's in five, or half an hour | yes, by hand |
 | finds the invariants that the proof needs | no | `#updr` found all seven of the toy in 3½ minutes, from the two rules alone. Those of the history were written by hand, from what failed. | no |
 | "in the end, ..." | up to a size | up to a size (`#temporal_check`), and not at the history's: it did not finish. For any size by hand | by hand |
 | checks recorded runs | yes, ours are built on it | nothing ready-made, but the model is also a program: `Runs.lean` does it for the history, 2,000 runs in 20 s | a table of cases |
@@ -111,40 +111,13 @@ the same number of states.
   "for all" clauses, and a count is not one. Not tried.
 
 **Did the proof earn its place?** The bugs that the history's model showed (tyne-chat/tyne#1424 to #1426) need three
-messages and ten steps at most, so TLC would have found them too. What the proof adds is the end of the search: no
-larger case is left to wonder about, and the invariants say why each step is right. Finding those is most of the work.
-To let Lean check the solver as well costs only a few minutes of the computer's time, so do it once before a push. The
-larger risk is that the model is not what the code does, and only recorded runs speak about that.
+messages and ten steps at most, so TLC would have found them too. The phone's led to nine more (tyne-chat/tyne#1428 to
+#1436), some while it was written and some because a theorem failed, again all of them small. What the proof adds is
+the end of the search: no larger case is left to wonder about, and the invariants say why each step is right.
 
-What to know before you use Veil:
-
-- Without `set_option veil.smt.trust false` **at the top of the file** it believes its solver, and such theorems contain
-  `sorry`. Further down, even right before `#check_invariants`, the option does nothing and says nothing.
-- An action with a type error is left out, and the checks go on and tick the rest. Only the failed build tells you.
-- The assignments of an action come one after the other, and each sees those before it. In TLA+ they are all at once.
-- A liveness check needs its fairness assumptions, as in TLA+. Its counterexample shows states, not the names of the steps.
-- Put all `#model_check` questions about a model in one file: the first takes a minute and a half, each further one
-  ten seconds.
-- It is young and changes every week, so pin a release. It takes 2 GB besides a Lean of its own version. Its licence is
-  Apache 2.0; the solver that it downloads (cvc5) is BSD, with GMP (LGPL) and CaDiCaL (MIT) inside.
-
-### Starting a new Veil model
-
-```bash
-tools/formal/veil/veil.sh new fluxer_app/formal/drafts Drafts          # the files, with a small model that holds
-tools/formal/veil/veil.sh proof fluxer_app/formal/drafts/Drafts.lean   # the first run builds Veil: five minutes, 7 GB
-tools/formal/veil/veil.sh ask fluxer_app/formal/drafts/Try.lean        # what does this file say?
-tools/formal/veil/veil.sh kernel fluxer_app/formal/drafts/Drafts.lean
-```
-
-It needs Docker and Python. The folder can be anywhere, also outside the repository for a first try. It is an ordinary
-Lake project with its versions pinned, so an editor with Lean opens it too (and builds a Veil of its own there). All
-models with the same versions share one Veil, and a small one is proved in seconds.
-
-`ask` is for `#model_check`, which shows the steps to a failure, and `#updr`, which looks for invariants. Both need the
-model in the same file, so copy it for that, without `#check_invariants`. For questions with an expected answer, and
-for recorded runs, `fluxer_app/formal/history/run.sh` goes on from `veil.sh`: copy what you need. A model that stays gets
-a line in `CHECKS.md`, and a step in whatever runs the checks before a push.
+**Before you use Veil, read [`veil.md`](veil.md):** how to start a model, how to write steps and proofs, and what its
+messages mean, which is often something else than they say. If you remember only two things: a step with an error is
+left out and the rest gets its ticks, and the solver is believed unless the top of the file says otherwise.
 
 ### Where the tools come from
 
@@ -180,7 +153,7 @@ compares them with it (differential testing). Ask what can drift from what:
 
 | These two | Compare them by | Here |
 |---|---|---|
-| a model and code where the order of events matters | recording what the real code does, and asking the model whether it allows that (trace validation: "A model and its recorded runs", below) | the gateway's moves, `fluxer_gateway/formal/trace/`; a message on the screen, `fluxer_app/formal/`; the history around it, `fluxer_app/formal/history/` |
+| a model and code where the order of events matters | recording what the real code does, and asking the model whether it allows that (trace validation: "A model and its recorded runs", below) | the gateway's moves, `fluxer_gateway/formal/trace/`; a message on the screen, `fluxer_app/formal/`; the history around it, `fluxer_app/formal/history/` and `phone-history/` |
 | a model and a pure function | a table of cases that the model writes and the ordinary tests must match, and random cases before a larger change | the persona matcher, `fluxer_common/js/fluxer-schema/formal/` |
 | one rule written twice: web and phone, or the API and a Rust service | the same inputs to both, **without the model in between** and with each side's real data | the persona matcher ("Comparing without the model" in its `formal/README.md`): 306,370 cases over the web's whole emoji table. It found differences that the model's table could not, as that knows only a few emoji. |
 | the code before and after a rewrite | both on every small input: each difference must be one that you meant | `formal/before.mjs` for the same matcher: 71 million cases against any older commit |
@@ -201,10 +174,10 @@ Without that it says only what somebody once read in the code, and it is out of 
 |---|---|---|---|
 | the model | the rules as switches (`CONSTANTS`), so that a fix can be taken out again | `tla/Shown.tla` | `History.lean`, with its proof |
 | its questions | one `.cfg` each, with the expected result in the first line: the code as it is; each bug that was fixed, which must fail; one that must fail to show that the checks get to the end | `tla/*.cfg` | `questions.txt` |
-| the recorder | an ordinary fork test that drives the real code in random orders from a fixed seed, plays the other side by the model's rules, and asserts the property itself. With a variable set (`SHOWN_OUT`) it also writes every step to a file. | `ForkShownRuns.test.ts`, and its twin in tyne-mobile | `ForkHistoryRuns.test.ts` |
-| the trace check | one line of the recording is one step of the model, and afterwards both must show the same. In TLA+ a module that extends the model, in Veil a program that calls the model's steps | `tla/ShownTrace.tla`, `tla/trace-*.cfg` | `Runs.lean` |
+| the recorder | an ordinary fork test that drives the real code in random orders from a fixed seed, plays the other side by the model's rules, and asserts the property itself. With a variable set (`SHOWN_OUT`) it also writes every step to a file. | `ForkShownRuns.test.ts`, and its twin in tyne-mobile | `ForkHistoryRuns.test.ts`; for the phone `chat_view_model_history_runs_fork_test.dart` and `fork_history_recorder.dart` in tyne-mobile |
+| the trace check | one line of the recording is one step of the model, and afterwards both must show the same. In TLA+ a module that extends the model, in Veil a program that calls the model's steps | `tla/ShownTrace.tla`, `tla/trace-*.cfg` | `Runs.lean`, with `Recorded.lean` |
 | examples | a few short recorded runs that must be allowed, and a few from before the fixes that must be refused | `tla/recorded/` | `recorded/` |
-| one command | runs the questions and the examples, compares recordings, and tells a refused run in words | `run.sh`, `trace/tell.py` | `run.sh`, `tell.py` |
+| one command | runs the questions and the examples, compares recordings, and tells a refused run in words | `run.sh`, `trace/tell.py` | `run.sh`, with `model.sh` and `tell.py` in `tools/formal/veil/` |
 | its place in the routine | the recorder is in the ordinary suite; the check before a push also records and compares when the recorded code, the model or the recorder changes | `CHECKS.md` | the same |
 
 How to get there, and what went wrong for us on the way:
@@ -215,11 +188,33 @@ How to get there, and what went wrong for us on the way:
   through the model for each run, and a thousand runs take seconds. When you can only watch from outside, as with a real
   server or real nodes, leave out what you did not see and let TLC look for it (`ServerTrace.tla`,
   `MembershipTrace.tla`). That takes more time and refuses less.
+- **What the app does on its own can be tried out instead.** The phone's recorder writes down only what can be seen
+  from outside (who asked, what the server sent, what is shown), so the app has no code for it. `Runs.lean` tries
+  every way in which the model can get from one line to the next: 250 runs of 36 lines take two minutes.
+- **A recording can be smaller than the run.** The phone's pages have fifty messages. Neighbours that share all that
+  happens become one in the recording, which leaves about twenty, and nothing in the model can tell them apart.
 - **Let the recorder's steps be as free as the model's.** What the recorder never does is not compared. Count how often each
   kind of step was recorded.
 - **A refused run is a question, not a bug report.** Either the code or the model is wrong, and the first time it is
-  usually the model or the recorder. All that the model has shown so far is about some other program until you have corrected
-  it, so run its questions again.
+  usually the model or the recorder. Ask it also when nothing was wrong on the screen: one such run of the phone app,
+  of a thousand, went by something that the model does not allow, and a test with that lost a message
+  (tyne-chat/tyne#1432). All that the model has shown so far is about some other program until you have corrected it,
+  so run its questions again.
+- **When the code is wrong, close every way to that step, not only the one in the run.** The proof is about an app
+  that never takes a step that the model forbids, and the run shows only one place where ours did. So:
+  1. Say the step in the model's words: "the last message goes back over a stretch that the phone does not know".
+  2. List all code that writes what the step changes, and all that reads it. Search for the field, not for the
+     function that you have just repaired.
+  3. Look at each with the values that a run seldom has: nothing stored, nothing shown, the first visit, an answer
+     that failed.
+  4. Let one function decide, and have all of them ask it. If the wrong way in can be recognised in the code, add a
+     lint rule.
+  5. Write a test for each way, see it fail without the repair, and record again.
+
+  We did not do this for that run at first, and closed only the way that it had taken. Going through the list, once a
+  maintainer had asked whether there was another, found one within minutes: a phone that has nothing stored of the
+  channel. No random run had come by there. This is reading and testing, and not a proof about the code, so say what
+  you went through.
 - **See it refuse.** Switch each rule in the trace check's `.cfg` to its old value, and record the code from before the fix.
   Both must be refused, or the check says nothing. Write down how many runs it takes: the rarest of ours shows in
   3 of 1,000, so ten runs would have proved nothing.
@@ -330,7 +325,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 |---|---|---|---|
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
-| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done on the web: what it shows of one message (`fluxer_app/formal/`), and that nothing is missing in between (`fluxer_app/formal/history/`). Not done: that everything comes in the end, and the phone's history. | #1425; #199, #212, #701, #1409, #1424, #1426 | recorded runs of the phone app against the same model |
+| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Not done: that everything comes in the end. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438 | a liveness property, by hand or up to a size |
 | both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |

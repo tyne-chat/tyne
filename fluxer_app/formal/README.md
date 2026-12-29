@@ -110,7 +110,9 @@ deleted, and the app hears of all that (7, 10, 11) before the page arrives (12).
 
 Either the app or the model is wrong. Say what the model would have shown there, then read that place in the app's code.
 
-- **The app is wrong:** write an ordinary test with those steps, see it fail, and repair the app.
+- **The app is wrong:** write an ordinary test with those steps, see it fail, and repair the app. Then look for every
+  other way to the same step ([`docs/formal-verification.md`](../../docs/formal-verification.md), "When the code is
+  wrong, close every way to that step").
 - **The model is wrong:** then all it has shown so far is about some other app. Correct it and run `run.sh tla`, with
   `long`. A step that it lacked can bring out a bug that nobody recorded.
 - **Nearly every run is refused:** suspect the recorder, or `Seen` in `ShownTrace.tla`, before either.
@@ -153,9 +155,8 @@ kind of step in them, and copy the header.
 ## What this does not say
 
 - One message, in one app, with the reader at the newest message. No reactions, and nothing about which stretch of the
-  history is loaded. For the web app that is in `history/`, a model and a proof of its own: no message is missing
-  between two that are shown. For the phone app it is nowhere yet: it asks only about its own stretch after a
-  reconnect, and tyne-chat/tyne#1409 was there.
+  history is loaded. That is in `history/` for the web app and in `phone-history/` for the phone app, each with a
+  model and a proof of its own: no message is missing between two that are shown.
 - The phone's question about a send from before a new session (`LateSend`) is always answered in the model. When the phone
   cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
   deleted meanwhile is back until the next reload.
