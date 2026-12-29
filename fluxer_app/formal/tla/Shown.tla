@@ -333,10 +333,15 @@ ReconnectWeb ==
          ELSE IF q \in Out THEN [request[q] EXCEPT !.away = TRUE] ELSE request[q]]
   /\ opened' = FALSE /\ screen' = Nothing
 
+\* That a message was sent, as heard before the connection was lost, says nothing about a page that lacks it: the news that
+\* it was deleted may be among what was lost (tyne-chat/tyne#1430).
+Unsure(events) == SelectSeq(events, LAMBDA c : c.v /= 1)
+
 ReconnectPhone ==
   /\ LET left == [q \in Requests |-> IF q \in Out THEN [request[q] EXCEPT !.away = TRUE] ELSE request[q]] IN
      IF PageOut
-       THEN request' = [q \in Requests |-> IF q \in Out /\ request[q].kind = "page" THEN [left[q] EXCEPT !.again = TRUE] ELSE left[q]]
+       THEN request' = [q \in Requests |-> IF q \in Out /\ request[q].kind = "page"
+                                             THEN [left[q] EXCEPT !.again = TRUE, !.news = Unsure(@)] ELSE left[q]]
      ELSE IF opened THEN \E r \in Next1 : request' = [left EXCEPT ![r] = Fresh("page", store)]
      ELSE request' = left
   /\ UNCHANGED <<opened, screen>>
