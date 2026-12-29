@@ -12,8 +12,9 @@
 #   History.lean     the model. Its rules are the names in `assumption [rules]`, and what is below `/-! ## Why they
 #                    hold -/` only helps the proof.
 #   questions.txt    what `run.sh questions` asks. Each line has a name, the expected answer (`pass`, or the theorem that
-#                    breaks, or several, with commas), how many messages and requests there are, the rule that is switched
-#                    off (`-`: none), the longest run to try, if not all (`-`), and the actions that happen, if not all:
+#                    breaks, or several, with commas), how many there are of each `type` of the model (messages and
+#                    requests), the rule that is switched off (`-`: none), the longest run to try, if not all (`-`), or
+#                    `in-the-end` to ask for the `temporal` theorems instead, and the actions that happen, if not all:
 #                    with fewer, a long way to a failure can still be found. A line `# reached: ...` is a theorem that
 #                    only the question `reached` has. It must fail, which shows that the checks get to a state worth
 #                    asking about.
@@ -25,12 +26,13 @@ listed() { grep -v '^#' "$here/questions.txt"; }
 
 # The model with these questions in place of the proof: one file for all of them takes much less than one for each.
 ask() {
-	local name expected messages requests off depth only rule rules action actions sep guards=()
+	local name off depth only rule rules action actions type types sep fields check guards=()
 	rules="$(sed -n 's/^assumption \[rules\] //p' "$here/$model_file.lean" | sed 's/∧/ /g')"
 	[ -n "$rules" ] || { say "$model_file.lean has no assumption [rules]" && exit 3; }
+	types=($(sed -n 's/^type //p' "$here/$model_file.lean"))
 	# For questions that leave some actions out, `may_<action>` is one more rule. Only for them: it makes Lean slower.
 	actions="$(sed -n 's/^action \([A-Za-z]*\) .*{$/\1/p' "$here/$model_file.lean")"
-	if listed | grep -E "^($(IFS='|' && echo "$*"))( +[^ ]+){6}" >/dev/null; then
+	if listed | grep -E "^($(IFS='|' && echo "$*"))( +[^ ]+){$((${#types[@]} + 4))}" >/dev/null; then
 		guards=(-e 's/^action \([A-Za-z]*\) .*{$/&\n  require may_\1/'
 			-e "/^#gen_state\$/{s/^/$(printf 'immutable individual may_%s : Bool\\n' $actions)\\n/}")
 	else
@@ -41,9 +43,18 @@ ask() {
 	[ "$1" != reached ] || sed -n 's/^# reached: /safety [reached] /p' "$here/questions.txt"
 	printf '\n#gen_spec\n'
 	for name in "$@"; do
-		read -r _ expected messages requests off depth only < <(listed | grep "^$name ")
+		read -ra fields < <(listed | grep "^$name ")
+		fields=("${fields[@]:2}")
+		off="${fields[${#types[@]}]}" depth="${fields[${#types[@]} + 1]:--}" only="${fields[*]:${#types[@]} + 2}" check=model
+		[ "$depth" != in-the-end ] || { check=temporal && depth=-; }
 		[[ "$off" = - || " $rules " = *" $off "* ]] || { say "$name switches off $off, which is no rule" && exit 3; }
-		printf '\n#model_check compiled { msg := Fin %s, req := Fin %s } {' "$messages" "$requests"
+		printf '\n#%s_check compiled {' "$check"
+		sep=' '
+		for type in "${!types[@]}"; do
+			printf '%s%s := Fin %s' "$sep" "${types[type]}" "${fields[type]}"
+			sep=', '
+		done
+		printf ' } {'
 		sep=' '
 		for rule in $rules; do
 			printf '%s%s := %s' "$sep" "$rule" "$([ "$rule" = "$off" ] && echo false || echo true)"
@@ -55,23 +66,28 @@ ask() {
 		for action in $actions; do
 			printf ', may_%s := %s' "$action" "$([[ -z "$only" || " $only " = *" $action "* ]] && echo true || echo false)"
 		done
-		[ "${depth:--}" = - ] || depth=" (maxDepth := $depth)"
+		[ "$depth" = - ] || depth=" (maxDepth := $depth)"
 		printf ' }%s\n' "${depth#-}"
 	done
 	printf '\nend %s\n' "$model_file"
 }
 
 questions() {
-	local log name got detail together=() groups=() group
+	local log name got detail together=() ends=() groups=() group
 	[ "$#" -gt 0 ] || set -- $(listed | cut -d ' ' -f 1)
 	for name in "$@"; do
 		listed | grep -q "^$name " || { say "no such question: $name" && judged=1 && exit 2; }
-		if [ "$name" = reached ]; then groups+=(reached); else together+=("$name"); fi
+		if [ "$name" = reached ]; then groups+=(reached)
+		elif listed | grep -qE "^$name .* in-the-end( |$)"; then ends+=("$name")
+		else together+=("$name"); fi
 	done
+	# Not in the same file as the others: Lean keeps the memory of a search until the end of the file.
+	[ "${#ends[@]}" -eq 0 ] || groups=("${ends[*]}" "${groups[@]}")
 	[ "${#together[@]}" -eq 0 ] || groups=("${together[*]}" "${groups[@]}")
 	for group in "${groups[@]}"; do
 		log="$work/questions.log"
 		[ "$group" != reached ] || log="$work/reached.log"
+		[ "$group" != "${ends[*]}" ] || log="$work/in-the-end.log"
 		ask $group >"$work/project/Questions.lean"
 		lean "$log" lake env lean Questions.lean || true
 		while read -r name got detail; do
