@@ -218,6 +218,12 @@ How to get there, and what went wrong for us on the way:
 - **See it refuse.** Switch each rule in the trace check's `.cfg` to its old value, and record the code from before the fix.
   Both must be refused, or the check says nothing. Write down how many runs it takes: the rarest of ours shows in
   3 of 1,000, so ten runs would have proved nothing.
+- **Before the model learns a step from the code, ask what the step does to everybody else.** On 2026-12-25 the gateway's
+  model learnt that a request asks the new owner when it has waited 8 s for a load in vain. Real nodes did so in one
+  recording, which passed. But the API waits for 5 s only, and by then the owner had taken five newer changes, which
+  the late one can undo (tyne-chat/tyne#1457). No comparison finds a bug that the model has learnt, and the model says
+  nothing about the order of changes. The simulated gateway showed it four days later, as its runs are also asked what
+  is left in the end.
 - **Correct the model, not the check.** An exception in the trace check hides whatever else looks like it. If you need one,
   give it an issue and a `KNOWN GAP`.
 - **Record again after the repair.** That is when it earned most: the first recording of the repaired phone app had 476 of
@@ -240,9 +246,10 @@ How to get there, and what went wrong for us on the way:
 - **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,
   and everything settles **without a timeout firing**. The last one finds what a timeout hides
   (tyne-chat/tyne#1337).
-- **Run it again on your own fix.** Two of our fixes had bugs of their own that every test passed: the first for
-  tyne-chat/tyne#1337 lost an event in one of 600 runs, and the one for tyne-chat/tyne#1340 refused a request
-  (tyne-chat/tyne#1363).
+- **Run it again on your own fix.** Three of our fixes had bugs of their own that every test passed: the first for
+  tyne-chat/tyne#1337 lost an event in one of 600 runs, the one for tyne-chat/tyne#1340 refused a request
+  (tyne-chat/tyne#1363), and the one for that ran a change which the API had given up on, over newer ones
+  (tyne-chat/tyne#1457).
 - **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
   lacked, and one bug that nothing else showed. For a message on the screen they corrected the model in more than a dozen
   places and showed six bugs of the apps. Change the model first, then the code.
