@@ -241,6 +241,9 @@ How to get there, and what went wrong for us on the way:
   showed refusals that the real code retries. The test goes in the ordinary suite, where it runs every night.
 - **A pass proves nothing until the check has found a bug that you know.** Take a fix out, or break the code on
   purpose, and see that it fails. Our own programs and recorders were often wrong at first.
+- **And it can go blind later.** For four days the recordings of the simulated gateway lacked the events, and every
+  comparison with the model passed (tyne-chat/tyne#1458). A check of recordings has to fail when they lack what each of
+  them must have.
 - **Say what was searched.** "Passes for one community, two nodes and three events, without crashes" is a result.
   "Verified" is not.
 - **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,

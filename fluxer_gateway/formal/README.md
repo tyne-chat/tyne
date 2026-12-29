@@ -152,6 +152,11 @@ community's process is not missed here; the rehearsal's clients notice that. For
 neither it nor its client is not missed there either, as nobody writes down whom an event was for. For an account,
 what each of its sessions' processes got is known, not what their sockets did with it; for a session, both.
 
+**A recording that lacks something passes.** From 2026-12-25 to 2026-12-29 a mistake in `gw_stub.erl` kept what became
+of the community's events out of eta's recordings, and all their moves passed: only the move itself was still checked
+(tyne-chat/tyne#1458). Now `gw_run.erl` fails a scenario that sends events when none of its recordings has them
+(`blind`). When you add a kind of line, add it there.
+
 The recorder can be wrong too. The first sessions recorded on real nodes were nearly all refused, because a client
 got the same news from several communities at once, and because a trace ended between the events that a RESUME
 brings and its answer. When a check refuses almost every trace, look there first. A single refused trace can be the

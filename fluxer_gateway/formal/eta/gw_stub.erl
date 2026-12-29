@@ -101,11 +101,11 @@ wire_took(What) -> put(wire, received() ++ [What]).
 received() -> case erase(wire) of undefined -> []; L -> L end.
 
 %% One of gw_build's `halts`, or a call that gw_moves looks at: what that says is noted with the number of the
-%% last note before the call.
-watched({'fluxer_gateway@guild@rpc@infra', _, _}, _, Run) -> held_up(10, Run());
-watched({'fluxer_gateway@presence@client', _, _}, _, Run) -> held_up(10, Run());
+%% last note before the call. gw_moves looks at other functions of the same modules, so their names count too.
+watched({'fluxer_gateway@guild@rpc@infra', handle, 1}, _, Run) -> held_up(10, Run());
+watched({'fluxer_gateway@presence@client', connect, 1}, _, Run) -> held_up(10, Run());
 %% Longer, as a session's move takes several messages between the nodes.
-watched({'fluxer_gateway@session@manager@shard', _, _}, _, Run) -> held_up(30, Run());
+watched({'fluxer_gateway@session@manager@shard', ask_resume, 4}, _, Run) -> held_up(30, Run());
 watched(Point, Args, Run) ->
     Began = gw_obs:next(note),
     facts(Began, fun() -> gw_moves:call(Point, Args) end),
