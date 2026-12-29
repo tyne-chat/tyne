@@ -13,7 +13,8 @@
 // the community on the old node (fork/guild_still_here.gleam,
 // tyne-chat/tyne#1163). A request that waits for the old node to load a
 // community which is the new node's by then reaches that node
-// (fork/guild_moved_on.gleam, tyne-chat/tyne#1363). Helpers on the peers:
+// (fork/guild_moved_on.gleam, tyne-chat/tyne#1363), unless the API has given up
+// on it (tyne-chat/tyne#1457). Helpers on the peers:
 // support/fork_handover_peer.gleam and support/fork_presence_nodes.gleam.
 
 import fluxer_gateway/cluster/rendezvous
@@ -455,6 +456,57 @@ pub fn a_request_that_waited_for_a_late_load_reaches_the_owner_test() {
   assert !runs(peer_old, community.id)
   peers.stop(peer_old)
   peers.stop(peer_new)
+}
+
+// How long the API waits for an answer (`NATS_REQUEST_TIMEOUT_MS` in
+// `NatsGatewayRpcTransport.ts`).
+const api_waits_ms = 5000
+
+// The new node has its own API here, which answers it while the old node's
+// load hangs.
+pub fn a_change_the_api_gave_up_on_does_not_undo_newer_ones_test() {
+  use api <- guild_api.with_api_for(120_000)
+  let api_new = guild_api.start()
+  let old = peers.unique_name("fork_gold")
+  let new = peers.unique_name("fork_gnew")
+  let both = list.sort([old, new], string.compare)
+  let peer_old = boot(old, [old], api.url)
+  let peer_new = boot(new, [old, new], api_new.url)
+  assert peers.wait_until(30_000, fn() {
+    serving(peer_old) == both && serving(peer_new) == both
+  })
+  let community = owned_by(new, both)
+  fixture.publish(api, community)
+  fixture.publish(api_new, community)
+
+  // The old node loads the community for a first change, as its owner, for
+  // longer than the API waits for the answer.
+  let _ = on(peer_old, "support@fork_handover_peer", "owns_alone", [])
+  let assert Ok(store) = process.subject_owner(api.store)
+  suspend(store)
+  let answered = process.new_subject()
+  process.spawn(fn() {
+    process.send(answered, dispatch_rename(peer_old, community, "Older"))
+  })
+  assert process.receive(answered, api_waits_ms) == Error(Nil)
+  assert waiting(store)
+
+  // The new node owns it now and takes a second change.
+  let _ = on(peer_old, "support@fork_handover_peer", "shares_with", [arg(new)])
+  let sent = dispatch_rename(peer_new, community, "Newer")
+  assert string.starts_with(sent, "{\"ok\":true") as sent
+  assert peers.wait_until(5000, fn() {
+    community_name(peer_new, community.id) == Ok("Newer")
+  })
+
+  // The old node's load ends, and with it the first request.
+  resume(store)
+  let assert Ok(late) = process.receive(answered, 15_000)
+  assert string.contains(late, "guild_not_found") as late
+  assert community_name(peer_new, community.id) == Ok("Newer")
+  peers.stop(peer_old)
+  peers.stop(peer_new)
+  guild_api.stop(api_new)
 }
 
 fn call_request(peer: Peer, method: String, fields) -> String {
