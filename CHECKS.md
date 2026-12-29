@@ -122,6 +122,9 @@ fluxer_app/formal/run.sh tla
 # first run builds Veil (five minutes, 7 GB). For another model in Veil: tools/formal/veil/veil.sh proof <file>.
 fluxer_app/formal/history/run.sh runs fluxer_app/formal/history/.runs/web.txt
 fluxer_app/formal/history/run.sh && fluxer_app/formal/history/run.sh kernel
+# The same for the phone app's model, fluxer_app/formal/phone-history/, and also after a change to tools/formal/veil/:
+# twenty minutes, then half an hour. tyne-mobile records its own runs for it (README.md there).
+fluxer_app/formal/phone-history/run.sh && fluxer_app/formal/phone-history/run.sh kernel
 # A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
 # the table the model's? A few seconds; the first run downloads Lean (1 GB). The nightly does not run this.
 fluxer_common/js/fluxer-schema/formal/run.sh
@@ -132,7 +135,8 @@ matcher" in `fluxer_common/js/fluxer-schema/formal/README.md`: tyne-mobile needs
 
 To change which copy of a message an app shows, start with the model in `fluxer_app/formal/tla/Shown.tla` and follow
 "Changing something" in `fluxer_app/formal/README.md`: tyne-mobile records its own runs for the same model. To change
-which messages it shows, start with `fluxer_app/formal/history/History.lean` and its README.
+which messages it shows, start with the model for that app and its README: `fluxer_app/formal/history/History.lean` for
+web and desktop, `fluxer_app/formal/phone-history/Phone.lean` for the phone.
 
 `fluxer_gateway/formal/README.md` says what each of the gateway's checks shows and how to read a failure. The
 nightly runs `routine` once its gate has passed, with other seeds each night; it reports a failure on
