@@ -26,7 +26,7 @@ fluxer_app/formal/phone-history/run.sh runs file...         # does the model all
 
 The last two are about the database. The others, except the first, are about a channel that is on the screen or put
 away, and not `stale`: when a session is lost, the window is from then on not to be trusted, until a page has checked
-it. Every new session starts that check.
+it. Every new session starts that check, and `../phone-rest/` asks whether it is always made.
 
 | Theorem | In words |
 |---|---|
@@ -196,7 +196,8 @@ one window, and nothing is lost in between.
 
 The recorded runs corrected the model in several places, each time because the app may do more than the model let it:
 say "more below" when it is not sure, take a deletion out of the list with the next page, or bring back a window that
-is still to be checked. Other refusals were mistakes of the recorder's. New orders kept turning them up for a long
+is still to be checked. The last was the end of the history: the app also knows it from a newer page with nothing in it,
+if it had seen the same end before (`nothing` in `applyNewer`). Other refusals were mistakes of the recorder's. New orders kept turning them up for a long
 time: the first 303 runs were all allowed, and of the next 211, six were not.
 
 And they found what neither the proof nor the test could. Of 1,041 runs of the repaired app the model still refused
@@ -212,3 +213,11 @@ step" in `docs/formal-verification.md`). All three had other ways, and each fail
 - tyne-chat/tyne#1437: a jump to another message overtook the check after a lost connection, and nobody checked again.
 - tyne-chat/tyne#1438: a stored window that was still being put together missed what came meanwhile, before a visit and
   after a first page that failed.
+
+Two more came later, while `../phone-rest/` was written and its random runs played with a finger on the list. Both are
+again in what this model takes for granted:
+
+- tyne-chat/tyne#1461: the list from an earlier visit came back once more, as a page with nothing in it had not taken its
+  place.
+- tyne-chat/tyne#1462: here every page is read by the server after it was asked for. The app gave a page that was on its
+  way already to a second load that asked the same, and that one took it for newer than it was.

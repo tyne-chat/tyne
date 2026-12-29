@@ -156,7 +156,8 @@ kind of step in them, and copy the header.
 
 - One message, in one app, with the reader at the newest message. No reactions, and nothing about which stretch of the
   history is loaded. That is in `history/` for the web app and in `phone-history/` for the phone app, each with a
-  model and a proof of its own: no message is missing between two that are shown.
+  model and a proof of its own: no message is missing between two that are shown. And `phone-rest/` asks whether the
+  phone's loads and checks ever end, and end well.
 - The phone's question about a send from before a new session (`LateSend`) is always answered in the model. When the phone
   cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
   deleted meanwhile is back until the next reload.

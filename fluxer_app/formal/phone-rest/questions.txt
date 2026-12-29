@@ -1,0 +1,11 @@
+# What `run.sh questions` asks the model, one question a line: its name, the expected answer, how many loads there can be
+# at once, the rule that is switched off, the longest run to try (`in-the-end`: does it ever end?), and the actions that
+# happen (none: all).
+at-rest           pass            2 -             -
+in-the-end        pass            2 -             in-the-end
+no-endsLoading    ends_well       2 endsLoading   -
+no-refills        ends_well       2 refills       -
+no-keepsLooking   ends_well       2 keepsLooking  -
+no-dropsOld       ends_well       2 dropsOld      -
+no-keepsNew       ends_well       2 keepsNew      -
+no-leavesIt       comes_to_rest   2 leavesIt      in-the-end
