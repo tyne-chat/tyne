@@ -7,7 +7,8 @@ Whatever happens: is a message ever missing between two that are shown?
 `History.lean` is a model of that in [Veil](https://github.com/verse-lab/veil), which is Lean 4 with a language like
 TLA+'s. The answer is proved, for any number of messages, requests and steps. `ForkHistoryRuns.test.ts` writes down
 what the real app does in random orders, and `Runs.lean` says whether the model allows it. So a proof about the model
-says something about the app (tyne-chat/tyne#1405; `docs/formal-verification.md` is the wider view).
+says something about the app (tyne-chat/tyne#1405; `docs/formal-verification.md` is the wider view, and
+`docs/veil.md` has what to know about Veil).
 
 ```bash
 fluxer_app/formal/history/run.sh                         # the proof, the questions and the examples: eight minutes
@@ -164,8 +165,7 @@ out of both, all is allowed again. But a model without a rule can also just allo
 
 ## What this does not say
 
-- **It is about the web and desktop app.** The phone app has other code, and puts late news at the end still
-  (tyne-chat/tyne#1425).
+- **It is about the web and desktop app.** The phone app has other code and a model of its own, `../phone-history/`.
 - **Not that the message comes at all.** The theorems say that the window never claims what is not so. That the app
   goes on to ask for a page, and that everything arrives in the end, is not proved.
 - **Sizes are left out:** a page may be any stretch, and the window may be cut anywhere. So nothing here says that it

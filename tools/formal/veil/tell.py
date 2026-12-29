@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Reads what Veil's model checker said to run.sh's questions.
+"""Reads what Veil's model checker said to the questions of model.sh.
 
 tell.py LOG FOLDER NAME...
 
@@ -27,7 +27,7 @@ def story(answer: str) -> tuple[str, str, str]:
         changed = "  ".join(f"{name}={value}" for name, value in state.items() if before and before.get(name) != value)
         steps.append(f"{step[1]:>3} {step[2]:<45} {changed}".rstrip())
         before = state
-    name = broken[1] if broken else "broken"
+    name = broken[1].replace(" ", "") if broken else "broken"
     return name, f"after {len(steps) - 1} steps", "\n".join([f"{name} does not hold:", *steps])
 
 
