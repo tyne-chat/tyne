@@ -1181,5 +1181,5 @@ int fluxer_fork_ffmpeg_decode_avif_track(
     return ffmpeg_decode_animation_stack(
         data, len, decoder_threads, deadline_monotonic_ms,
         out, out_frame_count, max_frames, max_total_pixels,
-        1, "mov", NULL, 0, 2);
+        1, "mov", NULL, 0, 2, 0);
 }
