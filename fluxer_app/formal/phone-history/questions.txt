@@ -1,0 +1,23 @@
+# What `run.sh questions` asks the model, one question a line: its name, the expected answer, how many messages and
+# requests there are, the rule that is switched off, the longest run to try, and the actions that happen (none: all).
+#
+# `no-<rule>` switches that rule off. The theorem that is named must break; if none does, the model no longer sees what
+# the rule is for. `small` tries every order there is up to its length. `reached` must fail: it shows that the checks do
+# get to a checked window with older messages above, newer ones below, and news that waits, and none has:
+# reached: ¬ (sure ∧ armed ∧ moreAbove ∧ moreBelow ∧ (∃ x, shown x) ∧ ∃ x, queued x)
+no-placed          end_is_the_end       2 1 placed        9
+no-placedAside     start_is_the_start,empty_is_empty 2 1 placedAside   9
+no-joinsNews       start_is_the_start   2 1 joinsNews     12 post enter read store applyWhole ask hearCreate look applyOlder
+no-sparesNews      known_whole          3 1 sparesNews    12 post enter read store applyWhole ask hearCreate write newSession
+no-dropsGone       known_true           2 1 dropsGone     9
+no-clearsAll       known_true           3 1 clearsAll     13 post delete enter read store applyWhole ask newSession trimAbove
+no-ownSession      known_true           2 1 ownSession    9
+no-dropsOld        known_whole          3 1 dropsOld      12 post enter read store applyWhole ask newSession
+no-writesFirst     no_hole,end_is_the_end 3 1 writesFirst   15 post enter read store applyWhole hearCreate look leave forget openStored
+no-lastAtOnce      end_is_the_end       2 1 lastAtOnce    9
+no-liftsBan        known_whole          3 2 liftsBan      12 post enter read peek store hearCreate write
+no-seesStart       start_is_the_start,empty_is_empty 2 1 seesStart     13 post enter read store applyWhole ask newSession applyCheck
+no-refills         blank_is_empty       2 1 refills       9
+no-backKnown       end_is_the_end,empty_is_empty 3 1 backKnown     14 post delete enter read store applyWhole hearDelete newSession ask applyCheck
+small              pass                 2 1 -             10
+reached            reached              2 1 -             10
