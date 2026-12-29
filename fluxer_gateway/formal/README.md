@@ -209,9 +209,10 @@ their session is gone or the community unavailable; or the copy that is left has
 - How many seeds it takes to see a bug: without the fixes, `slow_load` failed for 22 of 60 seeds,
   `account_event` for 16 of 200, `drain` for 3 of 250, `crossing` for 15 of 200 and `community_join` for 12 of 60.
   `resume` failed for 44 of 60 without the fix of tyne-chat/tyne#1378 (`drain` for 28 of 40), for 2 of 600 without
-  that of tyne-chat/tyne#1379, and showed tyne-chat/tyne#1380 only in its recorded moves, for 2 of 700. A pass of
-  ten seeds says little: seed 406 of `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an event
-  itself.
+  that of tyne-chat/tyne#1379, and showed tyne-chat/tyne#1380 only in its recorded moves, for 2 of 700. Without the
+  fix of tyne-chat/tyne#1457 `slow_load` failed for one of 600, but its recorded moves were refused for 3 of 120. A
+  pass of ten seeds says little: seed 406 of `account_event` showed that the first fix of tyne-chat/tyne#1337 lost an
+  event itself.
 - "not repeatable" should be 0 (3 in 2,000 on a busy machine, not looked into). It counts the runs in
   which something outside eta answered in real time: usually the code server, for a module that
   `gw_run.erl` did not load beforehand, or a call that another scheduler of the VM answers.
@@ -245,5 +246,6 @@ their session is gone or the community unavailable; or the copy that is left has
 | tyne-chat/tyne#1378 | a session that moved right after a community of it told the client that the community is unavailable | TLA+; later eta's `resume` and `drain`, and the recorded moves of real nodes: 91 times in 183 |
 | tyne-chat/tyne#1379 | a client that came back while its session moved was told that the session is gone | TLA+; later eta's `resume` |
 | tyne-chat/tyne#1380 | a session connected to its presence twice, and the old node's copy came back | recorded move of `resume` and TLA+ |
+| tyne-chat/tyne#1457 | our fix of #1363 ran a change that the API had given up on, after newer ones, which it undid | eta's `slow_load`, in a nightly run; a recording of real nodes had it before |
 
 `test/fluxer_gateway/fork/` has a test on the real code for each of the gateway's.

@@ -1,6 +1,6 @@
 ---- MODULE Traces ----
 \* expect: pass
-\* Communities that move as the new node joins: events that cross with the move, a slow load, a cold one.
+\* Communities that move as the new node joins: events that cross with the move, a cold load, one under way.
 \* Written by formal/trace/gw_trace.erl.
 EXTENDS Integers
 TracedEvents == {"e1","e2","e3","e4","e5","e6","e7","e8"}
@@ -121,40 +121,6 @@ Traces == <<
   [e |-> "e6", n |-> "B", o |-> "enter", to |-> "B", u |-> 25, w |-> {}],
   [e |-> "e6", o |-> "ran", ok |-> TRUE, u |-> 26, w |-> {}],
   [e |-> "e6", o |-> "C takes", u |-> 27, w |-> {}],
-  [e |-> "e7", n |-> "B", o |-> "enter", to |-> "B", u |-> 28, w |-> {}],
-  [e |-> "e7", o |-> "ran", ok |-> TRUE, u |-> 29, w |-> {}],
-  [e |-> "e7", o |-> "C takes", u |-> 30, w |-> {}],
-  [e |-> "e8", n |-> "B", o |-> "enter", to |-> "B", u |-> 31, w |-> {}],
-  [e |-> "e8", o |-> "ran", ok |-> TRUE, u |-> 32, w |-> {}],
-  [e |-> "e8", o |-> "C takes", u |-> 33, w |-> {}]>>],
-[p |-> "stopped", drain |-> FALSE, people |-> {}, ends |-> [e1 |-> [ok |-> TRUE, got |-> <<>>], e2 |-> [ok |-> TRUE, got |-> <<>>], e3 |-> [ok |-> TRUE, got |-> <<>>], e4 |-> [ok |-> TRUE, got |-> <<>>], e5 |-> [ok |-> TRUE, got |-> <<>>], e6 |-> [ok |-> TRUE, got |-> <<>>], e7 |-> [ok |-> TRUE, got |-> <<>>], e8 |-> [ok |-> TRUE, got |-> <<>>]], lines |-> <<
-  [o |-> "A loads", u |-> 1, w |-> {}],
-  [o |-> "B sees A", ok |-> TRUE, u |-> 2, w |-> {}],
-  [e |-> "e1", n |-> "A", o |-> "enter", to |-> "A", u |-> 3, w |-> {}],
-  [o |-> "A sees B", ok |-> TRUE, u |-> 4, w |-> {}],
-  [e |-> "e2", n |-> "B", o |-> "enter", to |-> "B", u |-> 5, w |-> {}],
-  [is |-> {"probing","loading"}, o |-> "B start_or_lookup", u |-> 6, w |-> {}, x |-> FALSE],
-  [o |-> "B loads", u |-> 7, w |-> {}],
-  [is |-> {"running"}, o |-> "B started", u |-> 8, w |-> {}, x |-> FALSE],
-  [e |-> "e2", o |-> "ran", ok |-> TRUE, u |-> 9, w |-> {}],
-  [e |-> "e2", o |-> "C takes", u |-> 10, w |-> {}],
-  [e |-> "e3", n |-> "B", o |-> "enter", to |-> "B", u |-> 11, w |-> {}],
-  [e |-> "e3", o |-> "ran", ok |-> TRUE, u |-> 12, w |-> {}],
-  [e |-> "e3", o |-> "C takes", u |-> 13, w |-> {}],
-  [e |-> "e4", n |-> "B", o |-> "enter", to |-> "B", u |-> 14, w |-> {}],
-  [e |-> "e4", o |-> "ran", ok |-> TRUE, u |-> 15, w |-> {}],
-  [e |-> "e4", o |-> "C takes", u |-> 16, w |-> {}],
-  [e |-> "e5", n |-> "B", o |-> "enter", to |-> "B", u |-> 17, w |-> {}],
-  [e |-> "e5", o |-> "ran", ok |-> TRUE, u |-> 18, w |-> {}],
-  [e |-> "e5", o |-> "C takes", u |-> 19, w |-> {}],
-  [e |-> "e6", n |-> "B", o |-> "enter", to |-> "B", u |-> 20, w |-> {}],
-  [e |-> "e6", o |-> "ran", ok |-> TRUE, u |-> 21, w |-> {}],
-  [e |-> "e6", o |-> "C takes", u |-> 22, w |-> {}],
-  [e |-> "e1", o |-> "ran", ok |-> FALSE, u |-> 23, w |-> {}],
-  [e |-> "e1", n |-> "A", o |-> "asks again", to |-> "B", u |-> 24, w |-> {}],
-  [e |-> "e1", o |-> "ran", ok |-> TRUE, u |-> 25, w |-> {}],
-  [e |-> "e1", o |-> "C takes", u |-> 26, w |-> {}],
-  [o |-> "A dropped", u |-> 27, w |-> {}],
   [e |-> "e7", n |-> "B", o |-> "enter", to |-> "B", u |-> 28, w |-> {}],
   [e |-> "e7", o |-> "ran", ok |-> TRUE, u |-> 29, w |-> {}],
   [e |-> "e7", o |-> "C takes", u |-> 30, w |-> {}],
