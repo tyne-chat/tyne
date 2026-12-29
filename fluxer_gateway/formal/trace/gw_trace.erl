@@ -7,6 +7,9 @@
 %% For gw_accounts and gw_sessions.
 -export([ordered/2, record/1, set/1, value/1, other/3]).
 
+%% How long the API waits for an answer, in ms (NatsGatewayRpcTransport.ts). A refusal after that is told to nobody.
+-define(API_WAITS, 5000).
+
 %% The old node ran the community before the new one came. The trace begins with the new node's first
 %% fact and ends when that node counts the old one as gone. Each line is one record of the TLA+ module.
 %% People: who got a frame, or `served`, who stands for everybody and gets an event when the copy that
@@ -22,13 +25,15 @@ trace(Facts0, G, {Old, New}, People, Slack) ->
     Asked = lists:usort([{K, Where} || {_, _, _, Where, {asked, _, Ks}} <- After, K <- Ks]),
     Keys = [K || {K, _} <- Asked],
     S0 = #{old => Old, new => New, roles => Roles, twice => Keys -- lists:usort(Keys), events => #{}, asking => #{},
+           %% When the API first asked for each event.
+           since => lists:foldr(fun({_, _, Ms, _, {asked, _, Ks}}, Acc) -> maps:merge(Acc, maps:from_keys(Ks, Ms)); (_, Acc) -> Acc end, #{}, After),
            people => maps:from_list(lists:zip(People, lists:seq(1, length(People)))),
            %% What the trace has said so far of the two nodes.
            entry => #{Old => Entry, New => none}, sees => #{Old => false, New => false}, met => [], moved => false, over => After =:= [],
            %% What the new node's copy has taken but not passed on yet, as it waits for the replay.
            replayed => false, held => []},
     {Lines, #{events := Events}} = lists:foldl(fun({T1, T0, Ms, Where, F}, {Acc, S}) ->
-        {Found, S1} = line(F, Where, {T0, T1}, S),
+        {Found, S1} = line(F, Where, {T0, T1}, S#{now => Ms}),
         N = case Where of {Node, _} -> Node; person -> person end,
         {[case L of {At, R} -> {At, Ms, N, R}; R -> {{T0, T1}, Ms, N, R} end || L <- Found] ++ Acc, S1}
     end, {[], S0}, After),
@@ -65,7 +70,12 @@ ordered(Lines, Slack) ->
 line({asked, _, Ks}, Where, {T0, _}, S = #{asking := Asking}) -> {[], S#{asking := Asking#{Where => {T0, Ks}}}};
 line({forward, _, To, Ks}, Where, {_, T1}, S) -> enter(To, Ks, Where, T1, S);
 line({run, _, Ks}, Where = {N, _}, {_, T1}, S) -> enter(N, Ks, Where, T1, S);
-line({ran, _, Ks, Result}, _, {_, T1}, S) -> {[{{T1, T1}, #{o => "ran", e => E, ok => Result =:= ok}} || E <- known(Ks, S)], S};
+line({ran, _, Ks, Result}, _, {_, T1}, S = #{events := Events, since := Since, now := Now}) ->
+    {[{{T1, T1}, case Result of
+        ok -> #{o => "ran", e => maps:get(K, Events), ok => true};
+        _ when Now - map_get(K, Since) >= ?API_WAITS -> #{o => "gives up", e => maps:get(K, Events)};
+        _ -> #{o => "ran", e => maps:get(K, Events), ok => false}
+     end} || K <- Ks, is_map_key(K, Events)], S};
 line({frame, Who, K}, _, _, S = #{people := People}) ->
     {[#{o => "frame", e => E, s => maps:get(Who, People)} || E <- known([K], S), is_map_key(Who, People)], S};
 line({take, What}, Where, _, S = #{roles := Roles}) -> takes(maps:get(Where, Roles, none), What, S);
@@ -161,6 +171,7 @@ text(#{community := G, moves := Moves, p := P, lines := Lines}) ->
 says(#{o := "enter", e := E, n := N, to := To}) -> [E, " enters at ", N, ", for ", To];
 says(#{o := "asks again", e := E, n := N, to := To}) -> [E, " asks again at ", N, ", for ", To];
 says(#{o := "ran", e := E, ok := Ok}) -> [E, case Ok of true -> " is answered ok"; false -> " is refused" end];
+says(#{o := "gives up", e := E}) -> [E, " is refused, after the API gave up on it"];
 says(#{o := "frame", e := E, s := P}) -> ["person ", integer_to_list(P), " gets ", E];
 says(#{o := "other", text := T}) -> ["not in the model: ", T];
 says(#{o := O, is := Is, x := X}) -> [O, " -> ", lists:join(" or ", Is), case X of true -> ", a transfer waits"; false -> "" end];
