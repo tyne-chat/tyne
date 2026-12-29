@@ -2,6 +2,15 @@
 	"version": 1,
 	"entries": [
 		{
+			"linter": "backend-desktop",
+			"rule": "unbounded-parallel-io",
+			"file": "fluxer_api/src/api/infrastructure/FluxerVoiceService.ts",
+			"enclosing": "FluxerVoiceService.setDirectOnNodes",
+			"target": "Promise.all",
+			"reason": "Checked in source (upstream b2ede47c59, fluxerapp/fluxer#4982): one short control call per Fluxer Voice server that is up (listUpFluxerVoiceServers), or for a single server, each with its own time limit. An instance has a handful of them, and only an admin's change of the setting or a server's restart sends them.",
+			"hash": "6c09ad4ea8e060a1"
+		},
+		{
 			"linter": "web-safety",
 			"rule": "mobx-stale-memo",
 			"file": "fluxer_app/src/features/ui/action_menu/items/ChannelMenuData.tsx",
@@ -1444,7 +1453,7 @@
 			"file": "fluxer_app/src/features/auth/flow/DesktopDeepLinkPrompt.tsx",
 			"target": "Window.designSize.width < DESKTOP_PROMPT_MIN_WIDTH",
 			"reason": "Checked in source (tyne-chat/tyne#1418; upstream's redesign, fluxerapp/fluxer#4950): hides the offer to open the desktop app where the window has no room for it: fitting. The device is decided beside it, by isTouchDevice() and isDesktop().",
-			"hash": "589b7b4d20353088"
+			"hash": "d45c4d6c272451a8"
 		},
 		{
 			"linter": "web-safety",
@@ -1493,7 +1502,7 @@
 			"symbol": "target_${…}",
 			"target": "fluxer_app/src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.module.css",
 			"reason": "Checked in source (2026-12-13, tyne-chat/tyne#1215): GuildAuditLogTab.module.css defines no target_ class under any spelling (no targetX either), so upstream's styles[targetClassKey] has always been undefined and clsx drops it; nothing is lost on screen. Its sibling type_${…} lost the action colours and is fixed through ForkGuildAuditLogEntryTone.",
-			"hash": "d4ef2198ef34d4c4"
+			"hash": "cb54502f92a07d66"
 		},
 		{
 			"linter": "web-safety",
@@ -1532,7 +1541,7 @@
 			"symbol": "FavoritesPickerSettings.gifPickerItems",
 			"target": "useMemo",
 			"reason": "Checked in source (tyne-chat/tyne#1276, upstream 795013fc34): gifPickerItems reads the store's gifsProviderOnly; the observer reads it in its render and the dependency array holds it as the local providerOnly, and FavoriteItems.items is a keepAlive computed whose reference changes with the items, so the memo recomputes whenever its result would. The rule does not follow the alias.",
-			"hash": "6ed9924dc7afa65d"
+			"hash": "f0fcd652da8857e6"
 		},
 		{
 			"linter": "web-safety",
@@ -1719,7 +1728,7 @@
 			"target": "*",
 			"count": 1,
 			"reason": "Checked in source (at 0a49eb109d): names the video track for the viewer-demand code's error callback; nothing shows it on screen.",
-			"hash": "08e5de87aa0c68a2"
+			"hash": "ab4b2185b0db53c3"
 		},
 		{
 			"linter": "string",
@@ -1737,7 +1746,7 @@
 			"target": "*",
 			"count": 1,
 			"reason": "Checked in source (at 0a49eb109d): names the video track for the viewer-demand code's error callback; nothing shows it on screen.",
-			"hash": "5bc7795e505a8a3d"
+			"hash": "ae60811b20371b45"
 		},
 		{
 			"linter": "string",
@@ -1746,7 +1755,7 @@
 			"target": "*",
 			"count": 2,
 			"reason": "Checked in source (at 0a49eb109d): pendingMessage goes to the debug log only (guardScreenShareEntry).",
-			"hash": ["7597e8bb2fe1740d", "cac0f7bcd40b8dce"]
+			"hash": ["2b28e819635741a6", "9fef1ca715b2119c"]
 		},
 		{
 			"linter": "web-safety",
