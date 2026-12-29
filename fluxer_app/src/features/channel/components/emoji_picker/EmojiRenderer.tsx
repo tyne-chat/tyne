@@ -31,7 +31,7 @@ import {PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {ClockIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useContext, useState} from 'react';
+import {useContext, useState} from 'react';
 import {useDrag, useDrop} from 'react-dnd';
 
 const PickerEmojiImage = ({src, alt, 'data-flx': flx}: {src: string; alt: string; 'data-flx': string}) => (
