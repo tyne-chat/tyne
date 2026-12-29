@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Runs models written in Veil (https://github.com/verse-lab/veil), which is Lean 4 with a language like TLA+'s.
-# docs/formal-verification.md, "Starting a new Veil model", says how. Needs Docker and Python.
+# docs/veil.md says how. Needs Docker and Python.
 #
 #   veil.sh new folder Name             starts a model: the files that Lake needs, and a small Name.lean that holds
 #   veil.sh proof folder/Name.lean      does every step keep every theorem and invariant?
@@ -14,11 +14,12 @@
 # five minutes and 7 GB with Lean, and all models with these versions share it.
 # Ends with 0 when all is well, 1 when it is not, and 3 when a check could not run.
 #
-# A model's own script can source this file: fluxer_app/formal/history/run.sh does.
+# model.sh goes on from this file, for a model with questions and recorded runs.
 #
 # LEAN_WORK      where Veil and the results go (default: ~/.cache/tyne-lean), in veil/<versions>/<model>/
 # FORMAL_LIMIT   seconds for one step (default: 2400)
 # FORMAL_CPUS    how many processors to use (default: 8)
+# FORMAL_PARTS   how many parts to do `kernel` in, one after the other, when 16 GB are not enough for all (default: 1)
 
 set -euo pipefail
 
@@ -42,7 +43,8 @@ in_project() {
 	local network="$1" log="$2" project="$3" status=0
 	shift 3
 	running="tyne-formal-veil-$$"
-	timeout "$limit" docker run --rm --name "$running" --memory 16g --memory-swap 16g --cpus "${FORMAL_CPUS:-8}" \
+	# --init: Lake as the container's first process would not hear that its time is up.
+	timeout "$limit" docker run --rm --init --name "$running" --memory 16g --memory-swap 16g --cpus "${FORMAL_CPUS:-8}" \
 		--user "$(id -u):$(id -g)" --network "$network" -e HOME=/tmp -v "$versions:/veil" -w "/veil/$project" \
 		"$veil_image" "$@" >"$log" 2>&1 || status=$?
 	docker kill "$running" >/dev/null 2>&1 || true
@@ -96,10 +98,14 @@ print(json.dumps(json.load(open(sys.argv[1]))["packages"], sort_keys=True))' "$f
 		touch "$versions/ready"
 	fi
 
-	for file in "$folder"/*.lean "$folder/lean-toolchain"; do
+	for file in "$veil_here/Recorded.lean" "$folder"/*.lean "$folder/lean-toolchain"; do
 		cmp -s "$file" "$work/project/$(basename "$file")" || cp "$file" "$work/project/"
 	done
 	update "$work/project/lakefile.toml" "$(sed '1a packagesDir = "../../base/.lake/packages"' "$folder/lakefile.toml")
+
+# For Runs.lean.
+[[lean_lib]]
+name = \"Recorded\"
 
 # Written by veil.sh kernel and veil.sh ask.
 [[lean_lib]]
@@ -141,27 +147,47 @@ proof() {
 }
 
 # kernel NAME: Lean checks the solver's proofs too, and every theorem may use Lean's three usual axioms and nothing
-# else: `sorry`, which is what a believed answer is, would be one more.
+# else: `sorry`, which is what a believed answer is, would be one more. Lean keeps all these proofs in memory, so a large
+# model needs several parts, each with the conditions of some of the actions.
 kernel() {
-	local log="$work/kernel.log" status=0
-	{
-		sed -e 's/^set_option veil\.smt\.trust true$/set_option veil.smt.trust false/' \
-			-e 's/^#gen_executable$/#gen_theorems/' "$work/project/$1.lean"
-		cat <<-END
+	local log="$work/kernel.log" parts="${FORMAL_PARTS:-1}" part status=0
+	: >"$log"
+	for ((part = 0; part < parts; part++)); do
+		{
+			sed -e 's/^set_option veil\.smt\.trust true$/set_option veil.smt.trust false/' \
+				-e "s/^#check_invariants$/#check_part/" -e '/^#gen_executable$/d' "$work/project/$1.lean" |
+				python3 -I -c '
+import sys
+print(sys.stdin.read().replace("#check_part", """open Lean Elab Command Veil in
+run_cmd do
+  let mod ← getCurrentModule
+  let _ ← mod.ensureVerificationSpec (← getRef)
+  let names := mod.procedures.toList.map (·.name)
+  let mine : VCMetadata → Bool
+    | .induction condition => names.idxOf condition.action %% %s == %s
+    | .trace _ => false
+  let results ← Verifier.waitFilteredSync mine
+  logInfo (← Verifier.formatVerificationResults results)
+  Verifier.addProvenTheoremsInDependencyOrder mine""" % (sys.argv[1], sys.argv[2])))' "$parts" "$part"
+			cat <<-END
 
-			open Lean Elab Command in
-			run_cmd do
-			  let mut (count, axioms) := (0, ({} : NameSet))
-			  for (name, info) in (← getEnv).constants.map₂.toList do
-			    if (\`$1).isPrefixOf name && !name.isInternalDetail then
-			      if let .thmInfo _ := info then
-			        count := count + 1
-			        for one in ← liftCoreM (collectAxioms name) do axioms := axioms.insert one
-			  IO.println s!"{count} theorems use {axioms.toList.mergeSort (·.toString ≤ ·.toString)}"
-		END
-	} >"$work/project/Kernel.lean"
-	lean "$log" lake build Kernel || status=$?
-	grep -qE '(^|[^0-9])[1-9][0-9]* theorems use \[Classical\.choice, Quot\.sound, propext\]$' "$log" || status=1
+				open Lean Elab Command in
+				run_cmd do
+				  let mut (count, axioms) := (0, ({} : NameSet))
+				  for (name, info) in (← getEnv).constants.map₂.toList do
+				    if (\`$1).isPrefixOf name && !name.isInternalDetail then
+				      if let .thmInfo _ := info then
+				        count := count + 1
+				        for one in ← liftCoreM (collectAxioms name) do axioms := axioms.insert one
+				  IO.println s!"{count} theorems use {axioms.toList.mergeSort (·.toString ≤ ·.toString)}"
+			END
+		} >"$work/project/Kernel.lean"
+		lean "$log.part" lake build Kernel || status=$?
+		[ "$status" -ne 124 ] || break
+		grep -qE '(^|[^0-9])[1-9][0-9]* theorems use \[Classical\.choice, Quot\.sound, propext\]$' "$log.part" || status=1
+		cat "$log.part" >>"$log"
+		rm "$log.part"
+	done
 	proved kernel "$log" "$status"
 }
 
@@ -182,11 +208,11 @@ start() {
 	say "Now edit $1/$2.lean, and ask: tools/formal/veil/veil.sh proof $1/$2.lean"
 }
 
-# Sourced by a model's own script, which goes on from here.
+# Sourced by model.sh, which goes on from here.
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 
 usage() {
-	sed -n '4,25s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	sed -n '4,26s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 	exit 2
 }
 

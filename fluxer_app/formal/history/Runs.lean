@@ -2,6 +2,7 @@
 SPDX-License-Identifier: AGPL-3.0-or-later
 -/
 import History
+import Recorded
 
 /-! # Recorded runs of the web app
 
@@ -41,14 +42,14 @@ def all : Rules :=
   { pageMustFit := true, pageKeepsNews := true, pageKeepsGone := true, oldPagesDropped := true, placed := true,
     presentChecks := true }
 
-def switchOff (rules : Rules) : String → Except String Rules
-  | "pageMustFit" => .ok { rules with pageMustFit := false }
-  | "pageKeepsNews" => .ok { rules with pageKeepsNews := false }
-  | "pageKeepsGone" => .ok { rules with pageKeepsGone := false }
-  | "oldPagesDropped" => .ok { rules with oldPagesDropped := false }
-  | "placed" => .ok { rules with placed := false }
-  | "presentChecks" => .ok { rules with presentChecks := false }
-  | other => .error s!"no such rule: {other}"
+def switchOff (rules : Rules) : String → Option Rules
+  | "pageMustFit" => some { rules with pageMustFit := false }
+  | "pageKeepsNews" => some { rules with pageKeepsNews := false }
+  | "pageKeepsGone" => some { rules with pageKeepsGone := false }
+  | "oldPagesDropped" => some { rules with oldPagesDropped := false }
+  | "placed" => some { rules with placed := false }
+  | "presentChecks" => some { rules with presentChecks := false }
+  | _ => none
 
 /-! ## The model as a program -/
 
@@ -150,11 +151,11 @@ def Line.read (line : String) : Except String Line := do
       | some n => if n < messageCount then .ok (Fin.ofNat _ n) else .error s!"no such message: {n}"
       | none => .error s!"not a number: '{word}'"
   if fields.length ≠ 5 then throw s!"not a line of a recording: '{line}'"
-  let steps := ((fields.getD 0 "").splitOn ",").map (·.trimAscii.toString) |>.filter (· ≠ "")
-  return ⟨steps, (fields.getD 1 "").splitOn " ", ← numbers 2, ← numbers 3, ← numbers 4⟩
+  return ⟨Recorded.stepsOf line, (fields.getD 1 "").splitOn " ", ← numbers 2, ← numbers 3, ← numbers 4⟩
 
 /-- The model's states after one line, from those before it: all of them, and those that show what was seen. -/
-def follow (rules : Rules) (now : List S) (line : Line) : Except String (List S × List S) := do
+def follow (rules : Rules) (now : List S) (text : String) : Except String (List S × List S) := do
+  let line ← Line.read text
   let mut states := now
   for step in line.steps do
     -- what a page came too early for is placed at once, before anything else happens
@@ -170,71 +171,8 @@ def follow (rules : Rules) (now : List S) (line : Line) : Except String (List S 
   let all := states ++ states.flatMap fun s => cuts.flatMap (after rules s)
   return (all, all.filter (fits line.seen))
 
-/-! ## The verdict -/
-
-structure Refused where
-  run : String
-  /-- The lines up to the one that the model has no way past. -/
-  lines : List String
-  /-- What the model shows there. -/
-  instead : List String
-
-structure Verdict where
-  runs : Nat := 0
-  lines : Nat := 0
-  refused : List Refused := []
-  steps : Std.TreeMap String Nat := {}
-
-def judge (rules : Rules) (recording : String) : Except String Verdict := do
-  let mut verdict : Verdict := {}
-  let mut run := ""
-  let mut before : List String := []
-  let mut now : List S := []
-  let mut isRefused := false
-  for text in recording.splitOn "\n" do
-    if text.isEmpty || text.startsWith "#" then continue
-    if text.startsWith "run " then
-      (run, before, now, isRefused) := (text, [], start rules, false)
-      verdict := {verdict with runs := verdict.runs + 1}
-    else if !isRefused then
-      let line ← Line.read text
-      let (states, fitting) ← follow rules now line
-      before := text :: before
-      now := fitting
-      let steps := line.steps.foldl (init := verdict.steps) fun steps step =>
-        steps.alter ((step.splitOn " ").headD "") fun count => some (count.getD 0 + 1)
-      verdict := {verdict with lines := verdict.lines + 1, steps}
-      if fitting.isEmpty then
-        isRefused := true
-        let refused := ⟨run, before.reverse, (states.map told).eraseDups⟩
-        verdict := {verdict with refused := refused :: verdict.refused}
-  if verdict.runs = 0 then throw "no run in it"
-  return verdict
-
-def report (verdict : Verdict) : List String :=
-  let count := verdict.refused.length
-  let word := if count = 0 then "pass" else if count = verdict.runs then "refused" else "some-refused"
-  let shortest := (verdict.refused.mergeSort (·.lines.length ≤ ·.lines.length)).take 3
-  let steps := verdict.steps.toList.map fun (name, count) => s!"{name} {count}"
-  s!"{word}: {verdict.runs} runs, {verdict.lines} lines, {count} refused"
-  :: ("steps: " ++ ", ".intercalate steps)
-  :: shortest.flatMap fun ⟨run, lines, instead⟩ =>
-    let numbered := lines.zipIdx.map fun (line, index) => s!"    {index + 1}  {line}"
-    let shows := if instead.isEmpty then ["       ^ the model does not allow this step here"]
-      else "       ^ the model has no way past this line. It would show" :: (instead.take 4).map ("         " ++ ·)
-    ["", run] ++ numbered ++ shows
+def checker (rules : Rules) : Recorded.Checker S := { start := start rules, follow := follow rules, told }
 
 end Runs
 
-/-- `[--without rule]... file`: ends with 0 when the file could be judged, whatever the verdict. -/
-def main (arguments : List String) : IO UInt32 := do
-  let rec read (rules : Runs.Rules) : List String → Except String (Runs.Rules × String)
-    | "--without" :: rule :: rest => do read (← Runs.switchOff rules rule) rest
-    | [file] => .ok (rules, file)
-    | _ => .error "Runs.lean [--without rule]... file"
-  let judged ← ExceptT.run do
-    let (rules, file) ← ExceptT.mk (pure (read Runs.all arguments))
-    ExceptT.mk (return Runs.judge rules (← IO.FS.readFile file))
-  match judged with
-  | .ok verdict => (Runs.report verdict).forM IO.println; return 0
-  | .error problem => IO.eprintln problem; return 3
+def main : List String → IO UInt32 := Recorded.main Runs.all Runs.switchOff Runs.checker
