@@ -68,6 +68,7 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 | Does the gateway still do what the model says? | recorded moves, checked by TLC | `fluxer_gateway/formal/trace/`; from eta and from the real nodes of the maintainers' handover rehearsal |
 | Does an app show what the server has, in whatever order its news arrives? | TLA+ with TLC, and recorded runs of both apps and of the real server | `fluxer_app/formal/` |
 | Does a rule hold for any number of messages, and is that rule what the app does? | Veil: a model in Lean 4 with a proof, and recorded runs of the app, which the same model checks as a program | no message is missing between two that are shown: `fluxer_app/formal/history/` for the web app (tyne-chat/tyne#1405), `fluxer_app/formal/phone-history/` for the phone app (tyne-chat/tyne#1425) |
+| Does it ever end, and end well? | Veil's `#model_check` and `#temporal_check` (Lasso) up to a size, and a proof for any | the phone's chat comes to rest after a lost connection, however many loads are on their way: `fluxer_app/formal/phone-rest/` |
 | What goes wrong with the whole gateway, on two nodes, in orders nobody thought of? | eta | `fluxer_gateway/formal/eta/` |
 | Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
@@ -99,7 +100,7 @@ comparison: Veil v4.36.0 on Lean 4.36.0, and TLC on the same model with 8 cores;
 | finds the order that breaks a rule | yes, up to a size (7 messages: 26 s) | yes, up to a size (7 messages: 20 s, 16 with other settings, after about 10 s of compiling) | no |
 | proves a rule for any size | no | yes: the toy in 7 s, the history in two minutes, or six if Lean checks the solver's proofs too, and the phone's in five, or half an hour | yes, by hand |
 | finds the invariants that the proof needs | no | `#updr` found all seven of the toy in 3½ minutes, from the two rules alone. Those of the history were written by hand, from what failed. | no |
-| "in the end, ..." | up to a size | up to a size (`#temporal_check`), and not at the history's: it did not finish. For any size by hand | by hand |
+| "in the end, ..." | up to a size | up to a size (`#temporal_check`): 25 million states in twenty minutes, and not the history's, which did not finish. For any size a proof whose single steps the solver does (`docs/veil.md`, "For any size") | by hand |
 | checks recorded runs | yes, ours are built on it | nothing ready-made, but the model is also a program: `Runs.lean` does it for the history, 2,000 runs in 20 s | a table of cases |
 
 - **Veil** when "for any number of" matters and the rule can be said with "for all" over relations and an order. Not
@@ -249,10 +250,18 @@ How to get there, and what went wrong for us on the way:
 - **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,
   and everything settles **without a timeout firing**. The last one finds what a timeout hides
   (tyne-chat/tyne#1337).
-- **Run it again on your own fix.** Three of our fixes had bugs of their own that every test passed: the first for
+- **Run it again on your own fix.** Four of our fixes had bugs of their own that every test passed: the first for
   tyne-chat/tyne#1337 lost an event in one of 600 runs, the one for tyne-chat/tyne#1340 refused a request
   (tyne-chat/tyne#1363), and the one for that ran a change which the API had given up on, over newer ones
-  (tyne-chat/tyne#1457).
+  (tyne-chat/tyne#1457). The one for tyne-chat/tyne#1460 took a stored list for one that was checked. The phone's
+  model showed that before anybody had it.
+- **Let the state decide, and not the event.** Upstream's phone app asks for a check when something happens: the
+  connection is back, a channel opens, a load ends. If that is a bad moment, a flag remembers it, and every other load can
+  clear the flag, or set it once too often. This gave two bugs in opposite directions: a check that never came
+  (tyne-chat/tyne#1460), and two that started each other for ever (tyne-chat/tyne#1459). Repairing one way after another
+  (tyne-chat/tyne#1437) did not end it. What did is one question that is asked after every change: "nothing goes on, and
+  what is shown is older than the last lost connection?" Look for a flag like `pending` that several places set and
+  clear.
 - **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
   lacked, and one bug that nothing else showed. For a message on the screen they corrected the model in more than a dozen
   places and showed six bugs of the apps. Change the model first, then the code.
@@ -335,7 +344,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 |---|---|---|---|
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
-| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Not done: that everything comes in the end. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438 | a liveness property, by hand or up to a size |
+| web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Also done: that the phone's chat comes to rest (`phone-rest/`). Not done: the same for the web app. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438, #1459 to #1462 | the web's loads as in `phone-rest/` |
 | both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |

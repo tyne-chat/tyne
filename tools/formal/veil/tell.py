@@ -12,23 +12,39 @@ import re
 import sys
 from pathlib import Path
 
-ANSWER = re.compile(r"^(?:\S+\.lean:\d+:\d+: error: )?(?=✅ No violation|❌ Violation)", re.M)
+ANSWER = re.compile(r"^(?:\S+\.lean:\d+:\d+: error: )?(?=✅ No (?:liveness )?violation|❌ Violation)", re.M)
 ERROR = re.compile(r"^\S+\.lean:\d+:\d+: error(?:\([\w.]+\))?: (?!❌ Violation).*", re.M)
 
 
+STEP = re.compile(r" +State (\d+)(?: \(via (.*)\))?:")
+
+
 def story(answer: str) -> tuple[str, str, str]:
-    """The answer in a word, its size, and how it came to that."""
-    if explored := re.match(r"✅ No violation \(explored (\d+) states\)", answer):
+    """The answer in a word, its size, and how it came to that. A run that never ends has steps that repeat."""
+    if explored := re.match(r"✅ No (?:liveness )?violation \(.*?explored (\d+) (?:product )?states\)", answer):
         return "pass", f"{int(explored[1]):,} states", ""
-    broken = re.search(r"\(violates: ([\w, ]+)\)", answer.splitlines()[0])
-    steps, before = [], {}
-    for step in re.finditer(r"^  State (\d+) \(via (.*?)\):\n((?:    .*\n?)*)", answer, re.M):
-        state = dict(line.strip().split(" = ", 1) for line in step[3].splitlines() if " = " in line)
-        changed = "  ".join(f"{name}={value}" for name, value in state.items() if before and before.get(name) != value)
-        steps.append(f"{step[1]:>3} {step[2]:<45} {changed}".rstrip())
-        before = state
+    head, *lines = answer.splitlines()
+    broken = re.search(r"\(violates: ([\w, ]+)\)", head)
+    steps, states, loop = [], [], None
+    for line in lines:
+        if step := STEP.fullmatch(line):
+            steps.append((step[1], step[2] or ""))
+            states.append({})
+        elif line.strip() == "Loop (repeats):":
+            loop = len(steps)
+        elif " = " in line and states:
+            name, value = line.strip().split(" = ", 1)
+            states[-1][name] = value
+    told = []
+    for index, (number, action) in enumerate(steps):
+        if index == loop:
+            told.append("and from here on, again and again:")
+        before = states[index - 1] if index else {}
+        changed = "  ".join(f"{name}={value}" for name, value in states[index].items() if before and before.get(name) != value)
+        told.append(f"{number:>3} {action:<45} {changed}".rstrip())
     name = broken[1].replace(" ", "") if broken else "broken"
-    return name, f"after {len(steps) - 1} steps", "\n".join([f"{name} does not hold:", *steps])
+    size = f"after {len(steps) - 1} steps" if loop is None else f"after {loop - 1} steps, {len(steps) - loop} that repeat"
+    return name, size, "\n".join([f"{name} does not hold:", *told])
 
 
 def main() -> None:

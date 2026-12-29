@@ -317,6 +317,7 @@ action read (r : req) (lo : msg) (hi : msg) (a : Bool) {
   require a → ∃ x, server x ∧ wanted r x ∧ le lo x ∧ le x hi
   require kind r = older ∨ kind r = latest → ∀ x, told x ∧ wanted r x → le x hi
   require kind r = newer → ∀ x, told x ∧ wanted r x → le lo x
+  require kind r = newer → (∃ x, told x ∧ wanted r x) → ∃ x, server x ∧ wanted r x ∧ le lo x ∧ le x hi
   require kind r = around → (∃ x, told x) → ∃ x, server x ∧ le lo x ∧ le x hi
   -- a reload reaches beyond the window on both sides, if there is something, and unless the app knows already that
   -- there is something above, or knew it when it asked
@@ -404,12 +405,15 @@ action applyOlder (r : req) (early : Bool) {
   owed := decide (owed ∨ (refills ∧ blank ∧ (moreAbove ∨ moreBelow)))
 }
 
-action applyNewer (r : req) (early : Bool) {
+-- `nothing`: the server has nothing newer, and no news of it came since. (The app looks at the newest page too, unless it
+-- did so before)
+action applyNewer (r : req) (early : Bool) (nothing : Bool) {
   require place = front ∧ stage r = stored ∧ kind r = newer ∧ fit r ∧ newest (cursor r) ∧ ¬ (dropsOld ∧ old r)
+  require nothing → (∀ x, ¬ page r x) ∧ ∀ x, heard x → le x (cursor r)
   stage r := free
   shown M := decide ((shown M ∧ ¬ (early ∧ queuedGone M)) ∨ brings r M ∨
     (joinsNews ∧ heard M ∧ wanted r M ∧ ∃ y, page r y ∧ le M y))
-  moreBelow := decide (¬ atLast)
+  moreBelow := decide (¬ atLast ∧ ¬ nothing)
   owed := decide (owed ∨ (refills ∧ blank ∧ (moreAbove ∨ moreBelow)))
 }
 
@@ -559,6 +563,7 @@ invariant [page_end] fresh R ∧ (kind R = older ∨ kind R = latest) ∧ page R
 invariant [page_newer] fresh R ∧ kind R = newer ∧ page R C ∧ le M C ∧ wanted R M ∧ told M → page R M ∨ later R M
 invariant [page_all] fresh R ∧ ¬ pageMoreAbove R ∧ (kind R = older ∨ kind R = latest) ∧ wanted R M ∧ told M → page R M ∨ later R M
 invariant [page_full] fresh R ∧ pageMoreAbove R → ∃ x, page R x
+invariant [page_nothing] fresh R ∧ kind R = newer ∧ (∀ x, ¬ page R x) ∧ wanted R M ∧ told M → later R M
 invariant [page_around] fresh R ∧ kind R = around ∧ (∀ x, ¬ page R x) ∧ told M → later R M
 invariant [page_check] fresh R ∧ kind R = check ∧ window R A ∧ window R C ∧ le A M ∧ le M C ∧ told M → page R M ∨ later R M
 -- or the app knew already that there is more above, and has perhaps got it since
