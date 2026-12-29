@@ -3,7 +3,8 @@
 #
 # `before-<issue>` switches that issue's rule off. The theorem that is named must break; if none does, the model no
 # longer sees that bug. `small` tries every order there is. `reached` must fail: it shows that the checks do get to a
-# window with something in both buffers.
+# window with something in both buffers, and none has:
+# reached: ¬ (ready ∧ (∃ x, above x) ∧ (∃ x, shown x) ∧ ∃ x, below x)
 before-212           empty_is_empty   3 1 pageMustFit
 before-1403-created  empty_is_empty   3 1 pageKeepsNews
 before-1403-deleted  nothing_gone     3 1 pageKeepsGone
