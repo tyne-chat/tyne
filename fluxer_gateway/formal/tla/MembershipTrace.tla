@@ -51,7 +51,7 @@ Seen(l) ==
     [] l.o = "P takes"  -> PTakes /\ Head(mail) = l.e
     [] l.o = "Q replay" -> Replay
     [] l.o = "enter"    -> Enter(l.e, l.n) /\ (l.to = "B") = (req'[l.e] = "atB")
-    [] l.o = "asks again" -> TiresOfWaiting(l.e) \/ (req[l.e] \notin {"new", "waitA"} /\ UNCHANGED vars)
+    [] l.o = "asks again" -> req[l.e] \notin {"new", "waitA", "failed"} /\ UNCHANGED vars
     [] l.o = "B loads"  -> ProbeReturns /\ shard' = "loading"
     [] l.o \in {"B start_or_lookup", "B join"} ->
          /\ (\E e \in Events : OwnerRuns(e)) \/ (\E s \in Sessions : Join(s)) \/ Looks
@@ -61,6 +61,7 @@ Seen(l) ==
     [] l.o = "B start_transferred" -> MoverSends /\ shard' \in l.is /\ xfer' = l.x
     [] l.o = "B abort_transfer" -> AbortArrives /\ shard' \in l.is /\ xfer' = l.x
     [] l.o = "ran"      -> (l.ok => req[l.e] = "acked") /\ UNCHANGED vars
+    [] l.o = "gives up" -> req[l.e] = "failed" /\ UNCHANGED vars
     [] l.o \in {"Q takes", "C takes"} -> req[l.e] = "acked" /\ UNCHANGED vars
     [] l.o = "frame"    -> got[l.e][l.s] > 0 /\ UNCHANGED vars
     [] OTHER            -> FALSE
@@ -70,7 +71,7 @@ Unseen ==
   \/ Pass \/ MoverCommits \/ MoverGivesUp \/ (PStarts /\ UNCHANGED p)
   \/ \E s \in Sessions : Join(s) /\ UNCHANGED shard
   \/ \E e \in Events : (OwnerRuns(e) /\ UNCHANGED shard)
-                       \/ FormerOwnerRuns(e) \/ Send(e)
+                       \/ FormerOwnerRuns(e) \/ TiresOfWaiting(e) \/ Send(e)
 
 RECURSIVE FirstNot(_, _)
 FirstNot(k, done) == IF k \in done THEN FirstNot(k + 1, done) ELSE k

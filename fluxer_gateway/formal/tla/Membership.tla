@@ -94,9 +94,11 @@ PDropped ==
   /\ UNCHANGED <<seesA, seesB, idle, held, mail, mover, passes, gaveUp, abortB, bSide, at,
                  got, owed>>
 
-(* A request waits 8 s for a load, and then does the same. *)
+(* The API waits 5 s for an answer. A request that still waits for a load then *)
+(* does not ask the owner any more: newer changes may have come there         *)
+(* (tyne#1457).                                                               *)
 TiresOfWaiting(e) ==
-  /\ req[e] = "waitA" /\ MovedOn(e) /\ req' = [req EXCEPT ![e] = "atB"]
+  /\ req[e] = "waitA" /\ req' = [req EXCEPT ![e] = "failed"]
   /\ UNCHANGED <<seesA, seesB, aSide, abortB, bSide, link, at, got, owed>>
 
 (* stop_if_idle: 30 s after the last session left, or 600 s after a start.    *)
@@ -296,7 +298,7 @@ Step == SeeA \/ SeeB \/ PLoaded \/ PDropped \/ PIdles \/ PStarts \/ ProbeReturns
 Next == Step \/ MoverGivesUp
 Spec == Init /\ [][Next]_vars /\ WF_vars(Step)
 ----------------------------------------------------------------------------
-Quiet == /\ \A e \in Events : req[e] \in {"acked", "refused"}
+Quiet == /\ \A e \in Events : req[e] \in {"acked", "refused", "failed"}
          /\ mail = <<>> /\ passes = 0 /\ mover \in {"idle", "done"} /\ ~abortB
          /\ p # "loading" /\ shard \in {"none", "running"}
          /\ \A s \in Sessions : link[s] \in {"P", "Q", "C"}
