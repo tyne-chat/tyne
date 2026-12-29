@@ -118,15 +118,24 @@ sweep(Name, Config, Seeds) ->
         Outcome = outcome(R),
         Outcome =:= ok orelse failed(Seed, Outcome),
         put(traces, [{Seed, traced(Config), accounts(), sessions()} | case get(traces) of undefined -> []; L -> L end]),
-        {kind(Outcome), flags(R)}
+        {kind(Outcome), flags(R), blind(Config)}
      end || Seed <- Seeds],
-    Kinds = [K || {K, _} <- Rs],
+    Kinds = [K || {K, _, _} <- Rs],
     save(Name, lists:reverse(get(traces))),
     Failed = length([K || K <- Kinds, K =/= ok]),
     io:format("~s: ~b seeds in ~b s, ~b failed ~0p, ~b not repeatable~n",
         [Name, length(Rs), (erlang:monotonic_time(millisecond) - T0) div 1000, Failed,
-         [{K, length([1 || X <- Kinds, X =:= K])} || K <- lists:usort(Kinds)], length([1 || {_, F} <- Rs, F > 0])]),
-    case Failed of 0 -> 0; _ -> 1 end.
+         [{K, length([1 || X <- Kinds, X =:= K])} || K <- lists:usort(Kinds)], length([1 || {_, F, _} <- Rs, F > 0])]),
+    Blind = [Fact || Fact <- element(3, hd(Rs)), lists:all(fun({_, _, Lacks}) -> lists:member(Fact, Lacks) end, Rs)],
+    Blind =:= [] orelse io:format("~s: no recording says ~0p, so the recorded moves show nothing about events~n", [Name, Blind]),
+    case {Failed, Blind} of {0, []} -> 0; _ -> 1 end.
+
+%% What this run's facts lack of those that every event of a community leaves. For four days a mistake in gw_stub
+%% kept two of them out, and all recorded moves passed (tyne-chat/tyne#1458).
+blind(#{script := Script}) ->
+    Sent = [x || Step <- Script, lists:member(element(1, Step), [dispatch, changes])],
+    Seen = [element(1, F) || {_, _, _, _, F} <- persistent_term:get(gw_last_facts)],
+    [Kind || Sent =/= [], Kind <- [asked, run, ran, take], not lists:member(Kind, Seen)].
 
 traced(Config) ->
     gw_trace:trace(persistent_term:get(gw_last_facts), maps:get(guild, Config), {'a@sim', 'b@sim'},
