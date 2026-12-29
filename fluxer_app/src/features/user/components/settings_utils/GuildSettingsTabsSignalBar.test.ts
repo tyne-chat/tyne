@@ -6,9 +6,11 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const runtimeConfig = vi.hoisted(() => ({signalBarGuildId: null as string | null}));
 
-// No snapshot: upstream's soundboard tab, which asks for one, stays off.
-vi.mock('@app/features/app/state/RuntimeConfig', () => ({
-	default: Object.assign(runtimeConfig, {getSnapshotOrNull: () => null}),
+vi.mock('@app/features/app/state/RuntimeConfig', () => ({default: runtimeConfig}));
+// Upstream's soundboard tab stays off. The real switch loads the guild store, which needs a browser.
+vi.mock('@app/features/voice/state/SoundboardSwitch', () => ({
+	isSoundboardEnabled: () => false,
+	isSoundboardGuildActive: () => false,
 }));
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
 
