@@ -1,0 +1,145 @@
+# expect: refused
+#
+# The phone app of 2026-12-29 with one of its rules taken out at a time, up to the line that the model has no way past. The
+# number of a run is its HISTORY_SEED. ../README.md, "Recorded runs", says how to read a line.
+
+# Without `placed` (tyne-chat/tyne#1425)
+run 130
+post 0, post 1, post 2, newSession 2 | closed | 
+open, ask 0 latest, read 0 1 2, store 0 | open moreAbove | 1 2
+post 3, post 4 | open moreAbove | 1 2
+hearCreate 4, write | open moreAbove | 1 2 4
+ | open moreAbove | 1 2 4
+hearCreate 3, write | open moreAbove | 1 2 4 3
+
+# Without `joinsNews` (tyne-chat/tyne#1429)
+run 219
+newSession | closed | 
+open, ask 0 latest | open stale moreAbove | 
+ | open stale moreAbove | 
+read 0, store 0 | open | 
+reload, ask 0 latest | open | 
+read 0 | open | 
+store 0 | open | 
+post 0 | open | 
+leave | closed | 
+open, ask 0 around | open moreAbove | 
+ | open moreAbove | 
+leave | closed | 
+ | closed | 
+hearCreate 0 | closed | 
+open, ask 1 around | open moreAbove | 
+delete 0 | open moreAbove | 
+post 1, post 2 | open moreAbove | 
+read 0 1 2, read 1 1 2, store 0, store 1, write, ask 2 latest | open moreAbove moreBelow | 1 2
+ask 0 latest | open moreAbove moreBelow | 1 2
+read 2 1 2, read 0 1 2 | open moreAbove moreBelow | 1 2
+post 3, post 4, post 5 | open moreAbove moreBelow | 1 2
+ | open moreAbove moreBelow | 1 2
+ask 1 older 1 | open moreAbove moreBelow | 1 2
+delete 1 | open moreAbove moreBelow | 1 2
+ | open moreAbove moreBelow | 1 2
+delete 2 | open moreAbove moreBelow | 1 2
+ | open moreAbove moreBelow | 1 2
+delete 4 | open moreAbove moreBelow | 1 2
+post 6, post 7, post 8 | open moreAbove moreBelow | 1 2
+read 1, store 1 | open moreBelow | 1 2
+
+# Without `dropsGone` (tyne-chat/tyne#1428)
+run 216
+newSession | closed | 
+post 0, post 1, post 2 | closed | 
+open, ask 0 latest, read 0 0 2, store 0 | open | 0 1 2
+ | open | 0 1 2
+ | open | 0 1 2
+ | open | 0 1 2
+ | open | 0 1 2
+delete 0 | open | 0 1 2
+ | open | 0 1 2
+hearCreate 2, write | open | 0 1 2
+ | open | 0 1 2
+delete 1 | open | 0 1 2
+leave | closed | 
+hearCreate 0 | closed | 
+hearCreate 1, write | closed | 
+hearDelete 1 | closed | 
+hearDelete 0 | closed | 
+open, ask 0 around, read 0 2 2, store 0 | open moreAbove | 2
+delete 2 | open moreAbove | 2
+ask 0 older 2, read 0, store 0 | open | 0 1 2
+
+# Without `ownSession` (tyne-chat/tyne#1430)
+run 92
+post 0, post 1, post 2, post 3, post 4, post 5, post 6, post 7, post 8, newSession 8 | closed | 
+post 9 | closed | 
+open, ask 0 around | open stale moreAbove | 
+read 0 0 4, store 0 | open stale moreAbove moreBelow | 0 1 2 3 4
+ask 0 older 0 | open stale moreAbove moreBelow | 0 1 2 3 4
+hearCreate 9, write | open stale moreAbove moreBelow | 0 1 2 3 4
+read 0 | open stale moreAbove moreBelow | 0 1 2 3 4
+delete 6 | open stale moreAbove moreBelow | 0 1 2 3 4
+ask 1 newer 4 | open stale moreAbove moreBelow | 0 1 2 3 4
+ | open stale moreAbove moreBelow | 0 1 2 3 4
+newSession 9, ask 2 check | open stale moreAbove moreBelow | 0 1 2 3 4
+read 2 0 5, store 2, ask 3 latest | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+read 1 5 9, store 1 | open moreAbove moreBelow | 0 1 2 3 4
+read 3 2 9, store 3 | open moreAbove moreBelow | 0 1 2 3 4
+post 10 | open moreAbove moreBelow | 0 1 2 3 4
+hearCreate 10, write | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4
+store 0 | open moreAbove moreBelow | 0 1 2 3 4
+post 11, post 12, post 13 | open moreAbove moreBelow | 0 1 2 3 4
+newSession 13, ask 0 check | open stale moreAbove moreBelow | 0 1 2 3 4
+read 0 0 5, store 0, ask 1 latest | open moreAbove moreBelow | 0 1 2 3 4
+ | open moreAbove moreBelow | 0 1 2 3 4 5 7 8 9 10
+
+# Without `dropsOld` (tyne-chat/tyne#1430)
+run 99
+newSession | closed | 
+ | closed | 
+post 0, post 1, post 2 | closed | 
+post 3, post 4 | closed | 
+open, ask 0 around | open stale moreAbove | 
+post 5 | open stale moreAbove | 
+hearCreate 2 | open stale moreAbove | 
+write, newSession 5 | open stale moreAbove | 
+ | open stale moreAbove | 
+ask 1 around | open stale moreAbove | 
+delete 0 | open stale moreAbove | 
+read 1 1 5, fail 1 | open stale moreAbove | 2
+
+# Without `backKnown` (tyne-chat/tyne#1432): the app before its last repair
+run 1584
+post 0, post 1, post 2, post 3, post 4, post 5, post 6, post 7, post 8, post 9, post 10, post 11, newSession 11 | closed | 
+open, ask 0 latest | open stale moreAbove | 
+leave | closed | 
+open, ask 1 latest | open stale moreAbove | 
+read 0 6 11, read 1 6 11, fail 0, fail 1 | open stale moreAbove | 
+post 12, post 13 | open stale moreAbove | 
+ | open stale moreAbove | 
+hearCreate 12, write | open stale moreAbove | 12
+post 14, post 15, post 16 | open stale moreAbove | 12
+leave | closed | 
+hearCreate 13, write | closed | 
+post 17 | closed | 
+post 18 | closed | 
+delete 18 | closed | 
+delete 1 | closed | 
+hearCreate 18 | closed | 
+delete 3 | closed | 
+open, write, ask 0 around | open stale moreAbove | 
+hearDelete 18 | open stale moreAbove | 
+hearCreate 16 | open stale moreAbove | 
+hearDelete 3 | open stale moreAbove | 
+ask 1 around | open stale moreAbove | 
+write | open stale moreAbove | 
+hearCreate 15, write | open stale moreAbove | 
+hearDelete 1 | open stale moreAbove | 
+hearCreate 14 | open stale moreAbove | 
+read 0 10 17, store 0 | open stale moreAbove | 
+read 1 8 16, fail 1 | open stale moreAbove | 16

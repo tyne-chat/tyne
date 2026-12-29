@@ -1,0 +1,4 @@
+# An editor with Lean builds here; run.sh does not.
+.lake/
+# What the app's test recorded.
+/.runs/
