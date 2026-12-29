@@ -718,8 +718,9 @@ export class ChannelMessages {
 		// replaced; a confirmed message whose id happens to equal the nonce stays.
 		const forkIsPendingCopy = hasNonceMatch && previous.nonce === possibleNonce;
 		// Fork (tyne-chat/tyne#1408): a page brought the message before the copy that names its nonce came. Only
-		// the pending copy goes: put in its place, the message would be there twice.
-		if (forkIsPendingCopy && this.has(wire.id)) {
+		// the pending copy goes: put in its place, the message would be there twice. A copy that is sent again after
+		// it failed has the id of the one it replaces, and stays (tyne-chat/tyne#1439).
+		if (forkIsPendingCopy && wire.id !== possibleNonce && this.has(wire.id)) {
 			const forkRest = this.remove(possibleNonce as string);
 			return forkIsOlderCopy(this.get(wire.id, true) as Message, wire)
 				? forkRest.replace(wire.id, new Message(wire, {missingReactions: 'preserve'}))
