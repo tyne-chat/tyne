@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 // What the gateway said while a request was out must still be on the screen once the request is answered: pages
-// (tyne-chat/tyne#1403, #1406), sends with files (#1407), pending copies (#1408), and updates that the server
+// (tyne-chat/tyne#1403, #1406), sends with files (#1407), pending copies (#1408, #1439), and updates that the server
 // announced in the wrong order (#1404). The events go through the real handlers, the requests through the real
 // commands; a test answers each request itself, so it decides what lands in which order.
 
@@ -491,6 +491,27 @@ describe('the pending copy of a message that a page brought (tyne-chat/tyne#1408
 		call.answer(wire(ID, 1, {nonce}));
 		await done;
 		await open(wire(ID, 1, {nonce}));
+		expect(shown()).toEqual([earlier, 'it: copy 1']);
+	});
+});
+
+describe('a message that is sent again after it failed (tyne-chat/tyne#1439)', () => {
+	it('stays in the list, and keeps its text when it fails again', async () => {
+		await open();
+		const nonce = newLocalMessageId(T0);
+		const attempt = () =>
+			MessageCommands.createOptimistic(CHANNEL, wire(nonce, null, {nonce, content: 'mine', state: 'SENDING'}) as never);
+		const states = () => (ChannelMessages.get(CHANNEL)?.toArray() ?? []).map((message) => message.state);
+		attempt();
+		MessageCommands.sendError(CHANNEL, nonce);
+		MessageCommands.retryLocal(CHANNEL, nonce);
+		attempt();
+		expect(shown()).toEqual([earlier, `${nonce}: mine`]);
+		MessageCommands.sendError(CHANNEL, nonce);
+		expect(shown()).toEqual([earlier, `${nonce}: mine`]);
+		expect(states()).toEqual(['SENT', 'FAILED']);
+		attempt();
+		create(wire(ID, 1, {nonce}));
 		expect(shown()).toEqual([earlier, 'it: copy 1']);
 	});
 });
