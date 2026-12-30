@@ -388,6 +388,7 @@ describe('Persona Account Deletion Compliance', () => {
 				listPrivateChannels: vi.fn().mockResolvedValue([]),
 				findUnique: vi.fn().mockResolvedValue({
 					id: userId,
+					flags: 0n,
 					pendingDeletionAt: scheduledAt,
 					deletionStartedAt: scheduledAt,
 					stripeSubscriptionId: null,
@@ -415,7 +416,7 @@ describe('Persona Account Deletion Compliance', () => {
 				deleteAllRecentMentions: vi.fn().mockResolvedValue(undefined),
 				deleteAllAuthorizedIps: vi.fn().mockResolvedValue(undefined),
 				deletePinnedDmsByUserId: vi.fn().mockResolvedValue(undefined),
-				findUniqueAssert: vi.fn().mockResolvedValue({id: userId, toRow: () => ({})}),
+				findUniqueAssert: vi.fn().mockResolvedValue({id: userId, flags: 0n, toRow: () => ({})}),
 				anonymizeForDeletion: vi.fn().mockResolvedValue({id: userId}),
 				removePendingDeletion: vi.fn().mockResolvedValue(undefined),
 				completeDeletion: vi.fn().mockResolvedValue(undefined),
