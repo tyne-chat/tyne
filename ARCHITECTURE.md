@@ -286,10 +286,11 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
 - Getting the apps: `/download/<target>` (`windows`, `mac`, `linux-deb`, `linux-rpm`,
   `linux-appimage`, `android`) is a fixed link the app proxy redirects to the newest release's file
   on GitHub, looked up at most every 10 minutes (`fluxer_app_proxy/src/routes/fork_downloads.rs`).
-  The web app's public `/download` page (`fluxer_app/src/features/app_download/`, added to both
-  root route trees in `RouterRoutes.ts` and `AuthRootRoutes.tsx`) offers the visitor's platform
-  first, with install steps for unsigned Windows and un-notarized macOS builds. The same "Get the
-  Tyne app" panel sits below the sign-in card on the login, register and invite pages (one line in
+  The web app's public `/download` page (`fluxer_app/src/features/app_download/`, added to both root
+  route trees in `RouterRoutes.ts` and `AuthRootRoutes.tsx`, and to upstream's list of pages that
+  need no gateway connection, `StandaloneRoutes.ts`) offers the visitor's platform first, with
+  install steps for unsigned Windows and un-notarized macOS builds. The same "Get the Tyne app"
+  panel sits below the sign-in card on the login, register and invite pages (one line in
   `AuthLayout.tsx`) and in the dialog the sidebar's download button opens (`DownloadButton.tsx`);
   upstream's `DESKTOP_DOWNLOAD_URL` points at the page. The iPhone link waits for a public
   TestFlight link (`IOS_TESTFLIGHT_URL` in `utils/AppDownloadPlatform.ts`; tyne-chat/tyne#242).
