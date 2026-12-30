@@ -252,5 +252,6 @@ their session is gone or the community unavailable; or the copy that is left has
 | tyne-chat/tyne#1379 | a client that came back while its session moved was told that the session is gone | TLA+; later eta's `resume` |
 | tyne-chat/tyne#1380 | a session connected to its presence twice, and the old node's copy came back | recorded move of `resume` and TLA+ |
 | tyne-chat/tyne#1457 | our fix of #1363 ran a change that the API had given up on, after newer ones, which it undid | eta's `slow_load`, in a nightly run; a recording of real nodes had it before |
+| tyne-chat/tyne#1470 | our fix of #1378 moved sessions it had not waited for, when the drain started during its wait | recorded moves, in a nightly run |
 
 `test/fluxer_gateway/fork/` has a test on the real code for each of the gateway's.

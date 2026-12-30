@@ -17,6 +17,13 @@
 // sessions it is about to move are back in their communities. Not for long: a
 // community may be slow to start, and the drain has other things to move.
 // Checked by formal/tla/Session.tla.
+//
+// Which sessions those are can change during the wait: a drain that starts then
+// gives every session to the other node, also those that were to stay when the
+// node joined. The mover once moved them unwaited for (tyne-chat/tyne#1470), so
+// it looks again after each wait, and moves only what it has waited for. What
+// becomes movable later still has a move of its own coming: the change that
+// made it so starts the next handoff (`cluster/handoff.gleam`).
 
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/session.{type SessionRef}
@@ -29,17 +36,36 @@ import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
+import gleam/set.{type Set}
 
-// For all sessions together, from the last community's move: they wait at the
-// same time, 1100 ms at the most, and then for the community's answer.
+// For all sessions together, however often it looks, from the last community's
+// move: they wait at the same time, 1100 ms at the most, and then for the
+// community's answer.
 pub const limit_ms = 2500
 
 const ask_again_ms = 25
 
-pub fn await(sessions: List(SessionRef)) -> Nil {
-  sessions
-  |> list.filter_map(fn(ref) { process.subject_owner(ref.inbox) })
-  |> wait(clock.monotonic_ms() + limit_ms)
+/// The sessions that `moving` names, once they are back in their communities or
+/// the time is up.
+pub fn settled(moving: fn() -> List(SessionRef)) -> List(SessionRef) {
+  look(moving, set.new(), clock.monotonic_ms() + limit_ms)
+}
+
+fn look(
+  moving: fn() -> List(SessionRef),
+  waited_for: Set(Pid),
+  until: Int,
+) -> List(SessionRef) {
+  let sessions = moving()
+  let found =
+    list.filter_map(sessions, fn(ref) { process.subject_owner(ref.inbox) })
+  case list.filter(found, fn(pid) { !set.contains(waited_for, pid) }) {
+    [] -> sessions
+    new -> {
+      wait(new, until)
+      look(moving, set.union(waited_for, set.from_list(new)), until)
+    }
+  }
 }
 
 fn wait(sessions: List(Pid), until: Int) -> Nil {
