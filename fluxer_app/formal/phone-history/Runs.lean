@@ -134,7 +134,14 @@ def take (after : S → Step → List S) (step : String) (s : S) : Except String
   match words.headD "" with
   | "post" => return after s (.post (← m 1))
   | "delete" => return after s (.delete (← m 1))
-  | "hearCreate" => return after s (.hearCreate (← m 1))
+  -- with the message that the app takes for the channel's last one before it, if the recording says that
+  | "hearCreate" =>
+    let news ← m 1
+    let next := after s (.hearCreate news)
+    match words[2]? with
+    | none => return next
+    | some "none" => return next.filter (!the .hadPrev ·.hadPrev news)
+    | some _ => let last ← m 2; return next.filter fun s => the .hadPrev s.hadPrev news && the .prev s.prev news = last
   | "hearDelete" =>
     let m ← m 1
     return after s (.hearDelete m false 0) ++ (List.finRange messageCount).flatMap (after s <| .hearDelete m true ·)
@@ -181,7 +188,7 @@ def byItself (seen : Line) (s : S) : List Step := Id.run do
         | .check => [.applyCheck r false, .applyCheck r true]
         | .around => [.applyWhole r false, .applyWhole r true]
         | .latest => .giveUp r true :: .applyWhole r false :: .applyWhole r true :: ends.getLast?.toList.map (.confirm r ·)
-          ++ (List.finRange messageCount).map (.lowerLast r ·)
+          ++ .lowerLast r 0 false :: (List.finRange messageCount).map (.lowerLast r · true)
   if let (some first, some last) := (seen.shown.head?, seen.shown.getLast?) then
     steps := steps ++ match ends.head?, ends.getLast? with
       | some oldest, some newest =>
@@ -199,10 +206,10 @@ partial def closure (after : S → Step → List S) (steps : S → List Step) (s
       go (seen.insertMany new) (new ++ rest)
   go (.ofList states) states
 
-/-- Pages and news do not wait when nothing keeps them. -/
-def isDone (s : S) : Bool :=
+/-- Pages and news do not wait when nothing keeps them. In the background (`waits`) the news waits for a frame. -/
+def isDone (seen : Line) (s : S) : Bool :=
   (List.finRange requestCount).all (the .stage s.stage · ≠ .stored)
-  && (the .armed s.armed
+  && (the .armed s.armed || seen.flags.contains "waits"
     || (messages (the .queued s.queued)).isEmpty && (messages (the .queuedGone s.queuedGone)).isEmpty)
 
 def follow (rules : Rules) (now : List S) (text : String) : Except String (List S × List S) := do
@@ -211,7 +218,7 @@ def follow (rules : Rules) (now : List S) (text : String) : Except String (List 
   for step in line.steps do
     let next ← states.mapM (take (after rules) step)
     states := (closure (after rules) (byItself line) next.flatten).toList
-  let done := states.filter isDone
+  let done := states.filter (isDone line)
   return (done, done.filter (fits line))
 
 def checker (rules : Rules) : Recorded.Checker S := { start := start rules, follow := follow rules, told }

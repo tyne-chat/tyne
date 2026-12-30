@@ -339,11 +339,15 @@ action store (r : req) {
     known M := decide (known M ∨ covers r M)
 }
 
--- the last message id was only kept because something might be missing below it, and the latest page has that. It does
--- not go below the page's own newest, which may be deleted since
-action lowerLast (r : req) (p : msg) {
-  require stage r = stored ∧ kind r = latest ∧ ¬ old r ∧ hasLast ∧ ∃ x, page r x
-  require (row p ∨ unwritten p ∨ page r p) ∧ ∀ x, row x ∨ unwritten x ∨ page r x → le x p
+-- The latest page tells which message is the channel's last one, when the phone knew of none, or had kept the id only
+-- because something might be missing below it. It does not go below the page's own newest, which may be deleted since.
+-- Or there is none: nothing is on the page, and the phone has nothing
+action lowerLast (r : req) (p : msg) (some : Bool) {
+  require stage r = stored ∧ kind r = latest ∧ ¬ old r
+  require some → (∃ x, page r x) ∧ (row p ∨ unwritten p ∨ page r p)
+  require some → ∀ x, row x ∨ unwritten x ∨ page r x → le x p
+  require ¬ some → ∀ x, ¬ row x ∧ ¬ unwritten x ∧ ¬ page r x
+  hasLast := some
   last := p
 }
 
@@ -364,15 +368,16 @@ procedure settle (r : req) {
     stale := false
 }
 
--- `unsure`: the app says that there is more below, and asks for the newest page to see (`confirm`)
+-- `unsure`: the app says that there is more below, and asks for the newest page to see (`confirm`). If that is empty, it
+-- may ask once more, and says until then that there is more above
 action applyWhole (r : req) (unsure : Bool) {
   require place = front ∧ armed ∧ swap = r ∧ stage r = stored ∧ (kind r = latest ∨ kind r = around)
   settle r
   shown M := decide (brings r M)
   messy := false
-  moreAbove := decide (pageMoreAbove r ∨ (kind r = around ∧ ∀ x, ¬ page r x))
+  moreAbove := decide (pageMoreAbove r ∨ ((unsure ∨ kind r = around) ∧ ∀ x, ¬ page r x))
   moreBelow := decide ((∃ x, page r x) ∧ (unsure ∨ (kind r = around ∧ ∀ x, page r x → ¬ (hasLast ∧ le last x))))
-  owed := decide (refills ∧ (∃ x, page r x) ∧ (∀ x, ¬ brings r x) ∧ (moreAbove ∨ moreBelow))
+  owed := decide (refills ∧ (kind r = latest ∨ ∃ x, page r x) ∧ (∀ x, ¬ brings r x) ∧ (moreAbove ∨ moreBelow))
 }
 
 -- a reload of what is shown: neither adds nor removes anything outside

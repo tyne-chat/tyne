@@ -114,3 +114,67 @@ hearCreate 15, write | open moreAbove | 1 2 3 5 6 7 8 9 10 11 12 13 14 15
  | open moreAbove | 1 2 3 5 6 7 8 9 10 11 12 13 14 15
  | open moreAbove | 1 2 3 5 6 7 8 9 10 11 12 13 14 15
  | open moreAbove | 1 2 3 5 6 7 8 9 10 11 12 13 14 15
+
+# The app of 2026-12-30. `hearCreate` ends with the message that the app took for the channel's last one until then. The
+# model was once too strict for these two as well: an empty newest page says that the channel has no last message, and a
+# reload that finds nothing left may ask once more.
+
+run 128
+post 0, post 1, post 2, newSession 2 | closed | 
+delete 0 | closed | 
+forget | closed | 
+open, ask 0 around | open stale moreAbove | 
+hearDelete 0 | open stale moreAbove | 
+read 0 1 2 | open stale moreAbove | 
+store 0 | open stale moreAbove | 1 2
+ | open stale moreAbove | 1 2
+leave | closed | 
+open, ask 0 around | open stale moreAbove | 
+read 0 1 2, store 0 | open stale moreAbove | 1 2
+ | open stale moreAbove | 1 2
+delete 1 | open stale moreAbove | 1 2
+leave | closed | 
+hearDelete 1 | closed | 
+delete 2 | closed | 
+ | closed | 
+ | closed | 
+open, ask 0 check | open stale moreAbove | 2
+read 0 2 2, store 0, ask 1 latest | open stale moreAbove | 2
+read 1, store 1, ask 0 latest | open moreAbove | 
+
+run 283
+newSession | closed | 
+open, ask 0 latest | open stale moreAbove | 
+newSession, ask 1 latest | open stale moreAbove | 
+ | open stale moreAbove | 
+read 1 | open stale moreAbove | 
+ | open stale moreAbove | 
+ | open stale moreAbove | 
+ | open stale moreAbove | 
+post 0 | open stale moreAbove | 
+read 0 0 0, store 0 | open stale moreAbove | 
+hearCreate 0 none, write | open stale moreAbove | 
+delete 0 | open stale moreAbove | 
+ | open stale moreAbove | 
+ | open stale moreAbove | 
+hearDelete 0 | open stale moreAbove | 
+reload, ask 0 latest | open stale moreAbove | 
+read 0 | open stale moreAbove | 
+ | open stale moreAbove | 
+store 1 | open stale moreAbove | 
+ | open stale moreAbove | 
+post 1 | open stale moreAbove | 
+post 2, post 3, post 4 | open stale moreAbove | 
+ | open stale moreAbove | 
+store 0 | open | 
+ | open | 
+hearCreate 1 none | open | 1
+hearCreate 4 1, write | open | 1 4
+delete 3 | open | 1 4
+hearCreate 2 4 | open | 1 2 4
+hearCreate 3 4 | open | 1 2 3 4
+ | open | 1 2 3 4
+hearDelete 3 | open | 1 2 4
+ | open | 1 2 4
+ | open | 1 2 4
+ | open | 1 2 4

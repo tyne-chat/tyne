@@ -6,7 +6,7 @@
 # get to a checked window with older messages above, newer ones below, and news that waits, and none has:
 # reached: ¬ (sure ∧ armed ∧ moreAbove ∧ moreBelow ∧ (∃ x, shown x) ∧ ∃ x, queued x)
 no-placed          end_is_the_end       2 1 placed        9
-no-placedAside     start_is_the_start,empty_is_empty 2 1 placedAside   9
+no-placedAside     start_is_the_start   2 1 placedAside   9
 no-joinsNews       start_is_the_start   2 1 joinsNews     12 post enter read store applyWhole ask hearCreate look applyOlder
 no-sparesNews      known_whole          3 1 sparesNews    12 post enter read store applyWhole ask hearCreate write newSession
 no-dropsGone       known_true           2 1 dropsGone     9
