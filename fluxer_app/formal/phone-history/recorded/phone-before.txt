@@ -143,3 +143,41 @@ hearDelete 1 | open stale moreAbove |
 hearCreate 14 | open stale moreAbove | 
 read 0 10 17, store 0 | open stale moreAbove | 
 read 1 8 16, fail 1 | open stale moreAbove | 16
+
+# With all rules: a last message that was deleted before it was written was forgotten, which the screen does not show
+# (tyne-chat/tyne#1463)
+run 60
+newSession | closed | 
+post 0, post 1, post 2 | closed | 
+open, ask 0 latest | open stale moreAbove | 
+post 3, post 4, post 5 | open stale moreAbove | 
+ | open stale moreAbove | 
+hearCreate 4 none | open stale moreAbove | 
+post 6 | open stale moreAbove | 
+read 0 0 6, fail 0 | open stale moreAbove | 4
+delete 6 | open stale moreAbove | 4
+delete 4 | open stale moreAbove | 4
+ | open stale moreAbove | 4
+ | open stale moreAbove | 4
+hearDelete 4 | open stale moreAbove | 
+hearCreate 0 none | open stale moreAbove | 0
+
+# With all rules: 6 came in the same batch as 8, and went to the end of a list that lacks 3 to 5 (tyne-chat/tyne#1466)
+run 76
+post 0, post 1, post 2, newSession 2 | closed | 
+open, ask 0 latest | open stale moreAbove | 
+ask 1 around | open stale moreAbove | 
+read 1 0 2, store 1, ask 2 check | open stale | 0 1 2
+post 3, post 4, post 5 | open stale | 0 1 2
+ | open stale | 0 1 2
+read 2 0 5, store 2 | open | 0 1 2
+ | open waits | 0 1 2
+read 0 0 5 | open waits | 0 1 2
+delete 0 | open waits | 0 1 2
+store 0 | open waits | 0 1 2
+hearDelete 0 | open waits | 1 2
+post 6, post 7, post 8 | open waits | 1 2
+hearCreate 8 5, write | open waits | 1 2
+hearCreate 6 8, write | open waits | 1 2
+delete 1 | open waits | 1 2
+hearDelete 1 | open waits | 2 6 8
