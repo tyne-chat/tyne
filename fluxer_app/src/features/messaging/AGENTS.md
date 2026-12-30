@@ -94,8 +94,24 @@ brought: an embed, somebody's edit, a deletion, a new message (tyne-chat/tyne#12
   back on edit time and content. Keep that path working: these apps connect to other servers.
 
 New code that puts a message from a response into a store goes through these, or checks
-`forkIsOlderCopy` and `forkWasDeleted` itself. The lists of pins, mentions and saved messages have requests
-of their own and do not yet (tyne-chat/tyne#1412).
+`forkIsOlderCopy` and `forkWasDeleted` itself.
+
+**Lists with requests of their own** (`state/ForkAnsweredLists.ts`, tyne-chat/tyne#1412): a channel's pins
+(`channel/state/ChannelPins.ts`), my mentions (`notification/state/MentionFeed.ts`) and the first messages of
+posts (`forum/state/ForumPosts.ts`). An answer gives the newest copies heard of (`forkNewestCopy`), nothing the
+server has deleted, and counts only if it is the last asked for and from this session.
+
+For mentions there is more:
+
+- **One that the gateway has told of stays, even if it came before the question.** The server files a mention
+  some time after it has announced the message, so its list can lack one that the app knows.
+- **What has left the feed since the question does not come back.**
+- **`RecentMentionCommands.fetch` asks once more** when a new session dropped its answer and nobody has asked
+  since: the view asks only when `fetched` changes, and would show its spinner for good. A request that another one
+  has overtaken never asks again.
+
+Saved messages show the server's own copy, which stays as it was saved: leave them. Search results follow no
+live events.
 
 **To change one of these rules, change the model first** (`fluxer_app/formal/tla/Shown.tla`; "Changing something" in
 `fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of everything that can happen to a
@@ -229,7 +245,7 @@ a message older than the file's lifetime the worker deletes it.
 Fork-owned: `state/MessageChangePersona.ts`, `state/InlineEditUploads.ts`,
 `utils/ExpressionDraftPersona.ts`,
 `utils/PlainPasteUtils.ts`, `utils/MarkdownPersonaMentionSegments.ts`, `commands/ForkMessagePageFit.ts`,
-`commands/ForkBookmarkRemoval.tsx`, `state/ForkMessageNews.ts`, `state/ForkLateAnswers.ts`,
+`commands/ForkBookmarkRemoval.tsx`, `state/ForkMessageNews.ts`, `state/ForkLateAnswers.ts`, `state/ForkAnsweredLists.ts`,
 `state/ForkMessagePlace.ts` and the fork tests. Inside upstream's files, under `// Fork imports.`:
 
 | File | Fork change |
@@ -238,7 +254,7 @@ Fork-owned: `state/MessageChangePersona.ts`, `state/InlineEditUploads.ts`,
 | `useMessageSubmission.tsx`, `useTextareaSubmit.ts`, `useTextareaExpressionHandlers.ts` | persona blocks in both send callbacks; `matchEditMessage` around the edit calls; the draft kept on expression sends (a favourite's read before its link is refreshed) |
 | `MessageCommands.tsx` | `subprofile` on `SendMessageParams`; `SignalBarStore.affirmPersona` in `send`; `forward`'s `forwardAs` and its persona per send (tyne-chat/tyne#817); `edit`'s last parameter and response block; the page-fit check in `fetchMessages`; the session in the key of a shared fetch, and the page caught up in `handleMessageFetchSuccess`; both ways of sending hand their answer to `forkHandleSendAnswer`; `jumpToLiveEdge` asks whether the window is ready; `editWithFiles` appended |
 | `MessageRequestUtils.ts`, `MessageSubmitUtils.ts`, `MessageRetryUtils.ts`, `MessageQueue.tsx` | `persona_id` in requests; `subprofile` carried through |
-| `MessageCreate.ts`, `MessageUpdate.ts`, `MessageDelete.ts`, `MessageDeleteBulk.ts` | one statement at the top: the news is remembered, an update older than the last is dropped |
+| `MessageCreate.ts`, `MessageUpdate.ts`, `MessageDelete.ts`, `MessageDeleteBulk.ts` | one or two statements at the top: the news is remembered, an update older than the last is dropped, a bulk deletion reaches pins and mentions (tyne-chat/tyne#1480) |
 | `MessagingMessage.ts`, `ChannelMessages.ts` | `version` beside `subprofile`; `withUpdates` and `hydrateMessage` keep the newer copy; the pending copy of a message already shown, and each message at its place (`applyIncomingMessage`, `forkPlaceIncoming` appended); `jumpToLiveEdge` keeps `hasMoreBefore`; `subprofile` in constructor, `withUpdates`, `equals`, `toJSON`; `mention_personas` → `PersonaStore.recordKnownPersona`; `skipReactionHydration` |
 | `components/pages/MessageListPage.module.css` | appended block: the Saved messages and Recent mentions titles end in an ellipsis (tyne-chat/tyne#505) |
 | `MessagingMessages.ts` | persona index inside upstream's index methods; `patchPersonaMessages` (a copy of `patchAuthorMessages`); `handlePersonaUpdate`, `handleAuthorDisplayTagUpdate` (from `persona/events/PersonaEvents.ts`) |
@@ -304,6 +320,8 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   without versions; a change to the rules above adds its order there.
 - `ForkShownRuns.test.ts` does it in random orders from a fixed seed, and names each run in which the app ends with
   something else than the server has. `fluxer_app/formal/README.md`, "Recorded runs", says how to see its steps.
+- `ForkAnsweredLists.test.ts` has one test for each rule of the lists with requests of their own, with
+  `state/__fixtures__/AnsweredListsTestBootstrap.ts`: the real events, commands and stores, with a server that the test plays.
 - `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", and `ForkHistoryRuns.test.ts` the
   random orders, with pages of four messages. Both use `state/__fixtures__/MessageListTestBootstrap.ts`: the real
   events, commands and store, with a server and a gateway that the test plays.

@@ -40,6 +40,8 @@ const news = new Map<string, ForkMessageNews>();
 /** The messages that the server deleted lately, oldest first. */
 const deletions = new Set<string>();
 let heard = 0;
+/** When the present session began, as counted by `forkNewsMark`. */
+let sessionBegan = 0;
 
 const messageKey = (channelId: string, messageId: string) => `${channelId}:${messageId}`;
 
@@ -114,6 +116,11 @@ export function forkHasNewsOf(messageId: string): boolean {
 	return news.has(messageId);
 }
 
+/** The latest that the gateway has said of the message, if it is remembered. */
+export function forkNewsOf(messageId: string): ForkMessageNews | undefined {
+	return news.get(messageId);
+}
+
 /** The present moment, to ask later what came since. */
 export function forkNewsMark(): number {
 	return heard;
@@ -130,6 +137,13 @@ export function forkNewsSince(channelId: string, mark: number): ReadonlyArray<Fo
  */
 export function forkForgetMessageNews(): void {
 	news.clear();
+	heard += 1;
+	sessionBegan = heard;
+}
+
+/** Whether a new session has begun since the mark. What was asked for before it can lack what the app then missed. */
+export function forkSessionBeganSince(mark: number): boolean {
+	return mark < sessionBegan;
 }
 
 /** Forgets every remembered deletion, for tests: message ids never repeat, so a session needs no reset. */

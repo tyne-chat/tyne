@@ -19,7 +19,7 @@ reactions are `messaging`'s, the editor `lexical`'s (folders named from `fluxer_
 | Actions, reactions | `MessageActionBar.tsx`, `MessageActionMenu.tsx`, `MessageActionUtils.tsx`, `MessageReactions.tsx`, `state/QuickReactionStore.ts` |
 | Composer | `ChannelTextarea.tsx` → `LexicalChannelTextareaContent.tsx`; `textarea/`, `UploadManager.tsx`, `useChannelComposerPaste.tsx`, `TypingUsers.tsx`, `modals/TimestampModal.tsx` |
 | Pickers, autocomplete menu | `EmojiPicker.tsx`, `emoji_picker/`, `pickers/`, `Autocomplete*.tsx` |
-| Search, pins | `message_search_bar/`, `ChannelSearchResults.tsx`; `popouts/ChannelPinsPopout.tsx`, `state/ChannelPins.ts` |
+| Search, pins | `message_search_bar/`, `ChannelSearchResults.tsx`; `popouts/ChannelPinsPopout.tsx`, `state/ChannelPins.ts` (which copy of a pin counts: "Lists with requests of their own" in `../messaging/AGENTS.md`) |
 | Settings (no fork changes) | `modals/ChannelSettingsModal.tsx`, `modals/channel_tabs/` |
 | Model, store, events | `models/Channel.ts`, `state/Channels.ts`, `commands/ChannelCommands.ts`, `events/` |
 

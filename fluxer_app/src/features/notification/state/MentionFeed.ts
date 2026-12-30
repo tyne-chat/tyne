@@ -23,6 +23,17 @@ import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/Me
 import {RecentMentionsSettingsSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 import {makeAutoObservable, reaction} from 'mobx';
 
+// Fork imports.
+
+import {
+	type ForkMentionsAsked,
+	forkAnsweredMentions,
+	forkAskMentions,
+	forkNewestFirst,
+	forkToldMentions,
+} from '@app/features/messaging/state/ForkAnsweredLists';
+import {forkIsOlderCopy} from '@app/features/messaging/state/ForkMessageNews';
+
 export type {MentionFilters};
 
 const DEFAULT_FILTERS = DEFAULT_MENTION_FILTERS;
@@ -34,6 +45,8 @@ class MentionFeed {
 	isLoadingMore = false;
 	filters: MentionFilters = {...DEFAULT_FILTERS};
 	private fetchGeneration = 0;
+	// Fork: the last request (tyne-chat/tyne#1412).
+	forkAsked: ForkMentionsAsked = {at: 0, had: new Set()};
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -125,18 +138,23 @@ class MentionFeed {
 	handleFetchPending(): number {
 		this.isLoadingMore = true;
 		this.fetchGeneration++;
+		this.forkAsked = forkAskMentions(this.recentMentions);
 		return this.fetchGeneration;
 	}
 
 	handleRecentMentionsFetchSuccess(requestId: number, messages: ReadonlyArray<WireMessage>): void {
 		if (requestId !== this.fetchGeneration) return;
-		const filteredMessages = this.filterFetchedMessages(messages);
+		// Fork: the answer is a picture of the past (tyne-chat/tyne#1412).
+		const answered = forkAnsweredMentions(messages, this.forkAsked, this.recentMentions);
+		const filteredMessages = this.filterFetchedMessages(answered);
 		const isLoadMore = this.isLoadingMore && this.fetched;
+		const told = isLoadMore ? [] : forkToldMentions(this.recentMentions, messages);
 		if (isLoadMore) {
 			this.recentMentions.push(...filteredMessages.map((m) => new Message(m, {missingReactions: 'preserve'})));
 		} else {
 			this.recentMentions = filteredMessages.map((message) => new Message(message, {missingReactions: 'preserve'}));
 		}
+		this.forkKeepTold(told);
 		this.fetched = true;
 		this.hasMore = messages.length === MAX_MESSAGES_PER_CHANNEL;
 		this.isLoadingMore = false;
@@ -216,6 +234,8 @@ class MentionFeed {
 		if (GuildMatureContentAgree.shouldShowGate({channelId: channel.id, guildId: channel.guildId ?? null})) {
 			return;
 		}
+		// Fork: an answer can have brought a newer copy before the news that it was sent (tyne-chat/tyne#1412).
+		if (this.recentMentions.some((mention) => mention.id === message.id && forkIsOlderCopy(message, mention))) return;
 		const messageRecord = new Message(message, {missingReactions: 'preserve'});
 		this.recentMentions = this.recentMentions.filter((recentMention) => recentMention.id !== messageRecord.id);
 		this.recentMentions.unshift(messageRecord);
@@ -225,6 +245,15 @@ class MentionFeed {
 		const index = this.recentMentions.findIndex((m) => m.id === messageId);
 		if (index === -1) return;
 		this.recentMentions[index] = this.recentMentions[index].withUpdates({});
+	}
+
+	// Fork: the mentions that the gateway has told of, and the answer lacks. The filters can be others than they were then.
+	private forkKeepTold(told: ReadonlyArray<Message>): void {
+		const wanted = told.filter((message) => {
+			const channel = Channels.getChannel(message.channelId);
+			return channel !== undefined && this.isMessageIncludedByFilters(message, channel);
+		});
+		if (wanted.length > 0) this.recentMentions = forkNewestFirst([...this.recentMentions, ...wanted]);
 	}
 }
 
