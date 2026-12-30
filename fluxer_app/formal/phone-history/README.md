@@ -50,18 +50,18 @@ had none of them.
 
 | Rule | In words | In the app (`lib/features/chat/`) |
 |---|---|---|
-| `placed`, tyne-chat/tyne#1425 | News goes to its place, or is left out where the window does not reach. | `utils/messages/fork_message_place.dart` |
-| `placedAside`, #1425 | The same for a window that is put away. | `providers/core/parked_windows.dart` |
+| `placed`, tyne-chat/tyne#1425, #1466 | News goes to its place, or is left out where the window does not reach. | `utils/messages/fork_message_place.dart` |
+| `placedAside`, #1425, #1466 | The same for a window that is put away. | `providers/core/parked_windows.dart` |
 | `dropsGone`, #1428 | What the phone knows to be deleted is neither shown nor stored. | `ForkMessageNews.withoutGone` and `isGone`; `MessageDao.upsertMessages` |
 | `joinsNews`, #1429 | News that belongs to a page goes into the window with it. | `ForkMessageNews.withTold`, in `providers/core/pagination.dart` |
 | `sparesNews`, #1429 | A page does not take what the phone was told of out of the database. | the same, in `data/message_repository.dart` |
 | `clearsAll`, #1430 | A page clears the database up to the message that it was asked from. | `_forkPruneToCursor`, there |
 | `ownSession`, #1430 | While online, only what this session has seen counts as known. | `data/fork_session_history.dart` |
-| `dropsOld`, #1430, #1436 | What was asked or heard in an earlier session does not mix with this one's. | `beganSince`, in `message_repository.dart` and `pagination.dart` |
+| `dropsOld`, #1430, #1436, #1464 | What was asked or heard in an earlier session does not mix with this one's. | `beganSince`, in `message_repository.dart` and `pagination.dart`; `RealtimeSync.forkIsOfEarlierSession` |
 | `liftsBan`, #1430 | News of a message, or a new session, ends its ban from the database. | `MessageDao.forkHearCreated`, `forkBeginSession` |
 | `writesFirst`, #1431 | What the phone has heard is written before the database is read. | `Pagination.forkWriteNews` |
-| `lastAtOnce`, #1431 | The channel's last message counts at once, not when it is written. | `channelLastMessagePointer` in `pagination.dart` |
-| `backKnown`, #1432 | The last message's id goes back only over a stretch that is known. | `ForkSessionHistory.lostLast` and `lastId` |
+| `lastAtOnce`, #1431, #1463 | The channel's last message counts at once, not when it is written. | `MessageDao.forkLastId`, which lists, news and read marks all ask |
+| `backKnown`, #1432 | The last message's id goes back only over a stretch that is known. | `ForkSessionHistory.lostLast` and `lastId`, asked by `MessageDao.forkLastId` |
 | `refills`, #1433 | A list that runs empty though the channel is not asks for a page. | `providers/core/fork_refill.dart` |
 | `seesStart`, #1435 | A reload of the window sees that there is something above it. | `providers/core/message_sync.dart` |
 
@@ -115,16 +115,18 @@ fluxer_app/formal/phone-history/run.sh runs ../tyne-mobile/build/phone.txt
 `HISTORY_OFTEN=leave=8,session=0` makes some steps likelier or leaves them out; the test lists their names. A line of
 a recording is
 
-    hearCreate 7, store 0 | open moreAbove | 3 4 5 7
+    hearCreate 7 5, store 0 | open moreAbove | 3 4 5 7
 
 The phone heard of message 7, and the page of request 0 went into the database. After that the channel is open, the
 app says that older messages come before, and it shows 3, 4, 5 and 7. A line without a step is something that the
-model does not know. `stale` means that the window still has to be checked, `closed` that another channel is open.
+model does not know. `stale` means that the window still has to be checked, `closed` that another channel is open, and
+`waits` that the app is in the background, where news reaches the window only once the app is back: Flutter draws no
+frames there.
 
 | Step | |
 |---|---|
 | `post 7`, `delete 7` | on the server |
-| `hearCreate 7`, `hearDelete 7` | the gateway tells the phone |
+| `hearCreate 7 5`, `hearDelete 7` | the gateway tells the phone. Until then it took 5 for the channel's last message, or knew of `none`; older recordings do not say |
 | `write` | all news that waits for the database goes there |
 | `newSession 7` | the connection was lost and a new session begins; the channel's last message is 7 |
 | `ask 0 older 3`, `ask 0 newer 7`, `ask 0 latest`, `ask 0 around`, `ask 0 check` | the app asks for a page; `check` is a reload of the window |
@@ -163,7 +165,9 @@ Either the app or the model is wrong: "When the model refuses a run" in `../READ
 
 So most of these runs never come to the order in which a rule matters, and a rule that no run needed is not shown to be
 of no use: its question in `questions.txt` finds what goes wrong without it. The rules that are not in the table were not
-tried.
+tried in this way. Ordinary tests are to notice each of them
+(`test/features/chat/providers/core/chat_view_model_rules_fork_test.dart` in tyne-mobile, whose groups have the rules'
+names): "Take each rule out, one place at a time" in `docs/formal-verification.md`.
 
 `recorded/` has a few of the runs, for `run.sh examples`: those in `phone.txt` must be allowed, and those in
 `phone-before.txt`, one for each rule that a run was refused for, refused.
@@ -221,3 +225,14 @@ again in what this model takes for granted:
   place.
 - tyne-chat/tyne#1462: here every page is read by the server after it was asked for. The app gave a page that was on its
   way already to a second load that asked the same, and that one took it for newer than it was.
+
+**Asking of each rule whether a test notices that it is gone led to three more.** Each breaks a rule of this model, but no
+run had come to it, or the recording did not show it:
+
+- tyne-chat/tyne#1463, `lastAtOnce`: when news came, the app asked the database for the channel's last message, which did
+  not have all the phone had been told of. The recordings did not say what the app took for the last one, so nothing was
+  refused. Now they do, and four more runs showed the same with a message that was deleted before it was written.
+- tyne-chat/tyne#1464, `dropsOld`: in the background news waits until the reader comes back, and then the app took it for
+  news of the new session. The recorder had always let the app draw a frame after each event.
+- tyne-chat/tyne#1466, `placed`: a list that lacks messages at its end took the second of two that came at once. A
+  recorded run was refused for it, as soon as the recordings had the last message and the background.
