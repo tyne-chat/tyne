@@ -196,6 +196,11 @@ How to get there, and what went wrong for us on the way:
   happens become one in the recording, which leaves about twenty, and nothing in the model can tell them apart.
 - **Let the recorder's steps be as free as the model's.** What the recorder never does is not compared. Count how often each
   kind of step was recorded.
+- **Let a recording say what the code believes, too, and not only what it shows.** A wrong belief can take one more step to
+  reach the screen, which no run happened to take. The phone app forgot for a moment which message was the channel's last
+  one, and thousands of recorded runs passed (tyne-chat/tyne#1463). Now each piece of news notes what the app took for the
+  last message, and 7 of the first 272 such runs were refused: five showed two small gaps in the app, and for two the
+  model lacked steps.
 - **A refused run is a question, not a bug report.** Either the code or the model is wrong, and the first time it is
   usually the model or the recorder. Ask it also when nothing was wrong on the screen: one such run of the phone app,
   of a thousand, went by something that the model does not allow, and a test with that lost a message
@@ -242,6 +247,19 @@ How to get there, and what went wrong for us on the way:
   showed refusals that the real code retries. The test goes in the ordinary suite, where it runs every night.
 - **A pass proves nothing until the check has found a bug that you know.** Take a fix out, or break the code on
   purpose, and see that it fails. Our own programs and recorders were often wrong at first.
+- **Take each rule out, one place at a time, and see whether an ordinary test fails.** A rule of the model is often several
+  lines in the app, each in a place of its own. For the phone's chat a script made a copy of the app without each of 37
+  such places. Every rule was proved by then, thousands of runs had passed, and still no ordinary test noticed 18 of them.
+  For each of those, write the test that fails without it. If there is none, another place does the same work: take out both,
+  and say so where the code is. The search itself found tyne-chat/tyne#1463 and tyne-chat/tyne#1464.
+- **Do not let the test setup be kinder than the real thing.** Ours drew a frame after every piece of news. A phone in the
+  background draws none, so there the news waits, and could be taken for news of the next session (tyne-chat/tyne#1464).
+- **Let something happen at every step, not at a random one.** For the phone's loads a scratch test let one event happen
+  right before the first callback of a load, then before the second, and so on: some loads have fifty steps, others more
+  than six hundred, and there were about twenty kinds of events. That says "nowhere" instead of "not in these runs", and
+  found tyne-chat/tyne#1464. In Dart, run the load in a zone whose `ZoneSpecification` counts `run`, `runUnary` and
+  `runBinary`. Let the test fail if it stops before the load does: ours gave up at 600 steps without a word, and we took
+  that for the end.
 - **And it can go blind later.** For four days the recordings of the simulated gateway lacked the events, and every
   comparison with the model passed (tyne-chat/tyne#1458). A check of recordings has to fail when they lack what each of
   them must have.
