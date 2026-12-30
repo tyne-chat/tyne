@@ -178,7 +178,9 @@ closes these gaps (tyne-chat/tyne#905):
 - A session handed over before it has rejoined a community that moved just before it arrives without that
   one, and tells the client that it is unavailable: the client throws it away and loads it again. So
   `session/manager/transfer.gleam` waits until the sessions it is about to move are back in, 2.5 s at the
-  most (`fork/rejoined_first.gleam`, tyne-chat/tyne#1378).
+  most (`fork/rejoined_first.gleam`, tyne-chat/tyne#1378). A drain that starts during that wait makes all
+  the others movable too, so it looks again after each wait and moves only sessions it has waited for
+  (tyne-chat/tyne#1470).
 - A session answers a RESUME through a process of its own, so its `Moved` can overtake that answer. The
   client's socket keeps it until it has the session (`moved_too_soon` in `gateway/socket.gleam`); dropped,
   the client was told a second later that its session is gone (tyne-chat/tyne#1379).
