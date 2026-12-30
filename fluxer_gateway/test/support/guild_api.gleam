@@ -14,6 +14,9 @@ import gleam/result
 import support/api_breaker
 import support/fake_http
 
+// Fork imports.
+import support/fork_watched
+
 pub type FakeApi {
   FakeApi(store: Subject(StoreMessage), url: String, route: fake_http.Route)
 }
@@ -60,8 +63,8 @@ pub fn with_api_for(within_ms: Int, body: fn(FakeApi) -> Nil) -> Nil {
       settings.Settings(..previous, api_rpc_endpoint: Some(api.url)),
     )
   let _ = api_breaker.reset()
-  let pid = process.spawn_unlinked(fn() { body(api) })
-  let monitor = process.monitor(pid)
+  // Fork: watched from its start (tyne-chat/tyne#1474).
+  let #(pid, monitor) = fork_watched.spawn(fn() { body(api) })
   let down =
     process.new_selector()
     |> process.select_specific_monitor(monitor, fn(down) { down.reason })
