@@ -62,7 +62,13 @@ async function runMentionFetch(label: string, options: MentionFetchOptions = {})
 }
 
 export async function fetch(): Promise<Array<Message>> {
-	return runMentionFetch('Fetching recent mentions');
+	const request = runMentionFetch('Fetching recent mentions');
+	// Fork: if this is still the last question and its answer was dropped, a new session began meanwhile, and nobody has asked
+	// since (tyne-chat/tyne#1412).
+	const {forkAsked} = MentionFeed;
+	const mentions = await request;
+	if (!MentionFeed.fetched && MentionFeed.forkAsked === forkAsked) return fetch();
+	return mentions;
 }
 
 export async function loadMore(): Promise<Array<Message>> {
