@@ -15,6 +15,10 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {Message} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
+// Fork imports.
+
+import {forkAskPins} from '@app/features/messaging/state/ForkAnsweredLists';
+
 interface ApiErrorBody {
 	code?: string;
 	message?: string;
@@ -79,7 +83,10 @@ function handlePinsFetchSuccess(channelId: string, payload: ChannelPinsPayload):
 }
 
 async function fetchPinsPage(channelId: string, before?: string): Promise<Array<Message>> {
-	const payload = await requestChannelPins(channelId, before);
+	// Fork: the answer is a picture of the past (tyne-chat/tyne#1412).
+	const isLoading = () => ChannelPins.getIsLoading(channelId);
+	const payload = await forkAskPins(channelId, isLoading, () => requestChannelPins(channelId, before));
+	if (payload === null) return [];
 	return handlePinsFetchSuccess(channelId, payload);
 }
 

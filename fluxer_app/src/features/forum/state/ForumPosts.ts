@@ -26,6 +26,11 @@ import type {ThreadMemberResponse} from '@fluxer/schema/src/domains/channel/Thre
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 
+// Fork imports.
+
+import {forkCaughtUpPosts, forkNewestCopy} from '@app/features/messaging/state/ForkAnsweredLists';
+import {forkIsOlderCopy, forkNewsMark, forkSessionBeganSince} from '@app/features/messaging/state/ForkMessageNews';
+
 const logger = new Logger('ForumPosts');
 
 const FORUM_SEARCH_DEBOUNCE_MS = 300;
@@ -305,12 +310,14 @@ class ForumPosts {
 	}
 
 	setFirstMessage(message: WireMessage): void {
-		this.firstMessages.set(message.channel_id, message);
+		// Fork: the gateway can have told of a newer copy first (tyne-chat/tyne#1412).
+		this.firstMessages.set(message.channel_id, forkNewestCopy(message, 0));
 	}
 
 	handleMessageUpdate(message: Partial<WireMessage> & {id: string}): void {
 		if (message.id !== message.channel_id) return;
 		const existing = this.firstMessages.get(message.id);
+		if (forkIsOlderCopy(message, existing)) return; // Fork: as Message.withUpdates (tyne-chat/tyne#1404).
 		if (existing) this.firstMessages.set(message.id, {...existing, ...message});
 	}
 
@@ -367,7 +374,8 @@ class ForumPosts {
 		this.retryTimers.clear();
 		this.searchTimers.clear();
 		this.retryAttempts.clear();
-		this.generations.clear();
+		// Fork: they go on counting, so that a request from before is never taken for a later one (tyne-chat/tyne#1412).
+		for (const [key, generation] of this.generations) this.generations.set(key, generation + 1);
 		this.requestedPostData.clear();
 		this.pendingPostData.clear();
 		this.lists.clear();
@@ -421,6 +429,7 @@ class ForumPosts {
 			tagSetting: getDefaultTagSetting(forum),
 			offset: append ? current.ids.length : 0,
 		});
+		const asked = forkNewsMark();
 		try {
 			const asOf = SavedMessageState.beginRead();
 			const response = await http.get<ThreadSearchResponseBody | SearchNotReadyBody>(path);
@@ -429,7 +438,7 @@ class ForumPosts {
 				this.scheduleRetry(forum.id, kind, append, base, (response.body as SearchNotReadyBody | null)?.retry_after);
 				return;
 			}
-			const body = response.body as ThreadSearchResponseBody;
+			const body = forkCaughtUpPosts(response.body as ThreadSearchResponseBody, asked);
 			runInAction(() => {
 				this.retryAttempts.delete(key);
 				const ids = this.ingestSearch(forum, {
@@ -478,12 +487,13 @@ class ForumPosts {
 		const before = lastId ? Channels.getChannel(lastId)?.threadMetadata?.archive_timestamp : undefined;
 		const query: Record<string, string> = {limit: String(THREAD_SEARCH_MAX_LIMIT)};
 		if (before) query.before = before;
+		const asked = forkNewsMark();
 		try {
 			const response = await http.get<ThreadSearchResponseBody>(Endpoints.CHANNEL_THREADS_ARCHIVED_PUBLIC(forum.id), {
 				query,
 			});
 			if (this.generations.get(key) !== generation) return;
-			const body = response.body;
+			const body = response.body && forkCaughtUpPosts(response.body, asked);
 			runInAction(() => {
 				const ids = body ? this.ingestSearch(forum, body) : [];
 				this.lists.set(key, {
@@ -573,20 +583,24 @@ class ForumPosts {
 	}
 
 	private async fetchPostData(forum: Channel, threadIds: Array<string>): Promise<void> {
+		const asked = forkNewsMark();
 		try {
 			const asOf = SavedMessageState.beginRead();
 			const response = await http.post<PostDataResponseBody>(Endpoints.CHANNEL_POST_DATA(forum.id), {
 				body: {thread_ids: threadIds},
 				query: SavedMessageState.readQuery,
 			});
+			if (forkSessionBeganSince(asked)) return; // Fork: this session asks for them itself (tyne-chat/tyne#1412).
 			runInAction(() => {
 				for (const threadId of threadIds) {
 					if (!this.requestedPostData.has(threadId)) continue;
 					const firstMessage = response.body?.threads?.[threadId]?.first_message ?? null;
-					this.firstMessages.set(threadId, firstMessage && SavedMessageState.takeMessage(asOf, firstMessage));
+					const answered = firstMessage && SavedMessageState.takeMessage(asOf, firstMessage);
+					this.firstMessages.set(threadId, answered && forkNewestCopy(answered, asked));
 				}
 			});
 		} catch (error) {
+			if (forkSessionBeganSince(asked)) return;
 			for (const threadId of threadIds) this.requestedPostData.delete(threadId);
 			logger.warn(`Failed to load post data for forum ${forum.id}`, error);
 		}
