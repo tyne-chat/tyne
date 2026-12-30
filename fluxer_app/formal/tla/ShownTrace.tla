@@ -37,6 +37,8 @@ TraceNext ==
   /\ Step(Lines[next])
   /\ opened' = Lines[next].open
   /\ opened' => Seen' = Lines[next].seen
+  \* The phone's recordings also say what the database has; those from before 2026-12-30 do not.
+  /\ "stored" \in DOMAIN Lines[next] => store' = Lines[next].stored
   /\ next' = next + 1 /\ UNCHANGED t
 
 \* Prints how far each trace gets, and where the app came to rest with something wrong on its screen.
