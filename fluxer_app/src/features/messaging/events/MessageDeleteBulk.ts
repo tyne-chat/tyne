@@ -15,7 +15,9 @@ import Notification from '@app/features/ui/state/Notification';
 
 // Fork imports.
 
+import ChannelPins from '@app/features/channel/state/ChannelPins';
 import {forkRememberDeletedMessages} from '@app/features/messaging/state/ForkMessageNews';
+import MentionFeed from '@app/features/notification/state/MentionFeed';
 
 interface MessageDeleteBulkPayload {
 	channel_id: string;
@@ -25,6 +27,9 @@ interface MessageDeleteBulkPayload {
 export function handleMessageDeleteBulk(data: MessageDeleteBulkPayload, _context: GatewayHandlerContext): void {
 	// Fork: no late answer or page brings a deleted message back (tyne-chat/tyne#1287, #1403).
 	forkRememberDeletedMessages(data.channel_id, data.ids);
+	// Fork: they leave the lists of pins and mentions, as a single one does (tyne-chat/tyne#1480).
+	for (const id of data.ids) ChannelPins.handleMessageDelete(data.channel_id, id);
+	MentionFeed.handleMessagesDelete(data.ids);
 	Messages.handleMessageDeleteBulk({channelId: data.channel_id, ids: data.ids});
 	SavedMessageState.handleMessagesDelete(data.ids);
 	BookmarkCommands.markMessagesGone(data.ids);
