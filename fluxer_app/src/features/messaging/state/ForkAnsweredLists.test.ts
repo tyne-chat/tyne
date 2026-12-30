@@ -16,6 +16,7 @@ import {
 	handleChannelPinsUpdate,
 	handleMessageCreate,
 	handleMessageDelete,
+	handleMessageDeleteBulk,
 	handleMessageUpdate,
 	handleRecentMentionDelete,
 	ME,
@@ -47,6 +48,8 @@ function wire(name: string, version: number | null, extra: Record<string, unknow
 const create = (message: WireMessage) => handleMessageCreate(message, context);
 const update = (message: WireMessage) => handleMessageUpdate(message, context);
 const remove = (name: string) => handleMessageDelete({id: idOf(name), channel_id: CHANNEL}, context);
+const removeMany = (...names: Array<string>) =>
+	handleMessageDeleteBulk({channel_id: CHANNEL, ids: names.map(idOf)}, context);
 
 /** The versions of a server that sends them, and of one that does not (Fluxer's, or an older Tyne). */
 const SERVERS: ReadonlyArray<[string, (version: number) => number | null]> = [
@@ -147,6 +150,12 @@ describe.each(SERVERS)('pins, %s', (_name, v) => {
 		await land(anew, [pin('a', 3)]);
 		await land(old, [pin('b', 1), pin('a', 1)]);
 		expect(shown()).toEqual(['a: copy 3']);
+	});
+
+	it('lose the messages of a bulk deletion', async () => {
+		await land(await ask(), [pin('b', 1), pin('a', 1)]);
+		removeMany('b');
+		expect(shown()).toEqual(['a: copy 1']);
 	});
 });
 
@@ -319,6 +328,12 @@ describe.each(SERVERS)('mentions, %s', (_name, v) => {
 		asked.call.fail();
 		await expect(asked.done).rejects.toThrow('offline');
 		expect(net.calls).toHaveLength(0);
+	});
+
+	it('lose the messages of a bulk deletion', async () => {
+		await land(await ask(), [mention('b', 1), mention('a', 1)]);
+		removeMany('b');
+		expect(shown()).toEqual(['a: copy 1']);
 	});
 });
 
