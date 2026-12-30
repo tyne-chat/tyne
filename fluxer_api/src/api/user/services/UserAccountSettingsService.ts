@@ -323,7 +323,7 @@ export class UserAccountSettingsService {
 		if (data.synced_preferences !== undefined) {
 			if (
 				data.synced_preferences_base_hash !== undefined &&
-				data.synced_preferences_base_hash !== hashSyncedPreferencesSnapshot(currentSettings.syncedPreferences)
+				data.synced_preferences_base_hash !== hashSyncedPreferencesAsSent(currentSettings.syncedPreferences)
 			) {
 				throw new SyncedPreferencesConflictError();
 			}
@@ -631,6 +631,12 @@ export class UserAccountSettingsService {
 
 function hashSyncedPreferencesSnapshot(stored: string): string {
 	return createHash('sha256').update(Buffer.from(stored, 'base64')).digest('hex');
+}
+
+// Fork: the hash of the blob as clients get it, without the retired fields (UserMappers.ts): that is what they send
+// back as the base. Against the stored blob, an account that still has such fields got a conflict on every save.
+function hashSyncedPreferencesAsSent(stored: string): string {
+	return hashSyncedPreferencesSnapshot(dropRetiredSyncedPreferenceFields(stored) ?? '');
 }
 
 function dropLegacyFavoriteGifs(preferences: SyncedPreferences): void {
