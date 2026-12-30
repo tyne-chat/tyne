@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export const STANDALONE_ROUTE_PREFIXES: ReadonlyArray<string> = [
+	// Fork: the download page (features/app_download/routes/AppDownloadRoute.tsx).
+	'/download',
 	'/login',
 	'/register',
 	'/forgot',
