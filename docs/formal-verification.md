@@ -260,6 +260,11 @@ How to get there, and what went wrong for us on the way:
   found tyne-chat/tyne#1464. In Dart, run the load in a zone whose `ZoneSpecification` counts `run`, `runUnary` and
   `runBinary`. Let the test fail if it stops before the load does: ours gave up at 600 steps without a word, and we took
   that for the end.
+- **Go through the model's variables, and ask of each which property looks at it, and which recording shows it.** The
+  model of a message on the screen has a variable for the phone's database. No property looked at that, no recorded run
+  said what was in it, and the recorder had an imitation of the handler that writes it. The model was wrong about it in
+  five places, its README mentioned in passing that a pin can bring a deleted message back there, and millions of states
+  and thousands of runs passed. With one property that looks, TLC showed the bug in seconds (tyne-chat/tyne#1475).
 - **And it can go blind later.** For four days the recordings of the simulated gateway lacked the events, and every
   comparison with the model passed (tyne-chat/tyne#1458). A check of recordings has to fail when they lack what each of
   them must have.

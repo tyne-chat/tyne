@@ -5,7 +5,7 @@
 # (README.md). Needs Docker; every step runs in a container with a memory and a time limit.
 #
 #   run.sh tla [configuration...]   the model and the recorded examples, under a minute; without the long ones
-#   run.sh tla long                 those, about four minutes
+#   run.sh tla long                 those, about seven minutes
 #   run.sh runs file...             does the model allow these recorded runs?
 #   run.sh story configuration      the steps that lead to that configuration's failure, one line each
 #
