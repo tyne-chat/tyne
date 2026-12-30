@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {createHash} from 'node:crypto';
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
 import {withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import {dropRetiredSyncedPreferenceFields} from '@app/api/persona/RetiredSyncedPreferenceFields';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
+import {HTTP_STATUS} from '@app/api/test/TestConstants';
+import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {fetchUserSettings, updateUserSettings} from '@app/api/user/tests/UserTestUtils';
 import {create} from '@bufbuild/protobuf';
@@ -160,6 +163,11 @@ describe('dropRetiredSyncedPreferenceFields: the old mobile doubles in accessibi
 	});
 });
 
+// What clients send with a save: the hash of the blob they last got.
+function baseHash(encoded: string): string {
+	return createHash('sha256').update(Buffer.from(encoded, 'base64')).digest('hex');
+}
+
 // A save stores the blob re-encoded in the schema's order, with upstream's retired Fluxer HQ nagbar dismissed
 // (withRetiredNagbarsDismissed, fluxerapp/fluxer#4658): what upstream alone stores for `blob`.
 function asSaved(blob: string): string {
@@ -188,6 +196,25 @@ describe('saving and reading settings with the old mobile doubles', () => {
 		await users.upsertSettings({...settings!.toRow(), synced_preferences: old});
 		const {json} = await fetchUserSettings(harness, account.token);
 		expect(json.synced_preferences).toBe(cleaned);
+	});
+
+	test('a save over a blob stored before the fix compares its base with what the client was sent', async () => {
+		const account = await createTestAccount(harness);
+		const users = new UserRepository();
+		const settings = await users.findSettings(createUserID(BigInt(account.userId)));
+		await users.upsertSettings({...settings!.toRow(), synced_preferences: old});
+		const sent = await fetchUserSettings(harness, account.token);
+		const next = encodeSyncedPreferences(create(SyncedPreferencesSchema, {sanitizeUrls: false}));
+		const {json} = await updateUserSettings(harness, account.token, {
+			synced_preferences: next,
+			synced_preferences_base_hash: baseHash(sent.json.synced_preferences),
+		});
+		expect(json.synced_preferences).toBe(asSaved(next));
+		await createBuilder(harness, account.token)
+			.patch('/users/@me/settings')
+			.body({synced_preferences: old, synced_preferences_base_hash: baseHash(sent.json.synced_preferences)})
+			.expect(HTTP_STATUS.CONFLICT)
+			.execute();
 	});
 });
 
