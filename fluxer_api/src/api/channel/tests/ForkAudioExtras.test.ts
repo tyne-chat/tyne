@@ -211,6 +211,27 @@ describe('Audio attachments get a cover and a waveform (tyne-chat/tyne#873)', ()
 		expect(await storedWaveform(channelId, attachmentId)).toBeNull();
 	});
 
+	it('deletes them when an edit takes the audio out, and only then', async () => {
+		recordExtras(extrasResponse);
+		const {json, channelId, account} = await send('Spell.wav', AUDIO);
+		const attachmentId = json.attachments![0]!.id;
+		const edit = (body: Record<string, unknown>) =>
+			createBuilder(harness, account.token)
+				.patch(`/channels/${channelId}/messages/${json.id}`)
+				.body(body)
+				.expect(HTTP_STATUS.OK)
+				.execute();
+
+		await edit({content: 'listen again'});
+		await edit({attachments: [{id: attachmentId, title: 'A spell'}]});
+		expect(await storedCover(channelId, attachmentId)).not.toBeNull();
+		expect(await storedWaveform(channelId, attachmentId)).not.toBeNull();
+
+		await edit({content: 'never mind', attachments: []});
+		expect(await storedCover(channelId, attachmentId)).toBeNull();
+		expect(await storedWaveform(channelId, attachmentId)).toBeNull();
+	});
+
 	it('copies the cover and the stored waveform when the message is forwarded', async () => {
 		recordExtras(extrasResponse);
 		const {json, channelId, account, guildId} = await send('Spell.wav', AUDIO);
