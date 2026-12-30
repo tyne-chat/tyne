@@ -6,6 +6,9 @@ import gleam/dynamic.{type Dynamic}
 import gleam/erlang/process.{type Pid, type Subject}
 import gleam/option.{type Option, None, Some}
 
+// Fork imports.
+import support/fork_watched
+
 type ConfigKey {
   FluxerGatewayRolloutConfig
 }
@@ -34,9 +37,9 @@ pub fn with_platform_e2ee(body: fn() -> Nil) -> Nil {
   let guard = start_guard(previous)
   let _ = put_config(FluxerGatewayRolloutConfig, Some(config))
   assert rollout.voice_e2ee_scope() == rollout.PlatformWide
-  let worker = process.spawn_unlinked(body)
+  // Fork: watched from its start (tyne-chat/tyne#1474).
+  let #(worker, monitor) = fork_watched.spawn(body)
   process.send(guard, Watch(worker))
-  let monitor = process.monitor(worker)
   let reason =
     process.new_selector()
     |> process.select_specific_monitor(monitor, fn(down) {
