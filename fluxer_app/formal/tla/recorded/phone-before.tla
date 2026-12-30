@@ -3,6 +3,8 @@
 \* model: phone
 \* Runs of the phone app from before the fixes of 2026-12-28 (tyne-chat/tyne#1405).
 \* Each ended with something else on the screen than on the server.
+\* The last is the beginning of one from before tyne-chat/tyne#1475: an event about a change puts a message into the phone's
+\* database that is not there.
 EXTENDS Naturals
 Traces == <<
 <<
@@ -115,6 +117,15 @@ Traces == <<
   [o |-> "answer", r |-> 5, open |-> TRUE, seen |-> [v |-> 5, text |-> 1, there |-> TRUE]],
   [o |-> "hear", open |-> TRUE, seen |-> [v |-> 4, text |-> 1, there |-> TRUE]],
   [o |-> "hear", open |-> TRUE, seen |-> [v |-> 5, text |-> 1, there |-> TRUE]],
-  [o |-> "hear", open |-> TRUE, seen |-> [v |-> 2, text |-> 1, there |-> TRUE]]>>
+  [o |-> "hear", open |-> TRUE, seen |-> [v |-> 2, text |-> 1, there |-> TRUE]]>>,
+<<
+  [o |-> "break", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "change", k |-> "send", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "reread", v |-> 1, open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "announce", v |-> 1, open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "reconnect", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "change", k |-> "embed", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "change", k |-> "embed", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 0, text |-> 0, there |-> FALSE]],
+  [o |-> "hear", open |-> FALSE, seen |-> [v |-> 0, text |-> 0, there |-> FALSE], stored |-> [v |-> 2, text |-> 1, there |-> TRUE]]>>
 >>
 ====
