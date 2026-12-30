@@ -430,13 +430,11 @@ fn hand_off(target: Node, ref: session.SessionRef) -> Bool {
   }
 }
 
-// Fork: the sessions, once those that are to move are back in the communities
+// Fork: the sessions that are to move, once they are back in the communities
 // that moved before them (fork/rejoined_first.gleam).
 fn once_rejoined(nodes: List(Node)) -> List(session.SessionRef) {
-  registry.all()
-  |> list.filter(fn(ref) {
+  use <- rejoined_first.settled
+  list.filter(registry.all(), fn(ref) {
     result.is_ok(target_for(session.session_id_to_string(ref.id), nodes))
   })
-  |> rejoined_first.await
-  registry.all()
 }
