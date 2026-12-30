@@ -11,7 +11,7 @@ the model allows it. So the model cannot drift from the apps, nor the apps from 
 
 ```bash
 fluxer_app/formal/run.sh tla                    # the model and the recorded examples, under a minute
-fluxer_app/formal/run.sh tla long               # the model with one more of everything, four minutes
+fluxer_app/formal/run.sh tla long               # the model with one more of everything, seven minutes
 fluxer_app/formal/run.sh tla before-1402        # one configuration
 fluxer_app/formal/run.sh story before-1402      # the steps that led to its failure, one line each
 fluxer_app/formal/run.sh runs file...           # does the model allow these recorded runs?
@@ -29,9 +29,10 @@ For a first look, read the header of `Shown.tla`, `VARIABLES`, "What the phone d
 | Property | Kind | In words |
 |---|---|---|
 | `SettledRight` | safety | Once nothing is on its way any more, the app shows what the server has. |
+| `KeptRight` | safety | Then the phone's database has what the server has, too. It is what a restarted app shows first. |
 | `StaysDeleted` | safety, of a step | A message that was deleted, and has left the screen, does not come back. |
 | `NeverOlder` | safety, of a step | A newer copy never gives way to an older one, not even for a moment. |
-| `EndsRight` | liveness | Whatever happens, in the end the app shows what the server has, and goes on doing so. |
+| `EndsRight` | liveness | Whatever happens, in the end the app shows and keeps what the server has, and goes on doing so. |
 
 What an app does with news is a rule, and the rules are switches, so that a fix can be taken out again. Below, the first
 value is what the apps do. "Which copy of a message is newer" in the guides of both apps says it in words
@@ -43,6 +44,7 @@ value is what the apps do. "Which copy of a message is newer" in the guides of b
 | `AnswerRule` | `version`; `same edit`, `always` | `Answered` | `forkHandleSendAnswer`, `Message.withUpdates` | `forkSettleEdit`, `MessageRepository` |
 | `PageRule` | `version`; `replay`, `replace` | `Paged` | `forkWithoutDeletedMessages`, `forkNewsForPage` | `_forkCatchUpPage` |
 | `OwnEdits` | `on top`; `mixed in` | `Mixed`, `LayMine` | no such thing | `ForkOwnEdits` |
+| `Adds` | nothing; `edit`, `update` | `StoredAnswer`, `StoredEvent` | no such thing: it has no database | `forkUpsertMessagesIfAllowed`, `forkUpdateMessage` |
 | `LateSend` | `asks`; `shown` | `Doubtful` | no such thing: `forkHandleSendAnswer` leaves it to the page | `ForkOvertakenSends` |
 
 Each `tla/*.cfg` is one question. Its first line is the expected result: `pass`, or the property that must fail.
@@ -66,13 +68,13 @@ text, and whether it exists. In a story that is `v3(text 2)`, and `-` is no mess
 | Recorded | By | What is played |
 |---|---|---|
 | the web app's event handlers, commands, send queue and message store | `src/features/messaging/state/ForkShownRuns.test.ts` | the server, by the test |
-| the phone app's view model, repository and database | tyne-mobile, `test/features/chat/providers/core/chat_view_model_shown_runs_fork_test.dart` | the server, by the test |
+| the phone app's gateway handler, view model, repository and database | tyne-mobile, `test/features/chat/providers/core/chat_view_model_shown_runs_fork_test.dart` | the server, by the test |
 | the real server and the real web app in a browser | the maintainers' `scripts/record_message_runs.mjs`, against their dev stack | nothing |
 | examples of all three, in `tla/recorded/` | the same | |
 
 The first two are ordinary tests. They let everything that can happen to one message happen in a random order, and fail
 when the app comes to rest with something else on the screen than the server has. With `SHOWN_OUT` they also write every
-step down, in the model's words, with what the app showed after it:
+step down, in the model's words, with what the app showed after it and what the phone's database had:
 
 ```bash
 # In the dev container, in fluxer_app; two thousand runs take a second.
@@ -129,8 +131,16 @@ Either the app or the model is wrong. Say what the model would have shown there,
 | `PageRule = "replace"` | 340 | 146 | 13 |
 | `OwnEdits = "mixed in"` | | 187 | |
 | `LateSend = "shown"` | | 42 | |
+| `Adds = {"update"}` (2026-12-30, like the next) | | 27 | |
+| `Adds = {"edit"}` | | none; 1 in each of four other thousands | |
 
-So a few hundred phone runs may miss a small difference. Record a thousand after a change.
+So a few hundred phone runs may miss a small difference. Record a thousand after a change to a rule, and a few thousand,
+with other seeds, after one to what the database takes. If a rule can be taken out of the model and no recording is
+refused, read the app's code for it again: one of those rules was wrong.
+
+**And the runs themselves may never get to the bug.** In 27 of a thousand runs the phone before tyne-chat/tyne#1475
+stored a message that the rule keeps out, and yet all thousand ended with the right thing stored. The model tries every
+order, and needed seconds.
 
 **All runs allowed can also mean that what you changed never happened in them.** For tyne-chat/tyne#1413 the first thousand runs were
 allowed although the recorder had missed the phone's new question in every one. Count the steps you care about, and
@@ -162,11 +172,12 @@ kind of step in them, and copy the header.
   cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
   deleted meanwhile is back until the next reload.
 - Lists with requests of their own (pins, search results, mentions, saved messages) are not in it (tyne-chat/tyne#1412),
-  nor is the end of a call (tyne-chat/tyne#1414).
+  though on the phone their answers go into the same database. Nor is the end of a call (tyne-chat/tyne#1414).
 - That the model passes is about its rules, at these sizes. That recorded runs fit is about those runs. Neither is a
   proof about the code.
 - The apps are recorded below the screen: the web app's message store and the phone's view model. Only the browser's runs
-  look at the page.
+  look at the page. And the recorded phone stores each new message at once, where the app collects them for a moment
+  (`MessageWriteBatcher`).
 
 ## What it found
 
@@ -175,5 +186,10 @@ answers, pages and announcements that undo newer news. Recording the real code, 
 showed tyne-chat/tyne#1406 to tyne-chat/tyne#1411, and more than a dozen things that the model had wrong. The first recording
 of the repaired phone app had 476 of 1,000 runs refused: one mistake in the comparison, three in the model, and five in the
 repair itself. Then the model refused the first idea for tyne-chat/tyne#1413 before it was written: "ask only if the database
-does not have the message" fails when a pin is announced after the deletion, which stores the message again.
+does not have the message" fails when a pin is announced after the deletion, which stored the message again then.
 tyne-chat/tyne#1412 and tyne-chat/tyne#1414 are open.
+
+That last remark was a bug of its own, and stood here for two days before anybody asked. No property looked at the
+phone's database, no recording wrote down what was in it, and the recorder had an imitation of the phone's gateway handler.
+With `KeptRight`, TLC showed tyne-chat/tyne#1475 in seconds. Recordings that say what is stored, and one more look at the
+app's code, showed five things that the model had wrong about the database.
