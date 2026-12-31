@@ -76,8 +76,7 @@ fuzz_target!(init: heap::watch(), |data: &[u8]| -> Corpus {
         return Corpus::Keep;
     };
     let (trial, peak) = heap::peak_of(|| job.run(input, &limits, memory, BUDGET));
-    // The input is the fuzzer's own here.
-    let reserved = trial.reserved.saturating_sub(memory.input);
+    let reserved = trial.reserved;
     let over = peak > reserved + SLACK;
     let refused = trial.output.as_ref().err();
     assert!(

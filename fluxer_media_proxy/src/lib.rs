@@ -48,3 +48,5 @@ pub use server::run;
 mod fork_user_agent;
 // Fork: finished renditions of image assets, kept on disk (tyne-chat/tyne#1096).
 mod fork_rendition_store;
+// Fork: files that are worked on, kept on disk if they are large (tyne-chat/tyne#885).
+mod fork_disk_input;

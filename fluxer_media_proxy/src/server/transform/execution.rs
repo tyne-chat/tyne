@@ -89,8 +89,7 @@ pub(in crate::server) async fn run_video_transform(
     let media_limits = runtime.limits();
     // Fork: a job that grows (tyne-chat/tyne#885).
     let cost_data = data.clone();
-    let cost =
-        move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Still(quality));
+    let cost = move || media_process::av_job_cost(&cost_data, AvWork::Still(quality));
     let timed = runtime
         .tasks()
         .run_native(
@@ -128,9 +127,9 @@ pub(in crate::server) fn coalesced_work_result<T>(result: anyhow::Result<T>) -> 
         return result;
     };
     let retyped = match error.downcast_ref::<TimedSemaphoreError>() {
-        Some(TimedSemaphoreError::QueueFull | TimedSemaphoreError::RequestTimeout) => {
-            CoalescerError::RequestTimeout
-        }
+        // Fork: a full line is a reason to come back soon, not a timeout (tyne-chat/tyne#885).
+        Some(TimedSemaphoreError::QueueFull) => CoalescerError::Overloaded,
+        Some(TimedSemaphoreError::RequestTimeout) => CoalescerError::RequestTimeout,
         Some(TimedSemaphoreError::Closed) => CoalescerError::Unavailable,
         None => return Err(error),
     };

@@ -2,15 +2,12 @@
 
 use crate::{
     byte_budget::ByteBudget,
-    byte_cache::ByteCacheSettings,
     config::Config,
-    constants,
     http_client::{self, HTTPClientOptions},
     image_transform::AnimationLimits,
     media_limits::MediaLimits,
     metrics,
     nsfw::NSFWClient,
-    response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX,
     server::{
         attachment_signature::WouldDenyLog,
         external::{
@@ -23,6 +20,11 @@ use crate::{
     storage::Store,
 };
 use std::sync::Arc;
+
+// Fork imports.
+use crate::server::{
+    fork_inputs::ForkInputs, fork_memory_plan::MemoryPlan, transform::process_memory_limit_bytes,
+};
 
 pub(in crate::server) struct AppState {
     pub(in crate::server) cfg: Config,
@@ -41,10 +43,14 @@ pub(in crate::server) struct MediaRuntime {
     external_hints: ExternalHintCache,
     external_failures: ExternalFailureCache,
     transforms: TransformRuntime,
+    // Fork: the files that requests work on (server/fork_inputs.rs).
+    fork_inputs: ForkInputs,
 }
 
 impl AppState {
     pub(in crate::server) fn try_new(cfg: Config) -> anyhow::Result<Self> {
+        // Fork: within the memory there is (server/fork_memory_plan.rs).
+        let cfg = MemoryPlan::new(process_memory_limit_bytes()).hold(cfg);
         let metrics = Arc::new(metrics::Metrics::new());
         let socket_io_timeout = cfg.socket_io_timeout_ms;
         let store = Store::try_new(cfg.clone(), metrics.storage(), metrics.http_client())?;
@@ -91,19 +97,16 @@ impl MediaRuntime {
         nsfw: NSFWClient,
         external_client: http_client::HttpClient,
     ) -> anyhow::Result<Self> {
+        // Fork: one share of the memory for all files (server/fork_memory_plan.rs).
+        let plan = MemoryPlan::new(process_memory_limit_bytes());
+        let fork_inputs = plan.inputs(cfg);
         Ok(Self {
             nsfw,
             external_client,
-            external_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
-            stored_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
-            stored_sources: SourceCache::new(
-                ByteCacheSettings::clamped(
-                    cfg.media.transform_cache_capacity_bytes,
-                    cfg.media.transform_cache_max_entry_bytes,
-                    cfg.media.transform_cache_ttl_ms,
-                ),
-                metrics.source_cache(),
-            ),
+            external_buffer_bytes: fork_inputs.public().clone(),
+            stored_buffer_bytes: fork_inputs.public().clone(),
+            fork_inputs,
+            stored_sources: SourceCache::new(plan.source_cache(cfg), metrics.source_cache()),
             external_hints: new_external_hint_cache(cfg),
             external_failures: new_external_failure_cache(),
             transforms: TransformRuntime::new(cfg, metrics)?,
@@ -134,6 +137,10 @@ impl MediaRuntime {
         &self.stored_buffer_bytes
     }
 
+    pub(in crate::server) fn fork_inputs(&self) -> &ForkInputs {
+        &self.fork_inputs
+    }
+
     pub(in crate::server) fn stored_sources(&self) -> &SourceCache {
         &self.stored_sources
     }
@@ -149,15 +156,4 @@ impl MediaRuntime {
     pub(in crate::server) fn transforms(&self) -> &TransformRuntime {
         &self.transforms
     }
-}
-
-fn buffered_input_budget_bytes(cfg: &Config) -> usize {
-    let concurrent_inputs = cfg
-        .media
-        .max_native_transforms
-        .saturating_add(cfg.media.worker_queue_capacity)
-        .max(1);
-    constants::MAX_MEDIA_PROXY_BYTES
-        .saturating_mul(concurrent_inputs)
-        .saturating_add(RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX)
 }

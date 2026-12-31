@@ -7,8 +7,8 @@
 //!     --example fork_native_memory -- <still|metadata|image|animated|strip> FILE [WIDTH [HEIGHT]]`
 //!
 //! Prints one JSON line: `estimate` is what the job reserves before it starts, `reserved` what it
-//! had in the end, `peak` the growth of resident memory over what the process held before the job
-//! (the input included in all three), in bytes. `BUDGET_MIB` sets the budget it may grow within.
+//! had in the end, `peak` the growth of resident memory over what the process held before the job,
+//! which is its input too, in bytes. `BUDGET_MIB` sets the budget it may grow within.
 
 use fluxer_media_proxy::{
     constants::AssetExtension,
@@ -107,7 +107,7 @@ fn main() -> anyhow::Result<()> {
         }
     };
     std::fs::write("/proc/self/clear_refs", "5")?;
-    let before = status_bytes("VmRSS").saturating_sub(input.len());
+    let before = status_bytes("VmRSS");
     let Trial {
         reserved, output, ..
     } = trial.run(&input, &limits, memory, capacity);
@@ -132,7 +132,7 @@ fn main() -> anyhow::Result<()> {
             "job": job,
             "size": sizes,
             "input": input.len(),
-            "estimate": memory.total(),
+            "estimate": memory.reserved,
             "reserved": reserved,
             "peak": peak,
             "error": output.as_ref().err(),

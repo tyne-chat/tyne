@@ -8,6 +8,8 @@ use axum::{http::StatusCode, response::Response};
 
 #[derive(Debug)]
 pub(in crate::server) enum MediaFailure {
+    // Fork: it can be tried again in a moment (fork_busy.rs).
+    Busy,
     MediaInputUnsupportedType,
     MediaInputMissingField,
     MetadataBase64TooLarge,
@@ -33,6 +35,7 @@ pub(in crate::server) enum MediaFailure {
 impl MediaFailure {
     pub(in crate::server) fn code(&self) -> &'static str {
         match self {
+            Self::Busy => "media_proxy_busy",
             Self::MediaInputUnsupportedType => "media_input_unsupported_type",
             Self::MediaInputMissingField => "media_input_missing_field",
             Self::MetadataBase64TooLarge => "metadata_base64_too_large",
@@ -62,6 +65,7 @@ impl MediaFailure {
 
     pub(in crate::server) fn http_status(&self) -> StatusCode {
         match self {
+            Self::Busy => StatusCode::SERVICE_UNAVAILABLE,
             Self::MediaInputUnsupportedType
             | Self::MediaInputMissingField
             | Self::MetadataBase64TooLarge

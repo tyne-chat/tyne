@@ -626,3 +626,6 @@ fn is_redirect_status(status: StatusCode) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+// Fork: large files go to disk (tyne-chat/tyne#885).
+mod fork_disk;

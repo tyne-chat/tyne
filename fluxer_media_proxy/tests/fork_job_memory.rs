@@ -82,7 +82,7 @@ fn options(width: Option<u32>) -> ImageOptions {
 
 fn assert_fits(name: &str, job: TrialJob, input: &[u8]) -> Vec<u8> {
     let (trial, peak) = measured(job, input, BUDGET);
-    let reserved = trial.reserved - trial.estimated.input;
+    let reserved = trial.reserved;
     assert!(
         peak <= reserved + SLACK,
         "{name}, {job:?}: used {} MiB and had reserved {} MiB",
@@ -193,7 +193,7 @@ fn a_photo_counts_as_what_its_picture_says() {
         let input = with_false_configuration(name);
         assert_ne!(fixture(name), input);
         let (trial, peak) = measured(TrialJob::Metadata, &input, BUDGET);
-        assert_eq!(honest.unwrap().total(), trial.estimated.total(), "{name}");
+        assert_eq!(honest.unwrap().reserved, trial.estimated.reserved, "{name}");
         assert!(peak <= trial.reserved + SLACK, "{name}: {} MiB", peak / MIB);
     }
 }
@@ -280,13 +280,13 @@ fn without_room_a_job_stops_early_and_says_what_it_needs() {
     let mut rounds = 0;
     loop {
         rounds += 1;
-        match job.run(&input, &limits(), memory, memory.total()).output {
+        match job.run(&input, &limits(), memory, memory.reserved).output {
             Ok(output) => {
                 assert!(matches!(output, Ok(TrialOutput::Bytes(_))));
                 break;
             }
             Err(refused) => {
-                assert!(refused.total > memory.total());
+                assert!(refused.total > memory.reserved);
                 memory = memory.again(refused, BUDGET);
             }
         }

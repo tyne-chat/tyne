@@ -186,7 +186,7 @@ async fn convert_handler(
 
 /// The internal bearer check of `routes/internal.rs`, which keeps its own private: any of the internal
 /// keys, never a URL-signing one (upstream's split of the keys, 76f3f46896), in constant time.
-pub(super) fn internal_auth_matches(headers: &HeaderMap, keys: &KeyRing) -> bool {
+pub(in crate::server) fn internal_auth_matches(headers: &HeaderMap, keys: &KeyRing) -> bool {
     headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())

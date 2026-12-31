@@ -40,10 +40,10 @@ const FRAME_OUTPUT_BYTES_PER_PIXEL: usize = 16;
 const STILL_BYTES_PER_PIXEL: usize = 22;
 const LOSSLESS_STILL_BYTES_PER_PIXEL: usize = 48;
 
+/// The job's input is not part of it: whoever read the file has reserved memory for it
+/// (`server/fork_memory_plan.rs`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct JobMemory {
-    /// The job's input, which is in memory while it runs.
-    pub input: usize,
     /// What the job may use before it has to ask.
     pub reserved: usize,
     /// What `reserved` was before the job had to begin again with more.
@@ -65,15 +65,9 @@ pub enum AvWork {
 }
 
 impl JobMemory {
-    /// What the budget must have for the job to start.
-    pub fn total(&self) -> usize {
-        self.input.saturating_add(self.reserved)
-    }
-
-    /// An estimate that has the input and everything else in one sum.
+    /// An estimate that has everything in one sum.
     pub fn estimate(bytes: usize) -> Self {
         Self {
-            input: 0,
             reserved: bytes,
             estimated: bytes,
             fixed: 0,
@@ -84,7 +78,7 @@ impl JobMemory {
     /// The same job once it is known to need `total` in all.
     pub fn raised_to(&self, total: usize) -> Self {
         Self {
-            reserved: total.saturating_sub(self.input).max(self.reserved),
+            reserved: total.max(self.reserved),
             ..*self
         }
     }
@@ -97,8 +91,7 @@ impl JobMemory {
     }
 }
 
-/// `held` is how much of the input is in memory: all of it, or nothing of a mapped file.
-pub fn av_job_cost(input: &[u8], held: usize, work: AvWork) -> Result<NativeCost, MediaError> {
+pub fn av_job_cost(input: &[u8], work: AvWork) -> Result<NativeCost, MediaError> {
     let tables = if may_be_mp4(input) {
         sample_tables(input).map_err(|ImplausibleTables| MediaError::MediaDecodeFailed)?
     } else {
@@ -127,7 +120,6 @@ pub fn av_job_cost(input: &[u8], held: usize, work: AvWork) -> Result<NativeCost
     let fixed = fixed.saturating_add(tables.bytes);
     let reserved = fixed.saturating_add(frames);
     Ok(NativeCost::Job(JobMemory {
-        input: held,
         reserved,
         estimated: reserved,
         fixed,
@@ -207,22 +199,37 @@ struct NativeJob {
 
 /// Asks for `bytes` on top of the estimate of the job this thread runs, for work inside it that
 /// nobody could foresee. After a refusal the job's result does not count.
-pub(super) fn claim_more(bytes: usize) -> Result<(), MediaError> {
+pub(crate) fn claim_more(bytes: usize) -> Result<(), MediaError> {
     match unsafe { fluxer_fork_job_memory_more(fluxer_fork_job_memory_current(), bytes) } {
         0 => Ok(()),
         _ => Err(MediaError::AllocationFailed),
     }
 }
 
+/// The memory of one job, wherever it is counted.
+pub trait JobReservation {
+    fn amount(&self) -> usize;
+    /// False when there is no more right now. It never waits.
+    fn try_grow(&mut self, additional: usize) -> bool;
+}
+
+impl JobReservation for ByteReservation {
+    fn amount(&self) -> usize {
+        self.amount()
+    }
+
+    fn try_grow(&mut self, additional: usize) -> bool {
+        self.try_grow(additional)
+    }
+}
+
 struct Growth<'a> {
-    input: usize,
-    reservation: &'a mut ByteReservation,
+    reservation: &'a mut dyn JobReservation,
 }
 
 unsafe extern "C" fn grow(opaque: *mut c_void, reserved: size_t) -> c_int {
     let growth = unsafe { &mut *opaque.cast::<Growth<'_>>() };
-    let total = growth.input.saturating_add(reserved);
-    let additional = total.saturating_sub(growth.reservation.amount());
+    let additional = reserved.saturating_sub(growth.reservation.amount());
     if growth.reservation.try_grow(additional) {
         0
     } else {
@@ -253,13 +260,10 @@ impl Drop for RunningJob<'_, '_> {
 /// whatever the work returned: it may have read a truncated file.
 pub fn run_within<T>(
     memory: JobMemory,
-    reservation: &mut ByteReservation,
+    reservation: &mut impl JobReservation,
     work: impl FnOnce() -> T,
 ) -> Result<T, JobMemoryRefused> {
-    let mut growth = Growth {
-        input: memory.input,
-        reservation,
-    };
+    let mut growth = Growth { reservation };
     let native = NativeJobMemory {
         reserved: memory.reserved,
         estimated: memory.estimated,
@@ -275,9 +279,7 @@ pub fn run_within<T>(
     let output = work();
     match running.end() {
         0 => Ok(output),
-        refused => Err(JobMemoryRefused {
-            total: memory.input.saturating_add(refused),
-        }),
+        total => Err(JobMemoryRefused { total }),
     }
 }
 
@@ -292,7 +294,7 @@ mod tests {
         work: impl FnOnce() -> T,
     ) -> (Result<T, JobMemoryRefused>, usize) {
         let mut reservation = ByteBudget::new(capacity)
-            .try_reserve(memory.total())
+            .try_reserve(memory.reserved)
             .expect("the job can start");
         let output = run_within(memory, &mut reservation, work);
         (output, reservation.amount())
@@ -300,16 +302,13 @@ mod tests {
 
     #[test]
     fn a_job_gets_more_while_there_is_room() {
-        let memory = JobMemory {
-            input: 100,
-            ..JobMemory::estimate(1000)
-        };
+        let memory = JobMemory::estimate(1000);
         let (output, reserved) = run(memory, 5000, || {
             claim_more(300).unwrap();
             claim_more(200).unwrap();
         });
         assert_eq!(output, Ok(()));
-        assert_eq!(reserved, 1600);
+        assert_eq!(reserved, 1500);
     }
 
     #[test]
