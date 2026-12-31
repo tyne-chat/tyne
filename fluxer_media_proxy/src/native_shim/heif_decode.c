@@ -249,6 +249,8 @@ int fluxer_bmff_sample_tables_validate(const void *buf, size_t len) {
     if (buf == NULL || len < 8) return FLUXER_NATIVE_STATUS_OK;
     const uint8_t *data = (const uint8_t *)buf;
     if (!bmff_type_is(data + 4, "ftyp")) return FLUXER_NATIVE_STATUS_OK;
+    // Fork: the tables this does not look at (tyne-chat/tyne#885).
+    if (!fluxer_fork_heif_tables_fit(data, len)) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
     size_t box_count = 0;
     bmff_cursor cursor;
     if (bmff_cursor_init(&cursor, data, len, 0, len, &box_count) != 0) {

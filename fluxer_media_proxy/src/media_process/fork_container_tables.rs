@@ -140,6 +140,13 @@ pub(super) fn sample_tables(input: &[u8]) -> Result<SampleTables, ImplausibleTab
                     track.one_unit_per_sample =
                         Some(one && track.one_unit_per_sample.unwrap_or(true));
                 }
+                // The pictures of a HEIF or AVIF, which the demuxer takes for a video, and groups
+                // of samples: at least a byte of the file for each.
+                b"iloc" | b"iinf" | b"sgpd" => {
+                    if entries_of_items(kind, payload) > input.len() {
+                        return Err(ImplausibleTables);
+                    }
+                }
                 b"hdlr" => match payload.get(8..12) {
                     Some(b"soun") => track.sound = true,
                     Some(b"vide" | b"subp" | b"clcp") => track.other_than_sound = true,
@@ -164,6 +171,16 @@ pub(super) fn sample_tables(input: &[u8]) -> Result<SampleTables, ImplausibleTab
             .saturating_add(group_bytes)
             .saturating_add(entries.saturating_mul(SAMPLE_BYTES)),
     })
+}
+
+fn entries_of_items(kind: &[u8; 4], payload: &[u8]) -> usize {
+    let version = payload.first().copied().unwrap_or_default();
+    let (offset, short) = match kind {
+        b"iloc" => (6, version < 2),
+        b"iinf" => (4, version == 0),
+        _ => (8 + 4 * usize::from(version.min(2)), false),
+    };
+    be_u32(payload, offset) >> if short { 16 } else { 0 }
 }
 
 /// A table is made as large as it says, before it is read. It has a sixteenth of room to grow.
@@ -273,9 +290,9 @@ fn boxes(input: &[u8], within: Range<usize>) -> impl Iterator<Item = FoundBox> {
     })
 }
 
-const BOXES: [&[u8; 4]; 16] = [
-    b"trak", b"stsz", b"stz2", b"trun", b"stco", b"co64", b"elst", b"stts", b"hdlr", b"cmov",
-    b"stss", b"stps", b"ctts", b"sbgp", b"senc", b"saiz",
+const BOXES: [&[u8; 4]; 19] = [
+    b"iloc", b"iinf", b"sgpd", b"trak", b"stsz", b"stz2", b"trun", b"stco", b"co64", b"elst",
+    b"stts", b"hdlr", b"cmov", b"stss", b"stps", b"ctts", b"sbgp", b"senc", b"saiz",
 ];
 
 /// The boxes wherever they are, since the demuxer takes them from more places than the format
@@ -285,7 +302,7 @@ fn boxes_anywhere(region: &[u8]) -> impl Iterator<Item = (&'static [u8; 4], &[u8
         .windows(4)
         .enumerate()
         .skip(4)
-        .filter(|(_, name)| matches!(name[0], b't' | b's' | b'c' | b'e' | b'h'))
+        .filter(|(_, name)| matches!(name[0], b't' | b's' | b'c' | b'e' | b'h' | b'i'))
         .filter_map(move |(offset, name)| {
             let kind = BOXES.into_iter().find(|kind| kind.as_slice() == name)?;
             let size = be_u32(region, offset - 4);
@@ -306,6 +323,7 @@ fn be_u32(bytes: &[u8], offset: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native;
 
     fn boxed(kind: &[u8; 4], parts: &[&[u8]]) -> Vec<u8> {
         let body = parts.concat();
@@ -385,6 +403,30 @@ mod tests {
     }
 
     #[test]
+    fn a_small_file_cannot_have_millions_of_pictures() {
+        const MANY: [u8; 4] = [0x0C, 0, 0, 0];
+        let file = |kind: &[u8; 4], before: &[u8], count: &[u8]| {
+            // Longer than the file, as the demuxer takes it.
+            let mut table = boxed(kind, &[before, count]);
+            table[..4].copy_from_slice(&u32::MAX.to_be_bytes());
+            sample_tables(&[boxed(b"ftyp", &[b"avif\0\0\0\0"]), table].concat())
+        };
+        for (kind, before) in [
+            (b"iloc", &[2, 0, 0, 0, 0x44, 0][..]),
+            (b"iinf", &[1, 0, 0, 0]),
+            (b"sgpd", &[0; 8]),
+            (b"sgpd", &[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            (b"sgpd", &[2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        ] {
+            assert_eq!(file(kind, before, &MANY), Err(ImplausibleTables));
+            assert!(file(kind, before, &[0, 0, 0, 9]).is_ok());
+        }
+        // Two bytes in the older versions, and what follows is not part of the count.
+        assert!(file(b"iloc", &[0, 0, 0, 0, 0x44, 0], &[0, 1, 0xFF, 0xFF]).is_ok());
+        assert!(file(b"iinf", &[0; 4], &[0, 1, 0xFF, 0xFF]).is_ok());
+    }
+
+    #[test]
     fn a_count_for_many_samples_costs_them_only_with_groups() {
         let offsets = boxed(b"ctts", &[&table(2, &[1_000_000, 1, 500_000, 1])]);
         let plain = movie_with(std::slice::from_ref(&offsets));
@@ -423,5 +465,73 @@ mod tests {
             + 4;
         input[data..data + 20].copy_from_slice(b"\0\0\0\x14stsz\0\0\0\0\0\0\0\0\xFF\xFF\xFF\xFF");
         assert_eq!(sample_tables(&input).map(|tables| tables.samples), Ok(10));
+    }
+
+    fn heif_tables_status(input: &[u8]) -> native::NativeStatus {
+        native::NativeStatus::from_code(unsafe {
+            native::fluxer_bmff_sample_tables_validate(input.as_ptr().cast(), input.len())
+        })
+    }
+
+    #[test]
+    fn the_tables_of_an_animated_avif_are_checked_before_it_is_opened() {
+        const MOST: u32 = 65_536;
+        let table = |kind: &[u8; 4], entries: u32| {
+            let before: &[u8] = match kind {
+                b"stsz" => &[0; 8],
+                b"saiz" => &[0; 5],
+                _ => &[0; 4],
+            };
+            boxed(kind, &[before, &entries.to_be_bytes()])
+        };
+        let ftyp = boxed(b"ftyp", &[b"avis\0\0\0\0"]);
+        for kind in [b"stts", b"ctts", b"stsc", b"stsz", b"saiz"] {
+            // Where it belongs, and where libheif reads it too.
+            for parents in [
+                &[b"stbl", b"trak", b"moov"][..],
+                &[b"moov"],
+                &[b"meta"],
+                &[],
+            ] {
+                let file = |entries| {
+                    let table = table(kind, entries);
+                    let nested = parents.iter().fold(table, |inner, parent| {
+                        let version: &[u8] = if *parent == b"meta" { &[0; 4] } else { &[] };
+                        boxed(parent, &[version, &inner])
+                    });
+                    [ftyp.clone(), nested].concat()
+                };
+                assert_eq!(heif_tables_status(&file(MOST)), native::NativeStatus::Ok);
+                assert_eq!(
+                    heif_tables_status(&file(MOST + 1)),
+                    native::NativeStatus::CodecFailure,
+                    "{} in {} boxes",
+                    kind.escape_ascii(),
+                    parents.len()
+                );
+            }
+            let data = [ftyp.clone(), boxed(b"mdat", &[&table(kind, u32::MAX)])].concat();
+            assert_eq!(heif_tables_status(&data), native::NativeStatus::Ok);
+        }
+        let with_kinds = boxed(
+            b"saiz",
+            &[&[0, 0, 0, 1], &[0; 9], &(MOST + 1).to_be_bytes()],
+        );
+        assert_eq!(
+            heif_tables_status(&[ftyp, with_kinds].concat()),
+            native::NativeStatus::CodecFailure
+        );
+    }
+
+    #[test]
+    fn real_animations_pass_the_check() {
+        for file in [
+            &include_bytes!("fork_animated_avif_fixtures/ffmpeg_muxer.avif")[..],
+            include_bytes!("fork_animated_avif_fixtures/libavif_exif_xmp.avif"),
+            include_bytes!("fork_animated_avif_fixtures/exiftool_udta_uuid.avif"),
+            include_bytes!("fork_animated_avif_fixtures/still.avif"),
+        ] {
+            assert_eq!(heif_tables_status(file), native::NativeStatus::Ok);
+        }
     }
 }
