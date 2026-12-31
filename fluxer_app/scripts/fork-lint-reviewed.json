@@ -550,7 +550,7 @@
 			"symbol": "setHasHandledNotificationNav()",
 			"target": "useEffect",
 			"reason": "Checked in source (tyne-chat/tyne#990): always writes true, only gating the ?fromNotification=1 clean-up in the always-mounted root; cancelling on dependency changes would drop real notification navigations during an account switch.",
-			"hash": "4d3db8e1ceb255e5"
+			"hash": "9c288345b163817c"
 		},
 		{
 			"linter": "web-safety",
