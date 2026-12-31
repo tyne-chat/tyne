@@ -284,11 +284,10 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 	},
 ];
 
-// Fork: Tyne offers "Tabs" with its icons, and not the other switches upstream shows in stable builds
+// Fork: Tyne does not offer the switches for several accounts, which upstream shows in stable builds
 // since fluxerapp/fluxer#5036 (tyne-chat/tyne#1311, ForkDesktopTabsOffer.ts).
 for (const item of advancedSettingsIndex) {
 	if (item.id === 'advanced-desktop-tabs') item.isVisible = canToggleForkMultipleAccounts;
 	if (item.id === 'advanced-global-tabs')
 		item.isVisible = () => canToggleGlobalTabs() && canToggleForkDesktopTabsFeature('globalTabs');
-	if (item.id === 'advanced-navigation-bar') item.isVisible = () => canToggleForkDesktopTabsFeature('navigationBar');
 }
