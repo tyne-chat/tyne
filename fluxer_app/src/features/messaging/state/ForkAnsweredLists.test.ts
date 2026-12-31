@@ -152,6 +152,38 @@ describe.each(SERVERS)('pins, %s', (_name, v) => {
 		expect(shown()).toEqual(['a: copy 3']);
 	});
 
+	it('keep what changed while a further page loaded', async () => {
+		await land(await ask(), [pin('d', 1), pin('c', 1)], true);
+		const more = await ask('loadMore');
+		update(pin('d', 2));
+		remove('c');
+		update(pin('b', 2));
+		await land(more, [pin('b', 1), pin('a', 1)]);
+		expect(shown()).toEqual(['d: copy 2', 'b: copy 2', 'a: copy 1']);
+	});
+
+	it('do not put an edited pin on top that is further down than they were loaded', async () => {
+		await land(await ask(), [pin('d', 1), pin('c', 1)], true);
+		update(pin('a', 2));
+		expect(shown()).toEqual(['d: copy 1', 'c: copy 1']);
+		await land(await ask('loadMore'), [pin('b', 1), pin('a', 2)]);
+		expect(shown()).toEqual(['d: copy 1', 'c: copy 1', 'b: copy 1', 'a: copy 2']);
+	});
+
+	it('do not get a deleted message back from a change that is announced late', async () => {
+		await land(await ask(), [pin('b', 1), pin('a', 1)]);
+		remove('b');
+		update(pin('b', 2));
+		expect(shown()).toEqual(['a: copy 1']);
+	});
+
+	it.runIf(v(1) !== null)('keep a pin when a change from before it is announced late', async () => {
+		await land(await ask(), [pin('b', 3), pin('a', 1)], true);
+		update(pin('b', 2, {pinned: false}));
+		update(pin('b', 3));
+		expect(shown()).toEqual(['b: copy 3', 'a: copy 1']);
+	});
+
 	it('lose the messages of a bulk deletion', async () => {
 		await land(await ask(), [pin('b', 1), pin('a', 1)]);
 		removeMany('b');
