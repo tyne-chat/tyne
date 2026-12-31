@@ -206,3 +206,8 @@ void fluxer_nsfw_frames_reset(struct fluxer_nsfw_frame_out *frames,
 int fluxer_nsfw_animation_selection_valid(const int *indices,
                                           size_t count,
                                           int expected_frames);
+
+// Fork: the hooks that hold a job to its memory, and the filter that scales a still.
+#include "fork_job_memory.h"
+#include "fork_scaling.h"
+#include "fork_svg.h"

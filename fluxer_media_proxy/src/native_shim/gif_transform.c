@@ -408,6 +408,8 @@ static int gif_resize_open_decoder(struct gif_resize_context *context) {
     context->decoder->thread_count = context->request.decoder_threads;
     context->decoder->err_recognition =
         AV_EF_CRCCHECK | AV_EF_BITSTREAM | AV_EF_BUFFER | AV_EF_EXPLODE;
+    // Fork: the job's memory limit (fork_job_memory.h).
+    fluxer_fork_job_memory_decoder(context->decoder);
     av_status = avcodec_open2(context->decoder, decoder, NULL);
     if (av_status < 0) {
         return fluxer_native_status_from_av_error_with_deadline(

@@ -2,15 +2,16 @@
 
 `fluxer_media_proxy` is the Rust service (Axum, with native code on libvips and FFmpeg) that serves
 stored and signed external media under `/media/*`, transforms images, and answers the API's internal
-requests. It is upstream's. The fork adds eight things: a size cap an internal caller can ask for on
+requests. It is upstream's. The fork adds nine things: a size cap an internal caller can ask for on
 external fetches (persona avatar imports), a repair of MP3 uploads that Chromium cannot decode
 (tyne-chat/tyne#245), `?original=true`, which serves a stored image itself (tyne-chat/tyne#471),
 stickers scaled to fit instead of cropped to a square (tyne-chat/tyne#659), the conversion of
 animated AVIF uploads to animated WebP (tyne-chat/tyne#854), the audio player's cover and
 waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne#873), a route
 that answers with the stills of many emoji at once, or their animated renditions
-(tyne-chat/tyne#1093, tyne-chat/tyne#1097), and a store on disk of the
-renditions of image assets it has made (tyne-chat/tyne#1096).
+(tyne-chat/tyne#1093, tyne-chat/tyne#1097), a store on disk of the
+renditions of image assets it has made (tyne-chat/tyne#1096), and a limit on the memory of each
+native job, estimated from the file and held to while it runs (tyne-chat/tyne#885).
 
 ## Where things are
 
@@ -29,6 +30,7 @@ renditions of image assets it has made (tyne-chat/tyne#1096).
 | Audio covers and waveforms, strip without the cover (fork) | `src/media_process/fork_audio_extras.rs` (`audio_extras`, `fork_strip_av_metadata`, one call in `src/server/media_operations/strip.rs`), `src/native_shim/fork_audio_extras.c`; route `src/server/routes/fork_audio_extras.rs` (`/_fork/audio_extras`, and `cover=1` and `waveform=1` through one statement in `serve_public_read`, `src/server/routes/dispatch.rs`) |
 | Many emoji stills in one answer, or many animated emoji with `animated=true` (fork) | `src/server/routes/fork_emoji_batch.rs` (`GET /emojis/fork_batch?ids=...`, one statement in `build_router`); it calls `serve_asset_image` for each id and describes its answer's format at the top. The phone app's side: tyne-mobile `lib/core/media/fork_emoji_still_batcher.dart` |
 | Renditions of assets kept on disk (fork) | `src/fork_rendition_store.rs`, two statements in `TransformCache::get_or_run` (`src/transform_cache.rs`); the folder's owner is set by one statement in the `Dockerfile` |
+| What a native job may use (fork) | estimates: `src/media_process/fork_job_memory.rs` (video, audio), `fork_image_memory.rs` with `fork_heif_coding.rs` (images), `fork_container_tables.rs` (MP4 tables); held to in `src/native_shim/fork_job_memory.c`, SVG in `fork_svg.c`; measured with `examples/fork_native_memory.rs`, tested by `tests/fork_job_memory.rs` and `fuzz/` |
 | The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts` |
 | Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, used in place of upstream's `bot_user_agent()` by `src/http_client/mod.rs` and `src/nsfw.rs` (tyne-chat/tyne#1038) |
 
@@ -93,6 +95,38 @@ changes.
   only when whole.
 - A change to how renditions are encoded that keeps upstream's cache key takes a new `LAYOUT`
   name, or the old renditions keep being served.
+
+## A native job keeps to its memory
+
+Every image and video job reserves memory from one budget before it starts. Upstream's estimate was
+the file's size plus a few hundred MiB for a video and eight bytes a pixel for an image, far too much
+for most files and too little for some. The fork estimates by what was measured, and holds the job to
+it (`fork_job_memory.rs` says how).
+
+- **Estimate first.** Images: bytes per pixel by format, chroma, bit depth, turn and output
+  (`fork_image_memory.rs`). Video and audio: a fixed part, the container's tables, and frames up to
+  1080p. The header is only a claim, so nothing that matters may rest on it alone.
+- **Then ask.** The native code asks for more where the truth shows: at a decoder's first frame and
+  each further one it keeps, at a scaled frame, at a cover picture, at each frame of an animation it
+  keeps, and whenever a demuxer reads on (against what jemalloc says the thread has allocated). With
+  room the reservation grows. Without, the job stops, and says how much it would have needed.
+- **A new path in native code** that keeps a buffer whose size a file decides asks for it too:
+  `fluxer_fork_job_memory_more`, `_keep` or `_output`, and `fluxer_fork_job_memory_decoder` for every
+  FFmpeg decoder that is opened. Then add a file of that kind to `tests/fork_job_memory_fixtures/`.
+- **Six functions of libavutil are defined in the program** (`av_image_check_size`,
+  `av_image_fill_plane_sizes`, `av_buffer_pool_get`, and three of `av_refstruct_pool_*`), so that
+  FFmpeg's own calls between its libraries arrive there: while it probes a file it decodes with
+  decoders of its own, and offers no option or callback for them, nor for the tables a decoder keeps
+  beside its pictures. After an FFmpeg update `what_probing_a_video_takes_counts_as_it_is_coded` says
+  whether that still works.
+- **SVG is drawn in a child process** (`fork_svg.c`): librsvg takes what a drawing asks for, in memory
+  and time, and cannot be stopped from outside. The child has limits of its own from the kernel and
+  returns only pixels.
+- **A still of a video is scaled as it is converted.** Upstream encoded the frame at full size, decoded
+  that and scaled it, which took more memory than decoding the video.
+- **To change a constant,** measure: `examples/fork_native_memory.rs` runs one job in a process of its
+  own and prints what it reserved and what it used. Production runs jemalloc and one libvips thread,
+  so measure with both. `fuzz/README.md` has the search for a file that breaks a limit.
 
 ## Animated AVIF becomes animated WebP
 
@@ -190,3 +224,6 @@ the service. The Docker build does not run them. `fork_mp3_repair.rs`'s tests bu
 bit and run them through the real strip, checking that the strip of a defective upload equals the
 strip of the same upload repaired by hand, byte for byte. A change to the service needs `cargo build`
 and a restart of the dev orchestrator.
+`tests/fork_job_memory.rs` runs whole jobs on small files that would use much more than they say, and
+fails if one uses more than it reserved. `fuzz/fork_fuzz.sh` looks for more such files, and for images
+whose metadata survives the strip: run it after a change to an estimate, a decoder or a stripper.

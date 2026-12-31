@@ -23,12 +23,13 @@
 
 use super::animated_transform::{DecodedAnimation, decode_heif_sequence};
 use super::encoding::{VipsEncodeRequest, anim_limits_from_options, encode_vips_image};
+use super::fork_image_memory::{IMAGE_FIXED_BYTES, sequence_bytes};
 use super::image_probe::animated_probe_from_image;
 use super::loaded_image::{page_height, validate_dimensions};
 use super::native_cost::accumulated_decode_pixels;
 use super::native_runtime::{clear_vips_error, ensure_vips_init, vips_runtime};
 use super::{
-    MediaError, NativeCost, native_animated_frame_limit, native_optional_deadline,
+    ImageDimensions, MediaError, NativeCost, native_animated_frame_limit, native_optional_deadline,
     native_status_error,
 };
 use crate::{
@@ -83,8 +84,8 @@ pub fn is_animated_avif(input: &[u8]) -> bool {
     sniffed.mime == "image/avif" && sniffed.animated
 }
 
-/// The memory a conversion of `input` reserves: the decoded frames, up to the decode budget, the
-/// encoder's working set for one frame, and the copy of the input.
+/// The memory a conversion of `input` reserves: the frames it says it has, up to the decode budget,
+/// the encoder's working set for one frame, and the copy of the input.
 pub fn animated_avif_conversion_cost(
     input: &[u8],
     media_limits: &MediaLimits,
@@ -92,11 +93,19 @@ pub fn animated_avif_conversion_cost(
     let sniffed = mime::sniff(input);
     let decoded_pixels = accumulated_decode_pixels(sniffed, media_limits).unwrap_or(0);
     let frame_pixels = (sniffed.width as usize).saturating_mul(sniffed.height as usize);
+    let dims = ImageDimensions {
+        width: sniffed.width,
+        height: sniffed.height,
+        pages: sniffed.frames.max(1),
+        bands: 4,
+        eight_bit: true,
+    };
     Ok(NativeCost::UpToBudget(
         input
             .len()
             .saturating_mul(2)
-            .saturating_add(decoded_pixels.saturating_mul(RGBA_BYTES_PER_PIXEL))
+            .saturating_add(IMAGE_FIXED_BYTES)
+            .saturating_add(sequence_bytes(input, dims, decoded_pixels))
             .saturating_add(frame_pixels.saturating_mul(ENCODE_BYTES_PER_FRAME_PIXEL)),
     ))
 }

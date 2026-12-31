@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Fork: real jobs stay within the memory they have reserved, also where a file asks for much more
+//! than its size or its header suggests, and give up where the budget has no room. The decoders
+//! and their libraries decide what a job takes, so a new version of one can fail these.
+//!
+//! The peak is the process's, so these tests are a program of their own and run one by one.
+
+#![cfg(target_os = "linux")]
+
+use fluxer_media_proxy::{
+    image_quality::ImageQuality,
+    image_transform::{ImageOptions, ResizeMode},
+    media_process::{MediaError, MediaLimits, Trial, TrialJob, TrialOutput},
+    output_format::OutputFormat,
+};
+use std::{
+    fs,
+    path::Path,
+    sync::{Mutex, MutexGuard},
+    time::{Duration, Instant},
+};
+
+const MIB: usize = 1 << 20;
+/// Production's budget for native jobs.
+const BUDGET: usize = 1280 * MIB;
+/// What malloc has beyond what the jobs asked for.
+const SLACK: usize = 24 * MIB;
+
+static ALONE: Mutex<()> = Mutex::new(());
+
+/// Waits for the other tests, and has the libraries start up before anything is measured.
+fn alone() -> MutexGuard<'static, ()> {
+    let guard = ALONE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // Large blocks come fresh from the kernel and go back to it, as with production's jemalloc.
+    // Otherwise a buffer that is asked for and hardly used is one that an earlier job has filled.
+    unsafe { libc::mallopt(libc::M_MMAP_THRESHOLD, 1 << 20) };
+    let warm = TrialJob::Transform(ImageOptions::default());
+    let _ = warm.estimate(b"GIF89a\x01\0\x01\0\0\0\0;", &limits(), BUDGET);
+    guard
+}
+
+fn limits() -> MediaLimits {
+    MediaLimits::default_from_config()
+}
+
+fn fixture(name: &str) -> Vec<u8> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fork_job_memory_fixtures");
+    fs::read(folder.join(name)).unwrap_or_else(|error| panic!("{name}: {error}"))
+}
+
+fn status_bytes(field: &str) -> usize {
+    let status = fs::read_to_string("/proc/self/status").expect("procfs is mounted");
+    let line = status.lines().find(|line| line.starts_with(field));
+    let kib = line.and_then(|line| line.split_whitespace().nth(1)?.parse::<usize>().ok());
+    kib.expect("a number of KiB") * 1024
+}
+
+/// Runs a job from its own estimate, with how much the process grew while it ran.
+fn measured(job: TrialJob, input: &[u8], budget: usize) -> (Trial, usize) {
+    let memory = job
+        .estimate(input, &limits(), budget)
+        .expect("the file is taken");
+    // What earlier jobs freed must not serve this one unseen.
+    unsafe { libc::malloc_trim(0) };
+    fs::write("/proc/self/clear_refs", "5").expect("the peak can be reset");
+    let before = status_bytes("VmRSS");
+    let trial = job.run(input, &limits(), memory, budget);
+    (trial, status_bytes("VmHWM").saturating_sub(before))
+}
+
+fn options(width: Option<u32>) -> ImageOptions {
+    ImageOptions {
+        width,
+        format: OutputFormat::WebP,
+        quality: ImageQuality::High,
+        ..Default::default()
+    }
+}
+
+fn assert_fits(name: &str, job: TrialJob, input: &[u8]) -> Vec<u8> {
+    let (trial, peak) = measured(job, input, BUDGET);
+    let reserved = trial.reserved - trial.estimated.input;
+    assert!(
+        peak <= reserved + SLACK,
+        "{name}, {job:?}: used {} MiB and had reserved {} MiB",
+        peak / MIB,
+        reserved / MIB,
+    );
+    match trial.output {
+        Ok(Ok(TrialOutput::Bytes(bytes))) => bytes,
+        Ok(Ok(_)) => Vec::new(),
+        Ok(Err(error)) => panic!("{name}, {job:?}: {error:?}"),
+        Err(refused) => panic!("{name}, {job:?}: {refused}"),
+    }
+}
+
+#[test]
+fn videos_stay_within_what_they_reserve() {
+    let _guard = alone();
+    for name in [
+        "h264_720p.mp4",
+        "h264_8k.mp4",
+        "hevc_8k.mp4",
+        "hevc_4k_444_10.mp4",
+        "vp9_8k.webm",
+        "av1_8k.mp4",
+        "h264_grows.mpegts",
+    ] {
+        let input = fixture(name);
+        for job in [
+            TrialJob::Still(options(Some(240))),
+            TrialJob::Still(options(None)),
+            TrialJob::Metadata,
+            TrialJob::Strip,
+        ] {
+            assert_fits(name, job, &input);
+        }
+    }
+}
+
+#[test]
+fn photos_stay_within_what_they_reserve() {
+    let _guard = alone();
+    for name in ["heic_420.heic", "heic_444_10.heic", "avif_444_12.avif"] {
+        let input = fixture(name);
+        for job in [
+            TrialJob::Transform(options(Some(240))),
+            TrialJob::Transform(options(None)),
+            TrialJob::Metadata,
+            TrialJob::Strip,
+        ] {
+            assert_fits(name, job, &input);
+        }
+    }
+    // The formats this library writes itself.
+    let drawing = drawing(4000, 3000, "");
+    for format in [
+        OutputFormat::JPEG,
+        OutputFormat::PNG,
+        OutputFormat::WebP,
+        OutputFormat::GIF,
+    ] {
+        let made = ImageOptions {
+            format,
+            ..options(None)
+        };
+        let input = assert_fits("a drawing", TrialJob::Transform(made), &drawing);
+        let cover = ImageOptions {
+            height: Some(200),
+            resize_mode: ResizeMode::Cover,
+            ..options(Some(300))
+        };
+        for job in [
+            TrialJob::Transform(options(Some(240))),
+            TrialJob::Transform(options(Some(1600))),
+            TrialJob::Transform(cover),
+            TrialJob::Metadata,
+            TrialJob::Strip,
+        ] {
+            assert_fits(&format!("{format:?}"), job, &input);
+        }
+    }
+}
+
+/// A file whose header says 4:2:0 in 8 bits around a picture in 4:4:4 with 10 or 12.
+fn with_false_configuration(name: &str) -> Vec<u8> {
+    let mut input = fixture(name);
+    let configuration = |kind: &[u8; 4]| {
+        let position = input.windows(4).position(|window| window == kind);
+        position.map(|position| position + 4)
+    };
+    if let Some(hevc) = configuration(b"hvcC") {
+        input[hevc + 16..hevc + 19].copy_from_slice(&[0xFD, 0xF8, 0xF8]);
+    }
+    if let Some(av1) = input
+        .windows(4)
+        .position(|window| window == b"av1C")
+        .map(|position| position + 4)
+    {
+        input[av1 + 2] = 0x0C;
+    }
+    input
+}
+
+#[test]
+fn a_photo_counts_as_what_its_picture_says() {
+    let _guard = alone();
+    for name in ["heic_444_10.heic", "avif_444_12.avif"] {
+        let honest = TrialJob::Metadata.estimate(&fixture(name), &limits(), BUDGET);
+        let input = with_false_configuration(name);
+        assert_ne!(fixture(name), input);
+        let (trial, peak) = measured(TrialJob::Metadata, &input, BUDGET);
+        assert_eq!(honest.unwrap().total(), trial.estimated.total(), "{name}");
+        assert!(peak <= trial.reserved + SLACK, "{name}: {} MiB", peak / MIB);
+    }
+}
+
+/// The width and height in the box that describes the video.
+fn with_declared_size(input: &[u8], entry: &[u8; 4], width: u16, height: u16) -> Vec<u8> {
+    let mut input = input.to_vec();
+    let entry = input
+        .windows(4)
+        .rposition(|window| window == entry)
+        .expect("a sample entry");
+    input[entry + 28..entry + 30].copy_from_slice(&width.to_be_bytes());
+    input[entry + 30..entry + 32].copy_from_slice(&height.to_be_bytes());
+    input
+}
+
+#[test]
+fn a_video_larger_than_it_says_has_to_ask() {
+    let _guard = alone();
+    for (name, entry) in [("h264_8k.mp4", b"avc1"), ("hevc_8k.mp4", b"hvc1")] {
+        let input = with_declared_size(&fixture(name), entry, 64, 64);
+        for job in [TrialJob::Still(options(Some(240))), TrialJob::Metadata] {
+            let (trial, peak) = measured(job, &input, BUDGET);
+            assert!(
+                peak <= trial.reserved + SLACK,
+                "{name}: {} MiB of {} MiB",
+                peak / MIB,
+                trial.reserved / MIB
+            );
+        }
+    }
+}
+
+#[test]
+fn what_probing_a_video_takes_counts_as_it_is_coded() {
+    let _guard = alone();
+    for name in [
+        "h264_cropped.mp4",
+        "h264_cropped.mpegts",
+        "hevc_cropped.mpegts",
+        "h264_missing.mpegts",
+    ] {
+        let input = fixture(name);
+        for job in [
+            TrialJob::Still(options(Some(240))),
+            TrialJob::Metadata,
+            TrialJob::Strip,
+        ] {
+            assert_fits(name, job, &input);
+            let small = 90 * MIB;
+            let (trial, peak) = measured(job, &input, small);
+            assert!(
+                peak <= small,
+                "{name} {job:?}: {} MiB although it had {}, refused {:?}",
+                peak / MIB,
+                small / MIB,
+                trial.output.err()
+            );
+        }
+    }
+}
+
+#[test]
+fn without_room_a_job_stops_early_and_says_what_it_needs() {
+    let _guard = alone();
+    let input = fixture("h264_8k.mp4");
+    let job = TrialJob::Still(options(Some(240)));
+    let small = 100 * MIB;
+    let (trial, peak) = measured(job, &input, small);
+    let refused = trial.output.err().expect("8K does not fit in 100 MiB");
+    assert!(peak <= small, "used {} MiB", peak / MIB);
+    assert!(refused.total > small);
+    assert!(matches!(
+        refused.error(small),
+        MediaError::TooLargeToProcess
+    ));
+    assert!(matches!(
+        refused.error(BUDGET),
+        MediaError::AllocationFailed
+    ));
+
+    // With that much to begin with it gets further, and in a few rounds to the end.
+    let mut memory = trial.estimated.again(refused, BUDGET);
+    let mut rounds = 0;
+    loop {
+        rounds += 1;
+        match job.run(&input, &limits(), memory, memory.total()).output {
+            Ok(output) => {
+                assert!(matches!(output, Ok(TrialOutput::Bytes(_))));
+                break;
+            }
+            Err(refused) => {
+                assert!(refused.total > memory.total());
+                memory = memory.again(refused, BUDGET);
+            }
+        }
+    }
+    assert!(rounds <= 3, "{rounds} rounds");
+}
+
+fn drawing(width: u32, height: u32, content: &str) -> Vec<u8> {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}"><rect width="100%" height="100%" fill="teal"/><circle cx="50%" cy="50%" r="25%" fill="orange"/>{content}</svg>"#
+    )
+    .into_bytes()
+}
+
+#[test]
+fn an_svg_is_drawn_outside_the_process() {
+    let _guard = alone();
+    let small = ImageOptions {
+        format: OutputFormat::PNG,
+        ..options(Some(240))
+    };
+    let png = assert_fits(
+        "a drawing",
+        TrialJob::Transform(small),
+        &drawing(4000, 3000, ""),
+    );
+    assert_eq!(&png[16..24], &[0, 0, 0, 240, 0, 0, 0, 180]);
+
+    // Each group is a surface of the size drawn, and twelve of 4000 by 4000 need 768 MiB.
+    let groups = format!(
+        r#"{}<rect width="4000" height="4000"/>{}"#,
+        r#"<g opacity="0.9">"#.repeat(12),
+        "</g>".repeat(12)
+    );
+    let input = drawing(4000, 4000, &groups);
+    assert_fits("groups", TrialJob::Transform(small), &input);
+    let started = Instant::now();
+    let (trial, peak) = measured(TrialJob::Transform(options(None)), &input, usize::MAX);
+    assert!(
+        matches!(trial.output, Ok(Err(_))),
+        "the child has no room for it"
+    );
+    assert!(peak <= 64 * MIB, "{} MiB of it here", peak / MIB);
+    assert!(started.elapsed() < Duration::from_secs(14));
+}

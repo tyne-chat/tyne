@@ -3,7 +3,7 @@
 use crate::{
     coalescer::CoalescerError,
     image_quality::ImageQuality,
-    image_transform::{AnimationMode, ImageOptions},
+    image_transform::ImageOptions,
     media_process::{self, MediaError, ProcessedMedia},
     metrics,
     output_format::OutputFormat,
@@ -13,6 +13,12 @@ use crate::{
 };
 use bytes::Bytes;
 use std::time::{Duration, Instant};
+
+// Fork imports.
+use crate::{
+    image_quality::ResolvedImageQuality,
+    media_process::{AvWork, VideoThumbnailOptions},
+};
 
 struct TimedMedia {
     media: ProcessedMedia,
@@ -81,39 +87,30 @@ pub(in crate::server) async fn run_video_transform(
     } = options;
     let deadline = deadline_instant(deadline_ms);
     let media_limits = runtime.limits();
-    let transform_metrics = runtime.metrics();
-    let cost_bytes = media_process::av_native_cost(data.len());
+    // Fork: a job that grows (tyne-chat/tyne#885).
+    let cost_data = data.clone();
+    let cost =
+        move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Still(quality));
     let timed = runtime
         .tasks()
         .run_native(
             deadline,
-            move || Ok(cost_bytes),
+            move || Ok(cost()?),
             move || {
                 let started = Instant::now();
-                let thumbnail = media_process::extract_video_thumbnail(
+                // Fork: the frame is scaled as it is converted. Upstream encodes it at full size,
+                // decodes that and scales it, which took more memory than the video itself.
+                let media = media_process::extract_video_thumbnail_with_options(
                     &data,
-                    format,
-                    deadline_ms,
+                    VideoThumbnailOptions {
+                        format,
+                        width,
+                        height,
+                        quality: fork_still_quality(quality, width, height),
+                        deadline_ms,
+                    },
                     &media_limits,
                 )?;
-                let media = if width.is_none() && height.is_none() {
-                    thumbnail
-                } else {
-                    media_process::transform_image(
-                        &thumbnail.bytes,
-                        &ImageOptions {
-                            width,
-                            height,
-                            format,
-                            quality,
-                            animation: AnimationMode::Static,
-                            deadline_ms,
-                            ..Default::default()
-                        },
-                        &media_limits,
-                        &transform_metrics,
-                    )?
-                };
                 Ok(TimedMedia {
                     media,
                     elapsed_ms: metrics::duration_millis(started.elapsed()),
@@ -151,4 +148,17 @@ pub(in crate::server) fn deadline_instant(deadline_ms: Option<i64>) -> Option<In
     let deadline_ms = deadline_ms?;
     let remaining_ms = deadline_ms.saturating_sub(metrics::now_ms()).max(0) as u64;
     Some(Instant::now() + Duration::from_millis(remaining_ms))
+}
+
+/// Fork: upstream encodes a still at its full size with this quality, whatever was asked for.
+fn fork_still_quality(
+    quality: ImageQuality,
+    width: Option<u32>,
+    height: Option<u32>,
+) -> ResolvedImageQuality {
+    if width.is_none() && height.is_none() {
+        ResolvedImageQuality::High
+    } else {
+        quality.resolve_static()
+    }
 }

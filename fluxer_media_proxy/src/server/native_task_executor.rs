@@ -20,6 +20,9 @@ use std::{
 use tokio::sync::{Notify, oneshot};
 use tracing::{error, warn};
 
+// Fork imports.
+use crate::media_process::run_within;
+
 pub(in crate::server) struct NativeTaskExecutorSettings {
     pub(in crate::server) max_native_transforms: usize,
     pub(in crate::server) worker_queue_capacity: usize,
@@ -123,7 +126,10 @@ impl NativeTaskExecutor {
         self.run_task(deadline, move || {
             let _span = span.enter();
             let _permit = permit;
-            let bytes = match cost()? {
+            let cost = cost()?;
+            // Fork: what the job is held to (media_process/fork_job_memory.rs).
+            let job = cost.fork_job(capacity);
+            let bytes = match cost {
                 NativeCost::Bytes(bytes) if bytes > capacity => {
                     warn!(
                         bytes,
@@ -133,12 +139,20 @@ impl NativeTaskExecutor {
                 }
                 NativeCost::Bytes(bytes) => bytes,
                 NativeCost::UpToBudget(bytes) => bytes.min(capacity),
+                NativeCost::Job(job) => job.total().min(capacity),
             };
-            let Some(_reserved) = memory.try_reserve(bytes) else {
+            let Some(mut reserved) = memory.try_reserve(bytes) else {
                 warn!(bytes, capacity, "native work refused, memory budget in use");
                 return Err(MediaError::AllocationFailed.into());
             };
-            work()
+            // Fork: the work runs held to its reservation.
+            run_within(job, &mut reserved, work).unwrap_or_else(|refused| {
+                warn!(
+                    bytes = refused.total,
+                    capacity, "native work stopped, its media needs more memory than there is"
+                );
+                Err(refused.error(capacity).into())
+            })
         })
         .await
         .map_err(|error| {

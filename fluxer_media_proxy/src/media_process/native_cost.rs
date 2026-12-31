@@ -5,41 +5,22 @@ use super::loaded_image::{static_output_pixels, validate_dimensions_u32};
 use super::native_runtime::ensure_vips_init;
 use super::transform::heif_source_may_be_a_sequence;
 use super::{ImageDimensions, MediaError};
-use crate::{
-    constants, image_quality::ImageQuality, image_transform::ImageOptions,
-    media_limits::MediaLimits, mime, output_format::OutputFormat,
-};
+use crate::{constants, image_transform::ImageOptions, media_limits::MediaLimits, mime};
 
-pub const AV_NATIVE_COST_BYTES: usize = 256 << 20;
+// Fork imports.
+use super::fork_image_memory::{self, DecodeFor};
+use super::fork_job_memory::{AvWork, JobMemory, av_job_cost};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NativeCost {
     Bytes(usize),
     UpToBudget(usize),
+    // Fork: a job whose decoders may ask for more (fork_job_memory.rs).
+    Job(JobMemory),
 }
 const ANIMATED_CANVAS_BUFFERS: usize = 8;
 const RGBA_BYTES_PER_PIXEL: usize = 4;
 const HEIF_SEQUENCE_BUDGET_SHARE: usize = 2;
-
-fn decode_bytes_per_pixel(sniffed_mime: &str) -> usize {
-    match sniffed_mime {
-        "image/jxl" => 40,
-        "image/webp" => 20,
-        "image/avif" | "image/heic" | "image/heif" => 12,
-        "image/jpeg" => 2,
-        "image/svg+xml" => 0,
-        _ => 8,
-    }
-}
-
-fn encode_bytes_per_pixel(format: OutputFormat, quality: ImageQuality) -> usize {
-    match (format, quality) {
-        (OutputFormat::WebP, ImageQuality::Lossless | ImageQuality::Auto) => 48,
-        (OutputFormat::WebP, _) => 28,
-        (OutputFormat::JPEG, _) => 4,
-        _ => 8,
-    }
-}
 
 pub fn image_transform_cost(
     input: &[u8],
@@ -51,24 +32,32 @@ pub fn image_transform_cost(
     let sniffed_mime = sniffed.mime;
     let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
     let source_pixels = dims.width as usize * dims.height as usize;
-    let options =
-        fit_static_output_to_budget(input.len(), sniffed_mime, options, dims, media_limits);
-    let output_pixels = static_output_pixels(&options, dims);
-    let encode = encode_bytes_per_pixel(options.format, options.quality);
+    let options = fit_static_output_to_budget(input, sniffed_mime, options, dims, media_limits);
+    // Fork: an SVG can come out larger than it is.
+    let output_pixels = fork_image_memory::output_pixels(sniffed_mime, &options, dims);
+    // Fork: measured by format (fork_image_memory.rs, tyne-chat/tyne#885).
+    let encode = fork_image_memory::output_bytes_per_pixel(sniffed_mime, &options, dims);
     let pixel_cost = if options.is_animated() && dims.pages > 1 {
         source_pixels.max(output_pixels) * RGBA_BYTES_PER_PIXEL * ANIMATED_CANVAS_BUFFERS
             + output_pixels * encode
+            + fork_image_memory::kept_animation_bytes(input, sniffed_mime, &options, dims)
     } else {
-        source_pixels * decode_bytes_per_pixel(sniffed_mime) + output_pixels * encode
+        fork_image_memory::decode_bytes(input, sniffed_mime, dims, DecodeFor::transform(&options))
+            + output_pixels * encode
     };
-    let cost = input.len().saturating_add(pixel_cost);
+    let cost = (input.len() + fork_image_memory::IMAGE_FIXED_BYTES).saturating_add(pixel_cost);
     if !options.is_animated() {
         return Ok(NativeCost::Bytes(cost));
     }
     let Some(accumulated_pixels) = accumulated_decode_pixels(sniffed, media_limits) else {
         return Ok(NativeCost::Bytes(cost));
     };
-    let cost = cost.saturating_add(accumulated_pixels.saturating_mul(RGBA_BYTES_PER_PIXEL));
+    // Fork: a sequence says how many frames it has.
+    let cost = cost.saturating_add(fork_image_memory::sequence_bytes(
+        input,
+        dims,
+        accumulated_pixels,
+    ));
     if sniffed_mime == "image/apng" {
         Ok(NativeCost::Bytes(cost))
     } else {
@@ -132,7 +121,7 @@ fn bmp_header_dims(input: &[u8]) -> Option<(u32, u32)> {
 }
 
 pub(super) fn fit_static_output_to_budget(
-    input_len: usize,
+    input: &[u8],
     sniffed_mime: &str,
     options: &ImageOptions,
     dims: ImageDimensions,
@@ -142,12 +131,17 @@ pub(super) fn fit_static_output_to_budget(
     if options.is_animated() {
         return fitted;
     }
-    let source_pixels = dims.width as usize * dims.height as usize;
+    // Fork: measured by format, as in `image_transform_cost`.
     let affordable_pixels = media_limits
         .native_memory_budget_bytes()
-        .saturating_sub(input_len)
-        .saturating_sub(source_pixels * decode_bytes_per_pixel(sniffed_mime))
-        / encode_bytes_per_pixel(options.format, options.quality);
+        .saturating_sub(input.len() + fork_image_memory::IMAGE_FIXED_BYTES)
+        .saturating_sub(fork_image_memory::decode_bytes(
+            input,
+            sniffed_mime,
+            dims,
+            DecodeFor::transform(options),
+        ))
+        / fork_image_memory::output_bytes_per_pixel(sniffed_mime, options, dims);
     let max_pixels = affordable_pixels.min(constants::MAX_STATIC_OUTPUT_PIXELS);
     if max_pixels == 0 || static_output_pixels(options, dims) <= max_pixels {
         return fitted;
@@ -163,26 +157,45 @@ pub(super) fn fit_static_output_to_budget(
     fitted
 }
 
-pub fn av_native_cost(input_len: usize) -> NativeCost {
-    NativeCost::UpToBudget(
-        input_len
-            .min(constants::MAX_MEDIA_PROXY_BYTES)
-            .saturating_add(AV_NATIVE_COST_BYTES),
-    )
-}
-
 pub fn metadata_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeCost, MediaError> {
     let sniffed_mime = mime::sniff(input).mime;
     match mime::category(sniffed_mime) {
         Some(mime::Category::Image) => {
             ensure_vips_init()?;
             let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
-            let source_pixels = dims.width as usize * dims.height as usize;
-            Ok(NativeCost::Bytes(input.len().saturating_add(
-                source_pixels * decode_bytes_per_pixel(sniffed_mime),
-            )))
+            // Fork: measured by format, as in `image_transform_cost`.
+            Ok(NativeCost::Bytes(
+                (input.len() + fork_image_memory::IMAGE_FIXED_BYTES).saturating_add(
+                    fork_image_memory::decode_bytes(
+                        input,
+                        sniffed_mime,
+                        dims,
+                        DecodeFor::metadata(),
+                    ),
+                ),
+            ))
         }
-        Some(mime::Category::Video | mime::Category::Audio) => Ok(av_native_cost(input.len())),
+        // Fork: a job that grows (fork_job_memory.rs).
+        Some(mime::Category::Video | mime::Category::Audio) => {
+            av_job_cost(input, input.len(), AvWork::Metadata)
+        }
         _ => Ok(NativeCost::Bytes(input.len())),
     }
+}
+
+/// Fork: what stripping an image needs (fork_image_memory.rs).
+pub fn fork_strip_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeCost, MediaError> {
+    ensure_vips_init()?;
+    fork_strip_bytes(input, media_limits).map(NativeCost::Bytes)
+}
+
+/// Fork: the same in one sum, for the cover of a song that is being stripped.
+pub(super) fn fork_strip_bytes(
+    input: &[u8],
+    media_limits: &MediaLimits,
+) -> Result<usize, MediaError> {
+    let sniffed_mime = mime::sniff(input).mime;
+    let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
+    Ok((input.len() + fork_image_memory::IMAGE_FIXED_BYTES)
+        .saturating_add(fork_image_memory::strip_bytes(input, sniffed_mime, dims)))
 }

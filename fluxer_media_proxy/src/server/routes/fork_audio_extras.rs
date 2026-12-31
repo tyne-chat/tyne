@@ -17,7 +17,7 @@
 
 use super::fork_animated_avif::{ConversionRequest, internal_auth_matches, read_body};
 use crate::{
-    media_process::{self, MediaError},
+    media_process::{self, AvWork, MediaError},
     metrics, mime,
     server::{
         media_operations::{MediaInput, MediaInputLimit, load_media_input, spool_stored_media},
@@ -161,12 +161,13 @@ async fn extras_handler(
     let deadline_ms = Some(metrics::now_ms() + EXTRAS_TIMEOUT_MS);
     // Mapped from disk, a stored input is not memory the native budget has to hold: the base cost
     // only. An input sent in the request is held in memory and counts.
-    let cost = media_process::av_native_cost(held_in_memory);
+    let cost_data = data.clone();
+    let cost = move || media_process::av_job_cost(&cost_data, held_in_memory, AvWork::Metadata);
     let result = runtime
         .tasks()
         .run_native(
             deadline_instant(deadline_ms),
-            move || Ok(cost),
+            move || Ok(cost()?),
             move || {
                 Ok(media_process::audio_extras(
                     &data,
