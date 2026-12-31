@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Checks the TLA+ model of a message on the screen, and compares recorded runs of the apps with it
+# Checks the TLA+ models of a message on the screen and in lists, and compares recorded runs of the apps with them
 # (README.md). Needs Docker; every step runs in a container with a memory and a time limit.
 #
-#   run.sh tla [configuration...]   the model and the recorded examples, under a minute; without the long ones
-#   run.sh tla long                 those, about seven minutes
+#   run.sh tla [configuration...]   the models and the recorded examples, about three minutes; without the long ones
+#   run.sh tla long                 those, about a quarter of an hour
 #   run.sh runs file...             does the model allow these recorded runs?
 #   run.sh story configuration      the steps that lead to that configuration's failure, one line each
 #
@@ -73,8 +73,9 @@ verdict() {
 }
 
 check_model() {
-	local log="$out/$1.out" got
-	tlc Shown "$1" auto "$log"
+	local log="$out/$1.out" got module
+	module="$(sed -n 's/^\\\* module: //p' "$here/tla/$1.cfg")"
+	tlc "${module:-Shown}" "$1" auto "$log"
 	if grep -q 'No error has been found' "$log"; then
 		got=pass
 	elif grep -q 'Temporal properties were violated' "$log"; then
@@ -92,6 +93,7 @@ check_runs() {
 	model="$(sed -n 's/^\\\* model: //p' "$3" | head -n 1)"
 	case "$model" in
 	web | phone) tlc ShownTrace "trace-$model" 1 "$log" "$3" ;;
+	web-pins | web-mentions | phone-pins | phone-mentions) tlc ListsTrace "trace-$model" 1 "$log" "$3" ;;
 	server) tlc ServerTrace trace-server 1 "$log" "$3" ;;
 	*) say "$3 does not say which model it belongs to" && judged=1 && exit 2 ;;
 	esac
