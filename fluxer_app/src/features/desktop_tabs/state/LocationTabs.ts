@@ -18,6 +18,7 @@ import {reaction} from 'mobx';
 
 // Fork imports.
 
+import {withoutReplacedRoutes} from '@app/features/desktop_tabs/state/ForkReplacedRoutes';
 import {followTabsWithFocus} from '@app/features/desktop_tabs/state/ForkTabFocus';
 import {makeWindowTabsPersistent} from '@app/features/desktop_tabs/state/ForkWindowTabs';
 
@@ -96,10 +97,12 @@ export async function startLocationTabs(): Promise<void> {
 	);
 	adoptHydratedState();
 	window.addEventListener('popstate', notePop, {capture: true});
+	// Fork: an address that the app replaces is no step in the tab's history.
+	const forkRouteChanged = withoutReplacedRoutes(LocationTabs, onRouteChanged);
 	reaction(() => {
 		const location = Navigation.currentLocation;
 		return location === null ? '' : `${location.pathname}${location.search}${location.hash}`;
-	}, onRouteChanged);
+	}, forkRouteChanged);
 	const currentPath = RouterUtils.getCurrentPath();
 	const tab = LocationTabs.activeTab;
 	if (currentPath !== bootPath) {
