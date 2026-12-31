@@ -33,7 +33,7 @@ watch(Folder, Caller) ->
     _ = trace:process(Session, all, true, ?FLAGS),
     Caller ! {self(), ready},
     %% Tracing ends when nobody holds the session any more.
-    loop(#{session => Session, file => File, folder => Folder, calls => #{}, views => #{}, communities => #{}}).
+    loop(#{session => Session, file => File, folder => Folder, calls => #{}, ended => [], views => #{}, communities => #{}}).
 
 %% The arguments that a point's facts need, and its result if they need that: not the state of a process,
 %% which is large.
@@ -78,7 +78,11 @@ loop(S = #{file := File, calls := Calls}) ->
                     loop(facts(fun() -> gw_moves:return(Point, Args, Result) end, Pid, T0, T, S#{calls := Calls#{Pid := Rest}}));
                 [] -> loop(S)
             end;
-        clock -> clock(File), loop(S#{calls := maps:filter(fun(Pid, _) -> is_process_alive(Pid) end, Calls)});
+        %% The last returns of a process that has ended may still be on their way: its calls go a second later.
+        clock ->
+            clock(File),
+            Left = maps:without(maps:get(ended, S), Calls),
+            loop(S#{calls := Left, ended := [Pid || Pid <- maps:keys(Left), not is_process_alive(Pid)]});
         _ -> loop(S)
     end.
 
