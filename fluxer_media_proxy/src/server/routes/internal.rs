@@ -40,7 +40,11 @@ use serde::Deserialize;
 use std::sync::Arc;
 
 // Fork imports.
-use crate::server::media_operations::external_input_limit;
+use crate::server::{
+    fork_inputs::busy_response,
+    fork_origin::Origin,
+    media_operations::{external_input_limit, is_busy},
+};
 
 const MEDIA_WIDTH_HEADER: &str = "x-fluxer-media-width";
 const MEDIA_HEIGHT_HEADER: &str = "x-fluxer-media-height";
@@ -184,12 +188,21 @@ pub(in crate::server) async fn metadata_handler(
         Ok(input) => input,
         Err(failure) => return failure.into_response(),
     };
-    let MetadataOutput { mut metadata, data } =
-        match resolve_metadata(&app, input, scan_nsfw, include_data).await {
-            Ok(output) => output,
-            Err(failure) => return failure.into_response(),
-        };
+    // Fork: looking at somebody's link is not part of an upload (server/fork_origin.rs).
+    let origin = Origin::of_input(&input);
+    let MetadataOutput { mut metadata, data } = match origin
+        .scope(resolve_metadata(&app, input, scan_nsfw, include_data))
+        .await
+    {
+        Ok(output) => output,
+        Err(failure) => return failure.into_response(),
+    };
     if let Some(data) = data {
+        // Fork: twice over, as text (server/fork_inputs.rs).
+        let inline = app.media.fork_inputs().inline();
+        let Some(_permit) = inline.for_answer(data.len()).await else {
+            return busy_response();
+        };
         metadata["base64"] = serde_json::Value::String(general_purpose::STANDARD.encode(&data));
     }
     json_response(StatusCode::OK, metadata.to_string())
@@ -265,7 +278,12 @@ pub(in crate::server) async fn thumbnail_handler(
     };
     let object = match app
         .store
-        .read_object(&app.cfg.storage.bucket_uploads, &req.upload_filename)
+        // Fork: from the share of memory that files have (server/fork_inputs.rs).
+        .read_object_within(
+            &app.cfg.storage.bucket_uploads,
+            &req.upload_filename,
+            app.media.fork_inputs().budget(),
+        )
         .await
     {
         Ok(object) => object,
@@ -281,6 +299,7 @@ pub(in crate::server) async fn thumbnail_handler(
         };
         match run_video_transform(app.media.transforms(), object.data.clone(), options).await {
             Ok(media) => media,
+            Err(err) if is_busy(&err) => return busy_response(),
             Err(err) if transform_error_is_timeout(&err) => {
                 return text_with_source(
                     StatusCode::GATEWAY_TIMEOUT,
@@ -309,6 +328,7 @@ pub(in crate::server) async fn thumbnail_handler(
         };
         match run_transform(app.media.transforms(), object.data.clone(), options).await {
             Ok(media) => media,
+            Err(err) if is_busy(&err) => return busy_response(),
             Err(err) if transform_error_is_timeout(&err) => {
                 return text_with_source(
                     StatusCode::GATEWAY_TIMEOUT,

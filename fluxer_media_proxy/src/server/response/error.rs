@@ -70,6 +70,11 @@ fn text_inner(status: StatusCode, body: &str, reason: Option<ErrorReason>) -> Re
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
+    // Fork: the proxy is busy for a moment (tyne-chat/tyne#885).
+    if status == StatusCode::SERVICE_UNAVAILABLE {
+        let headers = response.headers_mut();
+        headers.insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
+    }
     if status.is_client_error() || status.is_server_error() {
         response.headers_mut().insert(
             header::CACHE_CONTROL,

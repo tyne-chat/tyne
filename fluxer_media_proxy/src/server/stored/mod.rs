@@ -453,7 +453,9 @@ pub(in crate::server) async fn serve_stored_with_override(
     content_type: &str,
     headers: &HeaderMap,
 ) -> Response {
-    let object = match app.store.read_object(bucket, key).await {
+    // Fork: the share of memory that files have (server/fork_inputs.rs).
+    let budget = app.media.fork_inputs().budget();
+    let object = match app.store.read_object_within(bucket, key, budget).await {
         Ok(object) => object,
         Err(err) => return storage_error_response(key, err),
     };

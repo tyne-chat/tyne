@@ -37,7 +37,7 @@ pub enum TrialOutput {
 pub struct Trial {
     /// What the job would reserve before it starts.
     pub estimated: JobMemory,
-    /// What it had reserved in the end, its input included.
+    /// What it had reserved in the end.
     pub reserved: usize,
     pub output: Result<Result<TrialOutput, MediaError>, JobMemoryRefused>,
 }
@@ -51,11 +51,11 @@ impl TrialJob {
         capacity: usize,
     ) -> Result<JobMemory, MediaError> {
         match self {
-            Self::Still(options) => av_job_cost(input, input.len(), AvWork::Still(options.quality)),
+            Self::Still(options) => av_job_cost(input, AvWork::Still(options.quality)),
             Self::Transform(options) => image_transform_cost(input, options, limits),
             Self::Metadata => metadata_cost(input, limits),
             Self::Strip if av_container(mime::sniff(input).mime).is_some() => {
-                av_job_cost(input, input.len(), AvWork::Remux)
+                av_job_cost(input, AvWork::Remux)
             }
             Self::Strip => fork_strip_cost(input, limits),
         }
@@ -70,7 +70,7 @@ impl TrialJob {
         memory: JobMemory,
         capacity: usize,
     ) -> Trial {
-        let total = memory.total();
+        let total = memory.reserved;
         let Some(mut reservation) = ByteBudget::new(capacity).try_reserve(total) else {
             return Trial {
                 estimated: memory,

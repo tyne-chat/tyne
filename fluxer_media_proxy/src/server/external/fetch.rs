@@ -21,6 +21,9 @@ use bytes::Bytes;
 use fluxer_common::public_dns::{PublicDnsError, public_dns_failure};
 use tracing::warn;
 
+// Fork imports.
+use super::fork_disk::ExternalToDisk;
+
 const EXTERNAL_FETCH_REDIRECT_LIMIT: usize = 5;
 const DEFAULT_EXTERNAL_CONTENT_TYPE: &str = "application/octet-stream";
 const EXTERNAL_SNIFF_PREFIX_BYTES: usize = 8192;
@@ -400,12 +403,18 @@ pub(super) async fn buffer_external_response(
         None => None,
     };
     let initial_capacity = declared_length.unwrap_or(0).max(prefix.len());
-    let _transport_chunk_reservation = reserve(
-        budget,
+    // Fork: a large file, or one there is no memory for right now, goes to disk (fork_disk.rs).
+    let to_disk = ExternalToDisk {
+        url,
         metrics,
-        response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX,
-    )?;
-    let mut reservation = reserve(budget, metrics, initial_capacity)?;
+        declared_length,
+        limit,
+    };
+    let (transport_chunk_reservation, mut reservation) =
+        match budget.fork_reserve_file(initial_capacity) {
+            Ok(reserved) => reserved,
+            Err(disk) => return to_disk.read(disk, [prefix, Bytes::new()], response).await,
+        };
     let mut buf: Vec<u8> = Vec::new();
     buf.try_reserve_exact(initial_capacity)
         .map_err(|_| ExternalFetchError::BufferAllocationFailed)?;
@@ -444,9 +453,11 @@ pub(super) async fn buffer_external_response(
             let additional = target_capacity
                 .checked_sub(reserved_bytes)
                 .expect("an external buffer target capacity covers its reservation");
-            if !reservation.try_grow(additional) {
-                metrics.external_buffer_rejected.inc();
-                return Err(ExternalFetchError::BufferBudgetExhausted);
+            // Fork: the same for a file that turns out large.
+            if budget.fork_belongs_on_disk(next_len) || !reservation.try_grow(additional) {
+                drop((transport_chunk_reservation, reservation));
+                let start = [Bytes::from(buf), chunk];
+                return to_disk.read(budget.fork_disk(), start, response).await;
             }
             reserved_bytes = target_capacity;
             buf.try_reserve_exact(target_capacity - buf.len())
@@ -470,17 +481,6 @@ pub(super) async fn buffer_external_response(
     }
     reservation.shrink_to(buf.capacity());
     Ok(BudgetedBytes::budgeted(Bytes::from(buf), reservation))
-}
-
-fn reserve(
-    budget: &ByteBudget,
-    metrics: &metrics::external::ExternalMetrics,
-    amount: usize,
-) -> Result<ByteReservation, ExternalFetchError> {
-    budget.try_reserve(amount).ok_or_else(|| {
-        metrics.external_buffer_rejected.inc();
-        ExternalFetchError::BufferBudgetExhausted
-    })
 }
 
 fn grow_to_capacity(

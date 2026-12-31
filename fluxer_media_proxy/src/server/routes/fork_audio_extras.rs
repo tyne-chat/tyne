@@ -124,7 +124,7 @@ async fn extras_handler(
         Ok(input) => input,
         Err(failure) => return failure.into_response(),
     };
-    let (data, held_in_memory) = match input {
+    let data = match input {
         // A stored file is streamed to a file on disk and read through a memory map (upstream's
         // `spool_stored_media`, its path for stored media over the in-memory limit), so even an
         // hour-long recording costs disk, not memory: the waveform is computed in constant memory.
@@ -137,7 +137,7 @@ async fn extras_handler(
             )
             .await
             {
-                Ok(object) => (object.data, 0),
+                Ok(object) => object.data,
                 Err(error) => {
                     return text_with_source(
                         StatusCode::BAD_REQUEST,
@@ -149,20 +149,15 @@ async fn extras_handler(
             }
         }
         other => match load_media_input(&app, other, MediaInputLimit::INTERNAL_REQUEST).await {
-            Ok(input) => {
-                let len = input.data.len();
-                (input.data, len)
-            }
+            Ok(input) => input.data,
             Err(failure) => return failure.into_response(),
         },
     };
     let runtime = app.media.transforms();
     let media_limits = runtime.limits();
     let deadline_ms = Some(metrics::now_ms() + EXTRAS_TIMEOUT_MS);
-    // Mapped from disk, a stored input is not memory the native budget has to hold: the base cost
-    // only. An input sent in the request is held in memory and counts.
     let cost_data = data.clone();
-    let cost = move || media_process::av_job_cost(&cost_data, held_in_memory, AvWork::Metadata);
+    let cost = move || media_process::av_job_cost(&cost_data, AvWork::Metadata);
     let result = runtime
         .tasks()
         .run_native(
