@@ -195,6 +195,9 @@ echo "🧪 Running full E2E test lifecycle..."
 TEST_EXIT=0
 "$SCRIPT_DIR/run-all.sh" "${PASSTHROUGH_ARGS[@]}" || TEST_EXIT=$?
 
+# Now rather than after the build: until the new stack is up, one left by --no-cleanup may still use the old images.
+"$SCRIPT_DIR/remove-replaced-images.sh" || echo "⚠️ Could not remove the E2E images this build replaced."
+
 # ------------------------------------------------------------------------------
 # 4. Defensive permissions fix for CI artifact upload
 # ------------------------------------------------------------------------------

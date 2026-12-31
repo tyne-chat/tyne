@@ -1,8 +1,13 @@
+# The label tells remove-replaced-images.sh which untagged images are ours to remove (tyne-chat/tyne#1498).
+x-labels: &labels
+  chat.tyne.image-set: e2e
+
 services:
   api:
     build:
       context: ..
       dockerfile: fluxer_api/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=api
       cache_to:
@@ -15,6 +20,7 @@ services:
       dockerfile: fluxer_app_proxy/Dockerfile
       args:
         PRECOMPRESS_BROTLI_QUALITY: "4"
+      labels: *labels
       cache_from:
         - type=gha,scope=app-proxy
       cache_to:
@@ -25,6 +31,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_messages/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=messages
       cache_to:
@@ -35,6 +42,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_static/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=static-proxy
       cache_to:
@@ -45,6 +53,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_snowflakes/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=snowflakes
       cache_to:
@@ -55,6 +64,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_users/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=users
       cache_to:
@@ -65,6 +75,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_media_proxy/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=media-proxy
       cache_to:
@@ -75,6 +86,7 @@ services:
     build:
       context: ..
       dockerfile: fluxer_gateway/Dockerfile
+      labels: *labels
       cache_from:
         - type=gha,scope=gateway
       cache_to:
