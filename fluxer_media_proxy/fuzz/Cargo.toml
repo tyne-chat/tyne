@@ -35,3 +35,18 @@ path = "fuzz_targets/thumbhash.rs"
 test = false
 doc = false
 bench = false
+
+# Fork: jobs hold to the memory they reserve, and strips leave nothing behind (fuzz/README.md).
+[[bin]]
+name = "fork_job_memory"
+path = "fuzz_targets/fork_job_memory.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fork_strip"
+path = "fuzz_targets/fork_strip.rs"
+test = false
+doc = false
+bench = false

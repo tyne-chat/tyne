@@ -112,6 +112,7 @@ theorems, all true, and none could see a list that showed as loading for good (t
 | Can two async operations in the app lose each other's write? | start the second one 0, 1, 2 ... turns after the first, on the real code | tyne-mobile, `test/core/database/daos/*_dao_fork_test.dart` |
 | Does a small pure function with a clear rule keep it for every input, and do its copies in two languages agree? | Lean 4: a model with proofs, which writes a table of cases that the tests of both copies must match | `fluxer_common/js/fluxer-schema/formal/`: who a message goes out as (tyne-chat/tyne#1385) |
 | Is upstream's own Rust right for lists of any length? | Verus: proof lines in comments between the lines of the code, checked by a solver | who may do what in a channel: `fluxer_gateway/formal/verus/` |
+| Can a stranger's picture or video take more memory than it was given, or keep its metadata? | libFuzzer on whole jobs, with the native libraries under it (`fork_fuzz.sh`) | `fluxer_media_proxy/fuzz/` (tyne-chat/tyne#885) |
 | Does a parser survive any bytes? | cargo-fuzz (upstream's targets; nothing here runs them regularly) | `fluxer_media_proxy/fuzz/`, `fluxer_common/js/fluxer-markdown-parser/rust/fuzz/` |
 
 ### Planned
