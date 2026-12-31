@@ -83,8 +83,10 @@ Nobody has tried these on Tyne beyond what the last column says.
 | Tool | For | What we know |
 |---|---|---|
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
-| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. Good for rules made of bits; for lists see "Proving Rust itself", below. |
-| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: it does not take loops over iterators, and a change by upstream can break the proofs. "Proving Rust itself", below. |
+| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. Good for rules made of bits and for short lists; for any length see "Proving Rust itself", below. |
+| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: it stops with an internal error at some of its loops, and a change by upstream can break the proofs. "Proving Rust itself", below. |
+| [Verus](https://github.com/verus-lang/verus) | a rule in Rust that has to hold for any size, also in upstream's own code | Proof lines go between the lines of the Rust, and a solver checks them in a second. Tried on 2026-12-31, the best fit of the four for the gateway's loops. "Proving Rust itself", below. |
+| [Bolero](https://github.com/camshaft/bolero) | a comparison with a slow reference | One harness runs as an ordinary random test, under a fuzzer, and as a Kani proof for short inputs. Tried the same day. Under the fuzzer it needs a crate of its own: other test files of the same crate no longer link. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
 | Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
 
@@ -120,34 +122,57 @@ the end of the search: no larger case is left to wonder about, and the invariant
 messages mean, which is often something else than they say. If you remember only two things: a step with an error is
 left out and the rest gets its ticks, and the solver is believed unless the top of the file says otherwise.
 
-### Proving Rust itself: Kani, Aeneas and Lean
+### Proving Rust itself
 
 Tried on 2026-12-31 on a copy of the gateway's rule for who may do what in a channel (`evaluate` and `grant_of` in
-`perm_core/src/eval.rs`, unchanged). It worked, found no bug, and is not in the repository.
+`perm_core/src/eval.rs`). `grant_of` walks two sorted lists side by side, with two `peekable()` iterators. No bug was found,
+and none of this is in the repository. What each tool proved of it:
 
-- **The chain:** a model in Lean, written to be read; Aeneas translates `evaluate`, and Lean proves that it is the model
-  for any number of roles and rules; Kani covers the one loop that Aeneas does not take.
-- **Kani up to a size is cheap:** two stages in one step do what they do one after the other, for all inputs, in 0.1 s,
-  which took far longer by hand in Lean. The loop against a slow and obvious version: 160 s for four rules and four roles.
+| Tool | Upstream's loop as it is? | For | Work | Each run | Trusted besides the tool |
+|---|---|---|---|---|---|
+| Verus | yes; `iter().peekable()` is spelled `peekable(iter())` | any length, all of `evaluate` | the loop's invariant, 5 short lemmas | 1 s | two sentences about `peekable` and `peek`; permissions and roles as plain numbers |
+| Creusot | yes, to the letter | any length, the loop | much the same | 2 s, a refusal 10 s | the same two and `next`, written into a copy of its library |
+| Aeneas and Lean | no, only written again with indexes | any length, all of `evaluate` | 250 lines of Lean | 12 s, and the translation | nothing |
+| Kani, induction by hand | the body moved into a function by a script | any length, the loop | the most | 40 s | that its parts make an induction |
+| Kani, also through Bolero | yes | two rules and two roles in 21 s, four and four in 160 s | a few lines | as said | nothing |
+
+Each of them refused all the mistakes planted in the code it had proved. All of them take for granted that both lists are sorted
+and name nothing twice; that was only read in the code.
+
+- **Verus needs no change in upstream's file.** A script of 50 lines takes the functions out of the repository's files, puts
+  the proof lines between theirs, and stops with a message when a line it hangs on has changed. The rule and the lemmas are
+  180 lines of their own. So a proof can sit next to upstream's code without a conflict in the nightly rebase; what it costs
+  is a repair when upstream rewrites the loop.
+- **Verus proves less than Lean does, in one sense:** the solver is believed, and so are its descriptions of the standard
+  library. Lean's kernel checked the Aeneas proof, with no assumption of ours left.
+- **Ask for `assert(false)`** inside the loop and behind it whenever you describe a library function yourself. If that is
+  proved, your description contradicts itself, and then everything is proved.
+- **Aeneas (nightly of 2026-12-27) stops with "Internal error"** at a loop whose head matches a *pair*
+  (`while let (Some(_), Some(_)) = …`), even an empty one, and at `peekable()`. `while let Some(x) = list.get(i)` with a
+  `let … else { break }` inside is fine. The loop written that way passes upstream's tests, and was no slower.
+- **Creusot has the best view of what is missing** (`--why3find-arg=-X` prints the goal and all that is known there), but
+  a method of a foreign iterator that it does not know can only be described inside its library. It takes 2 GB and its own
+  image; Verus is one download of under 200 MB, and the release of Rust that it asks for.
 - **Kani's loop contracts (0.69.0, experimental) did not manage this loop.** They take no `while let`. Calls in an invariant can
   lose their arguments, which only the log says. Each write through a pointer is looked up in 65,536 entries (`--cbmc-args
   --object-bits 8` helps). With `loop_modifies` the iterators' nameless temporaries are "not assignable", and without it
-  they are guessed wrong. A small loop with an index took 1.4 s for any length.
-- **Induction by hand works without them:** move the loop's body into a function, let Kani start it in any state that the
-  invariant allows, and ask that it holds again, further on, or that the loop ends with the answer. 32 s for lists of any
-  length. That the parts make an induction, and that Lean and Kani mean the same, is left to the reader. Read each place of
-  such a list only once: the first try read them again and again, and did not finish with 7 GB.
+  they are guessed wrong. Induction by hand works: let Kani start the loop's body in any state that the invariant allows.
+  Read each place of such a list only once, or it does not finish.
+- **A random test can be green and test nothing.** The first Bolero harness drew role numbers from all 32 bits, so a rule was
+  hardly ever about a role that the member had, and it passed with a loop that forgets every rule. The same harness under
+  libFuzzer found that within its minute, and Kani in 27 s. A mistake for only one role number and one set of permissions
+  got past 111 million runs of the fuzzer; Kani found it in 18 s. Plant a mistake before you believe a green test.
 - **The ordinary tests were as good here.** Upstream compares this crate with a slow reference on random changes. Of eleven
   mistakes made on purpose (six in this rule, five in `Slicer::evaluate`, which works it out for 64 sets of roles at once)
-  they caught all eleven, in about ten seconds each. One of them only shows after eight turns of the loop, and so is out of
-  reach of the 160 s check.
+  they caught all eleven, in about ten seconds each.
 
 So, for a rule in Rust, in this order, and stop where a mistake made on purpose no longer gets through:
 
-1. A property test against a slow reference, with sizes well past the first special case.
-2. Kani on short inputs, where one odd bit pattern matters that random inputs may never hit.
-3. The induction above only if a wrong answer is costly, the bug could need long lists, and 1 is not convincing.
-4. Aeneas only for a rule of ours, written with plain loops, that has to be proved for any size.
+1. A property test against a slow reference, whose random inputs often meet (few role numbers, not all of them).
+2. The same comparison in Kani on short inputs, where one odd bit pattern matters that random inputs may never hit.
+3. Verus, if a wrong answer is costly and the answer has to hold for any size.
+4. Aeneas and Lean for a rule of ours, written with plain loops, if a Lean model of it is there already, or if the solver
+   should not have to be believed.
 
 A model in Lean is worth it for another reason: somebody who knows the app can read it and say whether the rule is the
 right one, and it can write the cases for copies in TypeScript and Dart, which none of these tools read.
@@ -175,7 +200,7 @@ Judged from their documentation and activity. None of them was run on our code.
 | Quint, P, FizzBee | TLA+ does the same, the maintainers know it, and our checks of recorded moves are built on TLC. Quint could be worth it for a model that drives TypeScript or Rust code directly. |
 | Alloy | good for questions about data and permissions, poor for messages that race |
 | GLA+, lockstep, PropEr, snabbkaffe | for Erlang. The first is a prototype, the second looks stalled, PropEr is GPL-3.0, and snabbkaffe does not control the order. eta and Concuerror cover the need. |
-| Verus, Creusot, Dafny | proofs by hand about the code itself. Lean, on a model beside the code, was enough for the one place that justified a proof. |
+| Dafny | a language of its own, which would have to be translated into ours |
 | Elle, Porcupine, Jepsen | check recorded histories of a database. Two connections with their steps ordered by hand say the same for our small transactions. |
 | Tools for Dart | None that proves anything. `kiri_check` has property tests with state (not tried), and `fake_async` orders timers. |
 
