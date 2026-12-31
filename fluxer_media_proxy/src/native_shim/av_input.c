@@ -82,6 +82,8 @@ int ff_mem_read_packet(void *opaque, uint8_t *buf, int buf_size) {
         return AVERROR(EINVAL);
     }
     if (buf_size == 0) return 0;
+    // Fork: a demuxer whose tables outgrow the job's memory gets no more data.
+    if (fluxer_fork_job_memory_over()) return AVERROR(ENOMEM);
     if (r->offset > r->len) return AVERROR(EINVAL);
     if (r->offset == r->len) return AVERROR_EOF;
     size_t remaining = r->len - r->offset;
@@ -244,6 +246,8 @@ int fluxer_find_stream_info_bounded(AVFormatContext *format) {
             break;
         }
     }
+    // Fork: the job's memory limit (fork_job_memory.h).
+    if (rc == 0) rc = fluxer_fork_job_memory_probe(format, options);
     if (rc == 0) rc = avformat_find_stream_info(format, options);
     for (unsigned int i = 0; i < stream_count; i++) av_dict_free(&options[i]);
     av_free(options);

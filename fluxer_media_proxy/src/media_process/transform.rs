@@ -98,8 +98,7 @@ fn admitted_transform_options(
         return Ok(*options);
     }
     let dims = probe_image_dims(media_limits, input)?;
-    let options =
-        &fit_static_output_to_budget(input.len(), sniffed_mime, options, dims, media_limits);
+    let options = &fit_static_output_to_budget(input, sniffed_mime, options, dims, media_limits);
     let source_pixels = dims.width as usize * dims.height as usize;
     if source_pixels >= constants::LARGE_SOURCE_LOG_PIXELS {
         tracing::info!(

@@ -25,7 +25,7 @@ mod transform_plan;
 mod video_thumbnail;
 
 pub use metadata::{MetadataOptions, finish_metadata, prepare_metadata};
-pub use native_cost::{NativeCost, av_native_cost, image_transform_cost, metadata_cost};
+pub use native_cost::{NativeCost, image_transform_cost, metadata_cost};
 pub use strip::{
     AvContainer, StrippedImage, audio_duration_seconds, av_container, strip_av_metadata,
     strip_image_metadata, strips_image,
@@ -219,3 +219,16 @@ mod fork_audio_extras;
 pub use fork_audio_extras::{
     AudioExtras, MAX_WAVEFORM_SECONDS, audio_extras, fork_strip_av_metadata,
 };
+
+// Fork: a still at the size asked for, in one step (server/transform/execution.rs).
+pub use video_thumbnail::{VideoThumbnailOptions, extract_video_thumbnail_with_options};
+
+// Fork: what a job's memory is, and how a job is held to it (tyne-chat/tyne#885).
+mod fork_container_tables;
+mod fork_heif_coding;
+mod fork_image_memory;
+mod fork_job_memory;
+mod fork_job_trial;
+pub use fork_job_memory::{AvWork, JobMemory, JobMemoryRefused, av_job_cost, run_within};
+pub use fork_job_trial::{Trial, TrialJob, TrialOutput};
+pub use native_cost::fork_strip_cost;

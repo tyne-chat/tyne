@@ -15,6 +15,9 @@ use std::{
     slice,
 };
 
+// Fork imports.
+use super::super::{fork_job_memory::claim_more, native_cost::fork_strip_bytes};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AvContainer {
     demuxer: &'static CStr,
@@ -99,6 +102,10 @@ unsafe extern "C" fn strip_attached_picture(
     }
     let context = unsafe { &mut *user_data.cast::<PictureStrip<'_>>() };
     let input = unsafe { slice::from_raw_parts(data.cast::<u8>(), len) };
+    // Fork: a cover is an image of any size, and the song's estimate knows nothing of it.
+    if fork_claim_picture(input, context.media_limits).is_err() {
+        return -1;
+    }
     let Ok(stripped) = strip_image_metadata(input, context.media_limits, context.deadline_ms)
     else {
         return -1;
@@ -194,4 +201,8 @@ impl AvContainer {
     pub(in crate::media_process) fn fork_parts(&self) -> (&'static CStr, &'static CStr, bool) {
         (self.demuxer, self.muxer, self.faststart)
     }
+}
+
+fn fork_claim_picture(input: &[u8], media_limits: &MediaLimits) -> Result<(), MediaError> {
+    claim_more(fork_strip_bytes(input, media_limits)?)
 }

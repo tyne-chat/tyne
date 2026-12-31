@@ -624,6 +624,8 @@ static int fluxer_nsfw_decoder_open(ff_thumbnail_context *context, int decoder_t
     }
     context->decoder->max_pixels = (int64_t)FLUXER_MAX_VIDEO_PIXELS;
     context->decoder->thread_count = decoder_threads;
+    // Fork: the job's memory limit (fork_job_memory.h).
+    fluxer_fork_job_memory_decoder(context->decoder);
     int open_rc = avcodec_open2(context->decoder, decoder, NULL);
     if (open_rc < 0) {
         return fluxer_native_status_from_av_error_with_deadline(

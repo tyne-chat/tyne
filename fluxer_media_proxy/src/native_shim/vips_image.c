@@ -73,6 +73,8 @@ static int fluxer_vips_needs_heifload(const void *buf, size_t len) {
 }
 
 static VipsImage *fluxer_vips_load_buffer(const void *buf, size_t len, const char *option_string) {
+    // Fork: SVG is drawn in a process of its own (fork_svg.c).
+    if (fluxer_fork_svg_is(buf, len)) return fluxer_fork_svg_load(buf, len, option_string);
     if (!fluxer_vips_needs_heifload(buf, len)) {
         return vips_image_new_from_buffer(buf, len, option_string, NULL);
     }
@@ -558,7 +560,8 @@ static double fluxer_vips_svg_target_scale(
     if (scale > side_cap) scale = side_cap;
     double pixel_cap = sqrt((double)request->max_total_pixels / ((double)width * (double)height));
     if (scale > pixel_cap) scale = pixel_cap;
-    return scale > 1.0 ? scale : 1.0;
+    // Fork: also a large one is drawn at the size asked for, instead of drawn large and shrunk.
+    return scale > 0.0 ? fmax(scale, FLUXER_FORK_SVG_LEAST_SCALE) : 1.0;
 }
 
 static VipsImage *fluxer_vips_svg_reload_at_target(
@@ -571,7 +574,8 @@ static VipsImage *fluxer_vips_svg_reload_at_target(
     assert(loaded != NULL);
     double scale = fluxer_vips_svg_target_scale(
         request, vips_image_get_width(loaded), vips_image_get_height(loaded));
-    if (scale <= 1.0) return loaded;
+    // Fork: upstream has `<= 1.0` here.
+    if (scale == 1.0) return loaded;
     char scale_text[G_ASCII_DTOSTR_BUF_SIZE];
     g_ascii_formatd(scale_text, sizeof(scale_text), "%.6f", scale);
     char scaled_options[128];

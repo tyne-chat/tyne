@@ -391,12 +391,15 @@ static int ff_convert_hdr_frame_to_rgba(
     }
     uint8_t *staging = (uint8_t *)g_try_malloc(rgba_size * 2u);
     if (staging == NULL) return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
+    // Fork: fork_scaling.h.
+    int fork_filter = fluxer_fork_scaling_filter(
+        source_width, source_height, output_width, output_height);
     *sws = sws_getCachedContext(*sws,
                                 source_width, source_height,
                                 (enum AVPixelFormat)frame->format,
                                 output_width, output_height,
                                 AV_PIX_FMT_RGBA64LE,
-                                SWS_FAST_BILINEAR, NULL, NULL, NULL);
+                                fork_filter, NULL, NULL, NULL);
     int status = FLUXER_NATIVE_STATUS_OK;
     if (*sws == NULL) {
         status = FLUXER_NATIVE_STATUS_CODEC_FAILURE;
@@ -485,12 +488,15 @@ int fluxer_av_frame_convert_to_rgba(
         deadline_monotonic_ms, dst, &libyuv_applied);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
     if (!libyuv_applied) {
+        // Fork: fork_scaling.h.
+        int fork_filter = fluxer_fork_scaling_filter(
+            source_width, source_height, output_width, output_height);
         *sws = sws_getCachedContext(*sws,
                                     source_width, source_height,
                                     (enum AVPixelFormat)frame->format,
                                     output_width, output_height,
                                     AV_PIX_FMT_RGBA,
-                                    SWS_FAST_BILINEAR, NULL, NULL, NULL);
+                                    fork_filter, NULL, NULL, NULL);
         if (*sws == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
         if (ff_configure_swscale_color(*sws, frame) != 0) {
             return FLUXER_NATIVE_STATUS_UNSUPPORTED;
