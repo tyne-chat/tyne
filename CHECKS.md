@@ -107,7 +107,7 @@ fluxer_gateway/formal/run.sh routine
 fluxer_gateway/formal/run.sh long
 # For fluxer_gateway/rust/crates/perm_core/src/, also for its `//@` lines alone, which only look like comments: does the
 # proof about it still hold? Ten seconds, and part of `routine`. After a change to those lines or to
-# fluxer_gateway/formal/verus/ also: does it refuse what it has to refuse? About 15 minutes.
+# fluxer_gateway/formal/verus/ also: does it refuse what it has to refuse? About 11 minutes.
 fluxer_gateway/formal/run.sh verus
 fluxer_gateway/formal/run.sh verus attack
 # For a model in fluxer_gateway/formal/tla/, which comes before a change to who owns a community, an

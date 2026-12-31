@@ -71,6 +71,13 @@ gets a line in `CHECKS.md`, and a step in whatever runs the checks before a push
 4. Prove it. Most of the time goes into the invariants.
 5. `kernel`, once, before a push.
 
+**From TLA+ to Veil.** If there is a model in TLA+ already, and a proof for any size is worth the time: write the same steps
+in Veil, and let both search at the same small size. They must find the same number of states, as ours did for the toy that we
+have in both. Watch the lines that read what a line above has just changed (4, above). Then play the recorded runs again, as
+this is a new model with mistakes of its own, prove, and delete the one that you leave: two models of one thing drift apart.
+We have not moved one that is in use. If you are only guessing that a proof will be worth it, stay in TLA+, and look for the
+invariant there first: TLC can start in every state that it allows, at a very small size (not tried).
+
 ## What a file looks like
 
 The order matters, and a wrong one gives errors about something else:
@@ -177,8 +184,12 @@ makes one condition of each pair, and a solver (cvc5) looks at them on its own.
 **The kernel's word.** With `veil.smt.trust false` the solver has to write its proofs down and Lean checks them.
 `veil.sh kernel` does this in a copy, with `#gen_theorems`, and then lists what the theorems rest on. That must be
 Lean's own three axioms (`propext`, `Classical.choice`, `Quot.sound`). `sorryAx` in the list means that something was
-believed. The option alone, without that list, is not enough. We have not seen the solver be wrong. It takes 6 minutes
-where the ordinary proof takes 2, and 30 where that takes 5.
+believed. The option alone, without that list, is not enough. It takes 6 minutes where the ordinary proof takes 2, and 30
+where that takes 5.
+
+When it fails, that is seldom about the solver. It ran out of memory or time, which says nothing; or Lean cannot rebuild one
+of the solver's kinds of step, which is a gap in the tool; or Lean rebuilt the step and found it wrong. Only the last would
+be a bug, and we have never seen it. If a condition does not get through, write down that this one rests on the solver.
 
 It keeps all proofs in memory: about 1,300 conditions did not fit into 16 GB, and the process was killed ("137") after
 20 minutes. `FORMAL_PARTS=5` in the model's `run.sh` does them in parts. The parts use functions from inside Veil.
