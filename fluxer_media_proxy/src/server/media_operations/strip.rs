@@ -10,6 +10,9 @@ use crate::{
 use bytes::Bytes;
 use memmap2::Mmap;
 
+// Fork imports.
+use crate::media_process::AvWork;
+
 const AV_STRIP_TIMEOUT_MS: i64 = 10 * 60 * 1000;
 const AUDIO_DURATION_TIMEOUT_MS: i64 = 5_000;
 
@@ -88,7 +91,8 @@ async fn strip_image(app: &AppState, data: Bytes) -> Result<StrippedMedia, Media
         .tasks()
         .run_native(
             deadline_instant(deadline_ms),
-            move || Ok(media_process::metadata_cost(&cost_data, &media_limits)?),
+            // Fork: a strip needs other amounts than `/_metadata` (tyne-chat/tyne#885).
+            move || Ok(media_process::fork_strip_cost(&cost_data, &media_limits)?),
             move || {
                 Ok(media_process::strip_image_metadata(
                     &data,
@@ -118,12 +122,14 @@ async fn strip_av(
     let runtime = app.media.transforms();
     let media_limits = runtime.limits();
     let deadline_ms = metrics::now_ms() + AV_STRIP_TIMEOUT_MS;
-    let cost = media_process::av_native_cost(data.len());
+    // Fork: a job that grows (tyne-chat/tyne#885).
+    let cost_data = data.clone();
+    let cost = move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Remux);
     let (reservation, output) = runtime
         .tasks()
         .run_native(
             deadline_instant(Some(deadline_ms)),
-            move || Ok(cost),
+            move || Ok(cost()?),
             move || {
                 let Some(reservation) =
                     SpoolReservation::try_new(data.len() as u64, spool_max_total_bytes)
@@ -175,14 +181,16 @@ pub(in crate::server) async fn probe_audio_duration(
 ) -> Result<Option<f64>, MediaFailure> {
     let input = load_media_input(app, input, MediaInputLimit::INTERNAL_REQUEST).await?;
     let deadline_ms = metrics::now_ms() + AUDIO_DURATION_TIMEOUT_MS;
-    let cost = media_process::av_native_cost(input.data.len());
     let data = input.data;
+    // Fork: a job that grows (tyne-chat/tyne#885).
+    let cost_data = data.clone();
+    let cost = move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Metadata);
     app.media
         .transforms()
         .tasks()
         .run_native(
             deadline_instant(Some(deadline_ms)),
-            move || Ok(cost),
+            move || Ok(cost()?),
             move || {
                 Ok(media_process::audio_duration_seconds(
                     &data,

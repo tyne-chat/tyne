@@ -55,7 +55,15 @@ pub fn extract_video_thumbnail_with_options(
     } = options;
     let runtime = vips_runtime()?;
     let (max_width, max_height) = native_thumbnail_bounds(width, height, media_limits)?;
-    let suffix = output_suffix(format, quality, None, None, u64::MAX)?;
+    // Fork: a small still is compressed as well as a small image.
+    let output_pixels =
+        u64::try_from(max_width).unwrap_or(0) * u64::try_from(max_height).unwrap_or(0);
+    let output_pixels = if output_pixels == 0 {
+        u64::MAX
+    } else {
+        output_pixels
+    };
+    let suffix = output_suffix(format, quality, None, None, output_pixels)?;
     let mut out_ptr: *mut c_void = ptr::null_mut();
     let mut out_size: size_t = 0;
     let mut out_capacity: size_t = 0;

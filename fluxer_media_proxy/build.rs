@@ -84,6 +84,10 @@ fn main() {
     // Fork: the fork's native sources, listed at the end of this file.
     for source in FORK_NATIVE_SHIM_SOURCES {
         println!("cargo:rerun-if-changed={source}");
+        let header = source.replace(".c", ".h");
+        if Path::new(&header).exists() {
+            println!("cargo:rerun-if-changed={header}");
+        }
         shim.file(source);
     }
 
@@ -189,7 +193,13 @@ fn main() {
 
 // Fork: native sources of the fork's own, compiled with upstream's (a list of their own, so that
 // upstream's count above never changes for them).
-const FORK_NATIVE_SHIM_SOURCES: [&str; 1] = [
+const FORK_NATIVE_SHIM_SOURCES: [&str; 4] = [
     // The audio player's cover and waveform (tyne-chat/tyne#873).
     "src/native_shim/fork_audio_extras.c",
+    // What one job may use while it decodes.
+    "src/native_shim/fork_job_memory.c",
+    // How the pictures in a HEIC or AVIF are coded.
+    "src/native_shim/fork_heif_items.c",
+    // SVG in a process of its own.
+    "src/native_shim/fork_svg.c",
 ];

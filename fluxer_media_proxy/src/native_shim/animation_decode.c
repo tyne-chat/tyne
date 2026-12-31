@@ -136,6 +136,10 @@ static int ff_animation_reserve_frames(
     assert(frame_bytes > 0);
     assert(context->capacity_hint > 0);
     assert(context->frames >= 0);
+    // Fork: the job's memory limit (fork_job_memory.h).
+    int memory_status = fluxer_fork_job_memory_keep(
+        FLUXER_FORK_KEPT_FRAMES, context->frames, context->capacity, frame_bytes);
+    if (memory_status != FLUXER_NATIVE_STATUS_OK) return memory_status;
     if (context->capacity > context->frames) return FLUXER_NATIVE_STATUS_OK;
     size_t frame_pixels = frame_bytes / 4u;
     int capacity_limit = context->request.max_frames;
@@ -224,6 +228,10 @@ static int ff_animation_reserve_alpha_planes(
 ) {
     assert(context != NULL);
     assert(plane_bytes > 0);
+    // Fork: the job's memory limit (fork_job_memory.h).
+    int memory_status = fluxer_fork_job_memory_keep(
+        FLUXER_FORK_KEPT_ALPHA, context->alpha_frames, context->alpha_capacity, plane_bytes);
+    if (memory_status != FLUXER_NATIVE_STATUS_OK) return memory_status;
     if (context->alpha_capacity > context->alpha_frames) {
         return FLUXER_NATIVE_STATUS_OK;
     }
@@ -519,6 +527,8 @@ static int ff_animation_open_stream_decoder(
         (*out_decoder)->err_recognition =
             AV_EF_CRCCHECK | AV_EF_BITSTREAM | AV_EF_BUFFER | AV_EF_EXPLODE;
     }
+    // Fork: the job's memory limit (fork_job_memory.h).
+    fluxer_fork_job_memory_decoder(*out_decoder);
     av_status = avcodec_open2(*out_decoder, decoder, NULL);
     if (av_status < 0) {
         return fluxer_native_status_from_av_error_with_deadline(

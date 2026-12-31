@@ -114,3 +114,8 @@ pub fn strip_image_metadata(
         height: dims.height,
     })
 }
+
+/// Fork: how an image is turned, for the estimate of its strip (fork_image_memory.rs).
+pub(super) fn fork_orientation(image: &native::VipsImageHandle<'_>) -> i32 {
+    jpeg::orientation(image)
+}

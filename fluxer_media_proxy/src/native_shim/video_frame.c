@@ -123,6 +123,9 @@ static int ff_frame_to_rgba_image(
     if (ff_validate_rgba_geometry(output_width, output_height, &rgba_size) != 0) {
         return FLUXER_NATIVE_STATUS_INVALID_DIMENSIONS;
     }
+    // Fork: the job's memory limit (fork_job_memory.h).
+    int memory_status = fluxer_fork_job_memory_output(output_width, output_height);
+    if (memory_status != FLUXER_NATIVE_STATUS_OK) return memory_status;
     uint8_t *rgba = (uint8_t *)g_try_malloc(rgba_size);
     if (rgba == NULL) return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
     struct SwsContext *sws = NULL;
@@ -610,6 +613,8 @@ int ff_thumbnail_decoder_open(ff_thumbnail_context *context, int decoder_threads
         context->decoder->err_recognition = AV_EF_CRCCHECK | AV_EF_BITSTREAM |
                                             AV_EF_BUFFER | AV_EF_EXPLODE;
     }
+    // Fork: the job's memory limit (fork_job_memory.h).
+    fluxer_fork_job_memory_decoder(context->decoder);
     int open_rc = avcodec_open2(context->decoder, codec, NULL);
     if (open_rc < 0) {
         return fluxer_native_status_from_av_error_with_deadline(
