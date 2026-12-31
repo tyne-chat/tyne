@@ -6,6 +6,10 @@ import type {Channel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {makeAutoObservable} from 'mobx';
 
+// Fork imports.
+
+import {forkIsOlderCopy} from '@app/features/messaging/state/ForkMessageNews';
+
 interface ChannelPinEntry {
 	message: Message;
 	pinnedAt: string;
@@ -132,6 +136,9 @@ class ChannelPins {
 		if (existingIndex === -1 && !('flags' in message && message.pinned)) {
 			return;
 		}
+		// Fork: only an answer brings a pin, as the news of a new one empties the list first (tyne-chat/tyne#1481), and a copy
+		// that is older than the list's does not take one away (tyne-chat/tyne#1412).
+		if (existingIndex === -1 || forkIsOlderCopy(message, existingPins[existingIndex].message)) return;
 		let updatedPins: Array<ChannelPinEntry>;
 		if (existingIndex !== -1) {
 			if ('flags' in message && !message.pinned) {
