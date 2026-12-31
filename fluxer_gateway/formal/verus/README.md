@@ -7,7 +7,7 @@ about a model of it. It has found no bug.
 
 ```bash
 fluxer_gateway/formal/run.sh verus           # is the proof still right? ten seconds
-fluxer_gateway/formal/run.sh verus attack    # does it refuse what it has to refuse? about 15 minutes
+fluxer_gateway/formal/run.sh verus attack    # does it refuse what it has to refuse? about 11 minutes
 ```
 
 | File | What it is |
@@ -121,5 +121,5 @@ pub(crate) fn grant_of(grants: &[(RoleIdx, Grant)], set: &[RoleIdx]) -> Grant {
   through, and how the iterator was before.
 - A proof line with `assume`, `admit` or the like stops `proof.py`. What has to be taken for granted goes in part 1 of
   `frame.rs`, where it can be seen. After describing a library function there, put `assert(false)` behind a call of it.
-- `cargo fmt` leaves these lines alone. `docs/formal-verification.md` ("Proving Rust itself") has what we learned about
-  Verus besides, and when it is worth it.
+- `cargo fmt` leaves these lines alone. `docs/proving-rust.md` has what we learned about Verus besides, what its messages
+  mean, and when it is worth it.

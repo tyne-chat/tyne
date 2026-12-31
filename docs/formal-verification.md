@@ -1,23 +1,33 @@
 # Formal verification in Tyne
 
-A test tries one order of events, or one input. The checks here try many of them, or all up to a limit. This page says
-when that is worth it in Tyne, which tools we use or plan to use, what we learnt about each, and where to look next.
-It assumes that you know the tools in general and holds only what is particular to this project. Veil, which needs
-more explaining, has a page of its own: [`veil.md`](veil.md).
+A test tries one order of events, or one input. The checks here try many of them, or all up to a limit, and a proof covers
+them all. This page says when that is worth it in Tyne, which tool to take, how to keep a model and the code in step, what
+it costs, and what we learnt. It assumes that you know the tools in general and holds only what is particular to this
+project. Two tools have pages of their own: [`veil.md`](veil.md), and [`proving-rust.md`](proving-rust.md) for Verus, Kani,
+Aeneas and the like.
 
 It covers this repository and [tyne-mobile](https://github.com/tyne-chat/tyne-mobile). How to run the gateway's checks
 and read a failure is in `fluxer_gateway/formal/README.md`, for a message on the screen in
 `fluxer_app/formal/README.md`, for the history around it in `fluxer_app/formal/history/README.md`. What is left to do
 there is on tyne-chat/tyne#1339 and tyne-chat/tyne#1405.
 
+| You want to | Read |
+|---|---|
+| know whether this is a case for it | "Look for it, as you look for lint rules" |
+| choose a tool | "Which tool", then "The tools" |
+| know that the code does what the model says | "Keeping two things in step" |
+| run something large, or decide when a check runs | "Time and memory" |
+| avoid the mistakes that we made | "What we learnt, with any tool" |
+| find work | "Where to look next" |
+
 **Keep it up to date:** when you try a tool, add a check or rule something out, change the tables below in the
 same commit.
 
 ## Look for it, as you look for lint rules
 
-When you design a feature, fix a bug, review a change or audit code, ask whether the shape is one of these. In
-December 2026 this way of looking led to about 15 confirmed bugs, nearly all in code that had tests and was in
-daily use.
+When you design a feature, fix a bug, review a change or audit code, ask whether the shape is one of these. In the
+last week of December 2026 this way of looking led to about sixty bugs that a test then confirmed and a fix closed, nearly
+all in code that had tests and was in daily use.
 
 **It fits when**
 
@@ -46,17 +56,44 @@ daily use.
 
 When nothing fits, that is the usual result, and there is no need to mention it.
 
-**When something fits,** take the cheapest step that can show the bug, in this order:
+## Which tool
 
-1. An ordinary test that tries every order of a few steps.
-2. A property test against a small reference.
-3. The real code under a scheduler or simulator that chooses the order.
-4. A model, when several parties hold state and messages can be late or lost, or when the design is not written
-   yet.
+**Ask what the question is about, not which tool is at hand.** For the messages on the screen we first planned to use
+Lean, partly because we had just been using it. The question was about the order of events, and that is TLA+'s.
 
-Steps 1 and 2 belong in the change itself. For 3 and 4, or for a tool that the repository does not have, write a
-proposal on the issue: the property in one sentence, who takes part, the tool, and which past bug it would have
+| The question | Start with | If a wrong answer is costly |
+|---|---|---|
+| Does this one order break it, or one of a few? | an ordinary test that tries every order of a few steps | |
+| Is a small pure function right for every input? | a property test against a slow, simple version | in Rust [`proving-rust.md`](proving-rust.md); for a rule with copies in several languages a model in Lean, which writes a table of cases for all of them |
+| Do two copies of a rule agree? | the same inputs to both ("Keeping two things in step") | a model that writes the inputs and the answers, as above |
+| Can bytes from a stranger crash it? | a fuzzer | Kani for a few bytes of Rust, CBMC for C (not tried) |
+| Several nodes, devices or requests, with messages that come late or not at all | TLA+ at a small size, best before the code is written | recorded runs of the code; Veil if "for any number of" matters |
+| A few processes on one shared table | Concuerror | |
+| Rust threads with locks or atomics | Loom if it is small, Shuttle if not (not tried) | |
+| What goes wrong in the whole, that nobody thought of? | the real code under chance: eta, or random runs of an app's own code | let a model judge each step, and not only a test the end |
+| Does it end, and end well? | two questions: "does it stop where it should not?", an ordinary search, and "can it go on for ever?", TLC or Veil's Lasso at a small size | a proof for any size (`veil.md`) |
+
+An ordinary or a property test belongs in the change itself. For a model, a scheduler or a tool that the repository does not
+have, write a proposal on the issue: the property in one sentence, who takes part, the tool, and which past bug it would have
 caught. A new dependency needs a maintainer's yes first. What you do not follow up goes in "Where to look next".
+
+**In this order,** and stop as soon as what is left would be harmless:
+
+1. **Say in one sentence what must hold.** That alone found tyne-chat/tyne#1402, before any tool had run. It can also show
+   that no code in the app can be right: a page says "3 reactions" and an event "Bob reacted", and nobody can tell whether Bob
+   is one of the three. Then the server has to say more.
+2. **Search at a small size.** Every old bug of a message on the screen that we can switch back on shows with three changes, three
+   requests and one lost connection. One more of everything had 300 times as many states and found nothing new. So go one
+   step up once, as a check, and then rather ask what the model leaves out.
+3. **Let the model judge a planned fix before it is written.** The first idea for tyne-chat/tyne#1413 fell there, and two for the
+   lists of tyne-chat/tyne#1412.
+4. **Compare it with recorded runs of the code as it is today, bugs included,** before you decide on the fix. For a message on
+   the screen that changed the rule that we chose.
+5. **Prove last, if at all.** A proof about a wrong model is worth nothing, and each later correction has to be proved again.
+   It is worth it where a rule must hold for any number of things, and a mistake would be costly and hard to notice.
+
+**"Never wrong" does not say "gets there".** An app that is stuck keeps every rule of the first kind. The phone's model had nine
+theorems, all true, and none could see a list that showed as loading for good (tyne-chat/tyne#1437).
 
 ## The tools
 
@@ -79,16 +116,14 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 
 ### Planned
 
-Nobody has tried these on Tyne beyond what the last column says.
+None of these is in a check yet. The last column says how far anybody has come with them.
 
 | Tool | For | What we know |
 |---|---|---|
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
-| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. Good for rules made of bits and for short lists; for any length see "Proving Rust itself", below. |
-| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: it stops with an internal error at some of its loops, and a change by upstream can break the proofs. "Proving Rust itself", below. |
-| [Bolero](https://github.com/camshaft/bolero) | a comparison with a slow reference | One harness runs as an ordinary random test, under a fuzzer, and as a Kani proof for short inputs. Tried the same day. Under the fuzzer it needs a crate of its own: other test files of the same crate no longer link. |
+| Kani, [Aeneas](https://github.com/AeneasVerif/aeneas), Creusot, [Bolero](https://github.com/camshaft/bolero) | Rust that is a small, pure rule | Tried, and in no check of the repository: [`proving-rust.md`](proving-rust.md). Kani also showed that the parser of issue links (`fork_issue_links.rs`) never panics, for every input up to 9 bytes, in about a minute. Strings are slow. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
-| Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
+| Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. `proving-rust.md`, "When threads matter". |
 
 ### TLA+, Veil or plain Lean?
 
@@ -108,8 +143,9 @@ comparison: Veil v4.36.0 on Lean 4.36.0, and TLC on the same model with 8 cores;
 - **Veil** when "for any number of" matters and the rule can be said with "for all" over relations and an order. Not
   tried, but of the same kind: synced settings on any number of devices, `RetryingLock.ts` with any number of holders,
   and how the gateway's nodes agree on who is up.
-- **TLA+** when few parties take part and the difficulty is in mailboxes, timers and crashes, as in the gateway's models.
-  Nothing we have needs to move.
+- **TLA+** when few parties take part and the difficulty is in mailboxes, timers and crashes, as in the gateway's models, and
+  whenever you are not sure yet that a proof is worth it. Nothing we have needs to move: what compares those models with the
+  code is built on TLC. `veil.md` ("From TLA+ to Veil") says how, should one have to.
 - **Plain Lean** for a pure function, and for counts, such as reactions: by its guide, Veil's search for invariants only finds
   "for all" clauses, and a count is not one. Not tried.
 
@@ -124,70 +160,8 @@ left out and the rest gets its ticks, and the solver is believed unless the top 
 
 ### Proving Rust itself
 
-Tried on 2026-12-31 on a copy of the gateway's rule for who may do what in a channel (`evaluate` and `grant_of` in
-`perm_core/src/eval.rs`). `grant_of` walks two sorted lists side by side, with two `peekable()` iterators. No bug was found.
-Verus was the best fit, and its proof has since grown to the whole way from a guild's roles and a channel's stored rules to
-the answer. It is the only one in the repository (`fluxer_gateway/formal/verus/`). What each tool proved of the loop:
-
-| Tool | Upstream's loop as it is? | For | Work | Each run | Trusted besides the tool |
-|---|---|---|---|---|---|
-| Verus | yes; `iter().peekable()` is spelled `peekable(iter())` | any length, all of `evaluate` | the loop's invariant, 5 short lemmas | 1 s | two sentences about `peekable` and `peek`; permissions and roles as plain numbers |
-| Creusot | yes, to the letter | any length, the loop | much the same | 2 s, a refusal 10 s | the same two and `next`, written into a copy of its library |
-| Aeneas and Lean | no, only written again with indexes | any length, all of `evaluate` | 250 lines of Lean | 12 s, and the translation | nothing |
-| Kani, induction by hand | the body moved into a function by a script | any length, the loop | the most | 40 s | that its parts make an induction |
-| Kani, also through Bolero | yes | two rules and two roles in 21 s, four and four in 160 s | a few lines | as said | nothing |
-
-Each of them refused all the mistakes planted in the code it had proved. All of them take for granted that both lists are sorted
-and name nothing twice; that was only read in the code.
-
-- **Verus needs no change in upstream's code.** Its lines are comments in upstream's files, and a script joins them with the
-  rule and the lemmas to one file for Verus. The other way, with the proof lines kept in the script, was tried first: no
-  conflict in the nightly rebase is possible then, but nobody who reads the code sees what it relies on. What either costs
-  is a repair when upstream rewrites a function.
-- **Verus proves less than Lean does, in one sense:** the solver is believed, and so are its descriptions of the standard
-  library. Lean's kernel checked the Aeneas proof, with no assumption of ours left.
-- **Ask for `assert(false)`** inside the loop and behind it whenever you describe a library function yourself. If that is
-  proved, your description contradicts itself, and then everything is proved.
-- **End such a proof with an example** of real values, and with one claim that uses every function. All 167 pieces were
-  proved when the example failed: two functions had never said how small a new table is. No planted mistake shows that.
-- **Ask who keeps the conditions.** The loop is right if the lists are sorted, and that was only read at first. What the
-  callers do was more work than the loop, and there a mistake is easier to make: a stored answer that is not worked
-  out anew when a role changes.
-- **Verus' own library** (release of 2026-12-27) describes `filter`, `filter_map`, `map`, `any`, `enumerate`, `collect`, `fold`,
-  `zip`, `sort_unstable`, `BTreeSet`, `BTreeMap` and `iter_mut()`. Not `Peekable`, the binary searches of slices, `dedup`,
-  `Option::map_or` and `is_some_and`, `div_ceil`, `Vec::extend`, `flat_map` or hashbrown.
-- **What Verus' messages mean.** "At this loop exit" for a `for` over somebody's iterator: the invariant has to say that the
-  iterator keeps to the rules (`lawful(it.iter)`). A promise that is there and not found: several `#[trigger]` in one
-  `forall` are one pattern, and all of them have to turn up, so say it twice, each with its own. A field set through `&mut`
-  in a type with an invariant: `use_type_invariant(&*x)` first. No "verification results" line at all: the file was not
-  understood, and nothing was refused.
-- **Aeneas (nightly of 2026-12-27) stops with "Internal error"** at a loop whose head matches a *pair*
-  (`while let (Some(_), Some(_)) = …`), even an empty one, and at `peekable()`. `while let Some(x) = list.get(i)` with a
-  `let … else { break }` inside is fine. The loop written that way passes upstream's tests, and was no slower.
-- **Creusot has the best view of what is missing** (`--why3find-arg=-X` prints the goal and all that is known there), but
-  a method of a foreign iterator that it does not know can only be described inside its library. It takes 2 GB and its own
-  image; Verus is one download of under 200 MB, and the release of Rust that it asks for.
-- **Kani's loop contracts (0.69.0, experimental) did not manage this loop.** They take no `while let`. Calls in an invariant can
-  lose their arguments, which only the log says. Each write through a pointer is looked up in 65,536 entries (`--cbmc-args
-  --object-bits 8` helps). With `loop_modifies` the iterators' nameless temporaries are "not assignable", and without it
-  they are guessed wrong. Induction by hand works: let Kani start the loop's body in any state that the invariant allows.
-  Read each place of such a list only once, or it does not finish.
-- **A random test can be green and test nothing.** The first Bolero harness drew role numbers from all 32 bits, so a rule was
-  hardly ever about a role that the member had, and it passed with a loop that forgets every rule. The same harness under
-  libFuzzer found that within its minute, and Kani in 27 s. A mistake for only one role number and one set of permissions
-  got past 111 million runs of the fuzzer; Kani found it in 18 s. Plant a mistake before you believe a green test.
-- **The ordinary tests were as good here.** Upstream compares this crate with a slow reference on random changes. Of eleven
-  mistakes made on purpose (six in this rule, five in `Slicer::evaluate`, which works it out for 64 sets of roles at once)
-  they caught all eleven, in about ten seconds each.
-
-So, for a rule in Rust, in this order, and stop where a mistake made on purpose no longer gets through:
-
-1. A property test against a slow reference, whose random inputs often meet (few role numbers, not all of them).
-2. The same comparison in Kani on short inputs, where one odd bit pattern matters that random inputs may never hit.
-3. Verus, if a wrong answer is costly and the answer has to hold for any size. Start with one loop. The way from there to
-   the raw data took eight times as many lines, and showed what the loop's callers have to keep.
-4. Aeneas and Lean for a rule of ours, written with plain loops, if a Lean model of it is there already, or if the solver
-   should not have to be believed.
+[`proving-rust.md`](proving-rust.md) has a page of its own: a property test first, Kani for short inputs, Verus for any size and
+for upstream's code as it is, Aeneas with Lean for a small rule of ours. In use is Verus, for who may do what in a channel.
 
 A model in Lean is worth it for another reason: somebody who knows the app can read it and say whether the rule is the
 right one, and it can write the cases for copies in TypeScript and Dart, which none of these tools read.
@@ -223,7 +197,20 @@ Judged from their documentation and activity. None of them was run on our code.
 ## Keeping two things in step
 
 A model, a second implementation and an older version all say what the code should do, but only while something
-compares them with it (differential testing). Ask what can drift from what:
+compares them with it (differential testing).
+
+**First ask whether you need two.** Nothing has to be compared when
+
+- **the proof is about the code itself,** as with Verus, or about its translation by Aeneas. That exists for Rust only, and for
+  functions without an order of events.
+- **all sides run one copy.** For a new rule that both apps need, write it once in Rust, with plain loops, as the markdown parser
+  is. For the persona matcher, which is there twice, we left it at two copies and a table of cases: the proof would have been
+  the cheap part of the move, and a build for every platform the dear one.
+- **one function decides, and everybody asks it.** Several places that each decide for themselves are copies, too.
+
+Where two copies stay and nothing compares them, a comment in each names the other.
+
+Ask what can drift from what:
 
 | These two | Compare them by | Here |
 |---|---|---|
@@ -256,6 +243,9 @@ Without that it says only what somebody once read in the code, and it is out of 
 
 How to get there, and what went wrong for us on the way:
 
+- **Record early:** as soon as the model runs, before the fix is chosen and before anything is proved. Take the code as it is
+  today, with its bugs. A mistake in the model costs minutes then. After a change of tool, play the same recordings again: it
+  is a new model, with new mistakes.
 - **Write the recording in the model's words** (`ask`, `serve`, `hear`, with the copy that is shown), not in the code's. Then
   the trace check is a list of "this line is that action", and a refused run can be read by somebody who knows the model.
 - **Record a step where nothing else can come between,** and what is visible after it. Then there is one way at most
@@ -274,8 +264,8 @@ How to get there, and what went wrong for us on the way:
   one, and thousands of recorded runs passed (tyne-chat/tyne#1463). Now each piece of news notes what the app took for the
   last message, and 7 of the first 272 such runs were refused: five showed two small gaps in the app, and for two the
   model lacked steps.
-- **A refused run is a question, not a bug report.** Either the code or the model is wrong, and the first time it is
-  usually the model or the recorder. Ask it also when nothing was wrong on the screen: one such run of the phone app,
+- **A refused run is a question, not a bug report.** The code, the model or the recorder is wrong, and the first time it is
+  usually one of the last two. Ask it also when nothing was wrong on the screen: one such run of the phone app,
   of a thousand, went by something that the model does not allow, and a test with that lost a message
   (tyne-chat/tyne#1432). All that the model has shown so far is about some other program until you have corrected it,
   so run its questions again.
@@ -307,19 +297,125 @@ How to get there, and what went wrong for us on the way:
   give it an issue and a `KNOWN GAP`.
 - **Record again after the repair.** That is when it earned most: the first recording of the repaired phone app had 476 of
   1,000 runs refused, and five of the reasons were mistakes in the repair.
+- **Ask which two parts no model has together.** The model of a community's move and the one of an account's each left the
+  other out, and half of tyne-chat/tyne#1369 and all of tyne-chat/tyne#1378 lay between them: in a rehearsal clients were
+  told of 91 of 183 communities that they are unavailable. A third model, in which both move, found them.
+- **Put something new beside the model, not into it.** `Lists.tla` has everything of `Shown.tla` and adds one list, so the old
+  questions and recordings are as good as before.
 - **Clear what is not read any more** (`Closed` in `Shown.tla`). TLC takes two states for different ones if a finished
   request still remembers its news. Clearing that made the phone's model five times smaller.
+
+**Who chooses the runs** decides what they can find:
+
+| Chosen by | Good for | Cannot find |
+|---|---|---|
+| chance, from a seed (ours) | what the model does not know of, which is what we want most | what needs a rare order, unless you help |
+| the model: its few dangerous ways, played on the app (not built) | whether the app keeps the rule just there | a step that the model has no notion of. In ours a channel has one list, and tyne-chat/tyne#1461 was about two |
+| what the app's code has not run yet (not tried) | the same as chance, and rare corners sooner | |
+
+**Help chance:**
+
+- Hold most answers back, and let the server's reading and the delivery of an answer be two steps.
+- Let several messages come at once, with their news in any order, and half of it not yet in the database.
+- Take sizes from around the limits: with pages of 50, channels of 0, 3, 40, 60, 130 and 320 messages.
+- Aim at what matters: delete what is on the screen.
+- Give each kind of step a weight that can be set for one hunt (`HISTORY_OFTEN`).
+- Wait at a suspicious place on purpose. Without that eta missed tyne-chat/tyne#1341 in 900 runs; with it one run in 13 shows it.
+- And when a kind of bug is known, stop drawing: try it at every step (below, "Let something happen at every step").
 
 **Known to have nothing that compares them:** `Bouncer.tla` and the gateway; editing a message, on the web
 (`matchEditMessage` in `PersonaStore.ts`) and on phones; and the counts of reactions, with code in TypeScript and in Rust
 ("Where to look next").
 
+## Time and memory
+
+What it takes here, measured in December 2026 on four to eight cores:
+
+| Check | Time | When it runs |
+|---|---|---|
+| tables of cases, recorders with a few runs, the tests that came out of all this | seconds | with every test run |
+| the gateway's proof in Verus; the mistakes that it must refuse | 10 s; 11 min, four side by side | the first nightly; both before a push that touches it |
+| TLA+: the gateway's models; a message and lists | 3 min each (`long`: 21 and 15) | before a push that touches the model or what is recorded |
+| `run.sh routine` in the gateway: eta, Concuerror, recorded moves | 7 min | the same, and nightly with new seeds |
+| Veil: the web's history; the phone's; coming to rest | 2 min; 5; 6 | before a push that touches the model |
+| the first two with Lean checking the solver | 6 min; 30 | once before such a push |
+
+- **Killed is no answer.** A search or proof that ran out of memory or time says neither yes nor no, though an exit code or a
+  missing line easily reads like one of them. TLC keeps its states in memory: one size was killed at 8 GB, and needed 14.
+- **Set the limits from outside** (`docker run --memory`, `timeout`), also for a first try. If a run takes 15.96 GB of 16, it
+  has passed and is still broken: the next one is killed.
+- **One heavy run at a time,** and beside it reading, writing or small tests. The scripts share folders, so a second one waits.
+- **Make the question smaller before you make the machine larger.** Clear what is finished, let two helpers that always act in
+  turn be one, leave out steps that the story does not need, put two questions in two programs. Two of Concuerror's would have
+  taken 540,000 and 1.2 million orders, and now end within minutes. For proofs, one fact after the other took 5 GB, and side
+  by side more than 16.
+- **Measure one, two and three before you ask for four.** These things grow by a factor, not by an amount.
+- **A refusal takes longer than a yes,** with Verus three times. We had said that a hundred planted mistakes take 20 minutes, and
+  it was 43. A solver uses one core for one file, so run several side by side: with four it was 11.
+- **Compare like with like.** We called Veil's search three times slower than TLC's, because its compiling was in the time.
+  The search alone is faster.
+- **Write a time down once you have measured it,** and correct it here when a run says otherwise.
+
+**When should a new check run?**
+
+- With every test run: what came out of it, as an ordinary test. The seed of a random run means nothing for the next build, so
+  turn its story into a test.
+- Before a push: the model's own questions if it has changed, and what compares it with the code if either has. A model that did
+  not change says nothing new. After a change to a script that several models share, run them all: one for the phone's sake
+  broke the web's questions.
+- Every night: what draws new seeds, and what is about upstream's code. It only reports.
+- **What must not be missed goes first.** The gateway's proof stood last in the nightly's list at first, where any neighbour
+  that no longer compiled would have kept it from running.
+- **"Only comments changed" does not hold for proof lines** (`//@`). They are comments for the compiler only.
+
 ## What we learnt, with any tool
 
-- **A counterexample is a bug only once a test on the real code fails too.** The first small model of the gateway
-  showed refusals that the real code retries. The test goes in the ordinary suite, where it runs every night.
+### Is it the right question?
+
+- **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,
+  and everything settles **without a timeout firing**. The last one finds what a timeout hides
+  (tyne-chat/tyne#1337).
+- **Prove that something happens, too.** A matcher that never matches loses nothing and has no order to depend on.
+- **A proof is about the rule you wrote, so ask whether it is the right one.** Ours first said that between the tags 🐉
+  and `:dragon:` the one typed as saved speaks. It was proved, and wrong: a phone's emoji picker writes `:dragon:` and its
+  keyboard 🐉, so messages that look the same would have gone out as different personas. A question about web and phone
+  found that, not Lean. Before you trust a model, read what really writes its input.
+- **Let somebody who uses the app read what "right" means,** in a form that they can check. Our sentence for
+  who may do what in a channel was proved, and too tangled to say yes or no to. As seven questions, of which the first "yes"
+  decides, it could be read and confirmed. Then prove that the two are the same.
+- **Check what each caller asks with, not only what the function answers.** We proved that the persona shown while typing
+  is the one that is sent, for one and the same text. The apps ask with two: the text as typed to show it, and without the
+  spaces around it to send it. So ` \ hi` showed a persona and went out as the account (tyne-chat/tyne#1395). Somebody who
+  tried it in the app found that. Now the proof says that those spaces never matter.
+- **Write down what everybody takes for granted, and ask what it needs to be true.** "Who speaks never depends on the
+  order of the personas" and "a match takes only the tag" sounded obvious. Neither held in the code: three bugs
+  (tyne-chat/tyne#1386, tyne-chat/tyne#1387, tyne-chat/tyne#1388).
+- **Go through the model's variables, and ask of each which property looks at it, and which recording shows it.** The
+  model of a message on the screen has a variable for the phone's database. No property looked at that, no recorded run
+  said what was in it, and the recorder had an imitation of the handler that writes it. The model was wrong about it in
+  five places, its README mentioned in passing that a pin can bring a deleted message back there, and millions of states
+  and thousands of runs passed. With one property that looks, TLC showed the bug in seconds (tyne-chat/tyne#1475).
+- **Say what was searched.** "Passes for one community, two nodes and three events, without crashes" is a result.
+  "Verified" is not. Say as well what you ran, what you only read, and what you did not look at.
+
+### Distrust good news
+
+The mistakes that cost us most never looked like errors. They looked like a pass.
+
 - **A pass proves nothing until the check has found a bug that you know.** Take a fix out, or break the code on
-  purpose, and see that it fails. Our own programs and recorders were often wrong at first.
+  purpose, and see that it fails. Our own programs and recorders were often wrong at first. If a rule passes at the first try,
+  put what the apps do today back in its place, one habit at a time: each has to fail.
+- **"Ran nothing" looks like a pass.** Ours were: a filter that matched no test, with exit 0; a recording of 76 bytes; a
+  script that compared two empty strings; an old version that was built from the new one's compiled files; a tool without its
+  patch. So a check has to count what it looked at, and fail if that is nothing. When a run is much faster than usual, count
+  its tests.
+- **It can go blind later.** For four days the recordings of the simulated gateway lacked the events, and every
+  comparison with the model passed (tyne-chat/tyne#1458). A check of recordings has to fail when they lack what each of
+  them must have.
+- **A failure counts only for the reason you meant.** A new test was red because its stand-in for the server lacked something,
+  another because the tap hit a link, and a prover refused a whole row of mistakes because of the file's name. Read the message.
+- **Switch off one fix at a time, and read the counterexample.** Three of our "must fail" questions failed, but with a
+  neighbour's bug. The steps have to tell the story of the issue in the file's name.
 - **Take each rule out, one place at a time, and see whether an ordinary test fails.** A rule of the model is often several
   lines in the app, each in a place of its own. For the phone's chat a script made a copy of the app without each of 37
   such places. Every rule was proved by then, thousands of runs had passed, and still no ordinary test noticed 18 of them.
@@ -327,25 +423,33 @@ How to get there, and what went wrong for us on the way:
   and say so where the code is. The search itself found tyne-chat/tyne#1463 and tyne-chat/tyne#1464.
 - **Do not let the test setup be kinder than the real thing.** Ours drew a frame after every piece of news. A phone in the
   background draws none, so there the news waits, and could be taken for news of the next session (tyne-chat/tyne#1464).
+- **Use the real parts, not imitations.** The people of the simulated gateway had a socket of our own making at first. Only with
+  the gateway's could eta show tyne-chat/tyne#1378 to tyne-chat/tyne#1380.
+- **Ask what is the same in the test and different in real life.** Our rehearsal of a deploy handed the gateway from one
+  build to the same build at first. The deploy that failed was between two (tyne-chat/tyne#1152).
 - **Let something happen at every step, not at a random one.** For the phone's loads a scratch test let one event happen
   right before the first callback of a load, then before the second, and so on: some loads have fifty steps, others more
   than six hundred, and there were about twenty kinds of events. That says "nowhere" instead of "not in these runs", and
   found tyne-chat/tyne#1464. In Dart, run the load in a zone whose `ZoneSpecification` counts `run`, `runUnary` and
   `runBinary`. Let the test fail if it stops before the load does: ours gave up at 600 steps without a word, and we took
   that for the end.
-- **Go through the model's variables, and ask of each which property looks at it, and which recording shows it.** The
-  model of a message on the screen has a variable for the phone's database. No property looked at that, no recorded run
-  said what was in it, and the recorder had an imitation of the handler that writes it. The model was wrong about it in
-  five places, its README mentioned in passing that a pin can bring a deleted message back there, and millions of states
-  and thousands of runs passed. With one property that looks, TLC showed the bug in seconds (tyne-chat/tyne#1475).
-- **And it can go blind later.** For four days the recordings of the simulated gateway lacked the events, and every
-  comparison with the model passed (tyne-chat/tyne#1458). A check of recordings has to fail when they lack what each of
-  them must have.
-- **Say what was searched.** "Passes for one community, two nodes and three events, without crashes" is a result.
-  "Verified" is not.
-- **Ask for the same few properties:** nothing is lost, nothing comes twice, nobody is refused, one owner is left,
-  and everything settles **without a timeout firing**. The last one finds what a timeout hides
-  (tyne-chat/tyne#1337).
+- **Judge every step, not only the end.** Of a thousand random runs of the phone app before tyne-chat/tyne#1475 all ended well.
+  The model, which looks at each step, refused 27 of them.
+- **Count seeds.** Ten random runs say little: some of our bugs show once in 600.
+- **A check that draws new seeds each time only reports,** as one seed in thousands may fail for an old reason: the
+  nightly puts the gateway's on an issue and goes on. Before a push the same check has fixed seeds, and must pass.
+- **Take numbers from the log,** and not from memory, a summary or another agent's report. Measure before you explain: our first
+  reason for a tool's failure, for its memory and for its speed was wrong each time.
+
+### From a find to a repair
+
+- **A counterexample is a bug only once a test on the real code fails too.** The first small model of the gateway
+  showed refusals that the real code retries. The test goes in the ordinary suite, where it runs every night. It also shows
+  what the bug does to people, which the model does not know.
+- **To make a rare order happen every time, hold the answers back by hand** and let them go in exactly the order of the story, on
+  the real code. tyne-chat/tyne#1413 seemed out of reach on a phone, and took minutes like that.
+- **Read the callers before you file.** Two functions of the app failed the test for lost writes, but their only
+  caller already held a transaction.
 - **Run it again on your own fix.** Four of our fixes had bugs of their own that every test passed: the first for
   tyne-chat/tyne#1337 lost an event in one of 600 runs, the one for tyne-chat/tyne#1340 refused a request
   (tyne-chat/tyne#1363), and the one for that ran a change which the API had given up on, over newer ones
@@ -361,28 +465,6 @@ How to get there, and what went wrong for us on the way:
 - **A model drifts from the code unless something compares them.** Recorded moves found steps that the model
   lacked, and one bug that nothing else showed. For a message on the screen they corrected the model in more than a dozen
   places and showed six bugs of the apps. Change the model first, then the code.
-- **Switch off one fix at a time, and read the counterexample.** Three of our "must fail" questions failed, but with a
-  neighbour's bug. The steps have to tell the story of the issue in the file's name.
-- **Write down what everybody takes for granted, and ask what it needs to be true.** "Who speaks never depends on the
-  order of the personas" and "a match takes only the tag" sounded obvious. Neither held in the code: three bugs
-  (tyne-chat/tyne#1386, tyne-chat/tyne#1387, tyne-chat/tyne#1388).
-- **A proof is about the rule you wrote, so ask whether it is the right one.** Ours first said that between the tags 🐉
-  and `:dragon:` the one typed as saved speaks. It was proved, and wrong: a phone's emoji picker writes `:dragon:` and its
-  keyboard 🐉, so messages that look the same would have gone out as different personas. A question about web and phone
-  found that, not Lean. Before you trust a model, read what really writes its input.
-- **Check what each caller asks with, not only what the function answers.** We proved that the persona shown while typing
-  is the one that is sent, for one and the same text. The apps ask with two: the text as typed to show it, and without the
-  spaces around it to send it. So ` \ hi` showed a persona and went out as the account (tyne-chat/tyne#1395). Now the proof
-  says that those spaces never matter.
-- **Prove that something happens, too.** A matcher that never matches loses nothing and has no order to depend on.
-- **Lean suits a rule that is small, pure and ours,** where a wrong answer is costly. A property test finds most of the
-  same bugs for less; a proof covers every input, and shows which condition is missing. Not for anything with an
-  order of events.
-- **Read the callers before you file.** Two functions of the app failed the test for lost writes, but their only
-  caller already held a transaction.
-- **Count seeds.** Ten random runs say little: some of our bugs show once in 600.
-- **A check that draws new seeds each time only reports,** as one seed in thousands may fail for an old reason: the
-  nightly puts the gateway's on an issue and goes on. Before a push the same check has fixed seeds, and must pass.
 
 **Three outcomes**, as for lint findings:
 
@@ -442,7 +524,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
 | web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message, also in the pins and mentions (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Also done: that the phone's chat comes to rest (`phone-rest/`). Not done: the same for the web app. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438, #1459 to #1462 | the web's loads as in `phone-rest/` |
 | web, `resolveChannelPermissions` in `PermissionUtils.ts`; app, `lib/core/permissions/channel_permission_resolver.dart` | both work out the same permissions as the gateway | | a table of cases written by `perm_core/src/reference.rs`. The rule in words is `may_here` in `fluxer_gateway/formal/verus/frame.rs`. |
-| both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
+| both apps, the lists with requests of their own | a late answer never undoes newer news. Done: pins and mentions (`Lists.tla` in `fluxer_app/formal/`), and by tests search results and the first messages of forum posts. Not done: saved messages; pins and unpins by others on the phone; what a failed request leaves behind. | #1479, #1483, #1485; #1412 | tests, as the rules are there |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
 
