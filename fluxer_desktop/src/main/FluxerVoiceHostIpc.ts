@@ -357,8 +357,8 @@ class FluxerVoiceHostController {
 		this.clearSpareTimer();
 	}
 
-	screenAudioTarget(): FluxerVoiceScreenAudioTarget | null {
-		const entry = this.newest();
+	screenAudioTarget(sender: Electron.WebContents): FluxerVoiceScreenAudioTarget | null {
+		const entry = this.newest(sender);
 		if (entry === null) {
 			return null;
 		}
@@ -441,8 +441,9 @@ class FluxerVoiceHostController {
 		return this.attached.filter((entry) => entry.link.isSameDocument(link)).length;
 	}
 
-	private newest(): FluxerVoiceHostEntry | null {
-		const entry = this.attached.at(-1);
+	// Fork: of the window that asks, as extra windows have voice hosts too (tyne-chat/tyne#1493).
+	private newest(sender: Electron.WebContents): FluxerVoiceHostEntry | null {
+		const entry = this.attached.filter(({link}) => rendererLinkOwners.get(link)?.sender === sender).at(-1);
 		return entry !== undefined && this.isLive(entry) ? entry : null;
 	}
 
@@ -1126,7 +1127,7 @@ export function fluxerVoiceScreenAudioTarget(sender: Electron.WebContents): Flux
 	if (controller === null || !isFluxerVoiceAppContents(sender)) {
 		return null;
 	}
-	return controller.screenAudioTarget();
+	return controller.screenAudioTarget(sender);
 }
 
 export async function stopFluxerVoiceHost(): Promise<void> {
