@@ -130,7 +130,7 @@ AtEnd ==
                          /\ proc[<<s, "O">>].st \notin {"handing", "departing"}
   /\ \A x \in Sessions \X Roles : proc[x].st \in {"up", "arriving"} =>
        /\ conn[x] = <<>> /\ proc[x].st = "up"
-       /\ LET i == proc[x].link IN i # 0 /\ pres[i].st = "serving" /\ pres[i].ent[x[1]] = x[2]
+       /\ LET i == proc[x].link IN i # 0 /\ pres[i].st = "serving" /\ pres[i].ent[x[1]] = x[2] /\ Has(World, i, x[1])
        /\ \A i \in Pres : ps[<<i, x[1], x[2]>>] = <<>>
   /\ \A e \in Events : \A s \in owed[e] \ closed : got[e][s] > 0
   /\ \A e \in DOMAIN Traces[t].got : got[e]["s1"] = Traces[t].got[e]   \* recorded for who has one app

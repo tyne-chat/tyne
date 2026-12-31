@@ -9,7 +9,7 @@
 (* presence/client.gleam, presence/server.gleam and state.gleam (moves),      *)
 (* presence/manager.gleam, presence/route.gleam,                              *)
 (* fork/presence_elsewhere.gleam and fork/late_presence_inputs.gleam as they  *)
-(* were on 2026-12-25. A change to one of them belongs here too, first.       *)
+(* were on 2026-12-31. A change to one of them belongs here too, first.       *)
 (* Messages from one process to another arrive in order and take any time.    *)
 (* Time limits: one that only makes a process stay around for a while, or     *)
 (* forget what is gone, runs out when nothing is on its way any more. The     *)
@@ -49,7 +49,10 @@ VARIABLES
                     \* the account's owner by its table, and by the table before
   row,              \* per node: the presence it finds for the account, or 0
   pres,             \* per presence: st, node, ent (which process of each session it
-                    \* sends to), del (events it has had), stash (kept while it moves)
+                    \* sends to), lost (is that one gone, and how: "lost" when it had
+                    \* ended before the presence watched it, "handed" when it ended
+                    \* because the session has moved; the presence keeps both for a
+                    \* while), del (events it has had), stash (kept while it moves)
   move,             \* per presence: how far its move is, and where to
   proc,             \* per session and role: st, link (presence or 0), wait, held
   conn,             \* the same: its attempts to connect to a presence
@@ -131,27 +134,36 @@ Exits(w, s, r, how) ==
 ----------------------------------------------------------------------------
 (* What a presence does. *)
 
+None == [s \in Sessions |-> "-"]
+NoneLost == [s \in Sessions |-> "no"]
+Has(w, i, s) == w.pres[i].ent[s] # "-" /\ w.pres[i].lost[s] = "no"
+
 (* No session is left: it says that the account is offline, and ends. *)
 Ends(w, i) ==
-  [w EXCEPT !.pres[i].st = "gone", !.pres[i].ent = [s \in Sessions |-> "-"], !.pres[i].stash = <<>>,
+  [w EXCEPT !.pres[i].st = "gone", !.pres[i].ent = None, !.pres[i].lost = NoneLost, !.pres[i].stash = <<>>,
             !.row = [n \in Nodes |-> IF @[n] = i THEN 0 ELSE @[n]],
             !.sp = [x \in DOMAIN @ |-> IF x[3] = i THEN <<>> ELSE @[x]],
             !.pp = [x \in DOMAIN @ |-> IF x[2] = i THEN <<>> ELSE @[x]],
             !.ps = [x \in DOMAIN @ |-> IF x[1] = i /\ w.proc[<<x[2], x[3]>>].link = i
                                        THEN Append(@[x], [k |-> "down"]) ELSE @[x]]]
-Leaves1(w, i, s) ==
-  LET w1 == [w EXCEPT !.pres[i].ent[s] = "-"] IN
-  IF \A x \in Sessions : w1.pres[i].ent[x] = "-"
-  THEN [Ends(w1, i) EXCEPT !.flash = @ \/ \E x \in w.ready : Lives(x)] ELSE w1
+Forgetting(w, i, ss) ==
+  [w EXCEPT !.pres[i].ent = [s \in Sessions |-> IF s \in ss THEN "-" ELSE @[s]],
+            !.pres[i].lost = [s \in Sessions |-> IF s \in ss THEN "no" ELSE @[s]]]
+SignOff(w, i, ss) ==
+  LET w1 == Forgetting(w, i, ss) IN
+  IF w1.pres[i].ent = None THEN [Ends(w1, i) EXCEPT !.flash = @ \/ \E x \in w.ready : Lives(x)] ELSE w1
 
 Tells(w, i, m) ==
   [w EXCEPT !.ps = [x \in DOMAIN @ |-> IF x[1] = i /\ w.pres[i].ent[x[2]] = x[3] /\ ~Dead(w, x[2], x[3])
                                        THEN Append(@[x], m) ELSE @[x]]]
-(* It watches the process it adds; that one may have ended already. *)
+(* It watches the process it adds. When that has ended already, however it    *)
+(* did, Erlang says what it says of a node that is gone (`Unreachable`).      *)
 Adds(w, i, s, r) ==
-  LET w1 == [w EXCEPT !.pres[i].ent[s] = r] IN
-  IF Dead(w, s, r) THEN [w1 EXCEPT !.sp[<<s, r, i>>] = Append(@, [k |-> "down", s |-> s, r |-> r, how |-> "handed"])]
+  LET w1 == [w EXCEPT !.pres[i].ent[s] = r, !.pres[i].lost[s] = "no"] IN
+  IF Dead(w, s, r) THEN [w1 EXCEPT !.sp[<<s, r, i>>] = Append(@, [k |-> "down", s |-> s, r |-> r, how |-> "lost"])]
   ELSE w1
+(* Whoever connects makes it forget those that it lost like this. *)
+Admits(w, i, s, r) == Adds(Forgetting(w, i, {x \in Sessions : w.pres[i].lost[x] = "lost"}), i, s, r)
 
 Passes(w, i, m) == LET j == w.move[i].to IN
   IF w.pres[j].st = "gone" THEN w ELSE [w EXCEPT !.pp[<<i, j>>] = Append(@, m)]
@@ -161,14 +173,14 @@ Serves(w, i, m) ==
          IF m.e \in w.pres[i].del THEN w
          ELSE Tells([w EXCEPT !.pres[i].del = @ \cup {m.e}], i, m)
     [] m.k = "repoint" ->                              \* from O to N
-         IF w.pres[i].ent[m.s] = "O"
+         IF w.pres[i].ent[m.s] = "O" /\ w.pres[i].lost[m.s] = "no"
          THEN ToSession(Adds(w, i, m.s, "N"), i, m.s, "O", [k |-> "rebound", kept |-> TRUE])
          ELSE ToSession(w, i, m.s, "O", [k |-> "rebound", kept |-> FALSE])
     [] m.k = "disconnect" ->
-         IF w.pres[i].ent[m.s] = m.r THEN Leaves1(w, i, m.s) ELSE w
+         IF w.pres[i].ent[m.s] = m.r THEN SignOff(w, i, {m.s}) ELSE w
     [] m.k = "down" ->
          IF w.pres[i].ent[m.s] # m.r THEN w
-         ELSE IF m.how = "handed" THEN [w EXCEPT !.pres[i].ent[m.s] = "lost"] ELSE Leaves1(w, i, m.s)
+         ELSE IF m.how = "closed" THEN SignOff(w, i, {m.s}) ELSE [w EXCEPT !.pres[i].lost[m.s] = m.how]
 
 (* One message, whatever the presence is doing (while_moving, pass_on). *)
 Takes(w, i, m) ==
@@ -179,19 +191,21 @@ Takes(w, i, m) ==
     [] OTHER -> w
 CanTake(i) == pres[i].st \in {"moving", "passing", "gone"} \/ (pres[i].st = "serving" /\ pres[i].stash = <<>>)
 
-NewPresence(n, ent, del) == [st |-> "serving", node |-> n, ent |-> ent, del |-> del, stash |-> <<>>]
+NewPresence(n, ent, del) ==
+  [st |-> "serving", node |-> n, ent |-> ent, lost |-> NoneLost, del |-> del, stash |-> <<>>]
 Unborn == {i \in Pres : pres[i].st = "unborn"}
 Next1 == CHOOSE i \in Unborn : \A j \in Unborn : i <= j
-RECURSIVE Watch(_, _, _)
-Watch(w, i, ss) == IF ss = {} THEN w ELSE LET s == CHOOSE s \in ss : TRUE IN
-  Watch(IF w.pres[i].ent[s] \in Roles THEN Adds(w, i, s, w.pres[i].ent[s]) ELSE w, i, ss \ {s})
+(* What another presence had, lost ones too: nothing says so when they move. *)
+RECURSIVE Watch(_, _, _, _)
+Watch(w, i, ent, ss) == IF ss = {} THEN w ELSE LET s == CHOOSE s \in ss : TRUE IN
+  Watch(IF ent[s] # "-" THEN Adds(w, i, s, ent[s]) ELSE w, i, ent, ss \ {s})
 ----------------------------------------------------------------------------
 (* These sessions and their presence are on A, and nothing is on its way. *)
 StartsWith(old) ==
   /\ row = [n \in Nodes |-> IF n = "A" /\ old # {} THEN 1 ELSE 0]
   /\ pres = [i \in Pres |-> IF i = 1 /\ old # {}
               THEN NewPresence("A", [s \in Sessions |-> IF s \in old THEN "O" ELSE "-"], {})
-              ELSE [NewPresence("-", [s \in Sessions |-> "-"], {}) EXCEPT !.st = "unborn"]]
+              ELSE [NewPresence("-", None, {}) EXCEPT !.st = "unborn"]]
   /\ proc = [x \in Sessions \X Roles |->
               IF x[1] \in old /\ x[2] = "O" THEN [st |-> "up", link |-> 1, wait |-> "no", held |-> <<>>]
               ELSE [st |-> "absent", link |-> 0, wait |-> "no", held |-> <<>>]]
@@ -302,13 +316,13 @@ Attempt(s, r, a) ==
            /\ IF row[c.at] # 0 THEN Become(set(World, to(row[c.at])))
               ELSE /\ Unborn # {}
                    /\ Become(set([World EXCEPT !.row[c.at] = Next1,
-                                   !.pres[Next1] = NewPresence(c.at, [t \in Sessions |-> "-"], {})], to(Next1)))
+                                   !.pres[Next1] = NewPresence(c.at, None, {})], to(Next1)))
         \/ /\ c.st = "sent"
            /\ CASE pres[c.i].st = "gone" -> Become(again)
                 [] pres[c.i].st = "passing" -> Become(set(World, to(move[c.i].to)))
                 [] pres[c.i].st = "moving" -> Become(set(World, [c EXCEPT !.st = "held"]))
                 [] OTHER -> /\ pres[c.i].stash = <<>>
-                            /\ Become(set(Adds(World, c.i, s, r), [c EXCEPT !.st = "ok"]))
+                            /\ Become(set(Admits(World, c.i, s, r), [c EXCEPT !.st = "ok"]))
         \/ /\ c.st = "ok"                              \* on_reply
            /\ proc[x].st # "handing"
            /\ LET now == proc[x].link IN
@@ -330,7 +344,6 @@ MoveStarts(i) ==
   /\ move[i].st \in {"none", "refused"}
   /\ Become([World EXCEPT !.pres[i].st = "moving", !.move[i] = [st |-> "asks", to |-> 0]])
   /\ UNCHANGED others
-Carried(i) == [s \in Sessions |-> pres[i].ent[s]]
 (* accept_handoff, on the other node *)
 MoveArrives(i) ==
   LET n == CHOOSE n \in Nodes : n # pres[i].node IN
@@ -340,7 +353,7 @@ MoveArrives(i) ==
      ELSE /\ Unborn # {}
           /\ LET j == Next1 IN
              Become(Watch([World EXCEPT !.row[n] = j, !.move[i] = [st |-> "yes", to |-> j],
-                                        !.pres[j] = NewPresence(n, Carried(i), pres[i].del)], j, Sessions))
+                                        !.pres[j] = NewPresence(n, None, pres[i].del)], j, pres[i].ent, Sessions))
   /\ UNCHANGED others
 (* The node had one already, which takes over what this one has. *)
 Adopts(i) ==
@@ -351,10 +364,8 @@ Adopts(i) ==
        [] pres[j].st = "moving" -> Become([World EXCEPT !.move[i].st = "held"])
        [] OTHER ->
             /\ pres[j].stash = <<>>
-            /\ LET new == {s \in Sessions : pres[j].ent[s] \notin Roles /\ pres[i].ent[s] # "-"}
-                   w == [World EXCEPT !.pres[j].ent = [s \in Sessions |-> IF s \in new THEN pres[i].ent[s] ELSE @[s]],
-                                      !.pres[j].del = @ \cup pres[i].del, !.move[i].st = "yes"]
-               IN Become(Watch(w, j, new))
+            /\ LET w == [World EXCEPT !.pres[j].del = @ \cup pres[i].del, !.move[i].st = "yes"]
+               IN Become(Watch(w, j, pres[i].ent, {s \in Sessions : ~Has(World, j, s)}))
   /\ UNCHANGED others
 (* move_finished *)
 MoveEnds(i) ==
@@ -461,15 +472,15 @@ OldEnds(s) == /\ Still /\ proc[<<s, "O">>].st = "passing"
               /\ Become(Exits(World, s, "O", "handed")) /\ UNCHANGED others
 (* `late_presence_inputs`, 1 s *)
 MovedEnds(i) == Still /\ pres[i].st = "passing" /\ Become(Ends(World, i)) /\ UNCHANGED others
-(* grace_expired, 15 s: a session that was lost and did not come back. *)
+(* grace_expired, 15 s: the sessions that were lost and did not come back. *)
 AllEnded == (\A x \in DOMAIN proc : proc[x].st # "passing") /\ (\A i \in Pres : pres[i].st # "passing")
 Forgets(i) ==
   /\ Still /\ AllEnded /\ pres[i].st = "serving"
-  /\ \E s \in Sessions : pres[i].ent[s] = "lost" /\ Become(Leaves1(World, i, s))
+  /\ pres[i].lost # NoneLost /\ Become(SignOff(World, i, {s \in Sessions : pres[i].lost[s] # "no"}))
   /\ UNCHANGED others
 (* idle_check, 30 s *)
 Idles(i) ==
-  /\ Still /\ AllEnded /\ pres[i].st = "serving" /\ \A s \in Sessions : pres[i].ent[s] = "-"
+  /\ Still /\ AllEnded /\ pres[i].st = "serving" /\ pres[i].ent = None
   /\ Become(Ends(World, i)) /\ UNCHANGED others
 
 Step ==
@@ -489,7 +500,7 @@ Quiet ==
   /\ \A s \in Sessions : proc[<<s, "O">>].st \in {"absent", "gone"}
                          /\ (s \notin closed => proc[<<s, "N">>].st = "up" /\ proc[<<s, "N">>].link # 0)
   /\ \A i \in Pres : pres[i].st = "gone" \/ pres[i].st = "unborn"
-                     \/ (pres[i].st = "serving" /\ pres[i].node = "B" /\ \A s \in Sessions : pres[i].ent[s] # "lost")
+                     \/ (pres[i].st = "serving" /\ pres[i].node = "B" /\ pres[i].lost = NoneLost)
 Next == Step \/ (Quiet /\ UNCHANGED vars)
 (* Who is up gets around, however often a presence is refused meanwhile. *)
 Spec == Init /\ [][Next]_vars /\ WF_vars(Step) /\ \A n \in Nodes : WF_vars(Learns(n))

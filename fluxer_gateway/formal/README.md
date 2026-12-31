@@ -130,6 +130,9 @@ these, from a build without the fix of tyne-chat/tyne#1340:
   The first whole rehearsal on real nodes ended like that: the model did not know that a community stops when
   nobody has been connected to it for 30 s. TLC, exploring that (`membership-idle.cfg`), then showed that it did
   not know either that the new copy sends the events held during the move to whoever joined it meanwhile.
+  The same for an account (tyne-chat/tyne#1494): an app that is closed within milliseconds can be gone before the
+  presence watches its session. The presence then keeps that session for 15 s, or until another app connects, and
+  takes it along when it moves; the model had it gone after the move (`recorded/account-ended-early.tla`).
 - **"The model allows each line, but not that this was all"**: an event was answered "ok" and never arrived, came
   twice, or was refused where the model would not.
   Some of it is the trace's own doing: `apps` was refused when an app was closed in the moment in which it
