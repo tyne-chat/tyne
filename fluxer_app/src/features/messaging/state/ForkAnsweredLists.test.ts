@@ -11,6 +11,7 @@ import {
 	ChannelPins,
 	ChannelPinsCommands,
 	FORUM,
+	FOX,
 	ForumPosts,
 	forkForgetDeletedMessages,
 	handleChannelPinsUpdate,
@@ -188,6 +189,12 @@ describe.each(SERVERS)('pins, %s', (_name, v) => {
 		await land(await ask(), [pin('b', 1), pin('a', 1)]);
 		removeMany('b');
 		expect(shown()).toEqual(['a: copy 1']);
+	});
+
+	it("show the account once a message is no longer a persona's", async () => {
+		await land(await ask(), [pin('a', 1, {subprofile: FOX})]);
+		update(pin('a', 2));
+		expect(ChannelPins.getPins(CHANNEL)[0]?.message.subprofile ?? null).toBe(null);
 	});
 });
 
@@ -367,6 +374,12 @@ describe.each(SERVERS)('mentions, %s', (_name, v) => {
 		removeMany('b');
 		expect(shown()).toEqual(['a: copy 1']);
 	});
+
+	it("show the account once a message is no longer a persona's", async () => {
+		await land(await ask(), [mention('a', 1, {subprofile: FOX})]);
+		update(mention('a', 2));
+		expect(MentionFeed.recentMentions[0]?.subprofile ?? null).toBe(null);
+	});
 });
 
 describe.each(SERVERS)('the first messages of posts, %s', (_name, v) => {
@@ -455,6 +468,12 @@ describe.each(SERVERS)('the first messages of posts, %s', (_name, v) => {
 		await somethingLater();
 		expect(shown()).toBe('copy 3');
 		expect(ForumPosts.getList(FORUM.id, 'archived')).toMatchObject({ids: [idOf('b')], hasMore: false});
+	});
+
+	it("show the account once a message is no longer a persona's", async () => {
+		await land(await ask(), first(1, {subprofile: FOX}));
+		update(first(2));
+		expect(ForumPosts.getFirstMessage(idOf('b'))?.subprofile ?? null).toBe(null);
 	});
 });
 
