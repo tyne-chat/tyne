@@ -376,7 +376,7 @@ traps. `formal/run.sh` starts them:
 | how a session and its presence find each other (`session/presence_link.gleam`, `session/departure.gleam`, `presence/`) | the same, with `formal/tla/Account.tla` and the scenarios `apps`, `drain`, `account_event` | the same |
 | how a session moves, rejoins its communities or takes a RESUME (`session/server.gleam`, `session/guilds.gleam`, `session/departure.gleam`, `session/manager/`, `gateway/socket.gleam`) | the same, with `formal/tla/Session.tla` and the scenarios `resume`, `drain` | the same |
 | several processes that write one ETS table, atomics or a counter | a program for it in `formal/concuerror/`, `run.sh concuerror <program>` | up to 5 min |
-| `rust/crates/perm_core/src/`, or `formal/verus/` | `run.sh verus`; for the `//@` lines and `formal/verus/` also `run.sh verus attack` | 10 s; 15 min |
+| `rust/crates/perm_core/src/`, or `formal/verus/` | `run.sh verus`; for the `//@` lines and `formal/verus/` also `run.sh verus attack` | 10 s; 11 min |
 
 The nightly runs `routine` after its gate, with other seeds each night; a failure opens an issue and
 never stops the rebase.
