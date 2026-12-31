@@ -79,7 +79,13 @@ impl MediaBytes {
     }
 
     pub fn try_into_budgeted(self, budget: &ByteBudget) -> Option<BudgetedBytes> {
-        let reservation = budget.try_reserve(self.resident_bytes())?;
+        // Fork: a large result, or one there is no memory for right now, goes to disk.
+        if budget.fork_belongs_on_disk(self.len()) {
+            return budget.fork_store(&self);
+        }
+        let Some(reservation) = budget.try_reserve(self.resident_bytes()) else {
+            return budget.fork_store(&self);
+        };
         Some(BudgetedBytes::budgeted(self.into_bytes(), reservation))
     }
 
@@ -229,6 +235,10 @@ mod fork_heif_coding;
 mod fork_image_memory;
 mod fork_job_memory;
 mod fork_job_trial;
-pub use fork_job_memory::{AvWork, JobMemory, JobMemoryRefused, av_job_cost, run_within};
+#[cfg(test)]
+pub(crate) use fork_job_memory::claim_more;
+pub use fork_job_memory::{
+    AvWork, JobMemory, JobMemoryRefused, JobReservation, av_job_cost, run_within,
+};
 pub use fork_job_trial::{Trial, TrialJob, TrialOutput};
 pub use native_cost::fork_strip_cost;

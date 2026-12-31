@@ -85,7 +85,7 @@ pub fn is_animated_avif(input: &[u8]) -> bool {
 }
 
 /// The memory a conversion of `input` reserves: the frames it says it has, up to the decode budget,
-/// the encoder's working set for one frame, and the copy of the input.
+/// the encoder's working set for one frame, and a copy of the input.
 pub fn animated_avif_conversion_cost(
     input: &[u8],
     media_limits: &MediaLimits,
@@ -103,7 +103,6 @@ pub fn animated_avif_conversion_cost(
     Ok(NativeCost::UpToBudget(
         input
             .len()
-            .saturating_mul(2)
             .saturating_add(IMAGE_FIXED_BYTES)
             .saturating_add(sequence_bytes(input, dims, decoded_pixels))
             .saturating_add(frame_pixels.saturating_mul(ENCODE_BYTES_PER_FRAME_PIXEL)),

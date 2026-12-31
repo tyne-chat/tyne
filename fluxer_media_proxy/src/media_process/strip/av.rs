@@ -204,5 +204,6 @@ impl AvContainer {
 }
 
 fn fork_claim_picture(input: &[u8], media_limits: &MediaLimits) -> Result<(), MediaError> {
-    claim_more(fork_strip_bytes(input, media_limits)?)
+    // The picture itself is read from the file too.
+    claim_more(fork_strip_bytes(input, media_limits)?.saturating_add(input.len()))
 }

@@ -45,7 +45,7 @@ pub fn image_transform_cost(
         fork_image_memory::decode_bytes(input, sniffed_mime, dims, DecodeFor::transform(&options))
             + output_pixels * encode
     };
-    let cost = (input.len() + fork_image_memory::IMAGE_FIXED_BYTES).saturating_add(pixel_cost);
+    let cost = fork_image_memory::IMAGE_FIXED_BYTES.saturating_add(pixel_cost);
     if !options.is_animated() {
         return Ok(NativeCost::Bytes(cost));
     }
@@ -134,7 +134,7 @@ pub(super) fn fit_static_output_to_budget(
     // Fork: measured by format, as in `image_transform_cost`.
     let affordable_pixels = media_limits
         .native_memory_budget_bytes()
-        .saturating_sub(input.len() + fork_image_memory::IMAGE_FIXED_BYTES)
+        .saturating_sub(fork_image_memory::IMAGE_FIXED_BYTES)
         .saturating_sub(fork_image_memory::decode_bytes(
             input,
             sniffed_mime,
@@ -165,7 +165,7 @@ pub fn metadata_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeC
             let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
             // Fork: measured by format, as in `image_transform_cost`.
             Ok(NativeCost::Bytes(
-                (input.len() + fork_image_memory::IMAGE_FIXED_BYTES).saturating_add(
+                fork_image_memory::IMAGE_FIXED_BYTES.saturating_add(
                     fork_image_memory::decode_bytes(
                         input,
                         sniffed_mime,
@@ -176,10 +176,9 @@ pub fn metadata_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeC
             ))
         }
         // Fork: a job that grows (fork_job_memory.rs).
-        Some(mime::Category::Video | mime::Category::Audio) => {
-            av_job_cost(input, input.len(), AvWork::Metadata)
-        }
-        _ => Ok(NativeCost::Bytes(input.len())),
+        Some(mime::Category::Video | mime::Category::Audio) => av_job_cost(input, AvWork::Metadata),
+        // Fork: nothing is read of any other file.
+        _ => Ok(NativeCost::Bytes(0)),
     }
 }
 
@@ -196,6 +195,11 @@ pub(super) fn fork_strip_bytes(
 ) -> Result<usize, MediaError> {
     let sniffed_mime = mime::sniff(input).mime;
     let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
-    Ok((input.len() + fork_image_memory::IMAGE_FIXED_BYTES)
-        .saturating_add(fork_image_memory::strip_bytes(input, sniffed_mime, dims)))
+    Ok(
+        fork_image_memory::IMAGE_FIXED_BYTES.saturating_add(fork_image_memory::strip_bytes(
+            input,
+            sniffed_mime,
+            dims,
+        )),
+    )
 }

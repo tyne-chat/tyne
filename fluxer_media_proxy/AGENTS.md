@@ -2,7 +2,7 @@
 
 `fluxer_media_proxy` is the Rust service (Axum, with native code on libvips and FFmpeg) that serves
 stored and signed external media under `/media/*`, transforms images, and answers the API's internal
-requests. It is upstream's. The fork adds nine things: a size cap an internal caller can ask for on
+requests. It is upstream's. The fork adds ten things: a size cap an internal caller can ask for on
 external fetches (persona avatar imports), a repair of MP3 uploads that Chromium cannot decode
 (tyne-chat/tyne#245), `?original=true`, which serves a stored image itself (tyne-chat/tyne#471),
 stickers scaled to fit instead of cropped to a square (tyne-chat/tyne#659), the conversion of
@@ -10,8 +10,9 @@ animated AVIF uploads to animated WebP (tyne-chat/tyne#854), the audio player's 
 waveform, with a strip that no longer fails on an embedded cover (tyne-chat/tyne#873), a route
 that answers with the stills of many emoji at once, or their animated renditions
 (tyne-chat/tyne#1093, tyne-chat/tyne#1097), a store on disk of the
-renditions of image assets it has made (tyne-chat/tyne#1096), and a limit on the memory of each
-native job, estimated from the file and held to while it runs (tyne-chat/tyne#885).
+renditions of image assets it has made (tyne-chat/tyne#1096), a limit on the memory of each
+native job, estimated from the file and held to while it runs, and one plan for all of the
+container's memory, in which work waits for its turn instead of being refused (tyne-chat/tyne#885).
 
 ## Where things are
 
@@ -31,6 +32,7 @@ native job, estimated from the file and held to while it runs (tyne-chat/tyne#88
 | Many emoji stills in one answer, or many animated emoji with `animated=true` (fork) | `src/server/routes/fork_emoji_batch.rs` (`GET /emojis/fork_batch?ids=...`, one statement in `build_router`); it calls `serve_asset_image` for each id and describes its answer's format at the top. The phone app's side: tyne-mobile `lib/core/media/fork_emoji_still_batcher.dart` |
 | Renditions of assets kept on disk (fork) | `src/fork_rendition_store.rs`, two statements in `TransformCache::get_or_run` (`src/transform_cache.rs`); the folder's owner is set by one statement in the `Dockerfile` |
 | What a native job may use (fork) | estimates: `src/media_process/fork_job_memory.rs` (video, audio), `fork_image_memory.rs` with `fork_heif_coding.rs` (images), `fork_container_tables.rs` (MP4 tables); held to in `src/native_shim/fork_job_memory.c`, SVG in `fork_svg.c`; measured with `examples/fork_native_memory.rs`, tested by `tests/fork_job_memory.rs` and `fuzz/` |
+| What the whole proxy may use, and who waits (fork) | the shares: `src/server/fork_memory_plan.rs`; whose turn it is: `src/server/native_task_executor/fork_line.rs` (the rules) and `fork_admission.rs` (the waiting); files, and requests with a file in them: `src/server/fork_inputs.rs`; large files on disk: `src/fork_disk_input.rs`, `src/server/external/fork_disk.rs`; whose request it is: `src/server/fork_origin.rs`; "busy": `src/server/media_operations/fork_busy.rs` |
 | The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts` |
 | Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, used in place of upstream's `bot_user_agent()` by `src/http_client/mod.rs` and `src/nsfw.rs` (tyne-chat/tyne#1038) |
 
@@ -127,6 +129,32 @@ it (`fork_job_memory.rs` says how).
 - **To change a constant,** measure: `examples/fork_native_memory.rs` runs one job in a process of its
   own and prints what it reserved and what it used. Production runs jemalloc and one libvips thread,
   so measure with both. `fuzz/README.md` has the search for a file that breaks a limit.
+
+## The proxy keeps to its container's memory, and work waits
+
+Upstream has a budget for native work and one for external files, sized without a look at each other,
+and nothing counts the files that wait, the results on their way out or a file inside a request. A job
+that finds no memory is refused at once. The fork shares out one sum (`fork_memory_plan.rs`): the
+container's limit as upstream reads it (`process_memory_limit_bytes`).
+
+- **A new thing that holds a file, or a result, takes it from a share.** A stored file that is read, a
+  link that is fetched and a result that a job has made go through a `ByteBudget`; a request with a
+  file in its JSON waits in `internal_requests` before it is read. A file over 4 MiB goes to disk and is
+  mapped, so that it takes no memory anybody has to give (`fork_disk_input.rs`).
+- **Work waits** as long as its request can, holding neither memory nor a place, in lines of its own
+  kind: small pictures (up to 48 MiB) always have a share and a place, the API's steps for an upload
+  go before what the public asks for, and large pictures go one at a time. The rules are a plain state
+  machine without a clock or a lock, and a test runs it through every order of events with a few jobs:
+  change `fork_line.rs` with that test, not in the waiting code.
+- **Uploads first** goes by `Origin`, which goes with the task: `internal_requests` sets it for
+  requests that have the API's key. Work that several requests share (the coalescer) is the public's.
+  So is a link the API looks at, since anybody can post any number of them.
+- **A job that needs more than it reserved** gets it if there is room. If not it stops, gives back what
+  it has, and waits for the larger amount. Its closure runs again then, so it must not have effects
+  outside itself.
+- **Busy is an answer of its own:** 503 `media_proxy_busy` with `Retry-After`, only for a file nobody
+  has tried to work on. Whatever is wrong with the file keeps its own code. When a stored image cannot
+  be transformed, upstream sends the stored file instead, and that is unchanged.
 
 ## Animated AVIF becomes animated WebP
 

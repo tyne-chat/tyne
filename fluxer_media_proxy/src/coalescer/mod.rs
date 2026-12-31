@@ -170,7 +170,8 @@ impl ByteCoalescer {
         C: FnOnce(&BudgetedBytes),
     {
         let key = key.into();
-        let (slot, coordinator_permit, waiter_permit) = self.claim(&key)?;
+        // Fork: work that is given up is done again for whoever still waits (fork_cancelled.rs).
+        let (slot, coordinator_permit, waiter_permit) = self.fork_claim(&key, deadline).await?;
         let _waiter_permit = waiter_permit;
 
         if let Some(permit) = coordinator_permit {
@@ -291,3 +292,6 @@ fn coalesced_work_error(error: anyhow::Error) -> CoalescerError {
     tracing::error!(error = ?error, "coalesced work failed");
     CoalescerError::WorkFailed
 }
+
+// Fork: whoever waits for work that is given up does it (tyne-chat/tyne#885).
+mod fork_cancelled;

@@ -6,8 +6,7 @@ pub(in crate::server) mod execution;
 pub mod parameters;
 
 use crate::{
-    byte_budget::{BudgetedBytes, ByteBudget},
-    byte_cache::ByteCacheSettings,
+    byte_budget::BudgetedBytes,
     coalescer::ByteCoalescer,
     config::Config,
     constants::AssetExtension,
@@ -58,8 +57,9 @@ use axum::{
 use bytes::Bytes;
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-const NATIVE_MEMORY_HEADROOM_BYTES: usize = 512 << 20;
-const NATIVE_MEMORY_FLOOR_BYTES: usize = 128 << 20;
+// Fork imports.
+use crate::server::fork_memory_plan::MemoryPlan;
+
 const CGROUP_MEMORY_LIMIT_PATHS: [&str; 2] = [
     "/sys/fs/cgroup/memory.max",
     "/sys/fs/cgroup/memory/memory.limit_in_bytes",
@@ -94,13 +94,13 @@ impl TransformRuntime {
         metrics: &Arc<metrics::Metrics>,
     ) -> anyhow::Result<Self> {
         let memory_limit_bytes = process_memory_limit_bytes();
-        let memory_budget_bytes =
-            native_memory_budget_bytes(memory_limit_bytes, cfg.media.resident_cache_bytes());
-        let limits =
-            MediaLimits::default_from_config().with_native_memory_budget(memory_budget_bytes);
+        // Fork: a share of the container's memory (server/fork_memory_plan.rs).
+        let plan = MemoryPlan::new(memory_limit_bytes);
+        let memory_budget_bytes = plan.native;
+        let limits = plan.media_limits();
         tracing::info!(
             memory_limit_bytes,
-            resident_cache_bytes = cfg.media.resident_cache_bytes(),
+            ?plan,
             memory_budget_bytes,
             max_native_transforms = cfg.media.max_native_transforms,
             "native memory budget"
@@ -120,12 +120,9 @@ impl TransformRuntime {
                 transform_metrics: metrics.transform(),
             }),
             cache: TransformCache::new(TransformCacheSettings {
-                cache: ByteCacheSettings::clamped(
-                    cfg.media.transform_cache_capacity_bytes,
-                    cfg.media.transform_cache_max_entry_bytes,
-                    cfg.media.transform_cache_ttl_ms,
-                ),
-                budget: ByteBudget::new(usize::MAX),
+                // Fork: their share too, for upstream they had no limit in all.
+                cache: plan.output_cache(cfg),
+                budget: plan.outputs(cfg),
                 max_in_flight: ByteCoalescer::UNBOUNDED_CAPACITY,
                 max_waiters: ByteCoalescer::UNBOUNDED_CAPACITY,
                 cache_metrics: metrics.transform_cache(),
@@ -170,16 +167,7 @@ impl TransformRuntime {
     }
 }
 
-fn native_memory_budget_bytes(memory_limit_bytes: usize, resident_cache_bytes: usize) -> usize {
-    let cache = resident_cache_bytes.min(memory_limit_bytes / 2);
-    let headroom = NATIVE_MEMORY_HEADROOM_BYTES.min(memory_limit_bytes / 8);
-    memory_limit_bytes
-        .saturating_sub(cache)
-        .saturating_sub(headroom)
-        .max(NATIVE_MEMORY_FLOOR_BYTES)
-}
-
-fn process_memory_limit_bytes() -> usize {
+pub(in crate::server) fn process_memory_limit_bytes() -> usize {
     let physical = physical_memory_bytes();
     CGROUP_MEMORY_LIMIT_PATHS
         .iter()

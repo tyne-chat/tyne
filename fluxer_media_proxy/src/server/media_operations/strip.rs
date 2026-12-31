@@ -11,7 +11,8 @@ use bytes::Bytes;
 use memmap2::Mmap;
 
 // Fork imports.
-use crate::media_process::AvWork;
+use super::fork_busy::is_busy;
+use crate::{media_process::AvWork, server::fork_inputs::hold_output};
 
 const AV_STRIP_TIMEOUT_MS: i64 = 10 * 60 * 1000;
 const AUDIO_DURATION_TIMEOUT_MS: i64 = 5_000;
@@ -43,6 +44,10 @@ pub(in crate::server) fn normalize_content_type(content_type: &str) -> String {
 }
 
 fn strip_failure(error: &anyhow::Error) -> MediaFailure {
+    // Fork: it has not been tried (tyne-chat/tyne#885).
+    if is_busy(error) {
+        return MediaFailure::Busy;
+    }
     match error.downcast_ref::<MediaError>() {
         Some(MediaError::UnsupportedMediaType) => MediaFailure::StripUnsupportedType,
         Some(MediaError::RequestTimeout) => MediaFailure::StripTimeout,
@@ -87,27 +92,26 @@ async fn strip_image(app: &AppState, data: Bytes) -> Result<StrippedMedia, Media
     let deadline_ms = runtime.transform_deadline_ms();
     let media_limits = runtime.limits();
     let cost_data = data.clone();
-    let stripped = runtime
+    // Fork: the result is held in the share of memory that files have (server/fork_inputs.rs).
+    let budget = app.media.fork_inputs().budget().clone();
+    runtime
         .tasks()
         .run_native(
             deadline_instant(deadline_ms),
             // Fork: a strip needs other amounts than `/_metadata` (tyne-chat/tyne#885).
             move || Ok(media_process::fork_strip_cost(&cost_data, &media_limits)?),
             move || {
-                Ok(media_process::strip_image_metadata(
-                    &data,
-                    &media_limits,
-                    deadline_ms,
-                )?)
+                let stripped =
+                    media_process::strip_image_metadata(&data, &media_limits, deadline_ms)?;
+                Ok(StrippedMedia {
+                    data: hold_output(&budget, stripped.bytes)?,
+                    content_type: stripped.content_type.to_owned(),
+                    dimensions: Some((stripped.width, stripped.height)),
+                })
             },
         )
         .await
-        .map_err(|error| strip_failure(&error))?;
-    Ok(StrippedMedia {
-        data: Bytes::from(stripped.bytes),
-        content_type: stripped.content_type.to_owned(),
-        dimensions: Some((stripped.width, stripped.height)),
-    })
+        .map_err(|error| strip_failure(&error))
 }
 
 async fn strip_av(
@@ -124,7 +128,7 @@ async fn strip_av(
     let deadline_ms = metrics::now_ms() + AV_STRIP_TIMEOUT_MS;
     // Fork: a job that grows (tyne-chat/tyne#885).
     let cost_data = data.clone();
-    let cost = move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Remux);
+    let cost = move || media_process::av_job_cost(&cost_data, AvWork::Remux);
     let (reservation, output) = runtime
         .tasks()
         .run_native(
@@ -184,7 +188,7 @@ pub(in crate::server) async fn probe_audio_duration(
     let data = input.data;
     // Fork: a job that grows (tyne-chat/tyne#885).
     let cost_data = data.clone();
-    let cost = move || media_process::av_job_cost(&cost_data, cost_data.len(), AvWork::Metadata);
+    let cost = move || media_process::av_job_cost(&cost_data, AvWork::Metadata);
     app.media
         .transforms()
         .tasks()

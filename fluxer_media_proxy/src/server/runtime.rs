@@ -169,6 +169,11 @@ fn build_router(state: Arc<AppState>, drain: HttpRequestDrain) -> Router {
     } else {
         router
     };
+    // Fork: the API's own requests go first, and wait for memory (tyne-chat/tyne#885).
+    let router = router.layer(middleware::from_fn_with_state(
+        Arc::clone(&state),
+        super::fork_inputs::internal_requests,
+    ));
     router
         .layer(middleware::from_fn(add_version_header))
         .layer(middleware::from_fn_with_state(

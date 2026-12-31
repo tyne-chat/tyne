@@ -7,9 +7,14 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 
+// Fork imports.
+use crate::fork_disk_input::DiskInputs;
+
 #[derive(Clone, Debug)]
 pub struct ByteBudget {
     inner: Arc<ByteBudgetInner>,
+    // Fork: where a file goes that is too large for this budget.
+    fork_disk: Option<Arc<DiskInputs>>,
 }
 
 #[derive(Debug)]
@@ -57,6 +62,7 @@ impl ByteBudget {
                 limit: limit as u64,
                 used: AtomicU64::new(0),
             }),
+            fork_disk: None,
         }
     }
 
@@ -206,5 +212,24 @@ impl Drop for ByteReservationInner {
     fn drop(&mut self) {
         let amount = self.amount.load(Ordering::Acquire);
         self.budget.inner.release(amount);
+    }
+}
+
+// Fork: a budget for files that has the disk behind it (fork_disk_input.rs, tyne-chat/tyne#885).
+impl ByteBudget {
+    pub(crate) fn fork_with_disk(&self, disk: DiskInputs) -> Self {
+        Self {
+            inner: Arc::clone(&self.inner),
+            fork_disk: Some(Arc::new(disk)),
+        }
+    }
+
+    pub(crate) fn fork_disk(&self) -> Option<&DiskInputs> {
+        self.fork_disk.as_deref()
+    }
+
+    pub(crate) fn fork_belongs_on_disk(&self, length: usize) -> bool {
+        self.fork_disk()
+            .is_some_and(|disk| length > disk.larger_than)
     }
 }

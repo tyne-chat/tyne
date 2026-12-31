@@ -315,6 +315,11 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   (`fork_issue_links.rs`), the API unfurls `tyne/` ones from that analysis
   (`fluxer_api/src/api/utils/ForkIssueShorthands.ts`), and the web's plaintext keeps them as typed;
   `fluxer_common/js/fluxer-markdown-parser/AGENTS.md` has the rule (tyne-chat/tyne#235).
+- The media proxy's memory: every native job reserves what its file will need and is held to it, the
+  container's memory is shared out by one plan, and work that finds no room waits for its turn, small
+  pictures and the steps of an upload before large ones, where upstream refuses it
+  (`server/fork_memory_plan.rs`, `server/native_task_executor/fork_line.rs`,
+  `media_process/fork_job_memory.rs`; `fluxer_media_proxy/AGENTS.md`; tyne-chat/tyne#885).
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,

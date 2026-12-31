@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
-    byte_budget::ByteBudget,
     media_process::{MediaError, NativeCost},
     metrics::{
         self,
@@ -18,10 +17,10 @@ use std::{
     time::Instant,
 };
 use tokio::sync::{Notify, oneshot};
-use tracing::{error, warn};
+use tracing::error;
 
 // Fork imports.
-use crate::media_process::run_within;
+use fork_admission::ForkAdmission;
 
 pub(in crate::server) struct NativeTaskExecutorSettings {
     pub(in crate::server) max_native_transforms: usize,
@@ -33,8 +32,8 @@ pub(in crate::server) struct NativeTaskExecutorSettings {
 
 pub(in crate::server) struct NativeTaskExecutor {
     native_transforms: TimedSemaphore,
-    memory: ByteBudget,
-    memory_budget_bytes: usize,
+    // Fork: who has memory and who waits for it (native_task_executor/fork_admission.rs).
+    fork_admission: Arc<ForkAdmission>,
     tasks: NativeTaskTracker,
     native_metrics: Arc<NativeTransformMetrics>,
     transform_metrics: Arc<TransformMetrics>,
@@ -78,13 +77,19 @@ impl NativeTaskExecutor {
             transform_metrics,
         } = settings;
         assert!(memory_budget_bytes > 0);
+        // Fork: the lines for memory are where jobs wait, and full lines are what turns them away.
+        let fork_admission = ForkAdmission::new(
+            memory_budget_bytes,
+            max_native_transforms,
+            worker_queue_capacity,
+        );
+        let worker_queue_capacity = fork_admission.most_waiting();
         Self {
             native_transforms: TimedSemaphore::with_queue_capacity(
                 max_native_transforms,
                 worker_queue_capacity,
             ),
-            memory: ByteBudget::new(memory_budget_bytes),
-            memory_budget_bytes,
+            fork_admission,
             tasks: NativeTaskTracker::default(),
             native_metrics,
             transform_metrics,
@@ -100,7 +105,8 @@ impl NativeTaskExecutor {
     where
         T: Send + 'static,
         C: FnOnce() -> anyhow::Result<NativeCost> + Send + 'static,
-        F: FnOnce() -> anyhow::Result<T> + Send + 'static,
+        // Fork: a job that needs more memory than there is right now starts again.
+        F: Fn() -> anyhow::Result<T> + Send + Sync + 'static,
     {
         let admission = match self.native_transforms.try_admit() {
             Ok(admission) => admission,
@@ -115,55 +121,9 @@ impl NativeTaskExecutor {
             .native_transforms
             .wait_until_admitted(&admission, deadline)
             .await;
-        let admitted = Instant::now();
-        let waited = admitted.duration_since(wait_started);
-        self.native_metrics
-            .observe_wait(metrics::duration_millis(waited));
-        let permit = permit?;
-        let memory = self.memory.clone();
-        let capacity = self.memory_budget_bytes;
-        let span = tracing::Span::current();
-        self.run_task(deadline, move || {
-            let _span = span.enter();
-            let _permit = permit;
-            let cost = cost()?;
-            // Fork: what the job is held to (media_process/fork_job_memory.rs).
-            let job = cost.fork_job(capacity);
-            let bytes = match cost {
-                NativeCost::Bytes(bytes) if bytes > capacity => {
-                    warn!(
-                        bytes,
-                        capacity, "native work refused, larger than the memory budget"
-                    );
-                    return Err(MediaError::TooLargeToProcess.into());
-                }
-                NativeCost::Bytes(bytes) => bytes,
-                NativeCost::UpToBudget(bytes) => bytes.min(capacity),
-                NativeCost::Job(job) => job.total().min(capacity),
-            };
-            let Some(mut reserved) = memory.try_reserve(bytes) else {
-                warn!(bytes, capacity, "native work refused, memory budget in use");
-                return Err(MediaError::AllocationFailed.into());
-            };
-            // Fork: the work runs held to its reservation.
-            run_within(job, &mut reserved, work).unwrap_or_else(|refused| {
-                warn!(
-                    bytes = refused.total,
-                    capacity, "native work stopped, its media needs more memory than there is"
-                );
-                Err(refused.error(capacity).into())
-            })
-        })
-        .await
-        .map_err(|error| {
-            let ran_short = deadline
-                .is_some_and(|deadline| deadline.saturating_duration_since(admitted) < waited);
-            if ran_short && error.downcast_ref() == Some(&MediaError::RequestTimeout) {
-                TimedSemaphoreError::RequestTimeout.into()
-            } else {
-                error
-            }
-        })
+        // Fork: upstream runs the work here if there is memory for it, and refuses it if not.
+        self.fork_run(deadline, wait_started, permit, cost, work)
+            .await
     }
 
     pub(in crate::server) fn begin_shutdown(&self) {
@@ -292,4 +252,13 @@ impl Drop for NativeTaskToken {
             self.tracker.inner.idle.notify_waiters();
         }
     }
+}
+
+// Fork: native jobs wait for memory (tyne-chat/tyne#885).
+mod fork_admission;
+mod fork_line;
+
+/// The most memory one job can have, of `memory` for all.
+pub(in crate::server) fn fork_most_for_a_job(memory: usize) -> usize {
+    fork_line::Rules::new(memory, 1, 1).capacity()
 }

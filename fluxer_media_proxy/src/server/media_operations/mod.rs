@@ -13,6 +13,7 @@ pub(in crate::server) use strip::{StrippedMedia, probe_audio_duration, strip_med
 use strip::{normalize_content_type, strip_loaded_media};
 
 // Fork: in a `use` of its own, so upstream's list above keeps its lines.
+pub(in crate::server) use fork_busy::is_busy;
 pub(in crate::server) use input::external_input_limit;
 
 use crate::{
@@ -219,6 +220,8 @@ async fn extract_metadata(
     let transform_metrics = app.metrics.transform();
     let data = input.data.clone();
     let cost_data = input.data.clone();
+    // Fork: `busy` comes first (tyne-chat/tyne#885).
+    let busy = |err: &anyhow::Error| is_busy(err).then_some(MediaFailure::Busy);
     let extraction_failed = |err: &dyn std::fmt::Debug| MediaFailure::MetadataExtractionFailed {
         detail: format!("filename={} err={err:?}", input.filename),
     };
@@ -237,7 +240,7 @@ async fn extract_metadata(
             },
         )
         .await
-        .map_err(|err| extraction_failed(&err))?;
+        .map_err(|err| busy(&err).unwrap_or_else(|| extraction_failed(&err)))?;
     let json = media_process::finish_metadata(prepared, app.media.nsfw())
         .await
         .map_err(|err| extraction_failed(&err))?;
@@ -269,6 +272,7 @@ async fn rasterize_metadata_svg(
             filename: replace_image_extension(&filename, AssetExtension::Webp),
             content_hash: None,
         }),
+        Err(err) if is_busy(&err) => Err(MediaFailure::Busy),
         Err(err) if transform_error_is_timeout(&err) => {
             Err(MediaFailure::MetadataSvgRasterizeTimeout { detail: filename })
         }
@@ -288,3 +292,6 @@ fn replace_image_extension(filename: &str, ext: AssetExtension) -> String {
         None => format!("{}.{}", filename, ext.name()),
     }
 }
+
+// Fork: a file that cannot be worked on now, or never (tyne-chat/tyne#885).
+mod fork_busy;

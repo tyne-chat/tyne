@@ -126,7 +126,7 @@ pub(in crate::server) async fn load_media_input(
             )
             .await
             .map_err(|err| {
-                let failure = MediaFailure::MetadataUploadRead;
+                let failure = MediaFailure::MetadataUploadRead.or_busy(&err);
                 warn!(reason = failure.code(), key = upload_filename.as_str(), %err);
                 failure
             })?;
@@ -144,7 +144,7 @@ pub(in crate::server) async fn load_media_input(
             let data = read_stored_input(app, &bucket, &key, limit.decoded_bytes)
                 .await
                 .map_err(|err| {
-                    let failure = MediaFailure::MetadataS3Read;
+                    let failure = MediaFailure::MetadataS3Read.or_busy(&err);
                     warn!(reason = failure.code(), bucket = bucket.as_str(), key = key.as_str(), %err);
                     failure
                 })?;
@@ -167,7 +167,7 @@ pub(in crate::server) async fn load_media_input(
                 let data = read_own_object(app, &bucket, &key, fallback_ext)
                     .await
                     .map_err(|err| {
-                        let failure = MediaFailure::MetadataS3Read;
+                        let failure = MediaFailure::MetadataS3Read.or_busy(&err);
                         warn!(reason = failure.code(), bucket = bucket.as_str(), key = key.as_str(), %err);
                         failure
                     })?;
@@ -244,10 +244,11 @@ async fn read_stored_input(
     key: &str,
     buffer_limit: usize,
 ) -> Result<Bytes, StorageError> {
-    let budget = storage::unversioned_read_budget(buffer_limit);
+    // Fork: the share of memory that files have (server/fork_inputs.rs).
+    let budget = app.media.fork_inputs().budget();
     match app
         .store
-        .read_object_split(bucket, key, buffer_limit, &budget)
+        .read_object_split(bucket, key, buffer_limit, budget)
         .await
     {
         Err(StorageError::StreamTooLong) => Ok(spool_stored_media(
@@ -327,11 +328,17 @@ async fn read_own_object(
     key: &str,
     fallback_ext: Option<AssetExtension>,
 ) -> Result<Bytes, StorageError> {
-    match app.store.read_object(bucket, key).await {
+    // Fork: the share of memory that files have (server/fork_inputs.rs).
+    let budget = app.media.fork_inputs().budget();
+    match app.store.read_object_within(bucket, key, budget).await {
         Err(StorageError::NotFound) => {
             let fallback_ext = fallback_ext.ok_or(StorageError::NotFound)?;
             let fallback_key = format!("{key}.{}", fallback_ext.name());
-            Ok(app.store.read_object(bucket, &fallback_key).await?.data)
+            Ok(app
+                .store
+                .read_object_within(bucket, &fallback_key, budget)
+                .await?
+                .data)
         }
         other => Ok(other?.data),
     }

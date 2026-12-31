@@ -19,6 +19,9 @@ use tokio::{
     sync::{OwnedSemaphorePermit, Semaphore, TryAcquireError},
 };
 
+// Fork imports.
+use crate::fork_disk_input;
+
 struct ReadBufferBudget {
     reservation: ByteReservation,
     reserved_bytes: usize,
@@ -62,10 +65,18 @@ pub(super) async fn read_response_bytes(
     expected_length: usize,
     budget: &ByteBudget,
 ) -> Result<BudgetedBytes, StorageError> {
-    let _transport_chunk_reservation = budget
-        .try_reserve(response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX)
-        .ok_or(StorageError::BufferBudgetExhausted)?;
-    let mut buffer_budget = ReadBufferBudget::reserve(budget, expected_length)?;
+    // Fork: a large file, or one there is no memory for right now, goes to disk.
+    let (_transport_chunk_reservation, reservation) =
+        match budget.fork_reserve_file(expected_length) {
+            Ok(reserved) => reserved,
+            Err(disk) => {
+                return fork_disk_input::read_response(disk, response, expected_length).await;
+            }
+        };
+    let mut buffer_budget = ReadBufferBudget {
+        reservation,
+        reserved_bytes: expected_length,
+    };
     let mut body = Vec::new();
     body.try_reserve_exact(expected_length)
         .map_err(|_| StorageError::BufferAllocationFailed)?;
@@ -110,10 +121,26 @@ pub(super) async fn read_response_bytes_split<F>(
 where
     F: Future<Output = Result<reqwest::Response, StorageError>>,
 {
-    let _transport_chunk_reservation = budget
-        .try_reserve(response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX)
-        .ok_or(StorageError::BufferBudgetExhausted)?;
-    let mut buffer_budget = ReadBufferBudget::reserve(budget, expected_length)?;
+    // Fork: a large file, or one there is no memory for right now, goes to disk.
+    let (_transport_chunk_reservation, reservation) =
+        match budget.fork_reserve_file(expected_length) {
+            Ok(reserved) => reserved,
+            Err(disk) => {
+                return fork_disk_input::read_response_parts(
+                    disk,
+                    first,
+                    rest,
+                    parallel_parts,
+                    part_bytes,
+                    expected_length,
+                )
+                .await;
+            }
+        };
+    let mut buffer_budget = ReadBufferBudget {
+        reservation,
+        reserved_bytes: expected_length,
+    };
     let mut body = Vec::new();
     body.try_reserve_exact(expected_length)
         .map_err(|_| StorageError::BufferAllocationFailed)?;
@@ -213,7 +240,15 @@ pub(super) async fn read_exact_bytes(
     expected_length: usize,
     budget: &ByteBudget,
 ) -> Result<BudgetedBytes, StorageError> {
-    let mut buffer_budget = ReadBufferBudget::reserve(budget, expected_length)?;
+    // Fork: a large file, or one there is no memory for right now, goes to disk.
+    let (_chunk, reservation) = match budget.fork_reserve_file(expected_length) {
+        Ok(reserved) => reserved,
+        Err(disk) => return fork_disk_input::copy(disk, reader, expected_length).await,
+    };
+    let mut buffer_budget = ReadBufferBudget {
+        reservation,
+        reserved_bytes: expected_length,
+    };
     let mut body = Vec::new();
     body.try_reserve_exact(expected_length)
         .map_err(|_| StorageError::BufferAllocationFailed)?;
