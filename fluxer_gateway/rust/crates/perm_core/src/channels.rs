@@ -12,6 +12,9 @@ use crate::roles::RoleTable;
 use crate::rolesets::DEAD;
 use crate::stage::{Grant, Stage};
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ChannelKind {
     Text,
@@ -108,10 +111,13 @@ pub struct Rules {
 
 impl Rules {
     pub fn everyone(&self) -> Stage {
+        //@ ensures r == self.everyone,
         self.everyone
     }
 
     pub fn roles(&self) -> &[(RoleIdx, Grant)] {
+        //@ ensures r@ == self.roles@, rules_rising(r@),
+        //@ proof { use_type_invariant(self); }
         &self.roles
     }
 
@@ -124,6 +130,8 @@ impl Rules {
     }
 
     pub fn member_stage(&self, user: UserId) -> Stage {
+        //@ ensures r == own(self.members@, user),
+        //@ proof { use_type_invariant(self); }
         self.members
             .binary_search_by_key(&user, |(u, _)| *u)
             .ok()
@@ -136,11 +144,21 @@ impl Rules {
         overwrites: &[OverwriteSpec],
         roles: &mut RoleTable,
     ) -> Rules {
+        //@ requires old(roles).fine(), old(roles).roles@.len() + overwrites@.len() <= u32::MAX,
+        //@ ensures
+        //@     final(roles).fine(),
+        //@     compiled(r, guild, overwrites@, final(roles).numbers()),
+        //@     old(roles).numbers().submap_of(final(roles).numbers()), same_rights(*old(roles), *final(roles)), old(roles).roles@.len() <= final(roles).roles@.len(),
         let everyone_id = RoleId::new(guild.get());
         let mut everyone = Stage::IDENTITY;
         let mut grants: SmallVec<[(RoleIdx, Grant); 4]> = SmallVec::new();
         let mut members: SmallVec<[(UserId, Stage); 1]> = SmallVec::new();
         for overwrite in overwrites {
+            //@ invariant
+            //@     roles.fine(), old(roles).roles@.len() <= roles.roles@.len() <= old(roles).roles@.len() + it.index@, old(roles).roles@.len() + overwrites@.len() <= u32::MAX,
+            //@     old(roles).numbers().submap_of(roles.numbers()), same_rights(*old(roles), *roles), everyone_id == guild,
+            //@     built(everyone, grants@, members@, guild, overwrites@, it.index@, roles.numbers()),
+            //@ let ghost (k, before, was) = (it.index@, roles.numbers(), (everyone, grants@, members@));
             match overwrite.target {
                 OverwriteTarget::Role(id) => {
                     let grant = Grant::new(overwrite.allow, overwrite.deny);
@@ -156,6 +174,7 @@ impl Rules {
                         }
                         Err(i) => grants.insert(i, (idx, grant)),
                     }
+                    //@ proof { role_added(guild, overwrites@, k, before, roles.numbers(), was, everyone, grants@, id); }
                 }
                 OverwriteTarget::Member(user) => {
                     let stage = Stage::new(overwrite.allow, overwrite.deny);
@@ -167,6 +186,7 @@ impl Rules {
                         }
                         Err(i) => members.insert(i, (user, stage)),
                     }
+                    //@ proof { member_added(guild, overwrites@, k, before, was, members@, user); }
                 }
             }
         }
@@ -215,6 +235,7 @@ impl Channel {
     }
 
     pub fn rules(&self) -> &Rules {
+        //@ ensures *r == self.rules,
         &self.rules
     }
 
