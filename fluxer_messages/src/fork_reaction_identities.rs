@@ -129,7 +129,7 @@ impl PostgresCountStore {
         let mut rows = Vec::new();
         for (_, row) in self
             .kv
-            .fork_get_rows_under_prefixes(CountFamily::Reactions.rows_table(), &prefixes)
+            .get_rows_by_key_prefixes(CountFamily::Reactions.rows_table(), &prefixes)
             .await?
         {
             let row: KvViewerRow = kv_decode(row)?;
