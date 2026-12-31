@@ -74,7 +74,8 @@ pub struct SpoolReservation {
 
 impl SpoolReservation {
     pub fn try_new(bytes: u64, ceiling: u64) -> Option<Self> {
-        try_reserve(&SPOOL_IN_FLIGHT_BYTES, bytes, ceiling).then_some(Self { bytes })
+        // Fork: made only when there is room, since dropping one gives its bytes back.
+        try_reserve(&SPOOL_IN_FLIGHT_BYTES, bytes, ceiling).then(|| Self { bytes })
     }
 
     pub fn try_grow(&mut self, bytes: u64, ceiling: u64) -> bool {
@@ -112,3 +113,7 @@ fn try_reserve(counter: &AtomicU64, needed: u64, ceiling: u64) -> bool {
         }
     }
 }
+
+// Fork: tests of the space for temporary files.
+#[cfg(test)]
+mod fork_tests;
