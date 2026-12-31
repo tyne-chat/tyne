@@ -151,6 +151,14 @@ export function forkForgetDeletedMessages(): void {
 	deletions.clear();
 }
 
+/**
+ * A MESSAGE_UPDATE for stores that merge it into the copy they have. The server leaves the persona out of a message that is the
+ * account's, so a whole message, with an author, says that it has none (tyne-chat/tyne#1482).
+ */
+export function forkMergeableUpdate(update: WireMessage): WireMessage {
+	return update.author === undefined || update.subprofile !== undefined ? update : {...update, subprofile: null};
+}
+
 /** A copy to store on disk: without versions, for the reason `forkForgetMessageNews` gives. */
 export function forkWithoutVersion(message: WireMessage): WireMessage {
 	const {version: _version, ...rest} = message;

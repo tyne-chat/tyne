@@ -116,6 +116,9 @@ For mentions there is more:
 Saved messages show the server's own copy, which stays as it was saved: leave them. Search results follow no
 live events.
 
+A `MESSAGE_UPDATE` goes to the stores through `forkMergeableUpdate`: a whole message without a persona is the
+account's, and a store that merges it would keep the old one (tyne-chat/tyne#1482).
+
 **To change one of these rules, change the model first** (`fluxer_app/formal/tla/Shown.tla`; "Changing something" in
 `fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of everything that can happen to a
 message, and what it records is compared with the model before a push.
