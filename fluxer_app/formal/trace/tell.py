@@ -65,7 +65,7 @@ def story(output):
             now["request"] = requests(now["request"])
         if "due" in now:
             now["due"] = changes(now["due"])
-        order = ("row", "due", "live", "request", "screen", "store", "latest", "opened", "online", "gone")
+        order = ("row", "due", "live", "request", "screen", "store", "list", "latest", "opened", "online", "gone")
         changed = [f"{name}: {now[name]}" for name in order if name in now and now[name] != before.get(name)]
         if step and step != "Initial":
             print(f"{number:>3} {step:<17}{' | '.join(changed)}")
@@ -74,13 +74,17 @@ def story(output):
 
 def step_of(line):
     """A recorded line in short words."""
+
+    def seen(match):
+        has = f"   has {match[4]}" if match[4] else ""
+        if match[2]:  # a list
+            what = f"shows {match[3]}" if match[2] == "TRUE" else "not loaded" + ("" if match[3] == "-" else f", shows {match[3]}")
+            return f"   {'open' if match[1] == 'TRUE' else 'closed'}, {what}{has}"
+        return (f"   shows {match[3]}" if match[1] == "TRUE" else "   not open") + has
+
     line = copies(line.strip()[1:-1])
-    line = re.sub(
-        r", open \|-> (\w+), seen \|-> (.*?)(?:, stored \|-> (.*))?$",
-        lambda m: (f"   shows {m[2]}" if m[1] == "TRUE" else "   not open") + (f"   has {m[3]}" if m[3] else ""),
-        line,
-    )
-    return re.sub(r'(\w+) \|-> "?(\w+)"?,?', lambda m: m[2] if m[1] == "o" else f"{m[1]}={m[2]}", line)
+    line = re.sub(r", open \|-> (\w+)(?:, loaded \|-> (\w+))?, seen \|-> (.*?)(?:, stored \|-> (.*))?$", seen, line)
+    return re.sub(r'(\w+) \|-> (?:"([^"]*)"|(\w+)),?', lambda m: m[2] if m[1] == "o" else f"{m[1]}={m[2] or m[3]}", line)
 
 
 def runs(recorded, output):

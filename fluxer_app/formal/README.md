@@ -10,8 +10,8 @@ the model allows it. So the model cannot drift from the apps, nor the apps from 
 (tyne-chat/tyne#1405 has the history and what is left to do; `docs/formal-verification.md` is the wider view).
 
 ```bash
-fluxer_app/formal/run.sh tla                    # the model and the recorded examples, under a minute
-fluxer_app/formal/run.sh tla long               # the model with one more of everything, seven minutes
+fluxer_app/formal/run.sh tla                    # the models and the recorded examples, three minutes
+fluxer_app/formal/run.sh tla long               # the models with one more of everything, a quarter of an hour
 fluxer_app/formal/run.sh tla before-1402        # one configuration
 fluxer_app/formal/run.sh story before-1402      # the steps that led to its failure, one line each
 fluxer_app/formal/run.sh runs file...           # does the model allow these recorded runs?
@@ -63,16 +63,55 @@ fairness) says that what can go on happening does happen in the end; without it,
 way to fail. A copy of the message is `[v, text, there]`: how many changes it has seen, which of them last touched its
 text, and whether it exists. In a story that is `v3(text 2)`, and `-` is no message.
 
+## Lists that ask for the message themselves
+
+A channel's pins and my mentions have requests of their own (tyne-chat/tyne#1412). So a message can be on the screen twice,
+in two copies that learn of a change separately, and on the phone the list's answer goes into the same database.
+`tla/Lists.tla` has everything from `Shown.tla` except my own sends and edits, and one such list beside the channel
+(`ListKind`: `pins` or `mentions`). A configuration of it says `\* module: Lists`.
+
+| Property | Kind | In words |
+|---|---|---|
+| `ListRight` | safety | Once nothing is on its way any more, the list has the message if the server's list has it, as the server has it, unless it is further down than the list is loaded. |
+| `ListLoads` | safety | Nobody looks at an empty list that waits for nothing. |
+
+`KeptRight` and `SettledRight` are asked too. Whether a list comes to rest in the end is not: the recorders look at that.
+
+Two things about the server decide the rules. **A mention is filed late:** a worker puts it on the server's list some time after the
+message was sent, before or after it is announced. So an answer can lack a mention that the app was told of even before it
+asked. **Pins are announced twice:** first that the channel's pins have changed, and then the changed message. The web
+empties its list at the first and asks again; the phone does not listen to it (tyne-chat/tyne#1483).
+
+`ListSlips` puts a mistake in place of a rule. `before-1412-*` and `before-1481` are what the apps did.
+`almost-1412-*` are rules that looked right while the fix was written, and are not.
+
+| Slip | The rule that it breaks | In the web app | In the phone app |
+|---|---|---|---|
+| `as answered` | An answer is shown in the newest copies that the app has heard of, without what is gone. | `forkNewestCopy` | `forkCaughtUp` |
+| `stored` | The phone stores it like that, and not at all if a new session has begun since. | | `forkStoreAnswered` |
+| `unheard` | The phone remembers the copies that an answer told it of, so that an older event does not count as news. | the event is compared with the copy on the list | `ForkMessageNews.hearPage` |
+| `before` | A further page goes on the list as it is when the page arrives. | the same list object | `ChannelPins._forkNow`, `ForkMentionFeed.append` |
+| `stays` | A new session asks again, and an answer from before it does not count. | `forkAskPins`, `RecentMentionCommands.fetch` | `ChannelPins._forkAskAgainInNewSession`, `ForkMentionFeed.refresh` |
+| `since` | A mention that the gateway has told of in this session stays beside an answer without it, whenever it came. | `forkToldMentions` | `ForkMentionFeed.replace` |
+| `tap` | To jump to a message does not store the list's copy of it. | | `pins_content.dart`, `result_navigator.dart` |
+| `on top` | Nothing but an answer puts a pin on the list. | `ChannelPins.handleMessageUpdate` | nothing does |
+| `old unpins` | A change from before the message was pinned, announced after it, does not take it off. | `ChannelPins.handleMessageUpdate` | nothing does (tyne-chat/tyne#1483) |
+
+The first messages of a forum's posts follow the rules of the pins (`forkCaughtUpPosts`, `ForumRepository`), and the phone's
+search those too. Neither has a model of its own.
+
 ## Recorded runs
 
 | Recorded | By | What is played |
 |---|---|---|
 | the web app's event handlers, commands, send queue and message store | `src/features/messaging/state/ForkShownRuns.test.ts` | the server, by the test |
 | the phone app's gateway handler, view model, repository and database | tyne-mobile, `test/features/chat/providers/core/chat_view_model_shown_runs_fork_test.dart` | the server, by the test |
+| the web app's pins and mentions: event handlers, commands and lists | `src/features/messaging/state/ForkListRuns.test.ts` | the server, by the test |
+| the phone app's pins and mentions: gateway handler, providers, repositories and database | tyne-mobile, `test/features/chat/data/fork_answered_list_runs_fork_test.dart` | the server, by the test |
 | the real server and the real web app in a browser | the maintainers' `scripts/record_message_runs.mjs`, against their dev stack | nothing |
-| examples of all three, in `tla/recorded/` | the same | |
+| examples of all of them, in `tla/recorded/` | the same | |
 
-The first two are ordinary tests. They let everything that can happen to one message happen in a random order, and fail
+All but the real server's are ordinary tests. They let everything that can happen to one message happen in a random order, and fail
 when the app comes to rest with something else on the screen than the server has. With `SHOWN_OUT` they also write every
 step down, in the model's words, with what the app showed after it and what the phone's database had:
 
@@ -85,8 +124,11 @@ SHOWN_RUNS=1000 SHOWN_OUT=build/shown flutter test test/features/chat/providers/
 <tyne>/fluxer_app/formal/run.sh runs build/shown/phone.tla
 ```
 
-`SHOWN_RUNS` is how many runs, `SHOWN_SEED` which ones: the same seed gives the same orders. `ShownTrace.tla` takes one step of
-the model for each line, so there is nothing to guess. What was seen of the real server is less: what was asked,
+The lists' recorders take the same settings and write `web-pins.tla`, `web-mentions.tla`, `phone-pins.tla` and
+`phone-mentions.tla`. More than about five thousand runs in one file are too many for TLC's memory.
+
+`SHOWN_RUNS` is how many runs, `SHOWN_SEED` which ones: the same seed gives the same orders. `ShownTrace.tla` and, for lists,
+`ListsTrace.tla` take one step of the model for each line, so there is nothing to guess. What was seen of the real server is less: what was asked,
 answered, delivered and shown, but not when it stored a change or announced it. There TLC looks for an order of those
 hidden steps that explains the rest (`ServerTrace.tla`).
 
@@ -138,6 +180,24 @@ So a few hundred phone runs may miss a small difference. Record a thousand after
 with other seeds, after one to what the database takes. If a rule can be taken out of the model and no recording is
 refused, read the app's code for it again: one of those rules was wrong.
 
+The same for the lists (2026-12-30, seed 1, 2,000 runs of each on the web and 1,500 on the phone; `tap` is not played):
+
+| Slip in place of the apps' rule | Web, pins | Web, mentions | Phone, pins | Phone, mentions |
+|---|---|---|---|---|
+| none | all allowed | all allowed | all allowed | all allowed |
+| `as answered` | 5 refused | 223 | 10 | 201 |
+| `stored` | | | 165 | 309 |
+| `unheard` | | | 143 | 210 |
+| `before` | | | 13 | |
+| `stays` | 98 | 42 | 232 | 106 |
+| `since` | | 65 | | 102 |
+| `on top` | 1,288 | | | |
+| `old unpins` | 104 | | | |
+
+Of the apps as they were before tyne-chat/tyne#1412, the model refused 1,263 of 2,000 runs of the web's pins and 328 of its
+mentions. The phone's recorder stopped at a wrong list by itself before it had played them all. `tla/recorded/` has an example
+for each cell of this table, and some of the old apps.
+
 **And the runs themselves may never get to the bug.** In 27 of a thousand runs the phone before tyne-chat/tyne#1475
 stored a message that the rule keeps out, and yet all thousand ended with the right thing stored. The model tries every
 order, and needed seconds.
@@ -171,8 +231,12 @@ kind of step in them, and copy the header.
 - The phone's question about a send from before a new session (`LateSend`) is always answered in the model. When the phone
   cannot find out, or the member may not read the channel's history, it shows the send's answer, and a message that was
   deleted meanwhile is back until the next reload.
-- Lists with requests of their own (pins, search results, mentions, saved messages) are not in it (tyne-chat/tyne#1412),
-  though on the phone their answers go into the same database. Nor is the end of a call (tyne-chat/tyne#1414).
+- The end of a call is not in it (tyne-chat/tyne#1414).
+- Of the lists, only pins and mentions are. A mention that I take off the list myself, a change of the filters and a failed request
+  are in the apps' tests and not in the model. By the time an app is back after a lost connection, the model's server has
+  filed every mention that was sent meanwhile; one that is filed later is missing until the list is loaded again, as nobody
+  tells the app of it. The web's search results follow no live events at all, and saved messages are the server's own
+  copy, which stays as it was saved.
 - That the model passes is about its rules, at these sizes. That recorded runs fit is about those runs. Neither is a
   proof about the code.
 - The apps are recorded below the screen: the web app's message store and the phone's view model. Only the browser's runs
@@ -187,9 +251,17 @@ showed tyne-chat/tyne#1406 to tyne-chat/tyne#1411, and more than a dozen things 
 of the repaired phone app had 476 of 1,000 runs refused: one mistake in the comparison, three in the model, and five in the
 repair itself. Then the model refused the first idea for tyne-chat/tyne#1413 before it was written: "ask only if the database
 does not have the message" fails when a pin is announced after the deletion, which stored the message again then.
-tyne-chat/tyne#1412 and tyne-chat/tyne#1414 are open.
+tyne-chat/tyne#1414 is open.
 
-That last remark was a bug of its own, and stood here for two days before anybody asked. No property looked at the
-phone's database, no recording wrote down what was in it, and the recorder had an imitation of the phone's gateway handler.
-With `KeptRight`, TLC showed tyne-chat/tyne#1475 in seconds. Recordings that say what is stored, and one more look at the
-app's code, showed five things that the model had wrong about the database.
+This place also said that the phone stored some messages again after they were deleted, as a remark, and it stood here for
+two days before anybody asked. No property looked at the phone's database, no recording wrote down what was in it, and the
+recorder had an imitation of the phone's gateway handler. With `KeptRight`, TLC showed tyne-chat/tyne#1475 in seconds.
+Recordings that say what is stored, and one more look at the app's code, showed five things that the model had wrong about
+the database.
+
+The lists (tyne-chat/tyne#1412) were modelled before their fix was written, and the model refused parts of it twice.
+"A mention stays if it was announced after the question" was not enough, as the server files it late. And the first fix for
+tyne-chat/tyne#1481 let an old change, announced late, take a pin off the web's list; the rule that is right, "nothing but an
+answer brings a pin", is shorter. Recording them showed tyne-chat/tyne#1484, a persona missing from the phone's pins, and one
+needless request of the web's mentions. It also showed three things that the model or a recorder had wrong, among them that the
+phone still learns from an answer that no longer counts.

@@ -112,8 +112,10 @@ fluxer_gateway/formal/run.sh tla long
 # A change to what an app shows of a message (messaging/{commands,events,models,state,utils} in the web app), or to
 # fluxer_app/formal/. First, in the dev container, write down random runs of the web app:
 #   cd fluxer_app && SHOWN_OUT=formal/.runs pnpm exec vitest run --config vitest.fork.config.ts src/features/messaging/state/ForkShownRuns.test.ts
-# Then: does the model allow them, and does it still say what it said? Under a minute in all.
-fluxer_app/formal/run.sh runs fluxer_app/formal/.runs/web.tla
+# For the pins and the mentions (also channel/state/ChannelPins.ts, notification/state/MentionFeed.ts and their commands)
+# the same with ForkListRuns.test.ts, which writes web-pins.tla and web-mentions.tla.
+# Then: do the models allow them, and do they still say what they said? Four minutes in all.
+fluxer_app/formal/run.sh runs fluxer_app/formal/.runs/web*.tla
 fluxer_app/formal/run.sh tla
 # A change to which messages the web app shows (when a page is applied, what a buffer claims, where a message goes:
 # messaging/{commands,events,state}), or to fluxer_app/formal/history/. First, in the dev container:
@@ -136,10 +138,11 @@ fluxer_common/js/fluxer-schema/formal/run.sh
 To change who a message goes out as (`PersonaMatcher.ts`), start with that model and follow "Changing the
 matcher" in `fluxer_common/js/fluxer-schema/formal/README.md`: tyne-mobile needs the new table too.
 
-To change which copy of a message an app shows, start with the model in `fluxer_app/formal/tla/Shown.tla` and follow
-"Changing something" in `fluxer_app/formal/README.md`: tyne-mobile records its own runs for the same model. To change
-which messages it shows, start with the model for that app and its README: `fluxer_app/formal/history/History.lean` for
-web and desktop, `fluxer_app/formal/phone-history/Phone.lean` for the phone. When the phone loads and checks them is in
+To change which copy of a message an app shows, start with the model in `fluxer_app/formal/tla/Shown.tla`, for the
+pins and the mentions with `Lists.tla` beside it, and follow "Changing something" in `fluxer_app/formal/README.md`:
+tyne-mobile records its own runs for the same models. To change which messages it shows, start with the model for that
+app and its README: `fluxer_app/formal/history/History.lean` for web and desktop,
+`fluxer_app/formal/phone-history/Phone.lean` for the phone. When the phone loads and checks them is in
 `fluxer_app/formal/phone-rest/Rest.lean`.
 
 `fluxer_gateway/formal/README.md` says what each of the gateway's checks shows and how to read a failure. The
