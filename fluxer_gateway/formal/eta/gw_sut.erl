@@ -195,8 +195,10 @@ judge(delivery, Notes, #{script := Script}) ->
                          Seqs =/= [], Seqs =/= lists:seq(hd(Seqs), hd(Seqs) + length(Seqs) - 1)],
     Gone = [U || {invalid, U} <- Notes],
     Unavailable = [U || {frame, U, _, <<"GUILD_DELETE">>, _} <- Notes],
-    %% An app that its user closes again within a second need not have got in.
-    Late = (?USERS ++ [App || {opens, App, Ms} <- Notes, Ms >= 1000]) -- Joined,
+    %% An app that its user closes again within five seconds need not have got in. As the nodes change places, its
+    %% sign-in may be held for up to 2 s (socket_pending_identify_retry_*), and after that its session may have to
+    %% ask for the community again, up to 2.5 s later (router_retry_high_ms).
+    Late = (?USERS ++ [App || {opens, App, Ms} <- Notes, Ms >= 5000]) -- Joined,
     Sent = length([sent || {What, _, _} <- Script, What =:= dispatch orelse What =:= note]),
     if
         Late =/= [] -> violation(rig_not_joined, Late);
