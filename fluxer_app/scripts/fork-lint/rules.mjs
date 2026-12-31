@@ -152,6 +152,12 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	// Fork: a guard that is made and dropped where it was not wanted (tyne-chat/tyne#885, passes/rust-eager-guard.mjs).
+	'rust-eager-guard': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	'gleam-fork-test-sleep': Object.freeze({
 		linter: 'backend-desktop',
 		forkOnlyInAllSweep: false,
