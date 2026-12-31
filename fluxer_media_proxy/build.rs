@@ -193,13 +193,14 @@ fn main() {
 
 // Fork: native sources of the fork's own, compiled with upstream's (a list of their own, so that
 // upstream's count above never changes for them).
-const FORK_NATIVE_SHIM_SOURCES: [&str; 4] = [
+const FORK_NATIVE_SHIM_SOURCES: [&str; 5] = [
     // The audio player's cover and waveform (tyne-chat/tyne#873).
     "src/native_shim/fork_audio_extras.c",
     // What one job may use while it decodes.
     "src/native_shim/fork_job_memory.c",
     // How the pictures in a HEIC or AVIF are coded.
     "src/native_shim/fork_heif_items.c",
+    "src/native_shim/fork_heif_tables.c",
     // SVG in a process of its own.
     "src/native_shim/fork_svg.c",
 ];
