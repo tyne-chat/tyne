@@ -67,12 +67,13 @@ trace(U, Facts, {Old, New}, {First, End}, Slack) ->
           _ -> none end,
       lines => gw_trace:ordered(lists:sort(lists:map(Until, Lines)), Slack)}.
 
-%% The last moment before First at which every session that was opened has been answered by the presence.
+%% The last moment before First at which every session that was opened has been answered by the presence, and
+%% the presence keeps none that has ended.
 start(Facts, First) -> start(Facts, First, [], nobody(), none).
 start([Fact = {T, _, _, _, _} | Rest], First, Before, S, Best) when T < First ->
-    S1 = #{waiting := W} = next(Fact, S),
+    S1 = #{waiting := W, lost := Lost} = next(Fact, S),
     Now = [Fact | Before],
-    start(Rest, First, Now, S1, case W of [] -> {lists:reverse(Now), Rest, S1}; _ -> Best end);
+    start(Rest, First, Now, S1, case {W, Lost} of {[], []} -> {lists:reverse(Now), Rest, S1}; _ -> Best end);
 start(Facts, _, [], S, none) -> {[], Facts, S};
 start(_, _, _, _, Best) when Best =/= none -> Best.
 
@@ -81,13 +82,14 @@ until([Fact = {T, _, _, _, _} | Rest], End, S = #{waiting := W}, Acc) when End =
     until(Rest, End, next(Fact, S), [Fact | Acc]);
 until(_, _, _, Acc) -> lists:reverse(Acc).
 
-%% waiting: sessions that have not had an answer yet.
-nobody() -> #{waiting => [], entries => #{}, presence => none, monitors => #{}}.
-next({_, _, _, {_, Pid}, {account, F}}, S = #{waiting := W, entries := Es, presence := P, monitors := Ms}) ->
+%% waiting: sessions that have not had an answer yet. lost: those among the presence's entries that have ended,
+%% and how. timers: how many times it will still be told to forget them; only the last time counts.
+nobody() -> #{waiting => [], entries => #{}, presence => none, monitors => #{}, lost => [], timers => 0}.
+next({_, _, _, {_, Pid}, {account, F}}, S = #{waiting := W, entries := Es, presence := P, monitors := Ms, lost := Lost, timers := Timers}) ->
     Known = fun(L) -> maps:merge(Ms, #{{Pid, M} => E || {E, M} <- L}) end,
     Gone = fun({Id, SessionPid}) ->
         case Es of
-            #{Id := SessionPid} when Pid =:= P -> S#{entries := maps:remove(Id, Es)};
+            #{Id := SessionPid} when Pid =:= P -> S#{entries := maps:remove(Id, Es), lost := lists:keydelete(Id, 1, Lost)};
             _ -> S
         end
     end,
@@ -95,12 +97,26 @@ next({_, _, _, {_, Pid}, {account, F}}, S = #{waiting := W, entries := Es, prese
         {session, _, _, none} -> S#{waiting := [Pid | W]};
         {hears, {answer, _}} -> S#{waiting := lists:delete(Pid, W)};
         closes -> S#{waiting := lists:delete(Pid, W)};
-        {born, _, L} -> S#{presence := Pid, entries := maps:from_list([E || {E, _} <- L]), monitors := Known(L)};
-        {takes, {What, E = {Id, SessionPid}, M}} when What =:= connect; What =:= repoint ->
-            S#{entries := Es#{Id => SessionPid}, monitors := Known([{E, M}])};
-        {takes, {adopt, L}} -> S#{entries := maps:merge(maps:from_list([E || {E, _} <- L]), Es), monitors := Known(L)};
+        {born, _, L} -> S#{presence := Pid, entries := maps:from_list([E || {E, _} <- L]), monitors := Known(L), lost := [], timers := 0};
+        {takes, {connect, E = {Id, SessionPid}, M}} ->
+            Forgotten = [X || {X, unreachable} <- Lost],
+            S#{entries := (maps:without(Forgotten, Es))#{Id => SessionPid}, monitors := Known([{E, M}]),
+               lost := [L || L = {X, How} <- Lost, How =/= unreachable, X =/= Id]};
+        {takes, {repoint, E = {Id, SessionPid}, M}} -> S#{entries := Es#{Id => SessionPid}, monitors := Known([{E, M}])};
+        {takes, {adopt, L}} ->
+            Live = maps:without([X || {X, _} <- Lost], Es),
+            S#{entries := maps:merge(Es, maps:merge(maps:from_list([E || {E, _} <- L]), Live)), monitors := Known(L),
+               lost := [X || X = {Id, _} <- Lost, not lists:any(fun({{Id1, _}, _}) -> Id1 =:= Id end, L)]};
         {takes, {disconnect, E}} -> Gone(E);
         {takes, {down, M, closed}} -> Gone(maps:get({Pid, M}, Ms, {none, none}));
+        {takes, {down, M, How}} ->
+            {Id, SessionPid} = maps:get({Pid, M}, Ms, {none, none}),
+            case Es of
+                #{Id := SessionPid} when Pid =:= P -> S#{lost := lists:keystore(Id, 1, Lost, {Id, How}), timers := Timers + 1};
+                _ -> S
+            end;
+        {takes, forgets} when Pid =:= P, Timers > 1 -> S#{timers := Timers - 1};
+        {takes, forgets} when Pid =:= P -> S#{entries := maps:without([X || {X, _} <- Lost], Es), lost := [], timers := 0};
         _ -> S
     end;
 next(_, S) -> S.
@@ -201,7 +217,7 @@ taken(Taken, Pid, P, Session, S = #{monitors := Monitors}) ->
         {down, M, How} ->
             #{{Pid, M} := {_, From}} = Monitors,
             {A, R} = Session(From),
-            [L#{k => "down", s => A, r => R, how => case How of closed -> "closed"; _ -> "handed" end}];
+            [L#{k => "down", s => A, r => R, how => case How of closed -> "closed"; handed_off -> "handed"; unreachable -> "lost" end}];
         {adopt, _} -> [L#{k => "adopt"}];
         {moved, To} -> [#{o => "moved", p => P(Pid), to => case To of none -> 0; _ -> P(To) end}];
         {event, _} -> [maps:merge(L, M) || M <- message(Taken, S)];
@@ -245,6 +261,7 @@ what(#{k := "done", kept := true}) -> "the end of the move, its presence knows i
 what(#{k := "done"}) -> "the end of the move, its presence does not know it";
 what(#{k := "rebound", kept := Kept}) -> ["the presence's answer: ", atom_to_list(Kept)];
 what(#{k := "down", p := P, o := "hears"}) -> ["the end of ", presence(P)];
+what(#{k := "down", s := A, r := R, how := "lost"}) -> ["the news that ", A, " on ", on(R), " had ended before it was watched"];
 what(#{k := "down", s := A, r := R}) -> ["the end of ", A, " on ", on(R)];
 what(#{k := "disconnect", s := A, r := R}) -> ["the sign-off of ", A, " on ", on(R)];
 what(#{k := "connect", s := A, r := R}) -> [A, " on ", on(R)];
