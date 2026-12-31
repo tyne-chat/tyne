@@ -101,6 +101,9 @@ New code that puts a message from a response into a store goes through these, or
 posts (`forum/state/ForumPosts.ts`). An answer gives the newest copies heard of (`forkNewestCopy`), nothing the
 server has deleted, and counts only if it is the last asked for and from this session.
 
+Of the pins, **only an answer puts one on the list, and a change from before the pin takes none off.** An edited pin
+stays where it is (tyne-chat/tyne#1481).
+
 For mentions there is more:
 
 - **One that the gateway has told of stays, even if it came before the question.** The server files a mention
