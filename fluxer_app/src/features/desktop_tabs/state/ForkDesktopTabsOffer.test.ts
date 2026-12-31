@@ -26,8 +26,9 @@ const {advancedSettingsIndex} = await import(
 	'@app/features/user/components/settings_utils/search_index/AdvancedSettingsIndex'
 );
 
-test('a stable build offers place tabs, and neither account tabs nor one bar for all accounts', () => {
+test('a stable build offers place tabs and the back and forward buttons, and nothing for several accounts', () => {
 	expect(canToggleForkDesktopTabsFeature('locationTabs')).toBe(true);
+	expect(canToggleForkDesktopTabsFeature('navigationBar')).toBe(true);
 	expect(canToggleForkDesktopTabsFeature('globalTabs')).toBe(false);
 	expect(canToggleForkMultipleAccounts()).toBe(false);
 });
@@ -41,5 +42,5 @@ test('the advanced settings show that offer, not every switch upstream shows', (
 	expect(isShown('advanced-location-tabs')).toBe(true);
 	expect(isShown('advanced-desktop-tabs')).toBe(false);
 	expect(isShown('advanced-global-tabs')).toBe(false);
-	expect(isShown('advanced-navigation-bar')).toBe(false);
+	expect(isShown('advanced-navigation-bar')).toBe(true);
 });

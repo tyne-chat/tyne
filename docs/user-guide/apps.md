@@ -201,6 +201,15 @@ Drag the line between the halves to change their width. Right-click either tab f
 and **Exit split view**. Both halves show only when the window is wide enough, about 1,100 pixels at
 100% zoom; in a narrower one you see one half at a time.
 
+### Back and forward buttons
+
+<!-- checked: fluxer_app/src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts, fluxer_app/src/features/desktop_tabs/state/ForkDesktopTabsOffer.ts, fluxer_app/src/features/desktop_tabs/components/LocationTabStrip.tsx, fluxer_app/src/features/app/keybindings/keybind_manager/handlers/defaultHandlers.ts -->
+
+The desktop app can show two arrows in the title bar that take you back and forward through the
+places you visited, like in a web browser. This is experimental and off by default: turn on **Back
+and forward buttons** in **User settings** > **Advanced**. It works with and without [tabs](#tabs);
+with them, every tab has its own history.
+
 ### Closing the window, the tray and running in the background
 
 <!-- checked: fluxer_desktop/src/main/MainWindowClose.ts, fluxer_desktop/src/common/DesktopConfig.ts, fluxer_desktop/src/main/DesktopTray.ts, fluxer_desktop/src/main/MainI18n.ts, fluxer_app/src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts -->
