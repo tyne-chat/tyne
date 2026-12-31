@@ -119,9 +119,10 @@ live events.
 A `MESSAGE_UPDATE` goes to the stores through `forkMergeableUpdate`: a whole message without a persona is the
 account's, and a store that merges it would keep the old one (tyne-chat/tyne#1482).
 
-**To change one of these rules, change the model first** (`fluxer_app/formal/tla/Shown.tla`; "Changing something" in
-`fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of everything that can happen to a
-message, and what it records is compared with the model before a push.
+**To change one of these rules, change the model first** (`fluxer_app/formal/tla/Shown.tla`, for lists `Lists.tla`;
+"Changing something" in `fluxer_app/formal/README.md`). `state/ForkShownRuns.test.ts` plays 2,000 random orders of
+everything that can happen to a message, `state/ForkListRuns.test.ts` does the same to the pins and the mentions, and
+what they record is compared with the models before a push.
 
 ## Where a message stands (fork)
 
@@ -326,8 +327,9 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
   without versions; a change to the rules above adds its order there.
 - `ForkShownRuns.test.ts` does it in random orders from a fixed seed, and names each run in which the app ends with
   something else than the server has. `fluxer_app/formal/README.md`, "Recorded runs", says how to see its steps.
-- `ForkAnsweredLists.test.ts` has one test for each rule of the lists with requests of their own, with
-  `state/__fixtures__/AnsweredListsTestBootstrap.ts`: the real events, commands and stores, with a server that the test plays.
+- `ForkAnsweredLists.test.ts` has one test for each rule of the lists with requests of their own, and
+  `ForkListRuns.test.ts` the random orders. Both use `state/__fixtures__/AnsweredListsTestBootstrap.ts`: the real events,
+  commands and stores, with a server that the test plays.
 - `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", and `ForkHistoryRuns.test.ts` the
   random orders, with pages of four messages. Both use `state/__fixtures__/MessageListTestBootstrap.ts`: the real
   events, commands and store, with a server and a gateway that the test plays.
