@@ -28,6 +28,7 @@ import {
 	runBackendRustRoadmapPass,
 } from './backend-desktop-roadmap.mjs';
 import {createForkTestSleepChecker, isForkTestSleepCandidate} from './fork-test-sleep.mjs';
+import {eagerGuardMessage, eagerGuards} from './rust-eager-guard.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 
 export {ALL_BACKEND_DESKTOP_RULES, runBackendProtoPass};
@@ -2504,7 +2505,7 @@ function solveWindowSafetyCodePath(frame, tsIR, emitProblem) {
 }
 
 /**
- * Checks Rust files (`rust-async-blocking-fs`) via shared `MaskedBracedIR`.
+ * Checks Rust files (`rust-async-blocking-fs`, `rust-eager-guard`) via shared `MaskedBracedIR`.
  * @param {{
  *   sourceUnit: import('../source-unit.mjs').SourceUnit;
  *   rules?: Set<string>;
@@ -2514,8 +2515,25 @@ function solveWindowSafetyCodePath(frame, tsIR, emitProblem) {
  */
 export function runBackendRustPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULES, getBaselineSource = null, emit}) {
 	runBackendRustRoadmapPass({sourceUnit, rules, getBaselineSource, emit});
-	if (!rules.has('rust-async-blocking-fs')) return;
 	const file = sourceUnit.repoFile;
+	if (rules.has('rust-eager-guard')) {
+		for (const {index, type} of eagerGuards(sourceUnit.getMaskedIR('rust').masked)) {
+			const {line, col} = sourceUnit.lineColOf(index);
+			const message = eagerGuardMessage(type);
+			emit({
+				linter: 'backend-desktop',
+				rule: 'rust-eager-guard',
+				line,
+				col,
+				enclosing: type,
+				symbol: type,
+				message,
+				formatted: `${file}:${line}:${col}: [rust-eager-guard] ${message}`,
+				ignoreKinds: ['safety-lint-ignore'],
+			});
+		}
+	}
+	if (!rules.has('rust-async-blocking-fs')) return;
 	if (/(\/tests\/|\/benches\/|tests\.rs$|_test\.rs$|_tests\.rs$|\/examples\/|\/build\.rs$|^tools\/)/.test(file)) {
 		return;
 	}
