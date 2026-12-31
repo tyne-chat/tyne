@@ -74,6 +74,7 @@ caught. A new dependency needs a maintainer's yes first. What you do not follow 
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
 | Can two async operations in the app lose each other's write? | start the second one 0, 1, 2 ... turns after the first, on the real code | tyne-mobile, `test/core/database/daos/*_dao_fork_test.dart` |
 | Does a small pure function with a clear rule keep it for every input, and do its copies in two languages agree? | Lean 4: a model with proofs, which writes a table of cases that the tests of both copies must match | `fluxer_common/js/fluxer-schema/formal/`: who a message goes out as (tyne-chat/tyne#1385) |
+| Is upstream's own Rust right for lists of any length? | Verus: proof lines in comments between the lines of the code, checked by a solver | who may do what in a channel: `fluxer_gateway/formal/verus/` |
 | Does a parser survive any bytes? | cargo-fuzz (upstream's targets; nothing here runs them regularly) | `fluxer_media_proxy/fuzz/`, `fluxer_common/js/fluxer-markdown-parser/rust/fuzz/` |
 
 ### Planned
@@ -85,7 +86,6 @@ Nobody has tried these on Tyne beyond what the last column says.
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
 | Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. Good for rules made of bits and for short lists; for any length see "Proving Rust itself", below. |
 | [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: it stops with an internal error at some of its loops, and a change by upstream can break the proofs. "Proving Rust itself", below. |
-| [Verus](https://github.com/verus-lang/verus) | a rule in Rust that has to hold for any size, also in upstream's own code | Proof lines go between the lines of the Rust, and a solver checks them in a second. Tried on 2026-12-31, the best fit of the four for the gateway's loops. "Proving Rust itself", below. |
 | [Bolero](https://github.com/camshaft/bolero) | a comparison with a slow reference | One harness runs as an ordinary random test, under a fuzzer, and as a Kani proof for short inputs. Tried the same day. Under the fuzzer it needs a crate of its own: other test files of the same crate no longer link. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
 | Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
@@ -125,8 +125,9 @@ left out and the rest gets its ticks, and the solver is believed unless the top 
 ### Proving Rust itself
 
 Tried on 2026-12-31 on a copy of the gateway's rule for who may do what in a channel (`evaluate` and `grant_of` in
-`perm_core/src/eval.rs`). `grant_of` walks two sorted lists side by side, with two `peekable()` iterators. No bug was found,
-and none of this is in the repository. What each tool proved of it:
+`perm_core/src/eval.rs`). `grant_of` walks two sorted lists side by side, with two `peekable()` iterators. No bug was found.
+Verus was the best fit, and its proof has since grown to the whole way from a guild's roles and a channel's stored rules to
+the answer. It is the only one in the repository (`fluxer_gateway/formal/verus/`). What each tool proved of the loop:
 
 | Tool | Upstream's loop as it is? | For | Work | Each run | Trusted besides the tool |
 |---|---|---|---|---|---|
@@ -139,14 +140,27 @@ and none of this is in the repository. What each tool proved of it:
 Each of them refused all the mistakes planted in the code it had proved. All of them take for granted that both lists are sorted
 and name nothing twice; that was only read in the code.
 
-- **Verus needs no change in upstream's file.** A script of 50 lines takes the functions out of the repository's files, puts
-  the proof lines between theirs, and stops with a message when a line it hangs on has changed. The rule and the lemmas are
-  180 lines of their own. So a proof can sit next to upstream's code without a conflict in the nightly rebase; what it costs
-  is a repair when upstream rewrites the loop.
+- **Verus needs no change in upstream's code.** Its lines are comments in upstream's files, and a script joins them with the
+  rule and the lemmas to one file for Verus. The other way, with the proof lines kept in the script, was tried first: no
+  conflict in the nightly rebase is possible then, but nobody who reads the code sees what it relies on. What either costs
+  is a repair when upstream rewrites a function.
 - **Verus proves less than Lean does, in one sense:** the solver is believed, and so are its descriptions of the standard
   library. Lean's kernel checked the Aeneas proof, with no assumption of ours left.
 - **Ask for `assert(false)`** inside the loop and behind it whenever you describe a library function yourself. If that is
   proved, your description contradicts itself, and then everything is proved.
+- **End such a proof with an example** of real values, and with one claim that uses every function. All 167 pieces were
+  proved when the example failed: two functions had never said how small a new table is. No planted mistake shows that.
+- **Ask who keeps the conditions.** The loop is right if the lists are sorted, and that was only read at first. What the
+  callers do was more work than the loop, and there a mistake is easier to make: a stored answer that is not worked
+  out anew when a role changes.
+- **Verus' own library** (release of 2026-12-27) describes `filter`, `filter_map`, `map`, `any`, `enumerate`, `collect`, `fold`,
+  `zip`, `sort_unstable`, `BTreeSet`, `BTreeMap` and `iter_mut()`. Not `Peekable`, the binary searches of slices, `dedup`,
+  `Option::map_or` and `is_some_and`, `div_ceil`, `Vec::extend`, `flat_map` or hashbrown.
+- **What Verus' messages mean.** "At this loop exit" for a `for` over somebody's iterator: the invariant has to say that the
+  iterator keeps to the rules (`lawful(it.iter)`). A promise that is there and not found: several `#[trigger]` in one
+  `forall` are one pattern, and all of them have to turn up, so say it twice, each with its own. A field set through `&mut`
+  in a type with an invariant: `use_type_invariant(&*x)` first. No "verification results" line at all: the file was not
+  understood, and nothing was refused.
 - **Aeneas (nightly of 2026-12-27) stops with "Internal error"** at a loop whose head matches a *pair*
   (`while let (Some(_), Some(_)) = …`), even an empty one, and at `peekable()`. `while let Some(x) = list.get(i)` with a
   `let … else { break }` inside is fine. The loop written that way passes upstream's tests, and was no slower.
@@ -170,7 +184,8 @@ So, for a rule in Rust, in this order, and stop where a mistake made on purpose 
 
 1. A property test against a slow reference, whose random inputs often meet (few role numbers, not all of them).
 2. The same comparison in Kani on short inputs, where one odd bit pattern matters that random inputs may never hit.
-3. Verus, if a wrong answer is costly and the answer has to hold for any size.
+3. Verus, if a wrong answer is costly and the answer has to hold for any size. Start with one loop. The way from there to
+   the raw data took eight times as many lines, and showed what the loop's callers have to keep.
 4. Aeneas and Lean for a rule of ours, written with plain loops, if a Lean model of it is there already, or if the solver
    should not have to be believed.
 
@@ -186,6 +201,7 @@ the same for a new one: a checksum for a download, a digest for an image, a comm
 |---|---|---|
 | TLC | `fluxer_gateway/formal/run.sh`, also for `fluxer_app/formal/` | `~/.cache/tyne-gateway-formal` |
 | eta, Concuerror | the same, with our patches next to it. They live in personal repositories, so the script falls back to a fork in `tyne-chat`. | the same |
+| Verus | the same script: a release with its checksum, and the image with the one release of Rust that it works with | the same |
 | Lean for the persona matcher | `lean-toolchain` and `run.sh` in `fluxer_common/js/fluxer-schema/formal/` | `~/.cache/tyne-lean` |
 | Lean and Veil | `tools/formal/veil/Dockerfile`; `lean-toolchain` and `lake-manifest.json` of each model | a Docker image, and `~/.cache/tyne-lean/veil` |
 
@@ -425,7 +441,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
 | web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message, also in the pins and mentions (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Also done: that the phone's chat comes to rest (`phone-rest/`). Not done: the same for the web app. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438, #1459 to #1462 | the web's loads as in `phone-rest/` |
-| web, `resolveChannelPermissions` in `PermissionUtils.ts`; app, `lib/core/permissions/channel_permission_resolver.dart` | both work out the same permissions as the gateway | | a table of cases written by `perm_core/src/reference.rs`, or by a model in Lean |
+| web, `resolveChannelPermissions` in `PermissionUtils.ts`; app, `lib/core/permissions/channel_permission_resolver.dart` | both work out the same permissions as the gateway | | a table of cases written by `perm_core/src/reference.rs`. The rule in words is `may_here` in `fluxer_gateway/formal/verus/frame.rs`. |
 | both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |

@@ -10,25 +10,47 @@ use crate::members::MemberEntry;
 use crate::rolesets::{Base, RoleSets};
 use crate::stage::{Grant, Stage};
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 pub(crate) fn grant_of(grants: &[(RoleIdx, Grant)], set: &[RoleIdx]) -> Grant {
+    //@ requires rules_rising(grants@), rising(set@),
+    //@ ensures r == mine(grants@, set@, 0),
+    //@ let ghost (rules, held, mut i, mut j) = (grants@, set@, 0int, 0int);
+    //@ proof { both_none(mine(rules, held, 0)); }
     let mut grant = Grant::NONE;
     let mut grants = grants.iter().peekable();
     let mut roles = set.iter().peekable();
     while let (Some((role, g)), Some(member_role)) = (grants.peek(), roles.peek()) {
+        //@ invariant
+        //@     rules_rising(rules), rising(held), 0 <= i <= rules.len(), 0 <= j <= held.len(),
+        //@     lawful(grants), left(grants) == rules.as_ref().skip(i),
+        //@     lawful(roles), left(roles) == held.as_ref().skip(j),
+        //@     // What is in `grant` and what the rest still brings are, together, always the answer.
+        //@     both(grant, mine(rules, held, i)) == mine(rules, held, 0),
+        //@     // My roles before `j` are in none of the rules that are left.
+        //@     forall|a: int, b: int| 0 <= a < j && i <= b < rules.len() ==> #[trigger] held[a] < (#[trigger] rules[b]).0,
+        //@ ensures i >= rules.len() || j >= held.len(),
+        //@ decreases rules.len() - i + held.len() - j,
         match role.cmp(member_role) {
             Ordering::Less => {
                 grants.next();
+                //@ proof { i = i + 1; }
             }
             Ordering::Greater => {
                 roles.next();
+                //@ proof { j = j + 1; }
             }
             Ordering::Equal => {
+                //@ proof { both_assoc(grant, *g, mine(rules, held, i + 1)); }
                 grant = grant.merge(*g);
                 grants.next();
                 roles.next();
+                //@ proof { i = i + 1; j = j + 1; }
             }
         }
     }
+    //@ proof { nothing_left(rules, held, i, j); both_none(grant); }
     grant
 }
 
@@ -39,6 +61,8 @@ pub(crate) fn evaluate(
     grants: &[(RoleIdx, Grant)],
     member: Stage,
 ) -> Permissions {
+    //@ requires rules_rising(grants@), rising(set@),
+    //@ ensures r == channel(base, set@, everyone, grants@, member),
     match base {
         Base::All => Permissions::all(),
         Base::Bits(bits) => {
@@ -55,6 +79,8 @@ pub(crate) fn channel_permissions(
     rules: &Rules,
     member: Stage,
 ) -> Permissions {
+    //@ requires rising(set@),
+    //@ ensures r == channel(base, set@, rules.everyone, rules.roles@, member),
     evaluate(base, set, rules.everyone(), rules.roles(), member)
 }
 
@@ -88,6 +114,7 @@ impl<'a> Who<'a> {
         user: UserId,
         entry: Option<&MemberEntry>,
     ) -> Who<'a> {
+        //@ ensures is_who(r, owner, rolesets.sets@, user, entry),
         if owner == Some(user) {
             return Who::Owner {
                 member: entry.is_some(),
@@ -116,6 +143,8 @@ impl<'a> Who<'a> {
     }
 
     pub(crate) fn channel_bits(self, user: UserId, channel: &Channel) -> Permissions {
+        //@ ensures r == bits_for(self, user, channel.rules),
+        //@ proof { use_type_invariant(&self); }
         match self {
             Who::Owner { .. } => Permissions::all(),
             Who::Member { base, roles, .. } => channel_permissions(

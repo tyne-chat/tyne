@@ -16,6 +16,9 @@ use crate::ids::{ChannelIdx, RoleIdx, RoleSetId, SigId};
 use crate::rolesets::{Base, DEAD, RoleSets};
 use crate::stage::{Grant, Stage};
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct Planes {
     view: Arc<[u64]>,
@@ -172,6 +175,8 @@ impl Slicer {
     }
 
     pub(crate) fn new(rolesets: &RoleSets, roles: usize, meter: &mut Meter) -> Slicer {
+        //@ requires rolesets.sets@.len() <= u32::MAX + 1,
+        //@ ensures sliced(r, rolesets.sets@, rolesets.sets@.len() as int, roles as int),
         meter.charge(Slicer::cost(rolesets, roles));
         let words = rolesets.words();
         let mut slicer = Slicer {
@@ -183,7 +188,13 @@ impl Slicer {
             admin: vec![0; words],
             holders: vec![Vec::new(); roles],
         };
+        //@ proof { none_yet(slicer, rolesets.sets@, roles as int); }
         for (id, set) in rolesets.iter() {
+            //@ invariant
+            //@     sliced(slicer, rolesets.sets@, it.index@, roles as int), words == slicer.words,
+            //@     lawful(it.iter), all_in_turn(it.snapshot@, rolesets.sets@),
+            //@ let ghost (n, before) = (it.index@, slicer);
+            //@ proof { assert(left(it.snapshot@)[n].0 == n); }
             let index = id.index();
             match set.base() {
                 Base::All => bits::set(&mut slicer.admin, index),
@@ -205,14 +216,23 @@ impl Slicer {
                     );
                 }
             }
+            //@ let ghost now = slicer;
             for role in set.roles() {
+                //@ invariant
+                //@     index == n < rolesets.sets@.len(), words == slicer.words == words_for_(rolesets.sets@.len() as int), *set == rolesets.sets@[n], it.seq() == set.roles@.as_ref(),
+                //@     slicer == (Slicer { holders: slicer.holders, ..now }), slicer.holders@.len() == roles, sized(slicer.holders@, words as int),
+                //@     forall|r: RoleIdx, k: int| 0 <= k && r < roles ==> #[trigger] has_role(slicer.holders@, r, k) == (has_role(before.holders@, r, k) || k == n && set.roles@.take(it.index@).contains(r)),
+                //@ let ghost (i, held) = (it.index@, slicer.holders@);
+                //@ proof { no_bits(); one_role_more(set.roles@, i); }
                 if let Some(plane) = slicer.holders.get_mut(role.index()) {
                     if plane.is_empty() {
                         plane.resize(words, 0);
                     }
                     bits::set(plane, index);
                 }
+                //@ proof { row_added(held, slicer.holders@, *role, n, words as int); }
             }
+            //@ proof { assert(rolesets.sets@[n].roles@.take(rolesets.sets@[n].roles@.len() as int) =~= rolesets.sets@[n].roles@); }
         }
         slicer
     }
@@ -223,6 +243,11 @@ impl Slicer {
         roles: &[(RoleIdx, Grant)],
         meter: &mut Meter,
     ) -> Planes {
+        //@ requires self.len < usize::MAX,
+        //@ ensures
+        //@     r.view@ == plane(*self, self.view@, VIEW_CHANNEL, everyone, roles@),
+        //@     r.view_members@ == plane(*self, self.view_members@, VIEW_CHANNEL_MEMBERS, everyone, roles@),
+        //@     r.history@ == plane(*self, self.history@, READ_MESSAGE_HISTORY, everyone, roles@),
         meter.charge(slice_cost(
             self.words,
             u64::try_from(roles.len()).unwrap_or(u64::MAX),
@@ -236,21 +261,36 @@ impl Slicer {
             (Permissions::READ_MESSAGE_HISTORY, &self.history),
         ];
         for word in 0..self.words {
+            //@ invariant
+            //@     self.len < usize::MAX, view@.len() == self.words, view_members@.len() == self.words, history@.len() == self.words,
+            //@     lanes@ == seq![(VIEW_CHANNEL, &self.view), (VIEW_CHANNEL_MEMBERS, &self.view_members), (READ_MESSAGE_HISTORY, &self.history)],
+            //@     forall|w: int| 0 <= w < word ==> #[trigger] view@[w] == lane_word(*self, self.view@, VIEW_CHANNEL, everyone, roles@, w),
+            //@     forall|w: int| 0 <= w < word ==> #[trigger] view_members@[w] == lane_word(*self, self.view_members@, VIEW_CHANNEL_MEMBERS, everyone, roles@, w),
+            //@     forall|w: int| 0 <= w < word ==> #[trigger] history@[w] == lane_word(*self, self.history@, READ_MESSAGE_HISTORY, everyone, roles@, w),
             let tail = bits::tail_mask(self.len, word);
             let admin = self.admin.get(word).copied().unwrap_or(0);
             let mut allow = [0u64; 3];
             let mut deny = [0u64; 3];
             for (role, grant) in roles {
+                //@ invariant
+                //@     lanes@.len() == 3,
+                //@     forall|l: int| 0 <= l < 3 ==> (#[trigger] allow@[l], #[trigger] deny@[l]) == gathered(roles@, it.index@, self.holders@, word as int, lanes@[l].0),
+                //@ let ghost (n, allowed, denied) = (it.index@, allow@, deny@);
                 let held = self
                     .holders
                     .get(role.index())
                     .and_then(|p| p.get(word))
                     .copied()
                     .unwrap_or(0);
+                //@ proof { or_none(); assert(held == holding(self.holders@, roles@[n].0, word as int)); }
                 if held == 0 {
                     continue;
                 }
                 for (lane, (bit, _)) in lanes.iter().enumerate() {
+                    //@ invariant
+                    //@     it.seq().len() == 3, forall|l: int| 0 <= l < 3 ==> (#[trigger] it.seq()[l]).0 == l && *it.seq()[l].1 == lanes@[l],
+                    //@     forall|l: int| 0 <= l < 3 ==> #[trigger] allow@[l] == (if l < it.index@ && gives(grant.allow, lanes@[l].0) { allowed[l] | held } else { allowed[l] }),
+                    //@     forall|l: int| 0 <= l < 3 ==> #[trigger] deny@[l] == (if l < it.index@ && gives(grant.deny, lanes@[l].0) { denied[l] | held } else { denied[l] }),
                     if grant.allow().contains(*bit)
                         && let Some(a) = allow.get_mut(lane)
                     {
@@ -264,7 +304,14 @@ impl Slicer {
                 }
             }
             let outs = [&mut view, &mut view_members, &mut history];
+            //@ let ghost o = outs@;
             for (lane, ((bit, base), out)) in lanes.iter().zip(outs).enumerate() {
+                //@ invariant
+                //@     lanes@.len() == 3, o.len() == 3, it.seq().len() == 3, word < self.words, admin == word_of(self.admin@, word as int), tail == tail_of(self.len as int, word as int),
+                //@     forall|l: int| 0 <= l < 3 ==> (#[trigger] it.seq()[l]).0 == l && *it.seq()[l].1.0 == lanes@[l] && it.seq()[l].1.1 == o[l],
+                //@     forall|l: int| 0 <= l < 3 ==> (*(#[trigger] o[l]))@.len() == self.words,
+                //@     forall|l: int| 0 <= l < 3 ==> (#[trigger] allow@[l], deny@[l]) == gathered(roles@, roles@.len() as int, self.holders@, word as int, lanes@[l].0),
+                //@     forall|l: int| 0 <= l < it.index@ ==> (*final(#[trigger] o[l]))@ == (*o[l])@.update(word as int, lane_word(*self, lanes@[l].1@, lanes@[l].0, everyone, roles@, word as int)),
                 let mut x = base.get(word).copied().unwrap_or(0);
                 if everyone.deny().contains(*bit) {
                     x = 0;

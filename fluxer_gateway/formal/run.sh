@@ -13,6 +13,8 @@
 #   run.sh eta scenario first-last     the seeds from first to last
 #   run.sh eta scenario =seed          one schedule, step by step, with the gateway's own log
 #   run.sh moves folder                what real nodes did, written down by trace/gw_watch.erl
+#   run.sh verus                       the proof of who may do what in a channel, ten seconds
+#   run.sh verus attack                mistakes planted in the code, which the proof has to refuse, about 15 minutes
 #
 # Ends with 0 when every result is the expected one, 1 when one is not, and 3 when a check could not
 # run (a download, or something that no longer compiles).
@@ -35,6 +37,10 @@ concuerror_repo=https://github.com/QuinnWilton/Concuerror
 concuerror_commit=2661787d95c6e1681f970a506aeff995618a9b9f
 eta_repo=https://github.com/jessestimpson/eta
 eta_commit=aea7b6bc8f322333caa16807215eda617352cf27
+# Verus works with one release of Rust only, so it has an image of its own: upstream may take a newer one for the gateway.
+verus_version=0.2026.12.27.fb52791
+verus_sha256=5ba9497f2f90cf652b3aced4b5cb259cac6345b69f47c4c704c6a8702e78ac75
+rust_image=rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578
 
 say() { printf '%s\n' "$*" >&2; }
 
@@ -121,7 +127,7 @@ in_toolchain() {
 }
 
 # verdict NAME EXPECTED GOT DETAIL LOG
-wrong=0
+wrong=0 unable=""
 verdict() {
 	if [ "$2" = "$3" ]; then
 		printf 'as expected  %-32s %-14s %s\n' "$1" "$3" "$4"
@@ -314,6 +320,63 @@ run_moves() {
 	[ -n "$found" ] || { say "no move in $folder"; return 1; }
 }
 
+# in_verus SECONDS COMMAND [ARGUMENTS...], in the folder with the proof
+in_verus() {
+	local seconds="$1" command="$2"
+	shift 2
+	capped verus "$seconds" 8g --network none -e HOME=/tmp -v "$tool:/verus:ro" -v "$work/verus:/proof" -w /proof \
+		"$rust_image" sh -c "$command" sh "$@"
+}
+
+# Joined with &&, as `set -e` does nothing in a function whose failure somebody looks at.
+fetch_verus() {
+	local zip="$tool.zip"
+	if [ ! -d "$tool" ]; then
+		say "fetching Verus $verus_version"
+		rm -rf "$tool.part"
+		curl -fsSL --retry 3 -o "$zip" \
+			"https://github.com/verus-lang/verus/releases/download/release/$verus_version/verus-$verus_version-x86-linux.zip" &&
+			echo "$verus_sha256  $zip" | sha256sum -c - >/dev/null &&
+			python3 -m zipfile -e "$zip" "$tool.part" &&
+			chmod +x "$tool.part"/verus-x86-linux/{verus,rust_verify,z3} &&
+			mv "$tool.part/verus-x86-linux" "$tool" &&
+			rm -rf "$tool.part" "$zip" || return 1
+	fi
+	docker image inspect "$rust_image" >/dev/null 2>&1 || docker pull -q "$rust_image" >&2
+}
+
+# run_verus [attack]: is the gateway's own code for who may do what in a channel right for guilds of any size?
+run_verus() {
+	local out="$work/verus" crate="$gateway/rust/crates/perm_core/src" log got=""
+	tool="$work/verus-$verus_version"
+	mkdir -p "$out"
+	if ! fetch_verus; then
+		say "verus: could not run, as Verus or its image could not be fetched"
+		unable=1
+		return 0
+	fi
+	if [ "${1:-}" = attack ]; then
+		python3 "$here/verus/attack.py" write "$crate" "$out/attack"
+		# Verus takes one core for a file, 8 seconds for a yes and 22 for a no.
+		in_verus 3600 'cd attack && ls *.rs | xargs -P 4 -I "{}" sh -c \
+			"/verus/verus {} --multiple-errors 20 --num-threads 1 >{}.txt 2>&1 || true"'
+		python3 "$here/verus/attack.py" judge "$out/attack" || wrong=1
+		return 0
+	fi
+	log="$out/permissions.txt"
+	rm -f "$log"
+	# When proof.py stops, upstream has changed the code, and the log says where.
+	if python3 "$here/verus/proof.py" "$crate" >"$out/permissions.rs" 2>"$log"; then
+		in_verus "$limit" '/verus/verus permissions.rs' >"$log" 2>&1 || true
+		got=broken
+		grep -q '^verification results:: .* errors' "$log" && got=refused
+		grep -q '^verification results:: [1-9][0-9]* verified, 0 errors' "$log" && got=pass
+	else
+		got=changed
+	fi
+	verdict verus pass "$got" "$(sed -n 's/^verification results:: //p' "$log")" "$log"
+}
+
 # One run at a time: the copy, the tools and the results are shared.
 mkdir -p "$work"
 if command -v flock >/dev/null; then
@@ -324,6 +387,8 @@ fi
 case "${1:-}" in
 routine)
 	first="${2:-1}"
+	# First, as it takes ten seconds and the others stop the script when something no longer compiles.
+	run_verus
 	run_concuerror $(programs_marked "")
 	run_eta slow_load "$first-$((first + 29))" account_event "$first-$((first + 99))" drain "$first-$((first + 249))" \
 		crossing "$first-$((first + 59))" community_join "$first-$((first + 29))" apps "$first-$((first + 59))" \
@@ -350,11 +415,15 @@ eta)
 moves)
 	run_moves "${2:?the folder that gw_watch.erl wrote to}"
 	;;
+verus)
+	run_verus "${2:-}"
+	;;
 *)
-	sed -n '3,24s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+	sed -n '3,26s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 	judged=1
 	exit 2
 	;;
 esac
 judged=1
+[ "$wrong" -ne 0 ] || [ -z "$unable" ] || exit 3
 exit "$wrong"
