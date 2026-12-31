@@ -18,6 +18,7 @@ fluxer_gateway/formal/run.sh eta slow_load 300         # one scenario, 300 seeds
 fluxer_gateway/formal/run.sh eta slow_load 301-600     # the next 300
 fluxer_gateway/formal/run.sh eta slow_load =7          # one seed, told step by step
 fluxer_gateway/formal/run.sh moves folder              # what real nodes did (Recorded moves, below)
+fluxer_gateway/formal/run.sh verus                     # who may do what in a channel, 10 seconds (Verus, below)
 ```
 
 It needs Docker and git, fetches the tools at fixed versions into `~/.cache/tyne-gateway-formal`
@@ -27,7 +28,7 @@ result with the one written down for it; some must fail (below). `UNEXPECTED` ma
 differs, and a scenario of eta with a failed seed. The exit status is 1 then, and 3 when a check could
 not run at all.
 
-`routine` is every Concuerror program not marked `long` in `programs.txt`, and eta's `slow_load` with 30
+`routine` is the proof in Verus, every Concuerror program not marked `long` in `programs.txt`, and eta's `slow_load` with 30
 seeds, `account_event` with 100, `drain` with 250, `crossing` with 60, `community_join` with 30, `apps` with
 60 and `resume` with 100: enough to find most of the bugs below again, going by how often they showed. By
 that, tyne-chat/tyne#1363 takes about 30 runs of `routine`, tyne-chat/tyne#1370 five, tyne-chat/tyne#1379 and
@@ -231,6 +232,13 @@ their session is gone or the community unavailable; or the copy that is left has
 - An id decides which node owns a community or an account: `gw_run:owners([2000000001, ...])` says which.
 - The rig starts the children of `app/supervisor.gleam` by hand. When upstream changes them, or a type in
   `test/support/`, it stops compiling: compare the list in `eta_rig.gleam` with that file.
+
+## Verus (`verus/`)
+
+Not about orders: a proof that the gateway's Rust for who may do what in a channel is right, for guilds of any size.
+It reads the gateway's own code, which carries the steps of the proof in comments that begin with `//@`.
+`verus/README.md` says what is proved and what is not, and what to do when it fails. In a rebase, take upstream's version
+of the code and leave out the `//@` lines that no longer fit.
 
 ## What they found
 

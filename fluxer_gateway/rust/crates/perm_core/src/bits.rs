@@ -1,28 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 pub(crate) fn words_for(len: usize) -> usize {
+    //@ ensures r == words_for_(len as int),
     len.div_ceil(64)
 }
 
 pub(crate) fn locate(index: usize) -> (usize, u64) {
+    //@ ensures r.0 == index / 64, r.1 == 1u64 << ((index % 64) as u64),
+    //@ proof { shifts((index % 64) as u32); }
     let bit = u32::try_from(index.rem_euclid(64)).unwrap_or(0);
     (index.div_euclid(64), 1u64.checked_shl(bit).unwrap_or(0))
 }
 
 pub(crate) fn test(words: &[u64], index: usize) -> bool {
+    //@ ensures r == at(words@, index as int),
     let (word, mask) = locate(index);
     words.get(word).is_some_and(|w| w & mask != 0)
 }
 
 pub(crate) fn set(words: &mut [u64], index: usize) {
+    //@ ensures final(words)@.len() == old(words)@.len(), forall|s: int| #[trigger] at(final(words)@, s) == (at(old(words)@, s) || s == index && s / 64 < old(words)@.len()),
     let (word, mask) = locate(index);
+    //@ proof { one_more(words@, index as int); }
     if let Some(w) = words.get_mut(word) {
         *w |= mask;
     }
 }
 
 pub(crate) fn assign(words: &mut [u64], index: usize, on: bool) {
+    //@ ensures final(words)@.len() == old(words)@.len(), forall|s: int| #[trigger] at(final(words)@, s) == (if s == index { on && s / 64 < old(words)@.len() } else { at(old(words)@, s) }),
     let (word, mask) = locate(index);
+    //@ proof { one_more(words@, index as int); one_less(words@, index as int); }
     if let Some(w) = words.get_mut(word) {
         if on {
             *w |= mask;
@@ -33,6 +44,9 @@ pub(crate) fn assign(words: &mut [u64], index: usize, on: bool) {
 }
 
 pub(crate) fn tail_mask(len: usize, word: usize) -> u64 {
+    //@ requires len < usize::MAX,
+    //@ ensures r == tail_of(len as int, word as int),
+    //@ proof { if word * 64 < len < word * 64 + 64 { tail_ones((len - word * 64) as u32); } }
     let start = word.saturating_mul(64);
     if len >= start.saturating_add(64) {
         u64::MAX

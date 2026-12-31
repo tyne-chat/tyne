@@ -105,6 +105,11 @@ docker compose -f e2e/docker-compose.e2e-build.yml build app-proxy
 fluxer_gateway/formal/run.sh routine
 # Also, for guild/remains.gleam or guild/handoff/freeze.gleam: about ten minutes.
 fluxer_gateway/formal/run.sh long
+# For fluxer_gateway/rust/crates/perm_core/src/, also for its `//@` lines alone, which only look like comments: does the
+# proof about it still hold? Ten seconds, and part of `routine`. After a change to those lines or to
+# fluxer_gateway/formal/verus/ also: does it refuse what it has to refuse? About 15 minutes.
+fluxer_gateway/formal/run.sh verus
+fluxer_gateway/formal/run.sh verus attack
 # For a model in fluxer_gateway/formal/tla/, which comes before a change to who owns a community, an
 # account or a session, or when it moves: three minutes, and about twenty for the ones with the most states.
 fluxer_gateway/formal/run.sh tla
