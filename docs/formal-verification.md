@@ -83,8 +83,8 @@ Nobody has tried these on Tyne beyond what the last column says.
 | Tool | For | What we know |
 |---|---|---|
 | fast-check, with its scheduler | the API's "read, then write" places; the web app's stores | The best next step outside the gateway. Not a dependency yet. It only orders promises that go through it. "The API", below. |
-| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. |
-| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: the gateway's permission rule (`evaluate` in `perm_core/src/eval.rs`) only translates once the loop in `grant_of` uses indexes and not two `peekable()` iterators, and a change by upstream can break the proofs. |
+| Kani | small, pure Rust | Tried once: no panic in the parser of issue links (`fork_issue_links.rs`) for every input up to 9 bytes, in about a minute. Strings are slow, so keep inputs to a few bytes. No threads, hardly any async. Good for rules made of bits; for lists see "Proving Rust itself", below. |
+| [Aeneas](https://github.com/AeneasVerif/aeneas) with Charon | a small, pure rule in Rust, written for it with plain loops | Translates the Rust itself into Lean, so there is no model that can drift. No `unsafe`, threads or async. Tried on 2026-12-27 with the persona matcher's rule, written again in Rust (190 lines, in no app): proved to give what `Model.lean` gives for every input, and never to crash, overflow or run forever, in 850 lines of proof. The proof refused all eight mistakes made on purpose, two of which the table of cases lets through, but also three of four harmless rewrites: expect to repair it with every change. It needs Mathlib and a pre-release of Lean, 14 GB in all. Upstream's Rust suits it less: it does not take loops over iterators, and a change by upstream can break the proofs. "Proving Rust itself", below. |
 | CBMC | the C checks of GIF and APNG files | They walk plain bytes and call almost nothing, so they should suit it. |
 | Loom, Shuttle | Rust with its own locking or atomics | Loom tries all orders, Shuttle random ones for what is too big for Loom. |
 
@@ -119,6 +119,38 @@ the end of the search: no larger case is left to wonder about, and the invariant
 **Before you use Veil, read [`veil.md`](veil.md):** how to start a model, how to write steps and proofs, and what its
 messages mean, which is often something else than they say. If you remember only two things: a step with an error is
 left out and the rest gets its ticks, and the solver is believed unless the top of the file says otherwise.
+
+### Proving Rust itself: Kani, Aeneas and Lean
+
+Tried on 2026-12-31 on a copy of the gateway's rule for who may do what in a channel (`evaluate` and `grant_of` in
+`perm_core/src/eval.rs`, unchanged). It worked, found no bug, and is not in the repository.
+
+- **The chain:** a model in Lean, written to be read; Aeneas translates `evaluate`, and Lean proves that it is the model
+  for any number of roles and rules; Kani covers the one loop that Aeneas does not take.
+- **Kani up to a size is cheap:** two stages in one step do what they do one after the other, for all inputs, in 0.1 s,
+  which took far longer by hand in Lean. The loop against a slow and obvious version: 160 s for four rules and four roles.
+- **Kani's loop contracts (0.69.0, experimental) did not manage this loop.** They take no `while let`. Calls in an invariant can
+  lose their arguments, which only the log says. Each write through a pointer is looked up in 65,536 entries (`--cbmc-args
+  --object-bits 8` helps). With `loop_modifies` the iterators' nameless temporaries are "not assignable", and without it
+  they are guessed wrong. A small loop with an index took 1.4 s for any length.
+- **Induction by hand works without them:** move the loop's body into a function, let Kani start it in any state that the
+  invariant allows, and ask that it holds again, further on, or that the loop ends with the answer. 32 s for lists of any
+  length. That the parts make an induction, and that Lean and Kani mean the same, is left to the reader. Read each place of
+  such a list only once: the first try read them again and again, and did not finish with 7 GB.
+- **The ordinary tests were as good here.** Upstream compares this crate with a slow reference on random changes. Of eleven
+  mistakes made on purpose (six in this rule, five in `Slicer::evaluate`, which works it out for 64 sets of roles at once)
+  they caught all eleven, in about ten seconds each. One of them only shows after eight turns of the loop, and so is out of
+  reach of the 160 s check.
+
+So, for a rule in Rust, in this order, and stop where a mistake made on purpose no longer gets through:
+
+1. A property test against a slow reference, with sizes well past the first special case.
+2. Kani on short inputs, where one odd bit pattern matters that random inputs may never hit.
+3. The induction above only if a wrong answer is costly, the bug could need long lists, and 1 is not convincing.
+4. Aeneas only for a rule of ours, written with plain loops, that has to be proved for any size.
+
+A model in Lean is worth it for another reason: somebody who knows the app can read it and say whether the rule is the
+right one, and it can write the cases for copies in TypeScript and Dart, which none of these tools read.
 
 ### Where the tools come from
 
@@ -368,6 +400,7 @@ tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at
 | web, `messaging/state/PersonaReactionStateMachine.ts` | after a fresh page, the counts and "mine" equal the server's | #371, #327 | property test against a set. Pure and ours: the easiest start. |
 | web, `persona/state/PersonaStore.ts`; app, `persona_providers.dart` | the last pick wins over every older answer | #369, #370; #938 | every order of the answers |
 | web, `ForkLateAnswers.ts`, `ChannelMessages.ts`; app, `message_page_sync.dart`, `outbox.dart` | once quiet, the list is an unbroken piece of the history, with nothing twice. Done: what they show of one message, also in the pins and mentions (`fluxer_app/formal/`), and that nothing is missing in between (`history/` and `phone-history/` there). Also done: that the phone's chat comes to rest (`phone-rest/`). Not done: the same for the web app. | #199, #212, #701, #1409, #1424 to #1426, #1428 to #1438, #1459 to #1462 | the web's loads as in `phone-rest/` |
+| web, `resolveChannelPermissions` in `PermissionUtils.ts`; app, `lib/core/permissions/channel_permission_resolver.dart` | both work out the same permissions as the gateway | | a table of cases written by `perm_core/src/reference.rs`, or by a model in Lean |
 | both apps, the lists with requests of their own: pins, search results, mentions, saved messages | a late answer never undoes newer news | #1412 | the model of one message, with one more kind of page |
 | web, `SyncedPreferencesEngine.ts`; app, `synced_preferences_store.dart` | all devices agree in the end, and then stop saving | #281; #236, #1251 | TLA+ with two devices and one setting, then a property test of the real merge |
 | app, `dart_sdk/lib/gateway_client/gateway_connection.dart` | wanted and not suspended means connected, connecting or about to try again | #1017, #1336 | random commands on `fake_gateway_socket.dart` |
