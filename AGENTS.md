@@ -83,6 +83,9 @@ Mechanical rules (enforced where possible by the placement/safety lints):
   moves only fork lines (no wrapping upstream components in `observer()`/providers — rename/wrap
   or swap one call; no lengthening upstream one-line signatures past the line limit — use `...fork`;
   no comments inside upstream expressions; add fork behaviour as a separate statement).
+- **Proof lines:** the comments `//@` in the gateway's `perm_core` are the one exception to all of this: they stand
+  between upstream's lines, also inside an expression. In a conflict upstream's version wins, and the lines that no longer
+  fit go (`fluxer_gateway/formal/verus/README.md`).
 - **Lists and objects:** fork entries go first in upstream lists, objects and argument lists (spread
   a fork list where order shows/matters).
 - **CSS blocks follow their element:** when upstream moves an element the fork styles into another

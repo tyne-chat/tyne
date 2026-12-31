@@ -9,6 +9,9 @@ use crate::hashing::Seeded;
 use crate::ids::{RoleSetId, UserId};
 use crate::rolesets::DEAD;
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct MemberEntry {
     user: UserId,
@@ -30,6 +33,7 @@ impl MemberEntry {
     }
 
     pub fn roleset(&self) -> RoleSetId {
+        //@ ensures r == self.roleset,
         self.roleset
     }
 
@@ -38,6 +42,7 @@ impl MemberEntry {
     }
 
     pub fn is_quarantined(&self) -> bool {
+        //@ ensures r == (self.flags & QUARANTINED == QUARANTINED),
         self.flags.contains(MemberFlags::QUARANTINED)
     }
 

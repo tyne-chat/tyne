@@ -21,6 +21,9 @@ use crate::rolesets::{self, RoleSets};
 use crate::signatures::{Planes, SCALAR_COST, Slicer};
 use crate::viewsets::ViewSets;
 
+// Fork: the lines that begin with //@ are a proof about this code. After a change to either, run
+// `fluxer_gateway/formal/run.sh verus` (ten seconds; formal/verus/README.md).
+
 pub(crate) const MEMBER_WRITE: u64 = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -167,7 +170,14 @@ fn plan_event(plan: &mut Plan, model: &Model, event: &Event) {
             if *plan.roles != *before {
                 plan.changed = true;
             }
+            //@ let ghost (then, was) = (plan.roles, (plan.changed_roles@, plan.everyone_changed));
             for (idx, role) in plan.roles.iter() {
+                //@ invariant
+                //@     lawful(it.iter), all_in_turn(it.snapshot@, then.roles@),
+                //@     plan.roles == then, plan.rolesets == old(plan).rolesets, plan.edits == old(plan).edits, plan.prev_sets == old(plan).prev_sets, btree_set_wf(&plan.changed_roles),
+                //@     was.0.subset_of(plan.changed_roles@), was.1 ==> plan.everyone_changed,
+                //@     forall|x: RoleIdx| x < it.index@ && #[trigger] before.allows(x) != then.allows(x) ==> plan.changed_roles@.contains(x) && (x == 0 ==> plan.everyone_changed),
+                //@ proof { assert(left(it.snapshot@)[it.index@].0 == it.index@); }
                 if before.permissions(idx) != role.permissions() {
                     plan.changed_roles.insert(idx);
                     if idx == RoleIdx::EVERYONE {
@@ -175,6 +185,7 @@ fn plan_event(plan: &mut Plan, model: &Model, event: &Event) {
                     }
                 }
             }
+            //@ proof { marked_after(before, then, plan.rolesets.sets@, was, (plan.changed_roles@, plan.everyone_changed)); }
         }
         Event::Owner(owner) => {
             if plan.owner != *owner {
@@ -281,6 +292,15 @@ fn plan_event(plan: &mut Plan, model: &Model, event: &Event) {
 }
 
 fn plan_member(plan: &mut Plan, user: UserId, list: &RoleList) {
+    //@ requires
+    //@     old(plan).roles.fine(), old(plan).rolesets.fine(), old(plan).rolesets.sets@.len() <= u32::MAX,
+    //@     list matches RoleList::Roles(ids) ==> old(plan).roles.roles@.len() + ids@.len() <= u32::MAX,
+    //@ ensures
+    //@     final(plan).roles.fine(), final(plan).rolesets.fine(), old(plan).roles.numbers().submap_of(final(plan).roles.numbers()),
+    //@     old(plan).rolesets.sets@.is_prefix_of(final(plan).rolesets.sets@), final(plan).rolesets.sets@.len() <= old(plan).rolesets.sets@.len() + 1,
+    //@     list matches RoleList::Roles(ids) ==> final(plan).roles.roles@.len() <= old(plan).roles.roles@.len() + ids@.len(),
+    //@     planned(final(plan).edits@, user, list, final(plan).rolesets.sets@, final(plan).roles.numbers()),
+    //@     marked(*old(plan)) ==> marked(*final(plan)), in_the_table(*old(plan)) ==> in_the_table(*final(plan)), same_rights(old(plan).roles, final(plan).roles), same_marks(*old(plan), *final(plan)),
     plan.touched.insert(user);
     let next = match list {
         RoleList::Malformed => Membership {
@@ -291,6 +311,10 @@ fn plan_member(plan: &mut Plan, user: UserId, list: &RoleList) {
             plan.charge(count(ids.len()).saturating_mul(8).saturating_add(16));
             let mut idxs: SmallVec<[RoleIdx; 4]> = SmallVec::with_capacity(ids.len());
             for id in ids {
+                //@ invariant
+                //@     plan.roles.fine(), old(plan).roles.roles@.len() <= plan.roles.roles@.len() <= old(plan).roles.roles@.len() + it.index@, old(plan).roles.roles@.len() + ids@.len() <= u32::MAX,
+                //@     old(plan).roles.numbers().submap_of(plan.roles.numbers()), plan.rolesets == old(plan).rolesets, same_rights(old(plan).roles, plan.roles), same_marks(*old(plan), *plan),
+                //@     idxs@.len() == it.index@, forall|k: int| 0 <= k < it.index@ ==> plan.roles.numbers().dom().contains(#[trigger] ids@[k]) && plan.roles.numbers()[ids@[k]] == idxs@[k],
                 let idx = match plan.roles.resolve(*id) {
                     Some(idx) => idx,
                     None => {
@@ -300,7 +324,12 @@ fn plan_member(plan: &mut Plan, user: UserId, list: &RoleList) {
                 };
                 idxs.push(idx);
             }
+            //@ proof { these_roles(idxs@, ids@, plan.roles.numbers()); }
             let set = rolesets::normalize(idxs);
+            //@ proof {
+            //@ assert(holds(set@, ids@, plan.roles.numbers())); numbered(plan.roles.roles@);
+            //@ assert forall|x: RoleIdx| #[trigger] set@.contains(x) implies x < plan.roles.roles@.len() by { let id = choose|id: RoleId| #[trigger] ids@.contains(id) && plan.roles.numbers()[id] == x; assert(plan.roles.numbers().dom().contains(id)); }
+            //@ }
             let roleset = match plan.rolesets.find(&set) {
                 Some(id) => id,
                 None => {
@@ -317,6 +346,7 @@ fn plan_member(plan: &mut Plan, user: UserId, list: &RoleList) {
             }
         }
     };
+    //@ proof { if marked(*old(plan)) { still_marked(*old(plan), *plan); } if in_the_table(*old(plan)) { still_in_the_table(*old(plan), *plan); } }
     plan.edits.insert(user, Some(next));
 }
 
@@ -353,8 +383,11 @@ fn finish(plan: &mut Plan, model: &Model, index: &MemberIndex) {
         let roles: Vec<RoleIdx> = plan.changed_roles.iter().copied().collect();
         plan.charge(count(plan.rolesets.len()).saturating_mul(8));
         let mut sets = plan.rolesets.holding_any(&roles);
+        //@ let ghost held = sets@;
         sets.extend(new_sets);
+        //@ let ghost given = sets@;
         sets.sort_unstable();
+        //@ proof { same_elements(given, sets@); assert forall|x: RoleSetId| #[trigger] held.contains(x) implies given.contains(x) by { assert(given[held.index_of(x)] == x); } }
         sets.dedup();
         Rebase::Sets(sets)
     };
