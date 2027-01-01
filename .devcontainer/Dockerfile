@@ -203,3 +203,9 @@ RUN curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL https://sh.rustup.rs
 	&& rm -rf "/home/${USERNAME}/.cargo/registry" "/home/${USERNAME}/.cargo/git"
 
 WORKDIR /workspaces/fluxer
+
+# Fork: two of the media proxy's tests run with production's allocator (fluxer_media_proxy/tests/fork_job_memory.rs).
+# It came along with other packages here, which a change to those could end (tyne-chat/tyne#1509).
+RUN sudo apt-get update \
+	&& sudo apt-get install -y --no-install-recommends libjemalloc2 \
+	&& sudo rm -rf /var/lib/apt/lists/*
