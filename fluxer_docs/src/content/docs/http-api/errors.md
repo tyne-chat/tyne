@@ -77,6 +77,7 @@ These are the most common extra fields. Other extra fields come with the endpoin
 | `ticket`, `email`, `resend_available_in` | On `IP_AUTHORIZATION_REQUIRED`, the ticket for [authorising a new IP address](/http-api/authentication/#log-in-with-a-password), and `ip_authorization_required` is `true` |
 | `action`, `tier`, `need` | On `ACCOUNT_VERIFICATION_REQUIRED`, what was refused and [which step is missing](/http-api/users/#account-tiers) |
 | `ban_kind`, `expires_at`, `reason` | On `GLOBAL_IP_BANNED`, `GLOBAL_IP_TEMPORARILY_BANNED` and `GLOBAL_NETWORK_NOT_ALLOWED`, [details of the block](/http-api/authentication/#network-block-response) |
+| `filename`, `media_type` | On `ATTACHMENT_CANNOT_BE_PROCESSED` and `MEDIA_PROCESSING_BUSY`, the attachment that is the reason, and `image`, `video`, `audio` or null |
 | `notice` | On `ACCOUNT_SUSPENDED_TEMPORARILY` and `ACCOUNT_SUSPENDED_PERMANENTLY`, the [enforcement notice](/http-api/authentication/#enforcement-notice-object) for the account |
 
 ## API error codes
@@ -100,6 +101,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `ALREADY_FRIENDS` | You're already friends with this user |
 | `ANIMATION_TOO_LARGE_TO_CONVERT` | An attached animated AVIF is too long or too large to convert to an animated WebP |
 | `ANNOUNCEMENT_CHANNEL_REQUIRED` | This action is only available in announcement channels |
+| `ATTACHMENT_CANNOT_BE_PROCESSED` | The metadata of an attached file can't be removed, so the message wasn't sent |
 | `BACKUP_CODES_EMAIL_CHALLENGE_REMOVED` | Not found |
 | `BACKUP_CODES_NOT_VIEWABLE` | Invalid form body |
 | `BACKUP_CODES_REQUIRE_TWO_FACTOR` | Two-factor authentication is required |
@@ -294,6 +296,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MAX_WEBHOOKS_PER_CHANNEL` | You can't have more than {count} webhooks per channel |
 | `MAX_WEBHOOKS_PER_GUILD` | You can't have more than {count} webhooks per community |
 | `MEDIA_METADATA_ERROR` | Media metadata error |
+| `MEDIA_PROCESSING_BUSY` | An uploaded file couldn't be processed right now. Send the same request again later |
 | `MESSAGE_ALREADY_CROSSPOSTED` | This message has already been published |
 | `MESSAGE_CROSSPOST_RATE_LIMITED` | This channel is at its publishing limit |
 | `MESSAGE_NOT_CROSSPOSTABLE` | This message cannot be published |
