@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Tyne n’a pas l’autorisation de capturer le son."
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Tyne est occupé et n’a pas pu préparer {filename}. Réessayez dans un instant."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne n'a pas le droit d'écrire dans ce dossier. Choisissez un autre dossier ou modifiez ses autorisations."
@@ -2521,6 +2525,14 @@ msgstr "{domain} a redirigé la requête. Tyne a besoin que /.well-known/fluxer 
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} exécute une version plus récente de {productName} que cette application. Mettez à jour {productName}, puis réessayez."
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} n’a pas pu être envoyé. Tyne retire des photos et des vidéos les informations cachées, comme la position, et n’a pas pu le faire pour ce fichier. Essayez de le convertir dans un autre format."
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} n’a pas pu être envoyé. Tyne retire des photos et des vidéos les informations cachées, comme la position, et n’a pas pu le faire pour ce fichier. Essayez d’en enregistrer une nouvelle copie au format PNG ou JPEG."
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"

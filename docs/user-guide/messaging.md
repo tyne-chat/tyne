@@ -84,7 +84,7 @@ several emoji: **User settings** › **Advanced**, under **Chat** (on phones, **
 
 ## Upload files
 
-<!-- checked: fluxer_app/src/features/channel/components/textarea/TextareaPlusMenu.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/pickers/attachment_panel_source_bar.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
+<!-- checked: fluxer_app/src/features/channel/components/textarea/TextareaPlusMenu.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_app/src/features/messaging/utils/ForkFileNotSentText.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts, tyne-mobile/lib/features/chat/presentation/widgets/pickers/attachment_panel_source_bar.dart, tyne-mobile/lib/features/chat/presentation/widgets/message_actions/message_bottom_sheet.dart, tyne-mobile/lib/shared/utils/fork_file_not_sent.dart, tyne-mobile/lib/l10n/fluxer_en.arb -->
 
 - **Web and desktop:** click **+** next to the message box, then **Upload file**. Or drag files onto
   the window, or paste them. With text in the box, **+** also offers **Upload your message as a
@@ -100,6 +100,11 @@ Limits:
 - On temple.hypersystem.xyz (December 2026) the limits are generous: files up to 10 GiB each, up to
   1,000 per message. Each instance publishes its current limits at `/.well-known/fluxer`.
 - Pasting text longer than the message limit turns it into a `message.txt` file.
+
+Before a photo, video or song is sent, Tyne removes hidden details from it, such as where a photo was
+taken. If it can't do that for a file, the message isn't sent, and Tyne names the file. Your text and
+files are then back in the message box. In the phone app the message stays in the chat as failed: tap it
+to try again, copy its text or delete it.
 
 ## Paste as plain text
 
@@ -459,6 +464,9 @@ quickly can trigger this.
 - **File size too large**: the file is over your instance's limit; the message says what it is.
 - "Whoa, this is heavy": more than 10 files at once.
 - "You can't upload files in this channel.": you don't have permission to attach files there.
+- "Tyne is busy and couldn't get photo.jpg ready.": send the message again in a moment.
+- "photo.jpg couldn't be sent. Tyne removes hidden details…": that file won't go as it is. Save a new
+  copy of a picture as PNG or JPEG, or convert a video or song to another format.
 
 ### My message is too long
 

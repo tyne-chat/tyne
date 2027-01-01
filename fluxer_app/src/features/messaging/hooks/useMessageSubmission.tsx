@@ -33,6 +33,7 @@ import {useCallback} from 'react';
 
 import Drafts from '@app/features/messaging/state/MessagingDrafts';
 import {isDraftUsedUpByExpression} from '@app/features/messaging/utils/ExpressionDraftPersona';
+import {forkKeepTypedText} from '@app/features/messaging/utils/ForkFailedSend';
 import {newLocalMessageId} from '@app/features/messaging/utils/ForkLocalMessageId';
 import {normalizeSubprofile, PersonaStore} from '@app/features/persona/state/PersonaStore';
 import {resolveExpressionPersona, resolveOutgoingPersona} from '@app/features/persona/utils/OutgoingPersona';
@@ -157,6 +158,8 @@ export const useMessageSubmission = ({
 					formatMultipleFileLabel: (count) => formatUploadingAttachmentSummary(i18n, count),
 				},
 			);
+			// Fork: a failed send gives this back, tag and all (tyne-chat/tyne#322).
+			forkKeepTypedText(nonce, content);
 			const hasAttachmentsFinal = uploadingAttachments.length > 0 || hasAttachments;
 			const allowedMentions: AllowedMentions = {replied_user: replyingMessage?.mentioning ?? true};
 			const message = MessageSubmitUtils.createOptimisticMessage(

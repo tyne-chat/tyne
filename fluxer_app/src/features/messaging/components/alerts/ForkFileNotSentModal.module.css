@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* A file name can be long and without a space. */
+.message {
+	overflow-wrap: anywhere;
+}

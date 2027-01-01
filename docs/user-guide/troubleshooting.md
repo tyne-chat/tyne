@@ -94,7 +94,7 @@ Also good to know:
 
 ## An upload fails
 
-<!-- checked: fluxer_app/src/features/channel/components/UploadManager.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentUploadConnectivityModal.tsx, fluxer_common/js/fluxer-limits/src/LimitDefaults.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts -->
+<!-- checked: fluxer_app/src/features/channel/components/UploadManager.tsx, fluxer_app/src/features/messaging/components/alerts/FileSizeTooLargeModal.tsx, fluxer_app/src/features/messaging/components/alerts/TooManyAttachmentsModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentPermissionDeniedModal.tsx, fluxer_app/src/features/messaging/components/alerts/AttachmentUploadConnectivityModal.tsx, fluxer_app/src/features/messaging/utils/ForkFileNotSentText.ts, fluxer_common/js/fluxer-limits/src/LimitDefaults.ts, fluxer_common/js/fluxer-constants/src/LimitConstants.ts -->
 
 The instance sets the size limit for files, and the same limit applies on every app. What the web
 and desktop apps show:
@@ -106,6 +106,12 @@ and desktop apps show:
 - **"Can't upload files here"**: you don't have permission to attach files in this channel. Ask
   the community's moderators.
 - **"Attachment upload unavailable"**: Tyne couldn't reach the upload service. Try again later.
+- **"Tyne is busy and couldn't get photo.jpg ready"** (with the name of your file): many files are
+  being handled at once. Your text and files are back in the message box; send them again in a moment.
+- **"photo.jpg couldn't be sent. Tyne removes hidden details…"**: Tyne takes details such as location
+  out of photos, videos and songs before it sends them, and couldn't do that for this file. Sending it
+  again won't help. Save a new copy of a picture as PNG or JPEG, or convert a video or song to another
+  format. Your text and your other files are still there.
 
 Emoji, stickers, avatars and banners have their own, smaller limits; the error names the limit.
 See [Custom emoji](communities.md#custom-emoji) and [Stickers](communities.md#stickers).

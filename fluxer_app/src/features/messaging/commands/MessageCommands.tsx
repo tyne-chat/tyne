@@ -101,6 +101,7 @@ import {
 	dropMessagePageThatNoLongerFits,
 	messageLoadGeneration,
 } from '@app/features/messaging/commands/ForkMessagePageFit';
+import {forkShowFileNotSent} from '@app/features/messaging/components/alerts/ForkFileNotSentModal';
 import {
 	forkHandleEditAnswer,
 	forkHandleSendAnswer,
@@ -883,6 +884,8 @@ function showPublishedEditLimitModal(error: unknown): boolean {
 }
 
 function showEditFailureModal(error: unknown, channelId: string): void {
+	// Fork: an error that names the file at fault says so.
+	if (forkShowFileNotSent(modalI18n, error, 'edit')) return;
 	if (handleAccountLimitedError(error)) {
 		return;
 	}

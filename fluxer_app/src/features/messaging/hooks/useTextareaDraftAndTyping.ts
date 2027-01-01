@@ -15,6 +15,7 @@ import {
 	recordOwnDraftFlush,
 	shouldSkipRedundantDraftRestore,
 } from '@app/features/messaging/hooks/ForkDraftRestoreGuard';
+import {keepDraftFlush} from '@app/features/messaging/utils/ForkPendingDrafts';
 import {normalizeSubprofile, PersonaStore} from '@app/features/persona/state/PersonaStore';
 import SignalBarStore from '@app/features/signal_bar/state/SignalBarStore';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
@@ -241,4 +242,6 @@ export const useTextareaDraftAndTyping = ({
 			subprofile,
 		});
 	}, [channelId, value, enabled, typingEnabled, latchedPersonaId]);
+	// Fork: a failed message that comes back is put next to all that was typed (tyne-chat/tyne#322).
+	useEffect(() => keepDraftFlush(() => flushDraftRef.current()), []);
 };

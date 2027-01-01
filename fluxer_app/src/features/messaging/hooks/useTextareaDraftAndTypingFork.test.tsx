@@ -98,6 +98,7 @@ vi.mock('@app/features/persona/state/PersonaStore', () => {
 
 const {useTextareaDraftAndTyping} = await import('@app/features/messaging/hooks/useTextareaDraftAndTyping');
 const {TextareaSegmentManager} = await import('@app/features/messaging/utils/TextareaSegmentManager');
+const {flushPendingDrafts} = await import('@app/features/messaging/utils/ForkPendingDrafts');
 
 const CHANNEL_ID = '1576401538388066310';
 const OWNER = 'bob-account';
@@ -291,6 +292,36 @@ describe('useTextareaDraftAndTyping draft-flush vs typing race (tyne-chat/tyne#9
 		expect(handleComposerChangeMock).toHaveBeenCalledWith(
 			expect.objectContaining({channelId: CHANNEL_ID, value: 'ah'}),
 		);
+	});
+
+	it('writes what was typed just now to the draft when asked, for as long as it is there', async () => {
+		let typeValue: (next: string) => void = () => {};
+		await act(async () => {
+			root?.render(
+				<Harness
+					draft={null}
+					onSetValueSpy={vi.fn()}
+					onRegisterType={(fn) => {
+						typeValue = fn;
+					}}
+					data-flx="messaging.use-textarea-draft-and-typing-fork-test.harness"
+				/>,
+			);
+		});
+		await act(async () => {
+			typeValue('just now');
+		});
+		expect(createDraftMock).not.toHaveBeenCalled();
+		flushPendingDrafts();
+		expect(createDraftMock).toHaveBeenCalledWith(OWNER, CHANNEL_ID, 'just now', []);
+
+		await act(async () => {
+			typeValue('just now, and more');
+		});
+		await act(async () => root?.render(null));
+		createDraftMock.mockClear();
+		flushPendingDrafts();
+		expect(createDraftMock).not.toHaveBeenCalled();
 	});
 
 	it('still suppresses typing during genuine async draft rehydration from storage', async () => {

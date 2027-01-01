@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Το Tyne δεν έχει άδεια καταγραφής ήχου."
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Το Tyne είναι απασχολημένο και δεν μπόρεσε να ετοιμάσει το {filename}. Δοκιμάστε ξανά σε λίγο."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Το Tyne δεν επιτρέπεται να γράψει σε αυτόν τον φάκελο. Επιλέξτε άλλο φάκελο ή αλλάξτε τα δικαιώματά του."
@@ -2521,6 +2525,14 @@ msgstr "Το {domain} ανακατεύθυνε το αίτημα. Το Tyne χρ
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "Το {domain} εκτελεί νεότερη έκδοση του {productName} από αυτήν την εφαρμογή. Ενημερώστε το {productName} και δοκιμάστε ξανά."
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Δεν ήταν δυνατή η αποστολή του {filename}. Το Tyne αφαιρεί κρυφά στοιχεία, όπως την τοποθεσία, από φωτογραφίες και βίντεο, και δεν μπόρεσε να το κάνει για αυτό το αρχείο. Δοκιμάστε να το μετατρέψετε σε άλλη μορφή."
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Δεν ήταν δυνατή η αποστολή του {filename}. Το Tyne αφαιρεί κρυφά στοιχεία, όπως την τοποθεσία, από φωτογραφίες και βίντεο, και δεν μπόρεσε να το κάνει για αυτό το αρχείο. Δοκιμάστε να αποθηκεύσετε ένα νέο αντίγραφο ως PNG ή JPEG."
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"
