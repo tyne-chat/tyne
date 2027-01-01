@@ -135,6 +135,9 @@ fluxer_app/formal/phone-history/run.sh && fluxer_app/formal/phone-history/run.sh
 # That the phone's chat comes to rest, fluxer_app/formal/phone-rest/, also after a change to tools/formal/veil/:
 # half an hour, and nearly all of the 16 GB that it may have.
 fluxer_app/formal/phone-rest/run.sh
+# What it takes to hide a message from somebody, fluxer_api/formal/secrecy/, also after a change to tools/formal/veil/:
+# six minutes.
+fluxer_api/formal/secrecy/run.sh && fluxer_api/formal/secrecy/run.sh kernel
 # A change to fluxer_media_proxy/formal/, which comes before a change to what a media proxy's job waits for or holds while
 # it waits (src/server/native_task_executor/fork_admission.rs; its test orders.rs runs with the others): two minutes.
 fluxer_media_proxy/formal/run.sh
