@@ -478,6 +478,9 @@ int fluxer_av_strip_metadata(
     if (rc >= 0 && output != NULL) {
         output->interrupt_callback = input.format->interrupt_callback;
         output->max_delay = FLUXER_AV_STRIP_MAX_MUX_DELAY;
+        // Fork: the same file strips to the same bytes. WebM, Matroska and Ogg get random numbers without this,
+        // and a favorite is found by the hash of its stripped file.
+        output->flags |= AVFMT_FLAG_BITEXACT;
         output->protocol_whitelist = av_strdup("file");
         rc = output->protocol_whitelist == NULL
             ? AVERROR(ENOMEM)
