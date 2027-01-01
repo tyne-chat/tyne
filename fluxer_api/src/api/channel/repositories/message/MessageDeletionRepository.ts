@@ -25,6 +25,10 @@ import {
 } from '@app/api/Tables';
 import * as BucketUtils from '@fluxer/snowflake/src/SnowflakeBuckets';
 
+// Fork imports.
+
+import {relistBucketIfUsed} from '@app/api/channel/repositories/message/ForkBucketRelisting';
+
 const BULK_DELETE_BATCH_SIZE = 100;
 const BULK_DELETE_BATCH_QUERY_LIMIT = 30;
 const POST_DELETE_BUCKET_CHECK_LIMIT = 25;
@@ -160,6 +164,8 @@ export class MessageDeletionRepository {
 			}),
 		);
 		await batch.execute(true);
+		// Fork: a message may have been sent since the bucket was found empty (tyne-chat/tyne#1347).
+		await relistBucketIfUsed(channelId, bucket);
 	}
 
 	private async isBucketEmpty(channelId: ChannelID, bucket: number): Promise<boolean> {

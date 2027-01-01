@@ -2,6 +2,7 @@
 
 import {type ChannelID, createChannelID, createMessageID, createUserID, type MessageID} from '@app/api/BrandedTypes';
 import {MessageDataRepository} from '@app/api/channel/repositories/message/MessageDataRepository';
+import {MessageDeletionRepository} from '@app/api/channel/repositories/message/MessageDeletionRepository';
 import {getKvMeta} from '@app/api/database/CassandraMetaRegistry';
 import {fetchMany, setCassandraQueryExecutorForTesting} from '@app/api/database/CassandraQueryExecution';
 import type {PreparedQuery} from '@app/api/database/CassandraTypes';
@@ -77,6 +78,52 @@ class SendAfterTheNextEmptyRead extends InMemoryCassandraQueryExecutor {
 	}
 }
 
+// Runs a send right before one chosen query, and counts the queries that are not the send's own. An atomic
+// batch counts as one: PostgreSQL runs it as a transaction, and nothing gets in between.
+class SendBeforeOneQuery extends InMemoryCassandraQueryExecutor {
+	queries = 0;
+	private pending: {before: number; send: () => Promise<void>} | null = null;
+	private uncounted = false;
+
+	sendBefore(query: number, send: () => Promise<void>): void {
+		this.queries = 0;
+		this.pending = {before: query, send};
+	}
+
+	private async step(): Promise<void> {
+		if (this.uncounted) return;
+		this.queries += 1;
+		if (this.pending?.before !== this.queries) return;
+		const {send} = this.pending;
+		this.pending = null;
+		await this.withoutCounting(send);
+	}
+
+	private async withoutCounting(run: () => Promise<void>): Promise<void> {
+		const before = this.uncounted;
+		this.uncounted = true;
+		try {
+			await run();
+		} finally {
+			this.uncounted = before;
+		}
+	}
+
+	override async executeQuery<T = Record<string, unknown>>(query: PreparedQuery): Promise<Array<T>> {
+		await this.step();
+		return super.executeQuery<T>(query);
+	}
+
+	override async executeBatch(
+		queries: Parameters<InMemoryCassandraQueryExecutor['executeBatch']>[0],
+		atomic = true,
+	): Promise<void> {
+		if (!atomic) return super.executeBatch(queries, atomic);
+		await this.step();
+		await this.withoutCounting(() => super.executeBatch(queries, atomic));
+	}
+}
+
 async function indexedBuckets(channelId: ChannelID): Promise<Array<number>> {
 	const rows = await fetchMany<Pick<ChannelMessageBucketRow, 'bucket'>>(
 		FETCH_INDEXED_BUCKETS.bind({channel_id: channelId}),
@@ -128,5 +175,55 @@ describe('MessageDataRepository marking a bucket empty while a message is sent i
 
 		expect(await indexedBuckets(threadId)).not.toContain(bucket);
 		expect(await emptyBuckets(threadId)).toContain(bucket);
+	});
+});
+
+// The same race while the last message of a bucket is deleted, tried at every query of the deletion and not
+// only at the one that is known to lose the message (tyne-chat/tyne#1347).
+describe('MessageDeletionRepository deleting the last message of a bucket while another is sent into it', () => {
+	afterEach(() => {
+		setCassandraQueryExecutorForTesting(new InMemoryCassandraQueryExecutor());
+	});
+
+	async function deleteWithASendBefore(query: number): Promise<{queries: number; sent: boolean; listed: boolean}> {
+		const executor = new SendBeforeOneQuery();
+		setCassandraQueryExecutorForTesting(executor);
+		const repository = new MessageDataRepository();
+		const channelId = createChannelID(generateSnowflake());
+		const first = createMessageID(generateSnowflake());
+		const second = createMessageID(generateSnowflake());
+		const bucket = BucketUtils.makeBucket(second);
+		expect(BucketUtils.makeBucket(first)).toBe(bucket);
+		await repository.upsertMessage(messageRow(channelId, first));
+		let sent = false;
+		executor.sendBefore(query, async () => {
+			await repository.upsertMessage(messageRow(channelId, second));
+			sent = true;
+		});
+
+		await new MessageDeletionRepository(repository).deleteMessage(channelId, first, createUserID(7n));
+
+		const {queries} = executor;
+		const listed =
+			(await indexedBuckets(channelId)).includes(bucket) && !(await emptyBuckets(channelId)).includes(bucket);
+		return {queries, sent, listed};
+	}
+
+	it('keeps the bucket in the index, whenever the message lands', async () => {
+		const lostBefore: Array<number> = [];
+		let tried = 0;
+		for (let query = 1; ; query += 1) {
+			const {sent, listed} = await deleteWithASendBefore(query);
+			if (!sent) break;
+			tried += 1;
+			if (!listed) lostBefore.push(query);
+		}
+
+		expect(tried).toBeGreaterThan(5);
+		expect(lostBefore).toEqual([]);
+	});
+
+	it('still takes a bucket that stays empty out of the index', async () => {
+		expect(await deleteWithASendBefore(0)).toMatchObject({sent: false, listed: false});
 	});
 });
