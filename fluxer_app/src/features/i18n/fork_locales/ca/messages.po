@@ -1017,9 +1017,9 @@ msgstr "Eines de missatges"
 msgid "Messages members can post by typing /name."
 msgstr "Missatges que els membres poden publicar escrivint /name."
 
-#. Tooltip / aria label on the button on your own picture in a call. It shrinks the picture into the corner.
-msgid "Minimize my own camera"
-msgstr "Minimitza la meva càmera"
+#. Tooltip / aria label on the button on your own picture in a call: your camera, or your profile picture while it is off. It shrinks the picture into the corner.
+msgid "Minimize my own picture"
+msgstr "Minimitza la meva imatge"
 
 #. Link in Windows' SmartScreen warning: use Windows' own wording in this language.
 msgid "More info"
@@ -1279,7 +1279,7 @@ msgstr "Altres noms per trobar aquesta persona"
 msgid "Other platforms"
 msgstr "Altres plataformes"
 
-#. Second line of the tooltip on the buttons that minimize your own camera picture and bring it back.
+#. Second line of the tooltip on the buttons that minimize your own picture and bring it back. Only while your camera is on.
 msgid "Others can still see you"
 msgstr "Els altres encara et poden veure"
 
@@ -1672,6 +1672,10 @@ msgstr "Mostra el botó de copiar"
 #. Button that loads the list of deleted personas in Settings › Personas
 msgid "Show deleted personas"
 msgstr "Mostra les persones suprimides"
+
+#. Tooltip / aria label on the corner button that brings your own minimized picture back to its place in the call. It does not turn your camera on.
+msgid "Show my own picture"
+msgstr "Mostra la meva imatge"
 
 #. Plus menu submenu toggle that shows the persona selector next to the textarea.
 #. Short label for an advanced message input preference.

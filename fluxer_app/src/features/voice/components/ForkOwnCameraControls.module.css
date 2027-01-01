@@ -59,6 +59,11 @@
 	cursor: pointer;
 }
 
+/* A direct call without any camera shows round avatars instead of tiles, one's own among them. */
+[data-voice-call-avatar-mode] [data-voice-call-corner] > .cameraOff.cameraOff {
+	display: none;
+}
+
 /* Cropped to the square. In the call it showed the whole picture with bars until this selector was made stronger. */
 [data-voice-call-corner] > .restore > .picture.picture {
 	display: block;

@@ -1017,9 +1017,9 @@ msgstr "أدوات الرسائل"
 msgid "Messages members can post by typing /name."
 msgstr "رسائل يمكن للأعضاء نشرها بكتابة /name."
 
-#. Tooltip / aria label on the button on your own picture in a call. It shrinks the picture into the corner.
-msgid "Minimize my own camera"
-msgstr "تصغير الكاميرا الخاصة بي"
+#. Tooltip / aria label on the button on your own picture in a call: your camera, or your profile picture while it is off. It shrinks the picture into the corner.
+msgid "Minimize my own picture"
+msgstr "تصغير صورتي"
 
 #. Link in Windows' SmartScreen warning: use Windows' own wording in this language.
 msgid "More info"
@@ -1279,7 +1279,7 @@ msgstr "أسماء أخرى للعثور على هذه الشخصية"
 msgid "Other platforms"
 msgstr "أنظمة أخرى"
 
-#. Second line of the tooltip on the buttons that minimize your own camera picture and bring it back.
+#. Second line of the tooltip on the buttons that minimize your own picture and bring it back. Only while your camera is on.
 msgid "Others can still see you"
 msgstr "لا يزال بإمكان الآخرين رؤيتك"
 
@@ -1672,6 +1672,10 @@ msgstr "إظهار زر النسخ"
 #. Button that loads the list of deleted personas in Settings › Personas
 msgid "Show deleted personas"
 msgstr "عرض الشخصيات المحذوفة"
+
+#. Tooltip / aria label on the corner button that brings your own minimized picture back to its place in the call. It does not turn your camera on.
+msgid "Show my own picture"
+msgstr "إظهار صورتي"
 
 #. Plus menu submenu toggle that shows the persona selector next to the textarea.
 #. Short label for an advanced message input preference.
