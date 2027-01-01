@@ -2526,6 +2526,14 @@ msgstr "A(z) {domain} átirányította a kérést. A Tyne-nak közvetlen válasz
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "A(z) {domain} a {productName}nél újabb verziót futtat, mint ez az alkalmazás. Frissítse a {productName}t, majd próbálkozzon újra."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} nem adható hozzá a kedvencekhez. A Tyne eltávolítja a fotókból és videókból a rejtett adatokat, például a helyadatokat, de ennél a fájlnál ez nem sikerült. Próbáld meg más formátumba átalakítani."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} nem adható hozzá a kedvencekhez. A Tyne eltávolítja a fotókból és videókból a rejtett adatokat, például a helyadatokat, de ennél a fájlnál ez nem sikerült. Próbálj meg új másolatot menteni PNG vagy JPEG formátumban."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Ezt a fájlt nem sikerült elküldeni: {filename}. A Tyne eltávolítja a fotókból és videókból a rejtett adatokat, például a helyadatokat, de ennél a fájlnál ez nem sikerült. Próbáld meg más formátumba átalakítani."

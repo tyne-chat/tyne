@@ -104,7 +104,8 @@ Limits:
 Before a photo, video or song is sent, Tyne removes hidden details from it, such as where a photo was
 taken. If it can't do that for a file, the message isn't sent, and Tyne names the file. Your text and
 files are then back in the message box. In the phone app the message stays in the chat as failed: tap it
-to try again, copy its text or delete it.
+to try again, copy its text or delete it. Files you upload to **Favorites** and entrance sounds are
+treated the same way.
 
 ## Paste as plain text
 
