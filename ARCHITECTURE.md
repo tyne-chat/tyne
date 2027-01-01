@@ -327,7 +327,9 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   `fluxer_api/src/api/channel/services/message/ForkAttachmentStrip.ts`). Types the proxy has no stripper
   for are stored as they came. What people upload to Favorites, and entrance sounds and soundboards,
   which upstream stores as they came, go the same way (`favorites/ForkFavoriteStrip.ts`,
-  `infrastructure/ForkSoundStrip.ts`).
+  `infrastructure/ForkSoundStrip.ts`). The lint rule `api-file-store` lists every call in the API that
+  writes a file to a bucket others can read, each with why nothing is left in it; a new one fails the
+  lint until somebody has looked (`fluxer_app/scripts/fork-lint/passes/api-file-store.mjs`).
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,

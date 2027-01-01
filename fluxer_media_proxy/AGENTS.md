@@ -149,7 +149,9 @@ it (`fork_job_memory.rs` says how).
   room the reservation grows. Without, the job stops, and says how much it would have needed.
 - **A new path in native code** that keeps a buffer whose size a file decides asks for it too:
   `fluxer_fork_job_memory_more`, `_keep` or `_output`, and `fluxer_fork_job_memory_decoder` for every
-  FFmpeg decoder that is opened. Then add a file of that kind to `tests/fork_job_memory_fixtures/`.
+  FFmpeg decoder that is opened. Then add a file of that kind to `tests/fork_job_memory_fixtures/`. The
+  web app's `fork-lint.mjs` reports a decoder that is opened without a limit (`native-decoder-limit`) and
+  native work that reserves nothing (`native-work-outside-job`).
 - **A new kind of job** (a `run_native` somewhere) gets a `TrialJob` in `fork_job_trial.rs`, which the
   tests, the fuzz target and the measuring tool run.
 - **Some functions of libavutil are defined in the program,** so that FFmpeg's own calls between its

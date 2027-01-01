@@ -1333,6 +1333,7 @@ async function main(): Promise<void> {
 		let body: Uint8Array = readFileSync(join(exportsDir, a.path));
 		if (a.content_type.startsWith('image/')) body = await stripExportedPicture(media, body, a.path);
 		const key = attachmentKey(channelId, a);
+		// safety-lint-ignore[api-file-store]: pictures are stripped above, and other files stay as the export has them.
 		if (!dryRun) await deps.storageService.uploadObject({bucket: cdn, key, body, contentType: a.content_type});
 		ledger.storage_keys.push(key);
 		const meta = dryRun
@@ -1396,6 +1397,7 @@ async function main(): Promise<void> {
 				let body: Uint8Array = readFileSync(join(exportsDir, m.local.path));
 				if ((m.content_type ?? '').startsWith('image/')) body = await stripExportedPicture(media, body, m.local.path);
 				if (!dryRun)
+					// safety-lint-ignore[api-file-store]: pictures are stripped above, and a preview's video was public.
 					await deps.storageService.uploadObject({
 						bucket: cdn,
 						key,
@@ -1960,6 +1962,7 @@ async function copyMedia(
 			Logger.warn({url, status: res.status}, 'media copy failed');
 			continue;
 		}
+		// safety-lint-ignore[api-file-store]: a new WebP that the other instance's media proxy made.
 		await deps.storageService.uploadObject({bucket: cdn, key, body: new Uint8Array(await res.arrayBuffer())});
 		copied++;
 	}

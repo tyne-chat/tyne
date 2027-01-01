@@ -60,6 +60,8 @@ const BACKEND_DESKTOP_DIFF_SCOPES = [
 	'fluxer_desktop/src',
 	'fluxer_gateway',
 	'*.rs',
+	// Fork: for `native-decoder-limit` (tyne-chat/tyne#885).
+	'fluxer_media_proxy/src/*.c',
 ];
 const BACKEND_DESKTOP_ALL_SCOPES = [
 	...APP_TEST_SCOPES,
@@ -71,6 +73,8 @@ const BACKEND_DESKTOP_ALL_SCOPES = [
 	'fluxer_desktop/src',
 	'fluxer_gateway/test',
 	'*.rs',
+	// Fork: for `native-decoder-limit` (tyne-chat/tyne#885).
+	'fluxer_media_proxy/src/*.c',
 ];
 
 export function isUpstreamRefResolvable(repoRoot, upstream) {

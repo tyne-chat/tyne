@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// After the media proxy's server/routes/fork_audio_extras.rs and server/media_operations/strip.rs, with their work
+// in and out of the job that has its memory reserved (tyne-chat/tyne#885).
+
+use crate::{
+    media_process::{self, AvWork, MediaError, audio_duration_seconds, strip_av_metadata as strip},
+    native::fluxer_fork_heif_tables_fit,
+};
+
+/// `media_process::audio_extras(..)` in words is no call.
+async fn in_a_job(app: &AppState, data: Bytes, limits: MediaLimits) -> Result<AudioExtras, Error> {
+    let cost_data = data.clone();
+    let cost = move || media_process::av_job_cost(&cost_data, AvWork::Metadata);
+    app.media
+        .transforms()
+        .tasks()
+        .run_native(
+            deadline(),
+            move || Ok(cost()?),
+            move || {
+                strip(&data, &limits)?;
+                Ok(media_process::audio_extras(&data, &limits)?)
+            },
+        )
+        .await
+}
+
+async fn on_the_request(data: Bytes, limits: MediaLimits) -> Result<AudioExtras, MediaError> {
+    media_process::audio_extras(&data, &limits) // reported
+}
+
+async fn on_a_thread_of_its_own(app: &AppState, data: Bytes) -> Result<Option<f64>, Error> {
+    let seconds = tokio::task::spawn_blocking(move || audio_duration_seconds(&data)).await?; // reported
+    let _ = app.media.tasks().run(move || strip(&seconds)).await; // reported
+    Ok(seconds)
+}
+
+fn by_its_path(data: &[u8]) -> bool {
+    let fit = unsafe { crate::native::fluxer_fork_heif_tables_fit(data.as_ptr(), data.len()) }; // reported
+    fit != 0 && self_made::audio_duration_seconds(data) > 0
+}
+
+fn after_the_job(app: &AppState, data: &[u8]) {
+    app.tasks().run_native(deadline(), cost(), work());
+    media_process::native_runtime::purge(data); // reported
+}
+
+struct Kept {
+    strip: fn(&[u8]),
+}
+
+impl Kept {
+    fn strip(&self, data: &[u8]) {
+        (self.strip)(data);
+        self.strip(data);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_test_has_no_job() {
+        assert!(crate::media_process::audio_extras(b"", &limits()).is_err());
+    }
+}

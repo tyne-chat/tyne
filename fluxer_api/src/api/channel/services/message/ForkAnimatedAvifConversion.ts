@@ -137,6 +137,7 @@ export async function forkConvertAnimatedAvifUpload(upload: ForkAnimatedAvifUplo
 			return;
 		}
 		const {size: contentLength} = await fs.promises.stat(outputPath);
+		// safety-lint-ignore[api-file-store]: over the upload, which is stripped after this.
 		await storageService.uploadObjectFromFile({
 			bucket,
 			key,

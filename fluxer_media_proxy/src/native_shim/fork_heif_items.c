@@ -30,6 +30,7 @@ int fluxer_fork_heif_coded_items(
     if (limits != NULL && limits->version >= 1) {
         limits->max_memory_block_size = FORK_HEIF_MOST_TABLE_BYTES;
     }
+    // safety-lint-ignore[native-decoder-limit]: reads the boxes alone, with no table larger than that, and decodes nothing
     struct heif_error error = heif_context_read_from_memory_without_copy(
         context, data, length, NULL);
     int count = error.code == heif_error_Ok ? heif_context_get_number_of_items(context) : 0;

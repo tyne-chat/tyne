@@ -152,6 +152,23 @@ export const MONOREPO_RULE_REGISTRY = Object.freeze({
 		forkOnlyInAllSweep: false,
 		cssForkOnlyInAllSweep: false,
 	}),
+	// Fork: every place that stores a file where others can get it (tyne-chat/tyne#322, passes/api-file-store.mjs).
+	'api-file-store': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	// Fork: the media proxy's decoders and native jobs have a memory limit (tyne-chat/tyne#885, passes/native-job-memory.mjs).
+	'native-decoder-limit': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
+	'native-work-outside-job': Object.freeze({
+		linter: 'backend-desktop',
+		forkOnlyInAllSweep: false,
+		cssForkOnlyInAllSweep: false,
+	}),
 	// Fork: a guard that is made and dropped where it was not wanted (tyne-chat/tyne#885, passes/rust-eager-guard.mjs).
 	'rust-eager-guard': Object.freeze({
 		linter: 'backend-desktop',

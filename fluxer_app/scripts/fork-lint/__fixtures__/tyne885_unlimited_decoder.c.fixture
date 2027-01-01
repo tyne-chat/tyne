@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Reduced from the media proxy's native_shim/ (video_frame.c, av_input.c, heif_decode.c, webp_animation.c and
+// vips_image.c) as they were before tyne-chat/tyne#885, next to the same calls with their guard.
+
+#include "native_shim_internal.h"
+#define OPEN_ANY(context) avcodec_open2(context, NULL, NULL)
+
+static int opens_without_a_guard(struct still *still) {
+    return avcodec_open2(still->decoder, still->codec, NULL); // reported
+}
+
+static int opens_with_its_guard(struct still *still) {
+    still->decoder->thread_count = 1;
+    fluxer_fork_job_memory_decoder(still->decoder);
+    return avcodec_open2(still->decoder, still->codec, NULL);
+}
+
+static int guards_too_late(AVCodecContext *context, const AVCodec *codec) {
+    int rc = avcodec_open2(context, codec, NULL); // reported
+    fluxer_fork_job_memory_decoder(context);
+    return rc;
+}
+
+static int guards_another_one(AVCodecContext *context, AVCodecContext *alpha, const AVCodec *codec) {
+    fluxer_fork_job_memory_decoder(context);
+    if (avcodec_open2(context, codec, NULL) < 0) return -1;
+    return avcodec_open2(alpha, codec, NULL); // reported
+}
+
+static int talks_about_a_guard(AVCodecContext *context, const AVCodec *codec) {
+    // fluxer_fork_job_memory_decoder(context);
+    av_log(context, AV_LOG_INFO, "fluxer_fork_job_memory_decoder(context) and { avcodec_open2(");
+    return avcodec_open2(context, codec, NULL); // reported
+}
+
+static int probes(AVFormatContext *format, AVDictionary **options) {
+    int rc = fluxer_fork_job_memory_probe(format, options);
+    return rc < 0 ? rc : avformat_find_stream_info(format, options);
+}
+
+static int probes_without_a_guard(AVFormatContext *format) {
+    return avformat_find_stream_info( // reported
+        format, NULL);
+}
+
+static struct heif_error reads(struct heif_context *context, const void *data, size_t length, int limited) {
+    if (limited != 0) {
+        fluxer_set_heif_security_limits(context, 0);
+        return heif_context_read_from_memory_without_copy(context, data, length, NULL);
+    }
+    return heif_context_read_from_memory(other(), data, length, NULL); // reported
+}
+
+static WebPAnimDecoder *plays(const WebPData *input, const WebPAnimDecoderOptions *options) {
+    return WebPAnimDecoderNew(input, options); // reported
+}
+
+static VipsImage *loads(const void *data, size_t length, VipsImage **out) {
+    if (vips_foreign_find_load_buffer(data, length) == NULL) return vips_image_new_from_memory(data, length, 1, 1, 1, 0);
+    if (vips_webpload_buffer((void *)data, length, out, NULL) != 0) return NULL; // reported
+    if (vips_thumbnail_buffer((void *)data, length, out, 240, NULL) != 0) return NULL; // reported
+    return vips_image_new_from_buffer(data, length, "", NULL); // reported
+}

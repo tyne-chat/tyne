@@ -112,10 +112,11 @@ describe('fork-lint compiler pipeline (monorepo)', () => {
 		// 16 with css-module-unknown-class (tyne-chat/tyne#1215); 18 with zoom-blind-popover-offset and
 		// zoom-blind-canvas (tyne-chat/tyne#1298); 19 with middle-click-scrolls (tyne-chat/tyne#1311);
 		// 20 with css-module-unescaped-selector (tyne-chat/tyne#1372); 21 with upstream-app-name (tyne-chat/tyne#1401);
-		// 18 backend-desktop with api-json-row-copy (tyne-chat/tyne#1358), 19 with rust-eager-guard (tyne-chat/tyne#885).
+		// 18 backend-desktop with api-json-row-copy (tyne-chat/tyne#1358), 19 with rust-eager-guard (tyne-chat/tyne#885),
+		// 20 with api-file-store (tyne-chat/tyne#322), 22 with the two of native-job-memory.mjs (tyne-chat/tyne#885).
 		expect(ALL_WEB_SAFETY_RULES.size).toBe(21);
 		// rust-items-after-test-module was dropped for Clippy's own check (tyne-chat/tyne#990).
-		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(19);
+		expect(ALL_BACKEND_DESKTOP_RULES.size).toBe(22);
 		expect(typeof discoverMobxStateModules).toBe('function');
 		expect(typeof loadForkGuardedDesktopIpcChannels).toBe('function');
 	});
