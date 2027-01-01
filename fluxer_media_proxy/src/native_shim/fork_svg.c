@@ -84,6 +84,7 @@ static VipsImage *fork_svg_child_load(int argc, char **argv) {
     if (length <= 0) return NULL;
     void *data = mmap(NULL, (size_t)length, PROT_READ, MAP_SHARED, FORK_SVG_INPUT, 0);
     if (data == MAP_FAILED) return NULL;
+    // safety-lint-ignore[native-decoder-limit]: in the child process, which the kernel holds to its limit
     return vips_image_new_from_buffer(
         data, (size_t)length, "", "access", VIPS_ACCESS_SEQUENTIAL, "fail_on",
         VIPS_FAIL_ON_ERROR, "scale", g_ascii_strtod(argv[4], NULL), NULL);
@@ -447,6 +448,7 @@ VipsImage *fluxer_fork_svg_load(const void *data, size_t length, const char *opt
 
 // Elsewhere (upstream's development on macOS) it is drawn here, without a limit.
 VipsImage *fluxer_fork_svg_load(const void *data, size_t length, const char *options) {
+    // safety-lint-ignore[native-decoder-limit]: not on Linux, and so never on a server
     return vips_image_new_from_buffer(data, length, options, NULL);
 }
 

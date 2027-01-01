@@ -98,6 +98,7 @@ static int fork_audio_input_open(
     }
     rc = input->format->nb_streams > 0
         ? fluxer_find_stream_info_bounded(input->format)
+        // safety-lint-ignore[native-decoder-limit]: there is no stream yet to expect anything of; what it makes asks as it is made
         : avformat_find_stream_info(input->format, NULL);
     if (rc < 0) {
         return fluxer_native_status_from_av_error_with_deadline(rc, deadline_monotonic_ms);
@@ -250,6 +251,7 @@ static int fork_audio_waveform(fork_audio_input *input, int stream_index, double
     if (rc == 0) {
         context->pkt_timebase = stream->time_base;
         context->thread_count = 1;
+        // safety-lint-ignore[native-decoder-limit]: sound has no pictures to expect; what it makes asks as it is made
         rc = avcodec_open2(context, decoder, NULL);
     }
     int status = FLUXER_NATIVE_STATUS_OK;

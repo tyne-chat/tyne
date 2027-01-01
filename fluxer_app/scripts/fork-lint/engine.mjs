@@ -35,9 +35,11 @@ import {
 	runBackendGleamPass,
 	runBackendProtoPass,
 	runBackendRustPass,
+	runNativeShimPass,
 } from './passes/backend-desktop.mjs';
 import {createDeviceMediaAstPass, runDeviceMediaCssPass} from './passes/device-media.mjs';
 import {isForkTestSleepCandidate, mayHoldTestSleep} from './passes/fork-test-sleep.mjs';
+import {isNativeShim} from './passes/native-job-memory.mjs';
 import {createPxAstPass, runPxCssPass} from './passes/px.mjs';
 import {createRenderFetchAstPass} from './passes/render-fetch.mjs';
 import {createStringAstPass} from './passes/string.mjs';
@@ -350,7 +352,10 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 
 		const catalogFile = rawDiag.linter === 'backend-desktop' ? repoFile : normalizeRepoRelPath(file, 'fluxer_app');
 		const sourceLine = sourceUnit.sourceLineAt(rawDiag.line).trim();
-		const diagContextHash = lineContextHasher ? lineContextHasher(rawDiag.line) : contextHash(sourceLine);
+		// Where no syntax tree says what is around the line, a rule can say it itself (`reviewedText`).
+		const diagContextHash = lineContextHasher
+			? lineContextHasher(rawDiag.line)
+			: contextHash(rawDiag.reviewedText ?? sourceLine);
 		if (
 			effectiveReviewed?.matches({
 				linter: rawDiag.linter,
@@ -463,8 +468,8 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 		return {diagnosticsByLinter, parseCount: 0};
 	}
 
-	// Rust / Gleam / Proto sources (`backend-desktop`).
-	if (file.endsWith('.rs') || file.endsWith('.gleam') || file.endsWith('.proto')) {
+	// Rust / Gleam / Proto sources, and the media proxy's C (`backend-desktop`).
+	if (file.endsWith('.rs') || file.endsWith('.gleam') || file.endsWith('.proto') || isNativeShim(repoFile)) {
 		if (!activeLinters.has('backend-desktop')) {
 			return {diagnosticsByLinter, parseCount: 0};
 		}
@@ -486,6 +491,8 @@ function runSinglePassOnSourceUnit(sourceUnit, options) {
 				return null;
 			};
 			runBackendRustPass({sourceUnit, rules: bdRules, getBaselineSource, emit: emitDiagnostic});
+		} else if (file.endsWith('.c')) {
+			runNativeShimPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
 		} else if (file.endsWith('.gleam')) {
 			runBackendGleamPass({sourceUnit, rules: bdRules, emit: emitDiagnostic});
 		} else {

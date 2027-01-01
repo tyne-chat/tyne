@@ -98,6 +98,7 @@ async function keepWaveform(params: {
 }): Promise<void> {
 	const key = forkAttachmentWaveformKey(params.channelId, params.attachment.attachment_id);
 	try {
+		// safety-lint-ignore[api-file-store]: a waveform, which is numbers.
 		await params.storageService.uploadObject({
 			bucket: Config.s3.buckets.cdn,
 			key,
@@ -178,6 +179,7 @@ async function keepCover(params: {
 		messageId: params.message.id,
 		surface: 'message_attachment',
 	});
+	// safety-lint-ignore[api-file-store]: the media proxy strips the cover that it takes out of a song.
 	await params.storageService.uploadObject({
 		bucket: Config.s3.buckets.cdn,
 		key: forkAttachmentCoverKey(params.channelId, attachment.attachment_id),
