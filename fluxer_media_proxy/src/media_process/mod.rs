@@ -241,4 +241,4 @@ pub use fork_job_memory::{
     AvWork, JobMemory, JobMemoryRefused, JobReservation, av_job_cost, run_within,
 };
 pub use fork_job_trial::{Trial, TrialJob, TrialOutput};
-pub use native_cost::fork_strip_cost;
+pub use strip::{fork_strip_cost, fork_strip_image};

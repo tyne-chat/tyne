@@ -11,7 +11,7 @@ use bytes::Bytes;
 use memmap2::Mmap;
 
 // Fork imports.
-use super::fork_busy::is_busy;
+use super::fork_busy::{failure_of_job, without_stripper};
 use crate::{media_process::AvWork, server::fork_inputs::hold_output};
 
 const AV_STRIP_TIMEOUT_MS: i64 = 10 * 60 * 1000;
@@ -44,9 +44,9 @@ pub(in crate::server) fn normalize_content_type(content_type: &str) -> String {
 }
 
 fn strip_failure(error: &anyhow::Error) -> MediaFailure {
-    // Fork: it has not been tried (tyne-chat/tyne#885).
-    if is_busy(error) {
-        return MediaFailure::Busy;
+    // Fork: it has not been tried, or the file can never be stripped (fork_busy.rs).
+    if let Some(failure) = failure_of_job(error) {
+        return failure;
     }
     match error.downcast_ref::<MediaError>() {
         Some(MediaError::UnsupportedMediaType) => MediaFailure::StripUnsupportedType,
@@ -86,7 +86,7 @@ pub(in crate::server) async fn strip_loaded_media(
 
 async fn strip_image(app: &AppState, data: Bytes) -> Result<StrippedMedia, MediaFailure> {
     if !media_process::strips_image(mime::sniff(&data).mime) {
-        return Err(MediaFailure::StripUnsupportedType);
+        return Err(without_stripper(&data));
     }
     let runtime = app.media.transforms();
     let deadline_ms = runtime.transform_deadline_ms();
@@ -101,8 +101,8 @@ async fn strip_image(app: &AppState, data: Bytes) -> Result<StrippedMedia, Media
             // Fork: a strip needs other amounts than `/_metadata` (tyne-chat/tyne#885).
             move || Ok(media_process::fork_strip_cost(&cost_data, &media_limits)?),
             move || {
-                let stripped =
-                    media_process::strip_image_metadata(&data, &media_limits, deadline_ms)?;
+                // Fork: also one that is too large to decode.
+                let stripped = media_process::fork_strip_image(&data, &media_limits, deadline_ms)?;
                 Ok(StrippedMedia {
                     data: hold_output(&budget, stripped.bytes)?,
                     content_type: stripped.content_type.to_owned(),

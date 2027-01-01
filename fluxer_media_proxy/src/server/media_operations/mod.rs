@@ -136,6 +136,8 @@ pub(in crate::server) async fn ingest_media(
             stored,
             stripped: true,
         }),
+        // Fork: nothing is stored as it came if it could have been stripped (fork_busy.rs).
+        Err(failure) if !failure.has_no_stripper() => Err(failure),
         Err(failure) => {
             warn!(
                 reason = failure.code(),
