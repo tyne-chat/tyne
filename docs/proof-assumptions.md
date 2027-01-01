@@ -9,7 +9,8 @@ Add a line in the same commit as the check that relies on it, and name it in the
 the two histories, of Verus and of the media proxy do that.
 
 `history/`, `phone-history/` and `phone-rest/` are in `fluxer_app/formal/`, the gateway's models and `verus/` in
-`fluxer_gateway/formal/`, `Waiting.tla` in `fluxer_media_proxy/formal/`, and the API's files in `fluxer_api/src/api/`.
+`fluxer_gateway/formal/`, `Waiting.tla` in `fluxer_media_proxy/formal/`, `secrecy/` in `fluxer_api/formal/`, and the API's
+files in `fluxer_api/src/api/`.
 
 ## Promises that our own code has to keep
 
@@ -28,6 +29,7 @@ row stays, and its last column says what checks it now.
 | whoever uses `RetryingLock.ts` | the holder is done within 5 s | nobody | nothing (tyne-chat/tyne#1505). `ReactionWriteLock.ts` does it right: it extends the lock, notices when it has lost it, and has the count made again |
 | `Waiting.tla`, and the test `orders.rs` beside it | native work that was started ends | libvips, FFmpeg and libheif, which are told to stop at the deadline | nothing. Work that goes on for ever keeps its place and its memory (`fluxer_media_proxy/formal/README.md`) |
 | the same | nobody waits for another share of the media proxy's memory with a place or memory in hand | `fork_memory_plan.rs`, `fork_inputs.rs`, and the API, which never sends a file and asks for one in the answer at once (`MediaService.ts`) | only read |
+| `secrecy/` | its ten rules | the API and the gateway | no recorded runs are compared with it (`fluxer_api/formal/secrecy/README.md`) |
 | nearly every test of the API | the in-memory database answers as PostgreSQL does | `InMemoryCassandraQueryExecutor.ts` | nothing (tyne-chat/tyne#1506) |
 | the proof in Verus | nobody has the role "everyone" in their own list | `fluxer_api`, which refuses it | only read. On 2027-01-01 nobody in the maintainers' masked copy of production had it |
 

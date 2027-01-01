@@ -107,6 +107,7 @@ theorems, all true, and none could see a list that showed as loading for good (t
 | Does an app show what the server has, in the channel, its pins and my mentions, in whatever order its news arrives? | TLA+ with TLC, and recorded runs of both apps and of the real server | `fluxer_app/formal/` |
 | Does a rule hold for any number of messages, and is that rule what the app does? | Veil: a model in Lean 4 with a proof, and recorded runs of the app, which the same model checks as a program | no message is missing between two that are shown: `fluxer_app/formal/history/` for the web app (tyne-chat/tyne#1405), `fluxer_app/formal/phone-history/` for the phone app (tyne-chat/tyne#1425) |
 | Does it ever end, and end well? | Veil's `#model_check` and `#temporal_check` (Lasso) up to a size, and a proof for any | the phone's chat comes to rest after a lost connection, however many loads are on their way: `fluxer_app/formal/phone-rest/` |
+| Can somebody tell that there is something they may not see? | Veil, with two runs in one model: one server has the secret, the other does not, and whoever asks both must get the same | what it takes to hide a message: `fluxer_api/formal/secrecy/` |
 | What goes wrong with the whole gateway, on two nodes, in orders nobody thought of? | eta | `fluxer_gateway/formal/eta/` |
 | Is every order of a few processes on one shared table right? | Concuerror | `fluxer_gateway/formal/concuerror/` |
 | Does a state machine equal a small reference, one step after the other? | Gleam: `test/property/` with `gen.gleam` (upstream's; `FLUXER_PROPERTY_SEED`, `FLUXER_PROPERTY_CASES`). Rust: proptest | `fluxer_gateway/test/property/`, `fluxer_gateway/rust/crates/*/tests/` |
@@ -363,7 +364,7 @@ What it takes here, measured in December 2026 on four to eight cores:
 | the gateway's proof in Verus; the mistakes that it must refuse | 10 s; 11 min, four side by side | the first nightly; both before a push that touches it |
 | TLA+: the gateway's models; a message and lists | 3 min each (`long`: 21 and 15) | before a push that touches the model or what is recorded |
 | `run.sh routine` in the gateway: eta, Concuerror, recorded moves | 7 min | the same, and nightly with new seeds |
-| Veil: the web's history; the phone's; coming to rest | 2 min; 5; 6 | before a push that touches the model |
+| Veil: the web's history; the phone's; coming to rest; hiding a message | 2 min; 5; 6; 1 | before a push that touches the model |
 | the first two with Lean checking the solver | 6 min; 30 | once before such a push |
 
 - **Killed is no answer.** A search or proof that ran out of memory or time says neither yes nor no, though an exit code or a
