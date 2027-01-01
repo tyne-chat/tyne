@@ -114,6 +114,7 @@ theorems, all true, and none could see a list that showed as loading for good (t
 | Does a small pure function with a clear rule keep it for every input, and do its copies in two languages agree? | Lean 4: a model with proofs, which writes a table of cases that the tests of both copies must match | `fluxer_common/js/fluxer-schema/formal/`: who a message goes out as (tyne-chat/tyne#1385) |
 | Is upstream's own Rust right for lists of any length? | Verus: proof lines in comments between the lines of the code, checked by a solver | who may do what in a channel: `fluxer_gateway/formal/verus/` |
 | Can a stranger's picture or video take more memory than it was given, or keep its metadata? | libFuzzer on whole jobs, with the native libraries under it (`fork_fuzz.sh`) | `fluxer_media_proxy/fuzz/` (tyne-chat/tyne#885) |
+| Does everybody who waits for a limited thing get a turn, and does all of it come back, in whatever order requests come, end and go away? | a small reference of the rules, and every step that it allows taken on the real executor with a paused clock; TLA+ with TLC for the moments in between | how the media proxy's jobs wait: `fork_admission/orders.rs` and `fluxer_media_proxy/formal/` (tyne-chat/tyne#1502) |
 | Does a parser survive any bytes? | cargo-fuzz (upstream's targets; nothing here runs them regularly) | `fluxer_media_proxy/fuzz/`, `fluxer_common/js/fluxer-markdown-parser/rust/fuzz/` |
 
 ### Planned
@@ -175,7 +176,7 @@ the same for a new one: a checksum for a download, a digest for an image, a comm
 
 | Tool | Pinned in | Fetched to |
 |---|---|---|
-| TLC | `fluxer_gateway/formal/run.sh`, also for `fluxer_app/formal/` | `~/.cache/tyne-gateway-formal` |
+| TLC | `fluxer_gateway/formal/run.sh`, also for `fluxer_app/formal/` and `fluxer_media_proxy/formal/` | `~/.cache/tyne-gateway-formal` |
 | eta, Concuerror | the same, with our patches next to it. They live in personal repositories, so the script falls back to a fork in `tyne-chat`. | the same |
 | Verus | the same script: a release with its checksum, and the image with the one release of Rust that it works with | the same |
 | Lean for the persona matcher | `lean-toolchain` and `run.sh` in `fluxer_common/js/fluxer-schema/formal/` | `~/.cache/tyne-lean` |

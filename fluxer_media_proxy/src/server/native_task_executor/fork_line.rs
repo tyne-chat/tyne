@@ -110,7 +110,7 @@ struct Running {
     bytes: usize,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Line {
     rules: Rules,
     waiting: [VecDeque<Job>; LANES],
@@ -335,6 +335,24 @@ impl Line {
         };
         self.used() + job.bytes <= self.rules.memory
             && (!another_waits || self.used_by_small() + job.bytes <= self.rules.floor)
+    }
+}
+
+/// The jobs that run and those that wait, each as its number, and `before_large`.
+#[cfg(test)]
+pub(super) type Shape = (Vec<(usize, Lane)>, Vec<Vec<usize>>, usize);
+
+#[cfg(test)]
+impl Line {
+    /// What decides whose turn it is, with numbers for the jobs that do not depend on how many there
+    /// have been.
+    pub(super) fn shape(&self, number: impl Fn(JobId) -> usize) -> Shape {
+        let running = self.running.iter();
+        let mut running: Vec<_> = running.map(|(&id, job)| (number(id), job.lane)).collect();
+        running.sort_unstable();
+        let waiting = self.waiting.iter();
+        let waiting = waiting.map(|lane| lane.iter().map(|job| number(job.id)).collect());
+        (running, waiting.collect(), self.before_large)
     }
 }
 

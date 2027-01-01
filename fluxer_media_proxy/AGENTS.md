@@ -192,7 +192,10 @@ container's limit as upstream reads it (`process_memory_limit_bytes`).
   kind: small pictures (up to 48 MiB) always have a share and a place, the API's steps for an upload
   go before what the public asks for, and large pictures go one at a time. The rules are a plain state
   machine without a clock or a lock, and a test runs it through every order of events with a few jobs:
-  change `fork_line.rs` with that test, not in the waiting code.
+  change `fork_line.rs` with that test, not in the waiting code. `fork_admission/orders.rs` does the same
+  with the real tasks, threads and deadlines, and a model in TLA+ with the moments in between: change the
+  rules there first when a job can wait for something new, or hold something while it waits
+  (`formal/README.md`).
 - **Uploads first** goes by `Origin`, which goes with the task: `internal_requests` sets it for
   requests that have the API's key. Work that several requests share (the coalescer) is the public's.
   So is a link the API looks at, since anybody can post any number of them.
