@@ -199,6 +199,9 @@ jobs:
 
       # The native libraries upstream's rust job installs (media proxy, desktop native), copied
       # from its tests.yaml: Clippy and the Rust tests in the gate build and run against them.
+      # perl is from its voice job, which builds OpenSSL with it.
+      # libjemalloc2 is the fork's: two of its media proxy tests run with production's allocator
+      # (fluxer_media_proxy/tests/fork_job_memory.rs; tyne-chat/tyne#1509).
       # Restored here and saved straight after the build below, not at the end of the job: a cache
       # step saves only when the whole job succeeds, so a failed night left the next one to download
       # and compile FFmpeg again, and ffmpeg.org has reset that download (tyne-chat/tyne#480).
@@ -230,6 +233,7 @@ jobs:
             libde265-dev
             libfido2-dev
             libheif-dev
+            libjemalloc2
             liblcms2-dev
             libpipewire-0.3-dev
             libspa-0.2-dev
@@ -241,6 +245,7 @@ jobs:
             meson
             nasm
             ninja-build
+            perl
             pkg-config
             xz-utils
             yasm
