@@ -27,6 +27,11 @@ import {attachmentStorageKeyFromUrl} from '@pkgs/media_proxy_utils/src/Attachmen
 import * as MediaProxyUtils from '@pkgs/media_proxy_utils/src/MediaProxyUtils';
 import {ms} from 'itty-time';
 
+// Fork imports.
+
+import {forkIsUploadStep, forkRequestUploadStep} from '@app/api/infrastructure/ForkMediaProxyUploads';
+import {MediaProcessingBusyError} from '@fluxer/errors/src/domains/core/ForkMediaProcessingErrors';
+
 type MediaProxyRequestBody =
 	| MediaProxyMetadataRequest
 	| {
@@ -253,7 +258,8 @@ export class MediaService extends IMediaService {
 			return strippedObjectFromHeaders(response.headers, contentType);
 		} catch (error) {
 			Logger.error({error, bucket: source.bucket, key: source.key}, 'Failed to read media proxy strip response');
-			return null;
+			// Fork: null means that nothing strips this format.
+			throw new MediaProcessingBusyError();
 		}
 	}
 
@@ -318,7 +324,8 @@ export class MediaService extends IMediaService {
 			});
 		} catch (error) {
 			Logger.error({error}, 'Failed to read media proxy strip response');
-			return null;
+			// Fork: null means that nothing strips this format.
+			throw new MediaProcessingBusyError();
 		}
 	}
 
@@ -347,6 +354,8 @@ export class MediaService extends IMediaService {
 		body: MediaProxyRequestBody,
 		timeoutMs: number = MEDIA_PROXY_REQUEST_TIMEOUT_MS,
 	): Promise<Response | null> {
+		// Fork: an upload is not stored as it came because this failed (ForkMediaProxyUploads.ts).
+		if (forkIsUploadStep({endpoint, body, timeoutMs})) return forkRequestUploadStep({endpoint, body, timeoutMs});
 		try {
 			const url = `http://${Config.mediaProxy.host}:${Config.mediaProxy.port}${endpoint}`;
 			const response = await fetch(url, {

@@ -171,6 +171,15 @@ describe('Animated AVIF attachments become animated WebP (tyne-chat/tyne#854)', 
 		expect(await storedBytes(channelId, attachment!)).toEqual(ANIMATED_AVIF);
 	});
 
+	it('refuses the message for now when the media proxy is busy', async () => {
+		const requests = recordConversions(() => new HttpResponse('Service Unavailable', {status: 503}));
+		const {response, json} = await send('mlem.avif', ANIMATED_AVIF);
+
+		expect(response.status).toBe(503);
+		expect(json).toMatchObject({code: APIErrorCodes.MEDIA_PROCESSING_BUSY, filename: 'mlem.avif'});
+		expect(requests).toHaveLength(1);
+	});
+
 	it('sends nothing to the media proxy for a still AVIF or another image', async () => {
 		const requests = recordConversions(convertedResponse);
 		const still = await send('still.avif', STILL_AVIF);

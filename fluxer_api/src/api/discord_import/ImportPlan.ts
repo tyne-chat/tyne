@@ -90,6 +90,7 @@ import {createNewChannel, type PlanNewChannel} from '@app/api/discord_import/Imp
 import {createNewDm, markNewDmRead, type PlanNewDm} from '@app/api/discord_import/ImportNewDm';
 import {PersonaTagHolders} from '@app/api/discord_import/ImportPersonaTags';
 import {applyPictures, type PicturesResult, type PlanPicture} from '@app/api/discord_import/ImportPictures';
+import {stripExportedPicture} from '@app/api/discord_import/ImportStrip';
 import {ensureActiveGuildTainted} from '@app/api/experiment/ChannelThreadsGate';
 import {mediaProxyMetadataPolicy} from '@app/api/infrastructure/IMediaService';
 import {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
@@ -1330,7 +1331,7 @@ async function main(): Promise<void> {
 
 	const uploadAttachment = async (a: PlanAttachment): Promise<MessageAttachment> => {
 		let body: Uint8Array = readFileSync(join(exportsDir, a.path));
-		if (a.content_type.startsWith('image/')) body = (await media.stripImageMetadata(body)) ?? body;
+		if (a.content_type.startsWith('image/')) body = await stripExportedPicture(media, body, a.path);
 		const key = attachmentKey(channelId, a);
 		if (!dryRun) await deps.storageService.uploadObject({bucket: cdn, key, body, contentType: a.content_type});
 		ledger.storage_keys.push(key);
@@ -1393,7 +1394,7 @@ async function main(): Promise<void> {
 				const key = m ? ownedMediaKey(channelId, m) : null;
 				if (!m?.local || !key) continue;
 				let body: Uint8Array = readFileSync(join(exportsDir, m.local.path));
-				if ((m.content_type ?? '').startsWith('image/')) body = (await media.stripImageMetadata(body)) ?? body;
+				if ((m.content_type ?? '').startsWith('image/')) body = await stripExportedPicture(media, body, m.local.path);
 				if (!dryRun)
 					await deps.storageService.uploadObject({
 						bucket: cdn,

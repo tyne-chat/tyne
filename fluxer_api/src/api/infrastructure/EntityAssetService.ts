@@ -21,6 +21,10 @@ import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlo
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {ms} from 'itty-time';
 
+// Fork imports.
+
+import {forkImageNotStripped} from '@app/api/infrastructure/ForkImageStrip';
+
 type AssetType =
 	| 'avatar'
 	| 'banner'
@@ -234,7 +238,8 @@ export class EntityAssetService {
 					Logger.error({assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
 				}
 			} catch (error) {
-				Logger.error({error, assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
+				// Fork: upstream keeps the original (ForkImageStrip.ts).
+				throw forkImageNotStripped(error, errorPath);
 			}
 		}
 		if (uploadBuffer !== imageBuffer) {

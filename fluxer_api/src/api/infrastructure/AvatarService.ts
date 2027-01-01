@@ -15,6 +15,10 @@ import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {AVATAR_MAX_SIZE, EMOJI_MAX_SIZE, STICKER_MAX_SIZE} from '@fluxer/constants/src/LimitConstants';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 
+// Fork imports.
+
+import {forkImageNotStripped} from '@app/api/infrastructure/ForkImageStrip';
+
 type ResourceType = 'attachment' | 'avatar' | 'emoji' | 'sticker' | 'banner' | 'other';
 type LimitConfigSnapshotProvider = Pick<LimitConfigService, 'getConfigSnapshot'>;
 
@@ -42,7 +46,7 @@ export class AvatarService {
 		}
 	}
 
-	private async stripImageMetadata(buffer: Uint8Array, format: string): Promise<Uint8Array> {
+	private async stripImageMetadata(buffer: Uint8Array, format: string, errorPath = 'image'): Promise<Uint8Array> {
 		if (format.toLowerCase() === 'svg') return buffer;
 		try {
 			const stripped = await this.mediaService.stripImageMetadata(buffer);
@@ -52,8 +56,8 @@ export class AvatarService {
 			Logger.error('Failed to strip image metadata, using original buffer');
 			return buffer;
 		} catch (error) {
-			Logger.error({error}, 'Failed to strip image metadata, using original buffer');
-			return buffer;
+			// Fork: upstream keeps the original (ForkImageStrip.ts).
+			throw forkImageNotStripped(error, errorPath);
 		}
 	}
 
@@ -89,7 +93,7 @@ export class AvatarService {
 		if (bannedAvatarHashCache.isBanned(imageHashShort)) {
 			throw new ContentBlockedError();
 		}
-		const uploadBuffer = await this.stripImageMetadata(imageBuffer, metadata.format);
+		const uploadBuffer = await this.stripImageMetadata(imageBuffer, metadata.format, errorPath);
 		this.scanAndBlockBannedSha({
 			imageBuffer,
 			uploadBuffer,
