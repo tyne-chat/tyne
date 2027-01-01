@@ -16,8 +16,9 @@
  * - The original's SHA-256 is checked against the moderation hash list before it is replaced, as
  *   the pipeline checks the hash of what it stores.
  * - Longer or larger than the media proxy decodes: the message is refused
- *   (`ANIMATION_TOO_LARGE_TO_CONVERT`). Any other failure keeps the upload as it was, as when
- *   another conversion fails, and is logged.
+ *   (`ANIMATION_TOO_LARGE_TO_CONVERT`). Busy, or not there, refuses it as well, for now
+ *   (`MediaProcessingBusyError`). Any other failure keeps the upload as it was, is logged, and the
+ *   pipeline strips the AVIF (ForkAttachmentStrip.ts).
  */
 
 import fs from 'node:fs';
@@ -33,6 +34,7 @@ import type {Message} from '@app/api/models/Message';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {BadRequestError} from '@fluxer/errors/src/domains/core/BadRequestError';
+import {MediaProcessingBusyError} from '@fluxer/errors/src/domains/core/ForkMediaProcessingErrors';
 import {ms} from 'itty-time';
 import {temporaryFile} from 'tempy';
 
@@ -123,6 +125,9 @@ export async function forkConvertAnimatedAvifUpload(upload: ForkAnimatedAvifUplo
 		const outcome = await requestConversion(bucket, key, outputPath);
 		if (outcome.kind === 'too_large') {
 			throw new AnimationTooLargeToConvertError();
+		}
+		if (outcome.kind === 'failed' && (outcome.status === null || outcome.status === 503)) {
+			throw new MediaProcessingBusyError();
 		}
 		if (outcome.kind === 'failed') {
 			Logger.warn(

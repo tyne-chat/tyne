@@ -40,6 +40,12 @@ import {temporaryFile} from 'tempy';
 // Fork imports.
 
 import {forkConvertAnimatedAvifUpload} from '@app/api/channel/services/message/ForkAnimatedAvifConversion';
+import {
+	forkNameFile,
+	forkRefusesAttachment,
+	forkStripUnnamedPicture,
+	forkWithStoredFile,
+} from '@app/api/channel/services/message/ForkAttachmentStrip';
 import {forkAddAudioExtras} from '@app/api/channel/services/message/ForkAudioExtras';
 import {forkNsfwClassifierOff} from '@app/api/channel/services/message/ForkNsfwClassifier';
 import {forkNeedsSnapshotPath} from '@app/api/channel/services/message/ForkSnapshotPath';
@@ -168,7 +174,7 @@ export class AttachmentProcessingService {
 					nsfwMode: params.nsfwMode,
 					snapshotKeys: params.snapshotKeys,
 					localPaths: params.localPaths,
-				}),
+				}).catch(forkNameFile(attachment)),
 		);
 		const hasVirusDetected = results.some((result) => result.hasVirusDetected);
 		if (hasVirusDetected) {
@@ -182,13 +188,19 @@ export class AttachmentProcessingService {
 			copyResults = await mapWithConcurrency(results, ATTACHMENT_PROCESSING_CONCURRENCY, (result) =>
 				timeStep(result.timings, 'store', () =>
 					this.storeAttachmentObject(result.copyOperation, result.localSource, params.message),
-				),
+				).catch(forkNameFile(result.attachment)),
 			);
 		} catch (error) {
 			if (error instanceof ContentBlockedError) {
 				for (const result of results) {
 					this.deleteUploadObject(Config.s3.buckets.uploads, result.uploadKey);
 					this.deleteUploadObject(result.copyOperation.destinationBucket, result.copyOperation.destinationKey);
+				}
+			}
+			// Fork: the message's other files go too, and the uploads stay for the next try (ForkAttachmentStrip.ts).
+			if (forkRefusesAttachment(error)) {
+				for (const {copyOperation} of results) {
+					this.deleteUploadObject(copyOperation.destinationBucket, copyOperation.destinationKey);
 				}
 			}
 			throw error;
@@ -230,6 +242,8 @@ export class AttachmentProcessingService {
 					height: finalObject.height ?? result.attachment.height,
 				};
 			}
+			// Fork: a file that could be stripped but not read (ForkAttachmentStrip.ts).
+			if (finalObject) return forkWithStoredFile(result.attachment, finalObject);
 			return result.attachment;
 		});
 		return {attachments: processedAttachments, hasVirusDetected: false};
@@ -525,6 +539,20 @@ export class AttachmentProcessingService {
 				}
 				nsfw = metadata.nsfw;
 			}
+			// Fork: a picture that cannot be read is stripped too, whatever its name (ForkAttachmentStrip.ts).
+			if (!metadata && sniffedContentType !== null) {
+				const strippedSize = await timeStep(timings, 'strip_unnamed', () =>
+					forkStripUnnamedPicture({
+						sniffedContentType,
+						bucket: Config.s3.buckets.uploads,
+						key: sourceKey,
+						contentType,
+						mediaService: this.mediaService,
+						storageService: this.storageService,
+					}),
+				);
+				if (strippedSize !== null) size = BigInt(strippedSize);
+			}
 		}
 		const needsLocalDownload = this.virusScanService.enabled || metadata == null;
 		let sourceLocalPath: string | null = null;
@@ -803,6 +831,8 @@ export class AttachmentProcessingService {
 			if (error instanceof ExplicitContentCannotBeSentError) {
 				throw error;
 			}
+			// Fork: nor does it help to try it another way (ForkAttachmentStrip.ts).
+			if (forkRefusesAttachment(error)) throw error;
 			Logger.warn(
 				{
 					error,
@@ -942,6 +972,8 @@ export class AttachmentProcessingService {
 			if (error instanceof ExplicitContentCannotBeSentError) {
 				throw error;
 			}
+			// Fork: nobody has looked at it yet (ForkAttachmentStrip.ts).
+			if (forkRefusesAttachment(error)) throw error;
 			Logger.warn(
 				{
 					error,

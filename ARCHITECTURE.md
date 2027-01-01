@@ -320,6 +320,12 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   pictures and the steps of an upload before large ones, where upstream refuses it
   (`server/fork_memory_plan.rs`, `server/native_task_executor/fork_line.rs`,
   `media_process/fork_job_memory.rs`; `fluxer_media_proxy/AGENTS.md`; tyne-chat/tyne#885).
+- Files that cannot have their metadata removed are not sent: the API asks a busy media proxy again for
+  a while, and then refuses the message, naming the file, with `MEDIA_PROCESSING_BUSY` (send it again)
+  or `ATTACHMENT_CANNOT_BE_PROCESSED` (this file never will), where upstream stores the file as it came
+  (`fluxer_api/src/api/infrastructure/ForkMediaProxyUploads.ts`,
+  `fluxer_api/src/api/channel/services/message/ForkAttachmentStrip.ts`). Types the proxy has no stripper
+  for are stored as they came.
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,
