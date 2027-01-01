@@ -14,6 +14,9 @@ int fluxer_fork_heif_coded_items(
 
 // Items may share their bytes in a broken or malicious file, and libheif copies them for each.
 #define FORK_HEIF_MOST_COPIES 4
+// No job has reserved memory for this look at a file. The tables that fork_heif_tables.c knows are
+// far smaller than this, which is for one that it does not know.
+#define FORK_HEIF_MOST_TABLE_BYTES ((uint64_t)16 << 20)
 
 int fluxer_fork_heif_coded_items(
     const void *data, size_t length, fluxer_fork_heif_item item, void *opaque
@@ -23,6 +26,10 @@ int fluxer_fork_heif_coded_items(
     if (context == NULL) return -1;
     int result = -1;
     heif_item_id *ids = NULL;
+    struct heif_security_limits *limits = heif_context_get_security_limits(context);
+    if (limits != NULL && limits->version >= 1) {
+        limits->max_memory_block_size = FORK_HEIF_MOST_TABLE_BYTES;
+    }
     struct heif_error error = heif_context_read_from_memory_without_copy(
         context, data, length, NULL);
     int count = error.code == heif_error_Ok ? heif_context_get_number_of_items(context) : 0;

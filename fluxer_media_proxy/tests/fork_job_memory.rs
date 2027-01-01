@@ -518,6 +518,132 @@ fn a_video_whose_streams_show_late_counts_too() {
     }
 }
 
+/// The boxes with a count in them that libheif or FFmpeg's demuxer knows.
+const TABLES: [&[u8; 4]; 32] = [
+    b"stts", b"ctts", b"stsc", b"stsz", b"stz2", b"stco", b"co64", b"stss", b"stps", b"sdtp",
+    b"stsd", b"sbgp", b"sgpd", b"saiz", b"saio", b"senc", b"elst", b"trun", b"sidx", b"iloc",
+    b"iinf", b"ipma", b"iref", b"icef", b"cpat", b"cmpd", b"splz", b"snuc", b"pclr", b"cmap",
+    b"keys", b"grpl",
+];
+
+/// Where one can be. Both look for it in more places than it belongs in.
+const PARENTS: [&[&[u8; 4]]; 5] = [
+    &[],
+    &[b"moov"],
+    &[b"stbl", b"minf", b"mdia", b"trak", b"moov"],
+    &[b"traf", b"moof"],
+    &[b"iprp", b"meta"],
+];
+
+/// A table that says it is long and has nothing in it, after `before` bytes of other fields, in the
+/// boxes around it.
+fn false_table(
+    kind: &[u8; 4],
+    flags: u8,
+    before: usize,
+    count: u32,
+    parents: &[&[u8; 4]],
+) -> Vec<u8> {
+    let boxed = |kind: &[u8; 4], body: &[u8]| {
+        let size = body.len() as u32 + 8;
+        [&size.to_be_bytes()[..], kind, body].concat()
+    };
+    let zeros = [0; 16];
+    let body = [
+        &[0, 0, 0, flags],
+        &zeros[..before],
+        &count.to_be_bytes(),
+        &zeros,
+    ]
+    .concat();
+    parents.iter().fold(boxed(kind, &body), |inner, parent| {
+        let version: &[u8] = if *parent == b"meta" { &[0; 4] } else { &[] };
+        boxed(parent, &[version, &inner].concat())
+    })
+}
+
+/// A library that makes room for a table by the count in front of it does so for any small file, and
+/// while a file is only looked at, no job has reserved anything.
+#[test]
+fn a_table_that_only_says_it_is_long_takes_nothing() {
+    unsafe extern "C" {
+        fn av_log_set_level(level: libc::c_int);
+    }
+    let _guard = alone();
+    // FFmpeg has something to say about each of these thousands of files.
+    const SILENT: libc::c_int = -8;
+    unsafe { av_log_set_level(SILENT) };
+    let small = Some(64);
+    let pictures = [
+        TrialJob::Transform(options(small)),
+        TrialJob::Metadata,
+        TrialJob::Strip,
+        TrialJob::AnimatedAvif,
+    ];
+    let videos = [
+        TrialJob::Still(options(small)),
+        TrialJob::Metadata,
+        TrialJob::Strip,
+        TrialJob::Extras,
+    ];
+    let folder =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/media_process/fork_animated_avif_fixtures");
+    let picture = |name: &str| fs::read(folder.join(name)).expect("a fixture");
+    for (name, file, jobs) in [
+        ("a still", picture("still.avif"), pictures),
+        ("an animation", picture("ffmpeg_muxer.avif"), pictures),
+        ("a song", fixture("song_alac.m4a"), videos),
+    ] {
+        for kind in TABLES {
+            for parents in PARENTS {
+                for (flags, before) in [(0, 0), (0, 1), (0, 4), (0, 8), (1, 8), (1, 9)] {
+                    // Below libheif's limit for a sequence, and above every other.
+                    for count in [1 << 24, u32::MAX] {
+                        let table = false_table(kind, flags, before, count, parents);
+                        let input = [&file[..], &table].concat();
+                        let says = || {
+                            let kind = kind.escape_ascii();
+                            format!(
+                                "{name}, {kind} of {count} after {before}, in {}",
+                                parents.len()
+                            )
+                        };
+                        for job in jobs {
+                            held(&says, job, &input);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The look at a file stays small, and the job in its reservation.
+fn held(says: &impl Fn() -> String, job: TrialJob, input: &[u8]) {
+    const LOOK: usize = 8 * MIB;
+    fs::write("/proc/self/clear_refs", "5").expect("the peak can be reset");
+    let before = status_bytes("VmRSS");
+    let grown = || status_bytes("VmHWM").saturating_sub(before);
+    let estimate = job.estimate(input, &limits(), BUDGET);
+    assert!(
+        grown() <= LOOK,
+        "{}: {} MiB to look at it for {job:?}",
+        says(),
+        grown() / MIB
+    );
+    let Ok(memory) = estimate else {
+        return;
+    };
+    let reserved = job.run(input, &limits(), memory, BUDGET).reserved;
+    assert!(
+        grown() <= reserved + SLACK,
+        "{}, {job:?}: {} MiB of {} MiB",
+        says(),
+        grown() / MIB,
+        reserved / MIB
+    );
+}
+
 #[test]
 fn without_room_a_job_stops_early_and_says_what_it_needs() {
     let _guard = alone();
