@@ -325,7 +325,9 @@ start one: the API setting `TYNE_DM_THREADS`. Design: the mockups doc linked fro
   or `ATTACHMENT_CANNOT_BE_PROCESSED` (this file never will), where upstream stores the file as it came
   (`fluxer_api/src/api/infrastructure/ForkMediaProxyUploads.ts`,
   `fluxer_api/src/api/channel/services/message/ForkAttachmentStrip.ts`). Types the proxy has no stripper
-  for are stored as they came.
+  for are stored as they came. What people upload to Favorites, and entrance sounds and soundboards,
+  which upstream stores as they came, go the same way (`favorites/ForkFavoriteStrip.ts`,
+  `infrastructure/ForkSoundStrip.ts`).
 - MP3 repair: after the media proxy strips an MP3 upload's metadata, the fork clears the scale
   factors that granules without data claim, which make Chromium's MP3 decoder (Symphonia) drop the
   frame; FFmpeg decodes the result unchanged (`fluxer_media_proxy/src/media_process/fork_mp3_repair.rs`,

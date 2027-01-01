@@ -2526,6 +2526,14 @@ msgstr "{domain} isteği yönlendirdi. Tyne, /.well-known/fluxer adresinin doğr
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} daha yeni bir {productName} sürümü çalıştırıyor. {productName}'ı güncelleyin, sonra tekrar deneyin."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} Favorilere eklenemez. Tyne, fotoğraf ve videolardan konum gibi gizli bilgileri kaldırır, ancak bu dosyada bunu yapamadı. Başka bir biçime dönüştürmeyi dene."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} Favorilere eklenemez. Tyne, fotoğraf ve videolardan konum gibi gizli bilgileri kaldırır, ancak bu dosyada bunu yapamadı. PNG veya JPEG olarak yeni bir kopya kaydetmeyi dene."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "{filename} gönderilemedi. Tyne, fotoğraf ve videolardan konum gibi gizli bilgileri kaldırır, ancak bu dosyada bunu yapamadı. Başka bir biçime dönüştürmeyi dene."

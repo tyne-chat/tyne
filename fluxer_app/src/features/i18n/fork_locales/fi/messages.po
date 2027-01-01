@@ -2526,6 +2526,14 @@ msgstr "{domain} uudelleenohjasi pyynnön. Tyne tarvitsee suoran vastauksen osoi
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} käyttää uudempaa {productName}-versiota kuin tämä sovellus. Päivitä {productName} ja yritä uudelleen."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Kohdetta {filename} ei voi lisätä suosikkeihin. Tyne poistaa kuvista ja videoista piilotiedot, kuten sijainnin, eikä se onnistunut tälle tiedostolle. Kokeile muuntaa se toiseen muotoon."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Kohdetta {filename} ei voi lisätä suosikkeihin. Tyne poistaa kuvista ja videoista piilotiedot, kuten sijainnin, eikä se onnistunut tälle tiedostolle. Kokeile tallentaa uusi kopio PNG- tai JPEG-muodossa."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Tiedostoa {filename} ei voitu lähettää. Tyne poistaa kuvista ja videoista piilotiedot, kuten sijainnin, eikä se onnistunut tälle tiedostolle. Kokeile muuntaa se toiseen muotoon."

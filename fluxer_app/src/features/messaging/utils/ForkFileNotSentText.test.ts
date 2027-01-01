@@ -7,7 +7,7 @@ import {
 } from '@fluxer/errors/src/domains/core/ForkMediaProcessingErrors';
 import type {I18n} from '@lingui/core';
 import {describe, expect, it, vi} from 'vitest';
-import {forkFileNotSentText} from './ForkFileNotSentText';
+import {forkFavoriteNotAddedText, forkFileNotSentText} from './ForkFileNotSentText';
 
 vi.mock('@lingui/core/macro', () => ({msg: (descriptor: unknown) => descriptor}));
 
@@ -34,6 +34,9 @@ describe('what people read when a file stops a message', () => {
 			const text = forkFileNotSentText(i18n, answer(refused));
 			expect(text).toMatch(/^cat\.png couldn't be sent\./);
 			expect(text).toMatch(hint);
+			const favorite = forkFavoriteNotAddedText(i18n, answer(refused));
+			expect(favorite).toMatch(/^cat\.png can't be added to Favorites\./);
+			expect(favorite).toMatch(hint);
 		}
 	});
 
@@ -47,6 +50,7 @@ describe('what people read when a file stops a message', () => {
 			{body: {code: APIErrorCodes.GENERAL_ERROR, filename: 'cat.png'}},
 		]) {
 			expect(forkFileNotSentText(i18n, error)).toBeNull();
+			expect(forkFavoriteNotAddedText(i18n, error)).toBeNull();
 		}
 	});
 });

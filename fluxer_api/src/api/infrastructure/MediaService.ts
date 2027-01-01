@@ -30,6 +30,7 @@ import {ms} from 'itty-time';
 // Fork imports.
 
 import {forkIsUploadStep, forkRequestUploadStep} from '@app/api/infrastructure/ForkMediaProxyUploads';
+import {forkRequestStrippedSound} from '@app/api/infrastructure/ForkSoundStrip';
 import {MediaProcessingBusyError} from '@fluxer/errors/src/domains/core/ForkMediaProcessingErrors';
 
 type MediaProxyRequestBody =
@@ -423,5 +424,10 @@ export class MediaService extends IMediaService {
 			mediaProxyEndpoint: Config.endpoints.media,
 			signingKey: Config.mediaProxy.urlSigningKey,
 		});
+	}
+
+	// Fork: entrance sounds and soundboards (ForkSoundStrip.ts).
+	async forkStripSound(sound: Uint8Array, contentType: string): Promise<Uint8Array | null> {
+		return forkRequestStrippedSound(sound, contentType);
 	}
 }

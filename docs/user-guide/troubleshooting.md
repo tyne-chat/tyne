@@ -111,7 +111,8 @@ and desktop apps show:
 - **"photo.jpg couldn't be sent. Tyne removes hidden details…"**: Tyne takes details such as location
   out of photos, videos and songs before it sends them, and couldn't do that for this file. Sending it
   again won't help. Save a new copy of a picture as PNG or JPEG, or convert a video or song to another
-  format. Your text and your other files are still there.
+  format. Your text and your other files are still there. When you upload a file to Favorites, the same
+  message starts "photo.jpg can't be added to Favorites".
 
 Emoji, stickers, avatars and banners have their own, smaller limits; the error names the limit.
 See [Custom emoji](communities.md#custom-emoji) and [Stickers](communities.md#stickers).

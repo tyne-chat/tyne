@@ -42,6 +42,10 @@ import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+// Fork imports.
+
+import {forkToastFavoriteNotAdded} from '@app/features/favorites/commands/ForkFavoriteNotAdded';
+
 const COULD_NOT_ADD_DESCRIPTOR = msg({
 	message: "Couldn't add that to Favorites. Try again.",
 	comment: 'Toast shown when adding an image, GIF, video, sticker or link to Favorites failed.',
@@ -544,6 +548,8 @@ export async function uploadFile(
 	} catch (error) {
 		if (options.signal.aborted) return 'cancelled';
 		logger.error(`Failed to upload ${file.name} to favorites:`, error);
+		// Fork: a file that was refused over its hidden details has been explained.
+		if (forkToastFavoriteNotAdded(error)) return 'blocked';
 		switch (errorCodeOf(error)) {
 			case APIErrorCodes.FILE_SIZE_TOO_LARGE:
 				return 'too_large';

@@ -49,8 +49,8 @@ by the hash of its stripped file. For MP3 that muxer drops every tag, writes a s
 Info frame, and copies the frames byte for byte.
 
 **A file that cannot be stripped is not stored** (fork; upstream stores it as it came). `/_strip` and
-`/_ingest` tell three cases apart, and the API follows them for attachments, profile pictures,
-emoji and every other image:
+`/_ingest` tell three cases apart, and the API follows them for attachments, files put into
+Favorites, entrance sounds, soundboards, profile pictures, emoji and every other image:
 
 - 503: nobody has tried. The API asks again for about twenty seconds, then refuses the message with
   `MEDIA_PROCESSING_BUSY`.

@@ -106,6 +106,8 @@ import {temporaryFile} from 'tempy';
 // Fork imports.
 
 import {forkCopyStoredExtras, forkDeleteStoredExtras} from '@app/api/channel/services/message/ForkAudioExtras';
+import {forkStripFavoriteUpload} from '@app/api/favorites/ForkFavoriteStrip';
+import {MediaProcessingBusyError} from '@fluxer/errors/src/domains/core/ForkMediaProcessingErrors';
 
 const EVENT_BATCH = 100;
 const RESYNC_THRESHOLD = 200;
@@ -842,11 +844,15 @@ export class FavoritesService {
 			throw error;
 		}
 		if (expectedHash === null || metadata.content_hash === expectedHash) {
-			return {attachmentId, filename, key, metadata};
+			// Fork: stored without its metadata (ForkFavoriteStrip.ts).
+			const {media, storage} = this.deps;
+			const stored = await forkStripFavoriteUpload({key, filename, metadata, moderation, media, storage});
+			return {attachmentId, filename, key, metadata: stored};
 		}
 		const stripped = await this.storeStrippedMatch(key, metadata.content_type, expectedHash, moderation).catch(
 			async (error) => {
-				if (!(error instanceof ContentBlockedError)) return null;
+				// Fork: a busy media proxy says nothing about whether this is the right file.
+				if (!(error instanceof ContentBlockedError || error instanceof MediaProcessingBusyError)) return null;
 				await discard();
 				throw error;
 			},

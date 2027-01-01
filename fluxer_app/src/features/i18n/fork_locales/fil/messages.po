@@ -2526,6 +2526,14 @@ msgstr "Ini-redirect ng {domain} ang request. Kailangan ng Tyne na direktang sum
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "Mas bagong bersyon ng {productName} ang tumatakbo sa {domain} kaysa sa app na ito. I-update ang {productName}, saka subukan ulit."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Hindi maidagdag ang {filename} sa Mga favorite. Inaalis ng Tyne ang mga nakatagong detalye gaya ng lokasyon sa mga larawan at video, at hindi ito nagawa para sa file na ito. Subukan itong i-convert sa ibang format."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Hindi maidagdag ang {filename} sa Mga favorite. Inaalis ng Tyne ang mga nakatagong detalye gaya ng lokasyon sa mga larawan at video, at hindi ito nagawa para sa file na ito. Subukang mag-save ng bagong kopya bilang PNG o JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Hindi naipadala ang {filename}. Inaalis ng Tyne ang mga nakatagong detalye gaya ng lokasyon sa mga larawan at video, at hindi ito nagawa para sa file na ito. Subukan itong i-convert sa ibang format."

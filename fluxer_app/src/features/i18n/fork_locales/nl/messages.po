@@ -2526,6 +2526,14 @@ msgstr "{domain} heeft het verzoek omgeleid. Tyne heeft een direct antwoord van 
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} draait een nieuwere versie van {productName} dan deze app. Update {productName} en probeer het opnieuw."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} kan niet aan Favorieten worden toegevoegd. Tyne verwijdert verborgen gegevens, zoals de locatie, uit foto's en video's, en bij dit bestand lukte dat niet. Probeer het om te zetten naar een ander formaat."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} kan niet aan Favorieten worden toegevoegd. Tyne verwijdert verborgen gegevens, zoals de locatie, uit foto's en video's, en bij dit bestand lukte dat niet. Probeer een nieuwe kopie op te slaan als PNG of JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "{filename} kon niet worden verzonden. Tyne verwijdert verborgen gegevens, zoals de locatie, uit foto's en video's, en bij dit bestand lukte dat niet. Probeer het om te zetten naar een ander formaat."

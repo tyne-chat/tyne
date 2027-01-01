@@ -2526,6 +2526,14 @@ msgstr "{domain} a redirecționat cererea. Tyne are nevoie ca /.well-known/fluxe
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} rulează o versiune mai nouă de {productName} decât această aplicație. Actualizează {productName}, apoi încearcă din nou."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Nu se poate adăuga {filename} la Favorite. Tyne elimină din fotografii și videoclipuri detaliile ascunse, cum ar fi locația, și nu a putut face asta pentru acest fișier. Încearcă să îl convertești în alt format."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Nu se poate adăuga {filename} la Favorite. Tyne elimină din fotografii și videoclipuri detaliile ascunse, cum ar fi locația, și nu a putut face asta pentru acest fișier. Încearcă să salvezi o copie nouă ca PNG sau JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Fișierul {filename} nu a putut fi trimis. Tyne elimină din fotografii și videoclipuri detaliile ascunse, cum ar fi locația, și nu a putut face asta pentru acest fișier. Încearcă să îl convertești în alt format."

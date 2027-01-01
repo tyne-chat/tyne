@@ -274,6 +274,11 @@ export class TestMediaService extends IMediaService {
 		if (format === 'wav') return 'audio/wav';
 		return `image/${format}`;
 	}
+
+	// Fork: entrance sounds and soundboards (ForkSoundStrip.ts).
+	async forkStripSound(sound: Uint8Array): Promise<Uint8Array | null> {
+		return sound;
+	}
 }
 
 function mediaRequestName(request: MediaProxyMetadataRequest): string {

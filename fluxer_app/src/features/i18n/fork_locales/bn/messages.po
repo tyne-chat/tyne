@@ -2526,6 +2526,14 @@ msgstr "{domain} অনুরোধটি অন্য ঠিকানায় 
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain}-এ এই অ্যাপের চেয়ে {productName}-এর নতুন সংস্করণ চলছে। {productName} আপডেট করে আবার চেষ্টা করুন।"
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} ফেভারিটে যোগ করা যাবে না। Tyne ছবি ও ভিডিও থেকে লোকেশনের মতো লুকানো তথ্য সরিয়ে দেয়, কিন্তু এই ফাইলের ক্ষেত্রে তা করা যায়নি। এটিকে অন্য ফরম্যাটে রূপান্তর করে দেখুন।"
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} ফেভারিটে যোগ করা যাবে না। Tyne ছবি ও ভিডিও থেকে লোকেশনের মতো লুকানো তথ্য সরিয়ে দেয়, কিন্তু এই ফাইলের ক্ষেত্রে তা করা যায়নি। PNG বা JPEG হিসেবে একটি নতুন কপি সেভ করে দেখুন।"
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "{filename} পাঠানো যায়নি। Tyne ছবি ও ভিডিও থেকে লোকেশনের মতো লুকানো তথ্য সরিয়ে দেয়, কিন্তু এই ফাইলের ক্ষেত্রে তা করা যায়নি। এটিকে অন্য ফরম্যাটে রূপান্তর করে দেখুন।"
