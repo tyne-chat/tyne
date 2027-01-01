@@ -4,7 +4,10 @@
 //! since the peak is the process's. Linux only. Production runs under jemalloc, so measure with it:
 //!
 //! `LD_PRELOAD=libjemalloc.so.2 VIPS_CONCURRENCY=1 cargo run --release -p fluxer-media-proxy \
-//!     --example fork_native_memory -- <still|metadata|image|animated|strip> FILE [WIDTH [HEIGHT]]`
+//!     --example fork_native_memory -- JOB FILE [WIDTH [HEIGHT]]`
+//!
+//! `JOB` is one of `still`, `metadata`, `image`, `animated`, `strip`, `extras`, `duration` and
+//! `animated-avif`.
 //!
 //! Prints one JSON line: `estimate` is what the job reserves before it starts, `looked_ms` how long
 //! it took to find that out, `reserved` what it had in the end, `peak` the growth of resident memory over what the process held before the job,
@@ -43,6 +46,15 @@ fn finished(output: TrialOutput) -> Result<Vec<u8>, String> {
         TrialOutput::File(file) => {
             return std::fs::read(file.path()).map_err(|error| error.to_string());
         }
+        TrialOutput::Extras(extras) => {
+            let cover = extras.cover.map(|cover| cover.bytes);
+            return Ok([extras.waveform, cover]
+                .into_iter()
+                .flatten()
+                .flatten()
+                .collect());
+        }
+        TrialOutput::Duration(seconds) => return Ok(format!("{seconds:?}").into_bytes()),
         TrialOutput::Metadata(metadata) => metadata,
     };
     let metrics = fluxer_media_proxy::metrics::Metrics::new();
@@ -59,7 +71,7 @@ fn main() -> anyhow::Result<()> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let [job, file, sizes @ ..] = arguments.as_slice() else {
         anyhow::bail!(
-            "usage: fork_native_memory <still|metadata|image|animated|strip> FILE [WIDTH [HEIGHT]]"
+            "usage: fork_native_memory <still|metadata|image|animated|strip|extras|duration|animated-avif> FILE [WIDTH [HEIGHT]]"
         );
     };
     let size = |index: usize| sizes.get(index).and_then(|value| value.parse::<u32>().ok());
@@ -94,6 +106,9 @@ fn main() -> anyhow::Result<()> {
         "still" => TrialJob::Still(options),
         "metadata" => TrialJob::Metadata,
         "strip" => TrialJob::Strip,
+        "extras" => TrialJob::Extras,
+        "duration" => TrialJob::Duration,
+        "animated-avif" => TrialJob::AnimatedAvif,
         _ => TrialJob::Transform(options),
     };
     let looked = Instant::now();
