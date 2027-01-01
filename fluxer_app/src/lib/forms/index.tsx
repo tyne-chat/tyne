@@ -12,6 +12,10 @@ import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import type {FieldValues, Path, UseFormReturn} from 'react-hook-form';
 
+// Fork imports.
+
+import {forkFileNotSentText} from '@app/features/messaging/utils/ForkFileNotSentText';
+
 const AN_UNEXPECTED_ERROR_OCCURRED_PLEASE_TRY_AGAIN_DESCRIPTOR = msg({
 	message: 'An unexpected error occurred. Try again.',
 	comment: 'Generic error toast body asking the user to retry.',
@@ -134,6 +138,9 @@ export function handleError<T extends FieldValues>(
 }
 
 export function extractErrorMessage(i18n: I18n, error: unknown): string {
+	// Fork: an error that names the file at fault says so.
+	const forkRefusedFile = forkFileNotSentText(i18n, error);
+	if (forkRefusedFile !== null) return forkRefusedFile;
 	let errorBody: unknown;
 	if (error && typeof error === 'object' && 'body' in error) {
 		errorBody = (error as HttpError | RestResponse<unknown>).body;

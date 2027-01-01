@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Tyne के पास ऑडियो कैप्चर करने की अनुमति नहीं है।"
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Tyne अभी व्यस्त है और {filename} को तैयार नहीं कर सका। थोड़ी देर में फिर से कोशिश करें।"
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne को इस फ़ोल्डर में लिखने की अनुमति नहीं है। कोई दूसरा फ़ोल्डर चुनें या इसकी अनुमतियाँ बदलें।"
@@ -2521,6 +2525,14 @@ msgstr "{domain} ने अनुरोध को रीडायरेक्ट
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} {productName} का एक नया संस्करण चलाता है जो इस ऐप से पुराना है। {productName} को अपडेट करें, फिर पुनः प्रयास करें।"
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} को भेजा नहीं जा सका। Tyne फ़ोटो और वीडियो से लोकेशन जैसी छिपी हुई जानकारी हटा देता है, लेकिन इस फ़ाइल के साथ ऐसा नहीं हो सका। इसे किसी दूसरे फ़ॉर्मैट में बदलकर देखें।"
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} को भेजा नहीं जा सका। Tyne फ़ोटो और वीडियो से लोकेशन जैसी छिपी हुई जानकारी हटा देता है, लेकिन इस फ़ाइल के साथ ऐसा नहीं हो सका। PNG या JPEG के रूप में एक नई कॉपी सेव करके देखें।"
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"

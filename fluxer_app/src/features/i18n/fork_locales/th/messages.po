@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Tyne ไม่มีสิทธิ์บันทึกเสียง"
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Tyne กำลังยุ่งและเตรียม {filename} ไม่สำเร็จ ลองอีกครั้งในอีกสักครู่"
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne ไม่ได้รับอนุญาตให้เขียนลงโฟลเดอร์นี้ เลือกโฟลเดอร์อื่นหรือเปลี่ยนสิทธิ์ของโฟลเดอร์"
@@ -2521,6 +2525,14 @@ msgstr "{domain} เปลี่ยนเส้นทางคำขอ Tyne ต
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} ใช้ {productName} เวอร์ชันที่ใหม่กว่าแอปนี้ โปรดอัปเดต {productName} แล้วลองอีกครั้ง"
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "ส่ง {filename} ไม่สำเร็จ Tyne จะลบข้อมูลที่ซ่อนอยู่ เช่น ตำแหน่งที่ตั้ง ออกจากรูปภาพและวิดีโอ แต่ทำกับไฟล์นี้ไม่ได้ ลองแปลงเป็นรูปแบบอื่น"
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "ส่ง {filename} ไม่สำเร็จ Tyne จะลบข้อมูลที่ซ่อนอยู่ เช่น ตำแหน่งที่ตั้ง ออกจากรูปภาพและวิดีโอ แต่ทำกับไฟล์นี้ไม่ได้ ลองบันทึกสำเนาใหม่เป็น PNG หรือ JPEG"
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"

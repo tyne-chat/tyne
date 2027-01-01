@@ -8,7 +8,6 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {describeAccountTierBlock, promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import {createSystemMessage} from '@app/features/devtools/utils/CommandUtils';
-import * as DraftCommands from '@app/features/messaging/commands/DraftCommands';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {AttachmentUploadConnectivityModal} from '@app/features/messaging/components/alerts/AttachmentUploadConnectivityModal';
 import {FileSizeTooLargeModal} from '@app/features/messaging/components/alerts/FileSizeTooLargeModal';
@@ -74,6 +73,8 @@ import {reaction} from 'mobx';
 
 // Fork imports.
 
+import {forkShowFileNotSent} from '@app/features/messaging/components/alerts/ForkFileNotSentModal';
+import {forkRestoreFailedSend} from '@app/features/messaging/utils/ForkFailedSend';
 import type {MessageSubprofileResponse} from '@fluxer/schema/src/domains/persona/PersonaSchemas';
 
 const YOUR_MESSAGE_COULD_NOT_BE_DELIVERED_THIS_IS_DESCRIPTOR = msg({
@@ -1140,8 +1141,8 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			MessageCommands.deleteOptimistic(channelId, nonce);
 			return;
 		}
-		CloudUpload.restoreAttachmentsToTextarea(nonce);
-		DraftCommands.createDraft(SessionManager.currentAccountKey, channelId, messageUpload.content ?? '');
+		// Fork: as it was typed, and next to what was typed since (tyne-chat/tyne#322).
+		forkRestoreFailedSend(channelId, messageUpload);
 		if (messageUpload.messageReference) {
 			MessageCommands.startReply(
 				channelId,
@@ -1153,6 +1154,8 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 	}
 
 	private showErrorModal(error: unknown, channelId?: string, hasAttachments?: boolean): void {
+		// Fork: an error that names the file at fault says so.
+		if (forkShowFileNotSent(i18n, error, 'send')) return;
 		if (error instanceof PresignedUploadFallbackUnavailableError) {
 			ModalCommands.push(
 				modal(() => (

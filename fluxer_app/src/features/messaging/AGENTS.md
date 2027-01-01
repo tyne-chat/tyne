@@ -186,8 +186,12 @@ Callers that skip `reserveSend` (voice messages, `UploadManager`, share menus) a
   `ready`: the request goes out, but no pending row shows. A pending copy already in a window that is then
   loaded again would stay for good, so the send's answer removes it (fork, tyne-chat/tyne#1408).
 - A failed send gets `sendError` (`FAILED`); with files, `restoreFailedMessage` also puts the text
-  and files back in the composer and deletes the copy. A 429 is retried at most twice, and only if
-  the wait is 30 s or less; then a modal. Other errors show a modal or a local system message.
+  and files back in the composer and deletes the copy. They come back as they were typed, persona tag
+  included, and before what was typed or added meanwhile (`utils/ForkFailedSend.ts`, fork,
+  tyne-chat/tyne#322). When one file is the reason, the modal names it and says whether sending it
+  again can work (`utils/ForkFileNotSentText.ts`, fork; also for an edit, a post and a thread). A 429
+  is retried at most twice, and only if the wait is 30 s or less; then a modal. Other errors show a
+  modal or a local system message.
   "Retry" (`retryFailedMessage`) resends with the same nonce and persona; deleting a failed message
   is local (`deleteLocal`).
 
@@ -333,11 +337,11 @@ or rewrite upstream's code: an upstream fix there has to be carried over by hand
 - `ForkMessageOrder.test.ts` has one test for each rule of "Where a message stands", and `ForkHistoryRuns.test.ts` the
   random orders, with pages of four messages. Both use `state/__fixtures__/MessageListTestBootstrap.ts`: the real
   events, commands and store, with a server and a gateway that the test plays.
-- No unit test covers `useMessageSubmission`, the queue's failure and 429 paths, presigned
-  uploads, or `ReactionCommands`' retry and revert. End to end: `e2e/web/desktop/persona-*.spec.ts`.
+- `utils/ForkFailedSend.test.ts` sends through `useMessageSubmission` and lets the queue refuse it. No
+  other unit test covers that hook, the queue's failure and 429 paths, presigned uploads, or
+  `ReactionCommands`' retry and revert. End to end: `e2e/web/desktop/persona-*.spec.ts`.
 
 ## Known gaps
 
 - Both send paths resolve the persona before `reserveSend`, so a send the local limit refuses has
-  already recorded the persona's use and, in `last` mode, moved the selection; and a failed send with
-  files comes back without its persona tag (tyne-chat/tyne#322).
+  already recorded the persona's use and, in `last` mode, moved the selection (tyne-chat/tyne#323).
