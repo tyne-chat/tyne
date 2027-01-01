@@ -184,6 +184,10 @@ container's limit as upstream reads it (`process_memory_limit_bytes`).
 - **A job that needs more than it reserved** gets it if there is room. If not it stops, gives back what
   it has, and waits for the larger amount. Its closure runs again then, so it must not have effects
   outside itself.
+- **What a job has freed goes back to the kernel** after every 64 MiB of ended jobs
+  (`fork_job_give_back`). jemalloc would keep it for five seconds in the arena of that thread, while the
+  next job, on another thread, takes new memory: the same jobs then took up to 2,019 MiB in all, and
+  now 1,160. It costs a small picture about half a millisecond, a photo of 12 MP six.
 - **Busy is an answer of its own:** 503 `media_proxy_busy` with `Retry-After`, only for a file nobody
   has tried to work on. Whatever is wrong with the file keeps its own code. When a stored image cannot
   be transformed, upstream sends the stored file instead, and that is unchanged.
