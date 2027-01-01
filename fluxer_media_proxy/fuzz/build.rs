@@ -19,6 +19,10 @@ fn homebrew_prefix() -> PathBuf {
 }
 
 fn main() {
+    // Fork: as `fork_export_replacements` in the library's build script.
+    if cfg!(target_os = "linux") {
+        println!("cargo:rustc-link-arg=-Wl,--export-dynamic-symbol=JxlDecoderSetDecompressBoxes");
+    }
     println!("cargo:rerun-if-env-changed=HOMEBREW_PREFIX");
     if std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default() != "macos" {
         return;

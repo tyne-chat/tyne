@@ -9,6 +9,7 @@ use crate::{constants, image_transform::ImageOptions, media_limits::MediaLimits,
 
 // Fork imports.
 use super::fork_image_memory::{self, DecodeFor};
+use super::fork_image_metadata::ask_to_look;
 use super::fork_job_memory::{AvWork, JobMemory, av_job_cost};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -28,6 +29,8 @@ pub fn image_transform_cost(
     media_limits: &MediaLimits,
 ) -> Result<NativeCost, MediaError> {
     ensure_vips_init()?;
+    // Fork: this looks at the image, and has no memory for it yet.
+    ask_to_look(input)?;
     let sniffed = mime::sniff(input);
     let sniffed_mime = sniffed.mime;
     let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
@@ -162,6 +165,8 @@ pub fn metadata_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeC
     match mime::category(sniffed_mime) {
         Some(mime::Category::Image) => {
             ensure_vips_init()?;
+            // Fork: as in `image_transform_cost`.
+            ask_to_look(input)?;
             let dims = cost_image_dims(media_limits, input, sniffed_mime)?;
             // Fork: measured by format, as in `image_transform_cost`.
             Ok(NativeCost::Bytes(

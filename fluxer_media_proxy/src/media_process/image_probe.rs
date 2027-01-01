@@ -28,6 +28,9 @@ fn probe_header(
     media_limits: &MediaLimits,
     input: &[u8],
 ) -> Result<Option<ImageDimensions>, MediaError> {
+    // Fork: a library could be busy with them for minutes, or fill the memory with them.
+    super::fork_part_count::refuse_endless_parts(input, media_limits)?;
+    super::fork_image_metadata::refuse_endless_metadata(input)?;
     let mut width = 0;
     let mut height = 0;
     let mut pages = 0;

@@ -104,8 +104,8 @@ impl NativeTaskExecutor {
     ) -> anyhow::Result<T>
     where
         T: Send + 'static,
-        C: FnOnce() -> anyhow::Result<NativeCost> + Send + 'static,
-        // Fork: a job that needs more memory than there is right now starts again.
+        // Fork: a job that has to wait for its turn, or for memory, starts again.
+        C: Fn() -> anyhow::Result<NativeCost> + Send + 'static,
         F: Fn() -> anyhow::Result<T> + Send + Sync + 'static,
     {
         let admission = match self.native_transforms.try_admit() {

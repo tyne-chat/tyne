@@ -29,4 +29,10 @@ ffmpeg -v error -y -f lavfi -i color=c=gray:s=4032x3024 -frames:v 1 -pix_fmt rgb
 heif-enc -q 40 /tmp/p.png -o heic_420.heic >/dev/null 2>&1
 heif-enc -q 40 -b 10 -p chroma=444 /tmp/p16.png -o heic_444_10.heic >/dev/null 2>&1
 heif-enc -A -q 40 -b 12 -p chroma=444 /tmp/p16.png -o avif_444_12.avif >/dev/null 2>&1
+# a small picture with 250 MB of compressed metadata
+box() { printf "%08x" $(($(stat -c %s "$2") + 8)) | sed 's/../\\x&/g' | xargs -0 printf "%b"; printf %s "$1"; cat "$2"; }
+ffmpeg -v error -y -f lavfi -i color=c=gray:s=64x48 -frames:v 1 /tmp/s.png
+cjxl /tmp/s.png /tmp/s.jxl --container=0 >/dev/null 2>&1
+(printf Exif; head -c 250000000 /dev/zero | brotli -q 5 -c) > /tmp/exif.br
+(printf '\0\0\0\x0cJXL \r\n\x87\n\0\0\0\x14ftypjxl \0\0\0\0jxl '; box brob /tmp/exif.br; box jxlc /tmp/s.jxl) > jxl_compressed.jxl
 ls -l
