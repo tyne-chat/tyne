@@ -400,6 +400,35 @@ mod tests {
         None
     }
 
+    /// A WAV as Matroska, which like WebM and Ogg numbers its files and tracks at random.
+    #[test]
+    fn stripping_the_same_file_twice_gives_the_same_bytes() {
+        let input = wav(&tone(), &[]);
+        let dir = tempfile::tempdir().expect("temp dir");
+        let strip = |name: &str| {
+            let output = dir.path().join(name);
+            let path = CString::new(output.as_os_str().as_bytes()).expect("a path");
+            let rc = unsafe {
+                native::fluxer_av_strip_metadata(
+                    input.as_ptr().cast(),
+                    input.len(),
+                    c"wav".as_ptr(),
+                    c"matroska".as_ptr(),
+                    0,
+                    path.as_ptr(),
+                    native_optional_deadline(None),
+                    decline_cover,
+                    std::ptr::null_mut(),
+                )
+            };
+            assert!(NativeStatus::from_code(rc) == NativeStatus::Ok);
+            std::fs::read(&output).expect("output written")
+        };
+        let first = strip("first.mkv");
+        assert!(first.len() > pcm16(&tone()).len());
+        assert!(first == strip("second.mkv"), "the two differ");
+    }
+
     #[test]
     fn a_wav_with_a_cover_strips_without_it_where_upstreams_strip_fails() {
         let samples = tone();

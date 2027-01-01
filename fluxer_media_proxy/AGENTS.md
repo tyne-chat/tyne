@@ -44,7 +44,8 @@ in the `cdn` bucket, and records its SHA-256 (`content_hash`) and size on the at
 through a format-specific stripper in `src/media_process/strip/` (other formats are re-encoded).
 Audio and video are remuxed by
 FFmpeg (`av_strip.c`): packets are copied, never re-encoded, into the muxer that `av_container`
-picks from the content type. For MP3 that muxer drops every tag, writes a small ID3v2 tag and an
+picks from the content type. The same file gives the same bytes each time (fork): a favorite is found
+by the hash of its stripped file. For MP3 that muxer drops every tag, writes a small ID3v2 tag and an
 Info frame, and copies the frames byte for byte.
 
 **A file that cannot be stripped is not stored** (fork; upstream stores it as it came). `/_strip` and
