@@ -12,7 +12,8 @@ tried" or "says Veil's guide". Whether Veil is the right tool is in
 - **Our models:** the history of a channel, without holes, in the web app (`fluxer_app/formal/history/`: 20 steps, 672
   conditions) and in the phone app (`fluxer_app/formal/phone-history/`: 29 steps, 1,440 conditions); and that the
   phone's chat comes to rest, for any number of loads (`fluxer_app/formal/phone-rest/`: 31 steps, 736 conditions, and a
-  proof of "in the end").
+  proof of "in the end"). A small one is about secrecy, with two servers in one model (`fluxer_api/formal/secrecy/`: 11
+  steps, 60 conditions).
 - **Version:** v4.36.0 of December 2026, on Lean 4.36.0. Veil changes every week, so a trap may be gone in the next
   one, and names that we use of its inner parts may be too. Each model pins its versions.
 - **Veil's own guides** are good, and come with it: `docs/DSL-Reference.md` for the language, and one each for the

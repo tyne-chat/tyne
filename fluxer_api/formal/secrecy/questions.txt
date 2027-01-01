@@ -1,0 +1,21 @@
+# What `run.sh questions` asks the model, one question a line: its name, the expected answer, how many messages, channels,
+# texts and requests there are, the rule that is switched off, and the longest run to try if not all.
+#
+# Without a rule the theorem that is named must break. Two rules are a second line behind another one, so that nothing
+# breaks without them alone: `asksAccess` behind `checksLast`, and `listsFiltered` behind `pointerFollows`. Without
+# `editsFiltered` both theorems break after three steps, and the search tells of this one. `reached` must fail: it shows that
+# the search gets to Bob asking for a channel whose past is hidden from him, and differs.
+# reached: ¬ (there left M ∧ ¬ there right M ∧ view (place M) ∧ ¬ readable M ∧ waiting R (place M))
+one-channel         pass        2 1 2 1 -              -
+two-channels        pass        2 2 2 1 -              -
+no-liveFiltered     same_words  2 1 2 1 liveFiltered   -
+no-editsFiltered    same_ids    2 1 2 1 editsFiltered  -
+no-bulkFiltered     same_ids    2 1 2 1 bulkFiltered   -
+no-hidesQuoted      same_words  2 1 2 1 hidesQuoted    -
+no-asksAccess       pass        2 1 2 1 asksAccess     -
+no-checksLast       same_words  2 1 2 1 checksLast     -
+no-forwardChecks    same_words  2 1 2 1 forwardChecks  -
+no-probeFiltered    same_ids    2 1 2 1 probeFiltered  -
+no-listsFiltered    pass        2 1 2 1 listsFiltered  -
+no-pointerFollows   same_ids    2 1 2 1 pointerFollows -
+reached             reached     2 1 2 1 -              -

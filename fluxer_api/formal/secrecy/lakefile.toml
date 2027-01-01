@@ -1,0 +1,10 @@
+name = "secrecy"
+defaultTargets = ["Secrecy"]
+
+[[require]]
+name = "veil"
+git = "https://github.com/verse-lab/veil.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Secrecy"
