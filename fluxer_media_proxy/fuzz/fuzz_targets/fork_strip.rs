@@ -28,26 +28,29 @@ fuzz_target!(|data: &[u8]| -> Corpus {
         return Corpus::Reject;
     }
     let limits = MediaLimits::default_from_config();
-    let input = with_metadata(content_type, input).unwrap_or_else(|| input.to_vec());
+    let input = match with_metadata(content_type, input) {
+        // In the picture itself it would be no metadata.
+        Some(_) if holds_secret(input) => return Corpus::Reject,
+        Some(input) => input,
+        // A HEIF or TIFF, for which the files to start from have it, or a file that ends too early.
+        None => input.to_vec(),
+    };
     let Ok(cost) = media_process::fork_strip_cost(&input, &limits) else {
         return Corpus::Keep;
     };
-    if cost.fork_job(usize::MAX).total() > MOST_PIXELS * 4 {
+    if cost.fork_job(usize::MAX).reserved > MOST_PIXELS * 4 {
         return Corpus::Keep;
     }
-    let Ok(stripped) = media_process::strip_image_metadata(&input, &limits, None) else {
+    let Ok(stripped) = media_process::fork_strip_image(&input, &limits, None) else {
         return Corpus::Keep;
     };
     assert!(
-        !stripped
-            .bytes
-            .windows(SECRET.len())
-            .any(|window| window == SECRET),
+        !holds_secret(&stripped.bytes),
         "{content_type}: the metadata is still there"
     );
     // These are encoded again, or their parts keep places that only the first strip can fill.
     if !matches!(content_type, "image/jpeg" | "image/tiff") {
-        let again = media_process::strip_image_metadata(&stripped.bytes, &limits, None)
+        let again = media_process::fork_strip_image(&stripped.bytes, &limits, None)
             .unwrap_or_else(|error| panic!("{content_type}: its own copy fails: {error:?}"));
         assert!(
             again.bytes == stripped.bytes,
@@ -60,6 +63,27 @@ fuzz_target!(|data: &[u8]| -> Corpus {
 fuzz_mutator!(|data: &mut [u8], size: usize, max_size: usize, seed: u32| {
     media::mutate(data, size, max_size, seed)
 });
+
+/// The bytes are changed before they are compared: libFuzzer puts what it sees compared into its
+/// files, anywhere.
+fn holds_secret(bytes: &[u8]) -> bool {
+    const MASK: u8 = 0xA5;
+    const MASKED: [u8; SECRET.len()] = {
+        let mut masked = [0; SECRET.len()];
+        let mut index = 0;
+        while index < masked.len() {
+            masked[index] = SECRET[index] ^ MASK;
+            index += 1;
+        }
+        masked
+    };
+    bytes.windows(SECRET.len()).any(|window| {
+        window
+            .iter()
+            .zip(MASKED)
+            .all(|(byte, masked)| byte ^ MASK == masked)
+    })
+}
 
 /// The file with a secret where programs put such things, early enough that no damage hides it.
 fn with_metadata(content_type: &str, input: &[u8]) -> Option<Vec<u8>> {
@@ -122,6 +146,15 @@ fn with_metadata(content_type: &str, input: &[u8]) -> Option<Vec<u8>> {
             let length = u32::try_from(output.len() - 8).ok()?;
             output[4..8].copy_from_slice(&length.to_le_bytes());
             Some(output)
+        }
+        // Nothing but the picture.
+        "image/jxl" if input.starts_with(b"\xFF\x0A") => Some(input.to_vec()),
+        "image/jxl" => {
+            // After the signature and the type of the file, which come first.
+            let kind = u32::from_be_bytes(*input.get(12..)?.first_chunk()?) as usize;
+            let (start, rest) = input.split_at_checked(kind.saturating_add(12))?;
+            let length = u32::try_from(SECRET.len() + 8).ok()?;
+            Some([start, &length.to_be_bytes(), b"Exif", SECRET, rest].concat())
         }
         _ => None,
     }

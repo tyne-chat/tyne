@@ -182,13 +182,7 @@ pub fn metadata_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeC
     }
 }
 
-/// Fork: what stripping an image needs (fork_image_memory.rs).
-pub fn fork_strip_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeCost, MediaError> {
-    ensure_vips_init()?;
-    fork_strip_bytes(input, media_limits).map(NativeCost::Bytes)
-}
-
-/// Fork: the same in one sum, for the cover of a song that is being stripped.
+/// Fork: what stripping the cover of a song needs (fork_image_memory.rs).
 pub(super) fn fork_strip_bytes(
     input: &[u8],
     media_limits: &MediaLimits,

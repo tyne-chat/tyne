@@ -8,8 +8,8 @@
 use super::{
     AvWork, JobMemory, JobMemoryRefused, MediaError, MediaLimits, MetadataOptions,
     VideoThumbnailOptions, av_container, av_job_cost, extract_video_thumbnail_with_options,
-    fork_strip_cost, image_transform_cost, metadata::PreparedMetadata, metadata_cost,
-    prepare_metadata, run_within, strip_av_metadata, strip_image_metadata, transform_image,
+    fork_strip_cost, fork_strip_image, image_transform_cost, metadata::PreparedMetadata,
+    metadata_cost, prepare_metadata, run_within, strip_av_metadata, transform_image,
 };
 use crate::{
     byte_budget::ByteBudget, image_transform::ImageOptions, metrics::transform::TransformMetrics,
@@ -117,7 +117,7 @@ impl TrialJob {
                     strip_av_metadata(input, container, output.path(), limits, None)
                         .map(|()| TrialOutput::File(output))
                 }
-                None => strip_image_metadata(input, limits, None)
+                None => fork_strip_image(input, limits, None)
                     .map(|stripped| TrialOutput::Bytes(stripped.bytes)),
             },
         }

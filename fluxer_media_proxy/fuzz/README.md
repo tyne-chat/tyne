@@ -43,5 +43,5 @@ Every fix gets a unit test with the smallest input that shows it, since the corp
 - Inputs stay below 64 KiB. Large files are covered by `tests/fork_job_memory.rs`.
 - SVGs are drawn in a process of their own (`src/native_shim/fork_svg.c`), whose memory is limited by
   the kernel; `fork_job_memory` leaves them out.
-- `fork_strip` looks for the metadata it added, in the places programs use: Exif in JPEG, text in PNG,
-  a comment in GIF, XMP in WebP.
+- `fork_strip` looks for the metadata it added, in the places programs use: Exif in JPEG and JPEG XL,
+  text in PNG, a comment in GIF, XMP in WebP. For HEIF, AVIF and TIFF it is that of the fixtures.

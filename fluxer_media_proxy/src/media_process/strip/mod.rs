@@ -107,6 +107,8 @@ pub fn strip_image_metadata(
         "image/jxl" => jxl::strip_boxes(input)?,
         _ => reencode_tiff(input, media_limits, deadline_ms)?,
     };
+    // Fork: metadata in boxes that are not looked at above.
+    let bytes = fork_box_rest::without_rest(sniffed, input, bytes)?;
     Ok(StrippedImage {
         bytes,
         content_type: sniffed,
@@ -114,6 +116,12 @@ pub fn strip_image_metadata(
         height: dims.height,
     })
 }
+
+// Fork: files that upstream does not strip, and what it leaves in some.
+mod fork_box_rest;
+mod fork_undecoded;
+
+pub use fork_undecoded::{fork_strip_cost, fork_strip_image};
 
 /// Fork: how an image is turned, for the estimate of its strip (fork_image_memory.rs).
 pub(super) fn fork_orientation(image: &native::VipsImageHandle<'_>) -> i32 {
