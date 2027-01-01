@@ -22,6 +22,7 @@ container's memory, in which work waits for its turn instead of being refused (t
 | Internal handlers | `src/server/routes/internal.rs`; the fork's tests of them in `fork_internal_tests.rs` |
 | Loading an input (stored object, external URL, request body) | `src/server/media_operations/input.rs` (the fork's `external_input_limit`) |
 | Stripping metadata from uploads | `src/server/media_operations/strip.rs` → `src/media_process/strip/` |
+| Images too large to decode, and what upstream's strippers leave (fork) | `src/media_process/strip/fork_undecoded.rs`, `fork_box_rest.rs`; which failure is which: `src/server/media_operations/fork_busy.rs` |
 | Audio and video remux (strip), audio duration | `src/media_process/strip/av.rs` → `src/native_shim/av_strip.c` |
 | MP3 repair (fork) | `src/media_process/fork_mp3_repair.rs`; backfill tool `examples/fork_mp3_repair.rs` |
 | Native C code and what it links | `src/native_shim/`, listed in `build.rs`; FFmpeg and the libraries built from source by `tools/install-native-deps.sh` |
@@ -33,7 +34,7 @@ container's memory, in which work waits for its turn instead of being refused (t
 | Renditions of assets kept on disk (fork) | `src/fork_rendition_store.rs`, two statements in `TransformCache::get_or_run` (`src/transform_cache.rs`); the folder's owner is set by one statement in the `Dockerfile` |
 | What a native job may use (fork) | estimates: `src/media_process/fork_job_memory.rs` (video, audio), `fork_image_memory.rs` with `fork_heif_coding.rs` (images), `fork_container_tables.rs` (MP4 tables); held to in `src/native_shim/fork_job_memory.c`, SVG in `fork_svg.c`; measured with `examples/fork_native_memory.rs`, tested by `tests/fork_job_memory.rs` and `fuzz/` |
 | What the whole proxy may use, and who waits (fork) | the shares: `src/server/fork_memory_plan.rs`; whose turn it is: `src/server/native_task_executor/fork_line.rs` (the rules) and `fork_admission.rs` (the waiting); files, and requests with a file in them: `src/server/fork_inputs.rs`; large files on disk: `src/fork_disk_input.rs`, `src/server/external/fork_disk.rs`; whose request it is: `src/server/fork_origin.rs`; "busy": `src/server/media_operations/fork_busy.rs` |
-| The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts` |
+| The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts`; the fork's `ForkMediaProxyUploads.ts` and `ForkImageStrip.ts` next to the first, `ForkAttachmentStrip.ts` next to the second |
 | Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, used in place of upstream's `bot_user_agent()` by `src/http_client/mod.rs` and `src/nsfw.rs` (tyne-chat/tyne#1038) |
 
 ## Uploads go through `/_strip`
@@ -45,6 +46,26 @@ Audio and video are remuxed by
 FFmpeg (`av_strip.c`): packets are copied, never re-encoded, into the muxer that `av_container`
 picks from the content type. For MP3 that muxer drops every tag, writes a small ID3v2 tag and an
 Info frame, and copies the frames byte for byte.
+
+**A file that cannot be stripped is not stored** (fork; upstream stores it as it came). `/_strip` and
+`/_ingest` tell three cases apart, and the API follows them for attachments, profile pictures,
+emoji and every other image:
+
+- 503: nobody has tried. The API asks again for about twenty seconds, then refuses the message with
+  `MEDIA_PROCESSING_BUSY`.
+- 415 `strip_unsupported_type`: nothing strips this format, which is SVG and BMP. Stored as it is, and
+  `/_ingest` says so (`x-fluxer-ingest-stripped: 0`). Give a new format a stripper, or it fails.
+- Anything else: the file is the reason, and the API refuses the message with
+  `ATTACHMENT_CANNOT_BE_PROCESSED`.
+
+So that few files fail, `fork_strip_image` strips without decoding what the proxy cannot decode, such
+as a picture above the pixel limit: it is sent without a preview. Only TIFF always needs the decoder.
+A JPEG that has to be turned keeps one Exif value then, which way up it is. A PNG or JPEG XL that is
+damaged is refused, since a part with a wrong length would take the rest along. For HEIF, AVIF and
+JPEG XL, `fork_box_rest.rs` takes out the boxes that upstream's strippers do not look at, by a list
+of those that an image is made of. It also refuses a HEIF in which emptying an item would overwrite
+the start of a box, and one with so many items that upstream's stripper would need more memory than
+the job has.
 
 ## The stored image: `?original=true`
 
@@ -178,7 +199,8 @@ place and renames the file to `.webp`; everything after that sees an ordinary an
   from the container and refuses before decoding when it is over.
 - **Encoding:** WebP quality 85 (`ImageQuality::High`), the source's frame timing, frames that store
   only what changed. Nothing of the source but pixels and timing is kept.
-- Any other failure (400, 503, 504) leaves the upload as it was, as when stripping fails.
+- Busy (503) refuses the message for now. Any other failure leaves the upload as it was, and it is
+  stripped as an AVIF, or refused.
 
 ## The MP3 repair
 
