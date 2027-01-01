@@ -56,3 +56,5 @@ pkg-config = "0.3.34"
 
 [dev-dependencies]
 tower = {version = "0.5.3", features = ["util"]}
+# Fork: a clock that tests can set (server/native_task_executor/fork_admission/orders.rs).
+tokio = {version = "1.54.1", features = ["test-util"]}
