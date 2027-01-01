@@ -179,6 +179,10 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 
+// Fork imports.
+
+import {ForkOwnCameraMinimize} from '@app/features/voice/components/ForkOwnCameraControls';
+
 const SCREEN_SHARE_SOURCE = VoiceTrackSource.ScreenShare as Track.Source;
 
 function getVoiceMediaGraphSnapshotForTile() {
@@ -1266,6 +1270,10 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 							/>
 						</div>
 					)}
+					<ForkOwnCameraMinimize
+						isOwnCamera={isCameraTile && isOwnContent && !isInsideTilePopout && !isFocusedPlaceholderTile}
+						data-flx="voice.voice-participant-tile.voice-participant-tile-inner.fork-own-camera-minimize"
+					/>
 					{showTileControlPill && (
 						<div
 							className={clsx(

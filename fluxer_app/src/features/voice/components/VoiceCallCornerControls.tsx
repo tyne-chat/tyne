@@ -8,6 +8,10 @@ import {ArrowSquareOutIcon} from '@phosphor-icons/react';
 import type React from 'react';
 import {forwardRef, useMemo} from 'react';
 
+// Fork imports.
+
+import {ForkOwnCameraRestore} from '@app/features/voice/components/ForkOwnCameraControls';
+
 const POP_OUT_CALL_DESCRIPTOR = msg({
 	message: 'Pop out call',
 	comment: 'Tooltip / aria label on the voice call footer button that opens the call in a separate window.',
@@ -75,6 +79,7 @@ export const VoiceCallCornerControls: React.FC<VoiceCallCornerControlsProps> = (
 					data-flx="voice.voice-call-corner-controls.channel-header-icon.toggle-fullscreen"
 				/>
 			)}
+			<ForkOwnCameraRestore data-flx="voice.voice-call-corner-controls.fork-own-camera-restore" />
 		</div>
 	);
 };

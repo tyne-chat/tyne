@@ -1017,6 +1017,10 @@ msgstr "Mjetet e mesazheve"
 msgid "Messages members can post by typing /name."
 msgstr "Mesazhe që anëtarët mund t’i postojnë duke shkruar /name."
 
+#. Tooltip / aria label on the button on your own picture in a call. It shrinks the picture into the corner.
+msgid "Minimize my own camera"
+msgstr "Minimizo kamerën time"
+
 #. Link in Windows' SmartScreen warning: use Windows' own wording in this language.
 msgid "More info"
 msgstr "Më shumë informacion"
@@ -1274,6 +1278,10 @@ msgstr "Emra të tjerë për ta gjetur këtë personë"
 #. Link from the Tyne app download button to the downloads for every platform.
 msgid "Other platforms"
 msgstr "Platforma të tjera"
+
+#. Second line of the tooltip on the buttons that minimize your own camera picture and bring it back.
+msgid "Others can still see you"
+msgstr "Të tjerët mund të të shohin ende"
 
 #. Shown above one’s own Personas list: how many of one’s personas others can see there.
 msgid "Others see {count, plural, one {# public persona} other {# public personas}}."

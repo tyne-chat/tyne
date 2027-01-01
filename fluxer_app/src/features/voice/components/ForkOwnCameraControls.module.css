@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Fork: minimizing one's own picture in a call (tyne-chat/tyne#1398). */
+
+/* It looks and fades like the other controls on a tile (.tileControlPill), at the other end of the same edge. */
+.minimize.minimize {
+	inset-inline: auto 0.375rem;
+	align-items: center;
+	justify-content: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: 0;
+	cursor: pointer;
+	overflow: visible;
+}
+
+.minimize::after {
+	content: '';
+	position: absolute;
+	inset: -0.5rem;
+}
+
+.minimize:hover {
+	background: #2a2a2d;
+}
+
+.minimizeIcon {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* The corner's other buttons fade with the call's controls. This one stays, as it is the way back. */
+[data-voice-call-corner]:has(> .restore) {
+	opacity: 1;
+	pointer-events: none;
+}
+
+[data-voice-call-corner]:has(> .restore) > * {
+	opacity: var(--voice-hud-opacity, 1);
+	pointer-events: var(--voice-hud-pointer-events, auto);
+	transition: opacity var(--voice-hud-transition-duration, 220ms) var(--voice-hud-transition-easing, ease);
+}
+
+[data-voice-call-corner] > .restore.restore {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border-radius: 0.625rem;
+	background: #1c1c1e;
+	box-shadow: 0 0 0 0.0625rem rgb(255 255 255 / 0.25);
+	overflow: hidden;
+	opacity: 1;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+/* Cropped to the square. In the call it showed the whole picture with bars until this selector was made stronger. */
+[data-voice-call-corner] > .restore > .picture.picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.mirrored {
+	transform: scaleX(-1);
+}
+
+.expand {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgb(0 0 0 / 0.5);
+	color: #fff;
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+
+.restore:hover > .expand,
+.restore:focus-visible > .expand {
+	opacity: 1;
+}
+
+.expandIcon {
+	width: 1.125rem;
+	height: 1.125rem;
+}
