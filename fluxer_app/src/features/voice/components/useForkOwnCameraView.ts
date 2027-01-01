@@ -22,7 +22,7 @@ interface UseForkOwnCameraViewArgs {
 	readonly isStage: boolean;
 }
 
-/** Whether one's own camera is on, or about to be: while it is off there is no picture to hide. */
+/** Whether one's own camera is on, or about to be. While it is off, one's own picture is the profile picture. */
 export function isForkOwnCameraOn(): boolean {
 	return LocalVoiceState.getSelfVideo() || OwnCameraHandoff.displayTrack !== null;
 }
@@ -34,7 +34,7 @@ export function canForkOwnCameraLeave(): boolean {
 	return viewsOwnTileCanLeave.size > 0;
 }
 
-/** One's own picture, for the corner button. Null until the camera has started. */
+/** One's own picture, for the corner button. Null while the camera is off, and until it has started. */
 export function forkOwnCameraTrack(): Track | null {
 	for (const track of viewsOwnTileCanLeave.values()) if (track) return track;
 	return OwnCameraHandoff.displayTrack;
@@ -49,7 +49,7 @@ export function useForkOwnCameraView({
 	localConnectionId,
 	isStage,
 }: UseForkOwnCameraViewArgs): ForkOwnCameraView<TrackReferenceOrPlaceholder, VoiceStageEntry> {
-	const ownCameraHidden = !isStage && !VoiceSettings.showMyOwnCamera && isForkOwnCameraOn();
+	const ownCameraHidden = !isStage && !VoiceSettings.showMyOwnCamera;
 	const view = useMemo(
 		() =>
 			selectForkOwnCameraView({

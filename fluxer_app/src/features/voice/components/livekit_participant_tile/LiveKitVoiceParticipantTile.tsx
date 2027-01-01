@@ -182,6 +182,7 @@ import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'rea
 // Fork imports.
 
 import {ForkOwnCameraMinimize} from '@app/features/voice/components/ForkOwnCameraControls';
+import {isForkOwnCameraOn} from '@app/features/voice/components/useForkOwnCameraView';
 
 const SCREEN_SHARE_SOURCE = VoiceTrackSource.ScreenShare as Track.Source;
 
@@ -352,7 +353,8 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const isOwnCameraHidden = isOwnCameraFeedHidden({
 		isOwnContent,
 		isScreenShare,
-		showMyOwnCamera: VoiceSettings.showMyOwnCamera,
+		// Fork: with the camera off there is nothing to hide (tyne-chat/tyne#1398).
+		showMyOwnCamera: VoiceSettings.showMyOwnCamera || !isForkOwnCameraOn(),
 	});
 	const callId = MediaEngine.connectionId ?? '';
 	const streamKey = useMemo(() => getStreamKey(guildId, channelId, connectionId), [guildId, channelId, connectionId]);
