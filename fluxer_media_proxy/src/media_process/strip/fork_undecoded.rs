@@ -14,6 +14,7 @@ use crate::{
     media_process::{
         MediaError, NativeCost, PNG_SIGNATURE,
         fork_image_memory::{IMAGE_FIXED_BYTES, strip_bytes},
+        fork_image_metadata::{ask_to_look, kept_bytes},
         image_probe::probe_image_dims,
         native_runtime::ensure_vips_init,
     },
@@ -50,7 +51,12 @@ pub fn fork_strip_image(
 /// What `fork_strip_image` needs besides the file.
 pub fn fork_strip_cost(input: &[u8], media_limits: &MediaLimits) -> Result<NativeCost, MediaError> {
     ensure_vips_init()?;
-    let copies = input.len().saturating_mul(2);
+    // Without decoding. It was tried, and that keeps what a library has read by then.
+    let copies = input
+        .len()
+        .saturating_mul(2)
+        .saturating_add(kept_bytes(input));
+    ask_to_look(input)?;
     let needed = needed_to_strip_as_upstream(input, media_limits).unwrap_or(copies);
     Ok(NativeCost::Bytes(IMAGE_FIXED_BYTES.saturating_add(needed)))
 }

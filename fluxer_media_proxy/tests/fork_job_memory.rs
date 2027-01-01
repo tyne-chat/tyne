@@ -165,6 +165,89 @@ fn photos_stay_within_what_they_reserve() {
     }
 }
 
+/// A picture of one pixel with this as its IPTC data, which a TIFF keeps in most copies.
+fn tiff_with(metadata: &[u8]) -> Vec<u8> {
+    const BYTE: u16 = 1;
+    const SHORT: u16 = 3;
+    let pixel = 8 + metadata.len() as u32;
+    let entries = [
+        (256, SHORT, 1, 1),
+        (257, SHORT, 1, 1),
+        (258, SHORT, 1, 8),
+        (259, SHORT, 1, 1),
+        (262, SHORT, 1, 1),
+        (273, SHORT + 1, 1, pixel),
+        (277, SHORT, 1, 1),
+        (279, SHORT, 1, 1),
+        (33723, BYTE, metadata.len() as u32, 8),
+    ];
+    let mut tiff = b"II*\0".to_vec();
+    tiff.extend((pixel + 2).to_le_bytes());
+    tiff.extend(metadata);
+    tiff.extend([128, 0]);
+    tiff.extend((entries.len() as u16).to_le_bytes());
+    for (tag, kind, count, value) in entries {
+        tiff.extend(u16::to_le_bytes(tag));
+        tiff.extend(kind.to_le_bytes());
+        tiff.extend(u32::to_le_bytes(count));
+        tiff.extend(u32::to_le_bytes(value));
+    }
+    tiff.extend([0; 4]);
+    tiff
+}
+
+fn jpeg_with(jpeg: &[u8], metadata: &[u8]) -> Vec<u8> {
+    let mut output = jpeg[..2].to_vec();
+    for part in metadata.chunks(65_000) {
+        output.extend([0xFF, 0xE1]);
+        output.extend((part.len() as u16 + 31).to_be_bytes());
+        output.extend(b"http://ns.adobe.com/xap/1.0/\0");
+        output.extend(part);
+    }
+    output.extend(&jpeg[2..]);
+    output
+}
+
+#[test]
+fn metadata_counts_too() {
+    let _guard = alone();
+    let jobs = [
+        TrialJob::Transform(options(Some(240))),
+        TrialJob::Metadata,
+        TrialJob::Strip,
+    ];
+    let made = ImageOptions {
+        format: OutputFormat::JPEG,
+        ..options(None)
+    };
+    let drawing = drawing(400, 300, "");
+    let jpeg = assert_fits("a drawing", TrialJob::Transform(made), &drawing);
+    // The size of it is not in the file, and nothing decompresses it: that would fail these.
+    let compressed = fixture("jxl_compressed.jxl");
+    for job in jobs {
+        assert_fits("compressed", job, &compressed);
+    }
+    let metadata = vec![b'x'; 20 * MIB];
+    for (name, input) in [
+        ("jpeg", jpeg_with(&jpeg, &metadata)),
+        ("tiff", tiff_with(&metadata)),
+    ] {
+        for job in jobs {
+            assert_fits(name, job, &input);
+        }
+    }
+
+    // With more, a picture is not even opened. It can still be sent, where that takes no decoder.
+    let input = jpeg_with(&jpeg, &metadata.repeat(2));
+    for job in &jobs[..2] {
+        assert!(matches!(
+            job.estimate(&input, &limits(), BUDGET),
+            Err(MediaError::TooLargeToProcess)
+        ));
+    }
+    assert_fits("a jpeg with too much", TrialJob::Strip, &input);
+}
+
 /// A file whose header says 4:2:0 in 8 bits around a picture in 4:4:4 with 10 or 12.
 fn with_false_configuration(name: &str) -> Vec<u8> {
     let mut input = fixture(name);

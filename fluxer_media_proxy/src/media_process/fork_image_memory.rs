@@ -5,7 +5,7 @@
 //! measures them again, and `tests/fork_job_memory.rs` holds them to the truth.
 
 use super::{
-    ImageDimensions, fork_container_tables::sample_tables, fork_heif_coding,
+    ImageDimensions, fork_container_tables::sample_tables, fork_heif_coding, fork_image_metadata,
     image_probe::load_image, loaded_image::static_output_pixels, strip,
 };
 use crate::{
@@ -79,7 +79,7 @@ pub(super) fn decode_bytes(
     decode_for: DecodeFor,
 ) -> usize {
     let source = pixels(dims);
-    match sniffed_mime {
+    let decoder = match sniffed_mime {
         "image/jpeg" => jpeg_decode_bytes(input, dims, decode_for),
         "image/png" | "image/apng" => png_decode_bytes(input, dims, decode_for),
         "image/webp" => {
@@ -98,7 +98,8 @@ pub(super) fn decode_bytes(
         "image/jxl" => source.saturating_mul(40),
         "image/svg+xml" => SVG_CHILD_BYTES,
         _ => source.saturating_mul(8),
-    }
+    };
+    decoder.saturating_add(fork_image_metadata::kept_bytes(input))
 }
 
 /// The pixels a transform encodes. Only an SVG is ever made larger than it is.
@@ -152,7 +153,7 @@ fn encode_bytes_per_pixel(options: &ImageOptions, dims: ImageDimensions) -> usiz
 /// What stripping an image needs, without the input. Most formats are copied without the parts
 /// that go; a JPEG that has to be turned and a TIFF are decoded and encoded again.
 pub(super) fn strip_bytes(input: &[u8], sniffed_mime: &str, dims: ImageDimensions) -> usize {
-    match sniffed_mime {
+    let stripper = match sniffed_mime {
         "image/jpeg" if is_turned(input) => {
             let frame = jpeg_frame(input);
             let kept = frame.coefficient_bytes(pixels(dims));
@@ -170,7 +171,8 @@ pub(super) fn strip_bytes(input: &[u8], sniffed_mime: &str, dims: ImageDimension
             decoded.saturating_add(decoded / 2)
         }
         _ => input.len(),
-    }
+    };
+    stripper.saturating_add(fork_image_metadata::kept_bytes(input))
 }
 
 /// What an animation holds that is decoded as a whole. Most are resized frame by frame, but the

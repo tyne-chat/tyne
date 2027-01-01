@@ -620,3 +620,14 @@ int fluxer_fork_job_memory_more(struct fluxer_fork_job *job, size_t bytes) {
 long long fluxer_fork_job_memory_age_ms(const struct fluxer_fork_job *job) {
     return job == NULL ? 0 : g_get_monotonic_time() / 1000 - job->began_ms;
 }
+
+// This one takes the place of libjxl's, which libvips calls to have the metadata of a JPEG XL
+// decompressed. The file does not say how large it will be, so libvips keeps it as it is instead, and
+// finds nothing in it. Nobody needs it: how a picture is to be turned is no part of it in this format.
+int JxlDecoderSetDecompressBoxes(void *decoder, int decompress);
+
+int JxlDecoderSetDecompressBoxes(void *decoder, int decompress) {
+    (void)decoder;
+    (void)decompress;
+    return 0;
+}

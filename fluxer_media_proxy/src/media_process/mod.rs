@@ -233,8 +233,13 @@ pub use video_thumbnail::{VideoThumbnailOptions, extract_video_thumbnail_with_op
 mod fork_container_tables;
 mod fork_heif_coding;
 mod fork_image_memory;
+mod fork_image_metadata;
 mod fork_job_memory;
 mod fork_job_trial;
+mod fork_part_count;
+#[cfg(test)]
+pub(crate) use fork_image_metadata::ask_to_look;
+pub use fork_image_metadata::{WaitsToLook, look_in_turn};
 #[cfg(test)]
 pub(crate) use fork_job_memory::claim_more;
 pub use fork_job_memory::{
