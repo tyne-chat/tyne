@@ -65,6 +65,10 @@ import {
 } from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 
+// Fork imports.
+
+import {useForkOwnCameraView} from '@app/features/voice/components/useForkOwnCameraView';
+
 interface UseVoiceCallTracksAndLayoutArgs {
 	channel: Channel;
 	expandedUserIds: ReadonlySet<string>;
@@ -228,7 +232,7 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds, stage = n
 		[mediaCameraTracks, compareTracks],
 	);
 	const filteredCameraTracks = VoiceSettings.showNonVideoParticipants && !isStage ? cameraTracksAll : videoCameraTracks;
-	const sortedFilteredCameraTracks = useMemo(
+	const sortedCameraTracksWithOwn = useMemo(
 		() => [...filteredCameraTracks].sort(compareTracks),
 		[filteredCameraTracks, compareTracks],
 	);
@@ -289,6 +293,16 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds, stage = n
 		() => [...visibleScreenShareTracks].sort(compareTracks),
 		[visibleScreenShareTracks, compareTracks],
 	);
+	// Fork: one's own camera leaves the view while it is hidden (tyne-chat/tyne#1398).
+	const forkOwnCameraView = useForkOwnCameraView({
+		cameraTracks: sortedCameraTracksWithOwn,
+		cameraTracksAll: sortedCameraTracksAll,
+		screenShareTracks: sortedScreenShareTracksWithVirtual,
+		stageEntries: stage?.entries ?? null,
+		localConnectionId,
+		isStage,
+	});
+	const sortedFilteredCameraTracks = forkOwnCameraView.cameraTracks;
 	const hasScreenShare = sortedScreenShareTracksWithVirtual.length > 0;
 	const localMutes = ParticipantVolume.localMutes;
 	const gridTracks = useMemo(() => {
@@ -367,7 +381,7 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds, stage = n
 		pinnedParticipantIdentity,
 		pinnedParticipantSource,
 		filteredCameraTracks: sortedFilteredCameraTracks,
-		cameraTracksAll: sortedCameraTracksAll,
+		cameraTracksAll: forkOwnCameraView.cameraTracksAll,
 		screenShareTracks: sortedScreenShareTracksWithVirtual,
 		compareTracks,
 		participantSnapshots,
@@ -378,7 +392,7 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds, stage = n
 	);
 	const currentUserId = Users.currentUserId;
 	const showNonVideoParticipants = VoiceSettings.showNonVideoParticipants;
-	const stageEntries = stage?.entries ?? null;
+	const stageEntries = forkOwnCameraView.stageEntries;
 	const stageMode = stage?.mode ?? null;
 	const gridEntries = useMemo<Array<VoiceGridEntry>>(() => {
 		if (stageEntries === null || stageMode === null) return trackGridEntries;

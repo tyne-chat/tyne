@@ -31,7 +31,7 @@ call is already going on in a conversation, its header offers **Join call**.
 Who can call you is set in **User Settings** > **Privacy** > **Incoming calls**. Turn on **Receive
 calls silently** to let calls through without ringing.
 
-<!-- checked: fluxer_app/src/features/voice/utils/VoiceMessageDescriptors.ts, fluxer_app/src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx, fluxer_app/src/features/voice/components/modals/ScreenSharePickerModal.tsx, fluxer_app/src/features/voice/components/ActiveScreenShareMenu.tsx, fluxer_app/src/features/user/components/modals/tabs/UserVideoTab.tsx, tyne-mobile: lib/features/voice/utils/screen_share/screen_share_capability.dart, tyne-mobile: lib/features/voice/presentation/widgets/voice_connection_status/voice_connection_local_controls.dart -->
+<!-- checked: fluxer_app/src/features/voice/utils/VoiceMessageDescriptors.ts, fluxer_app/src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx, fluxer_app/src/features/voice/components/modals/ScreenSharePickerModal.tsx, fluxer_app/src/features/voice/components/ActiveScreenShareMenu.tsx, fluxer_app/src/features/user/components/modals/tabs/UserVideoTab.tsx, tyne-mobile: lib/features/voice/utils/screen_share/screen_share_capability.dart, tyne-mobile: lib/features/voice/presentation/widgets/voice_connection_status/voice_connection_local_controls.dart, fluxer_app/src/features/voice/components/ForkOwnCameraControls.tsx -->
 ## Turn on your camera or share your screen
 
 In a call, use the call controls:
@@ -43,6 +43,11 @@ In a call, use the call controls:
 
 On phones, **Share your screen** is in the call controls on Android 10 or newer, and on iPhone and
 iPad.
+
+In a browser or the desktop app you can move your own picture out of the way while somebody else is in
+the call. Click **Minimize my own camera** in the top corner of your picture: it shrinks into the bottom
+right corner of the call, and the others get its space. Others can still see you. To bring it back, click
+the small picture in the corner (**Show my own camera**).
 
 Screen share quality and frame rate are set in **User Settings** > **Voice & video** > **Video**.
 The server may limit them; the settings say so (**This instance currently allows screen sharing up
