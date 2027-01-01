@@ -40,7 +40,8 @@ Every fix gets a unit test with the smallest input that shows it, since the corp
 - The sanitizer counts what is allocated, not what is resident, and its allocator is not the one
   production uses. How close the estimates are to the memory of a real process is measured with
   `examples/fork_native_memory.rs`.
-- Inputs stay below 64 KiB. Large files are covered by `tests/fork_job_memory.rs`.
+- Inputs stay below 64 KiB, so that only compressed metadata can be large. Large files are covered by
+  `tests/fork_job_memory.rs`.
 - SVGs are drawn in a process of their own (`src/native_shim/fork_svg.c`), whose memory is limited by
   the kernel; `fork_job_memory` leaves them out.
 - `fork_strip` looks for the metadata it added, in the places programs use: Exif in JPEG and JPEG XL,

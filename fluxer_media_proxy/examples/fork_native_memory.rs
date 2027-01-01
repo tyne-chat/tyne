@@ -6,8 +6,8 @@
 //! `LD_PRELOAD=libjemalloc.so.2 VIPS_CONCURRENCY=1 cargo run --release -p fluxer-media-proxy \
 //!     --example fork_native_memory -- <still|metadata|image|animated|strip> FILE [WIDTH [HEIGHT]]`
 //!
-//! Prints one JSON line: `estimate` is what the job reserves before it starts, `reserved` what it
-//! had in the end, `peak` the growth of resident memory over what the process held before the job,
+//! Prints one JSON line: `estimate` is what the job reserves before it starts, `looked_ms` how long
+//! it took to find that out, `reserved` what it had in the end, `peak` the growth of resident memory over what the process held before the job,
 //! which is its input too, in bytes. `BUDGET_MIB` sets the budget it may grow within.
 
 use fluxer_media_proxy::{
@@ -18,7 +18,10 @@ use fluxer_media_proxy::{
     nsfw::NSFWClient,
     output_format::OutputFormat,
 };
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::{
+    hash::{DefaultHasher, Hash, Hasher},
+    time::Instant,
+};
 
 fn status_bytes(field: &str) -> usize {
     let status = std::fs::read_to_string("/proc/self/status").expect("procfs is mounted");
@@ -93,14 +96,17 @@ fn main() -> anyhow::Result<()> {
         "strip" => TrialJob::Strip,
         _ => TrialJob::Transform(options),
     };
-    let memory = match trial.estimate(&input, &limits, capacity) {
+    let looked = Instant::now();
+    let estimate = trial.estimate(&input, &limits, capacity);
+    let looked_ms = looked.elapsed().as_millis();
+    let memory = match estimate {
         Ok(memory) => memory,
         Err(error) => {
             println!(
                 "{}",
                 serde_json::json!({
                     "file": file, "job": job, "size": sizes, "input": input.len(),
-                    "estimate": 0, "peak": 0, "error": format!("{error:?}"),
+                    "estimate": 0, "looked_ms": looked_ms, "peak": 0, "error": format!("{error:?}"),
                 })
             );
             return Ok(());
@@ -133,6 +139,7 @@ fn main() -> anyhow::Result<()> {
             "size": sizes,
             "input": input.len(),
             "estimate": memory.reserved,
+            "looked_ms": looked_ms,
             "reserved": reserved,
             "peak": peak,
             "error": output.as_ref().err(),

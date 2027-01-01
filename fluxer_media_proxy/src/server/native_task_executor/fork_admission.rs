@@ -5,7 +5,8 @@
 //! as broken pictures, and as uploads that were not stripped. `fork_line.rs` decides whose turn it
 //! is.
 //!
-//! What a job needs is read from its file first, a few files at a time. Then the job waits, holding
+//! What a job needs is read from its file first, a few files at a time, and of those with a lot of
+//! metadata one (`media_process/fork_image_metadata.rs`). Then the job waits, holding
 //! no memory and no place to run, for that much and keeps to it while it runs
 //! (`media_process/fork_job_memory.rs`). If its media turns out to need more and there is no more
 //! right now, it stops, gives back what it has and waits for the larger amount.
@@ -15,7 +16,10 @@ use super::{
     fork_line::{JobId, Line, Rules},
 };
 use crate::{
-    media_process::{JobMemoryRefused, JobReservation, MediaError, NativeCost, run_within},
+    media_process::{
+        JobMemoryRefused, JobReservation, MediaError, NativeCost, WaitsToLook, look_in_turn,
+        run_within,
+    },
     metrics,
     server::fork_origin::Origin,
     timed_semaphore::{TimedSemaphoreError, TimedSemaphorePermit},
@@ -23,10 +27,11 @@ use crate::{
 use parking_lot::Mutex;
 use std::{
     collections::BTreeMap,
+    future::Future,
     sync::Arc,
     time::{Duration, Instant},
 };
-use tokio::sync::oneshot;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, oneshot};
 use tracing::{debug, warn};
 
 /// After this many times a job asks for all there is, and is over if that is not enough.
@@ -35,6 +40,8 @@ const MOST_RAISES: usize = 3;
 pub(super) struct ForkAdmission {
     rules: Rules,
     jobs: Mutex<Jobs>,
+    /// The turn to look at an image with a lot of metadata.
+    long_looks: Arc<Semaphore>,
 }
 
 struct Jobs {
@@ -62,6 +69,7 @@ impl ForkAdmission {
                 line: Line::new(rules),
                 waiting: BTreeMap::new(),
             }),
+            long_looks: Arc::new(Semaphore::new(1)),
         })
     }
 
@@ -89,14 +97,31 @@ impl ForkAdmission {
                 id,
             }
         };
-        let turn = match deadline {
-            Some(deadline) => tokio::time::timeout_at(deadline.into(), turn)
-                .await
-                .map_err(|_| TimedSemaphoreError::RequestTimeout)?,
-            None => turn.await,
-        };
-        turn.map_err(|_| TimedSemaphoreError::Closed)?;
+        until(deadline, turn)
+            .await?
+            .map_err(|_| TimedSemaphoreError::Closed)?;
         Ok(place)
+    }
+
+    async fn long_look(
+        &self,
+        deadline: Option<Instant>,
+    ) -> Result<OwnedSemaphorePermit, TimedSemaphoreError> {
+        until(deadline, Arc::clone(&self.long_looks).acquire_owned())
+            .await?
+            .map_err(|_| TimedSemaphoreError::Closed)
+    }
+}
+
+async fn until<T>(
+    deadline: Option<Instant>,
+    turn: impl Future<Output = T>,
+) -> Result<T, TimedSemaphoreError> {
+    match deadline {
+        Some(deadline) => tokio::time::timeout_at(deadline.into(), turn)
+            .await
+            .map_err(|_| TimedSemaphoreError::RequestTimeout),
+        None => Ok(turn.await),
     }
 }
 
@@ -142,7 +167,7 @@ impl NativeTaskExecutor {
     ) -> anyhow::Result<T>
     where
         T: Send + 'static,
-        C: FnOnce() -> anyhow::Result<NativeCost> + Send + 'static,
+        C: Fn() -> anyhow::Result<NativeCost> + Send + 'static,
         F: Fn() -> anyhow::Result<T> + Send + Sync + 'static,
     {
         let mut wait = Wait {
@@ -167,6 +192,48 @@ impl NativeTaskExecutor {
         })
     }
 
+    /// What the job needs, read from its file. If it is another's turn for that, the job waits without
+    /// the place, which someone with a small picture may want.
+    async fn fork_look<C>(
+        &self,
+        wait: &mut Wait,
+        permit: TimedSemaphorePermit,
+        cost: C,
+    ) -> anyhow::Result<NativeCost>
+    where
+        C: Fn() -> anyhow::Result<NativeCost> + Send + 'static,
+    {
+        let looked = self
+            .run_task(wait.deadline, {
+                let span = tracing::Span::current();
+                move || {
+                    let _span = span.enter();
+                    let _permit = permit;
+                    match look_in_turn(false, &cost) {
+                        Ok(cost) => cost.map(Ok),
+                        Err(WaitsToLook) => Ok(Err(cost)),
+                    }
+                }
+            })
+            .await?;
+        let cost = match looked {
+            Ok(cost) => return Ok(cost),
+            Err(cost) => cost,
+        };
+        let waits = Instant::now();
+        let turn = self.fork_admission.long_look(wait.deadline).await;
+        wait.waited += waits.elapsed();
+        wait.started = Instant::now();
+        let turn = turn?;
+        let span = tracing::Span::current();
+        self.run_task(wait.deadline, move || {
+            let _span = span.enter();
+            let _turn = turn;
+            cost()
+        })
+        .await
+    }
+
     async fn fork_run_after_waiting<T, C, F>(
         &self,
         wait: &mut Wait,
@@ -176,24 +243,16 @@ impl NativeTaskExecutor {
     ) -> anyhow::Result<T>
     where
         T: Send + 'static,
-        C: FnOnce() -> anyhow::Result<NativeCost> + Send + 'static,
+        C: Fn() -> anyhow::Result<NativeCost> + Send + 'static,
         F: Fn() -> anyhow::Result<T> + Send + Sync + 'static,
     {
-        let permit = permit?;
         let origin = Origin::current();
         let capacity = self.fork_admission.rules.capacity();
         let span = tracing::Span::current();
-        let cost = self
-            .run_task(wait.deadline, {
-                let span = span.clone();
-                move || {
-                    let _span = span.enter();
-                    let _permit = permit;
-                    cost()
-                }
-            })
-            .await?;
-        let mut job = cost.fork_job(capacity);
+        let mut job = self
+            .fork_look(wait, permit?, cost)
+            .await?
+            .fork_job(capacity);
         let work = Arc::new(work);
         let mut raises = 0;
         loop {
@@ -274,7 +333,7 @@ impl Wait {
 mod tests {
     use super::*;
     use crate::{
-        media_process::{JobMemory, claim_more},
+        media_process::{JobMemory, ask_to_look, claim_more},
         server::native_task_executor::NativeTaskExecutorSettings,
     };
     use futures_util::future::join_all;
@@ -436,6 +495,50 @@ mod tests {
         assert_eq!(in_use(&executor), (100, 1, 0));
         drop(held.end);
         run(&executor, None, 60, || ()).await.expect("it runs");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pictures_with_a_lot_of_metadata_are_opened_in_turn_and_hold_up_no_others() {
+        let executor = executor(2, 64);
+        let length = 5 << 20;
+        let image = [
+            b"\x89PNG\r\n\x1a\n",
+            &u32::to_be_bytes(length)[..],
+            b"tEXt",
+            &vec![b'x'; length as usize],
+        ];
+        let image = Arc::new(image.concat());
+        let open = Arc::new(AtomicUsize::new(0));
+        let (end, told) = mpsc::channel::<()>();
+        let told = Arc::new(Mutex::new(told));
+        let start = |deadline: Option<Instant>| {
+            let (executor, image) = (Arc::clone(&executor), Arc::clone(&image));
+            let (open, told) = (Arc::clone(&open), Arc::clone(&told));
+            tokio::spawn(async move {
+                let cost = move || {
+                    ask_to_look(&image)?;
+                    assert_eq!(open.fetch_add(1, Ordering::SeqCst), 0, "one at a time");
+                    let _ = told.lock().recv();
+                    open.fetch_sub(1, Ordering::SeqCst);
+                    Ok(NativeCost::Bytes(1))
+                };
+                executor.run_native(deadline, cost, || Ok(())).await
+            })
+        };
+        let looks: Vec<_> = (0..4).map(|_| start(None)).collect();
+        wait_until(|| open.load(Ordering::SeqCst) == 1).await;
+        let soon = Instant::now() + Duration::from_millis(50);
+        let late = start(Some(soon)).await.expect("no panic");
+        assert!(is(late, TimedSemaphoreError::RequestTimeout));
+        for _ in 0..8 {
+            run(&executor, None, 1, || ()).await.expect("it runs");
+        }
+        assert_eq!(open.load(Ordering::SeqCst), 1, "still the first");
+        drop(end);
+        for look in looks {
+            look.await.expect("no panic").expect("it runs");
+        }
+        assert_eq!(in_use(&executor), (0, 0, 0));
     }
 
     #[tokio::test(flavor = "multi_thread")]

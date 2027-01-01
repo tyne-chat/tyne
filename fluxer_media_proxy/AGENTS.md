@@ -32,7 +32,7 @@ container's memory, in which work waits for its turn instead of being refused (t
 | Audio covers and waveforms, strip without the cover (fork) | `src/media_process/fork_audio_extras.rs` (`audio_extras`, `fork_strip_av_metadata`, one call in `src/server/media_operations/strip.rs`), `src/native_shim/fork_audio_extras.c`; route `src/server/routes/fork_audio_extras.rs` (`/_fork/audio_extras`, and `cover=1` and `waveform=1` through one statement in `serve_public_read`, `src/server/routes/dispatch.rs`) |
 | Many emoji stills in one answer, or many animated emoji with `animated=true` (fork) | `src/server/routes/fork_emoji_batch.rs` (`GET /emojis/fork_batch?ids=...`, one statement in `build_router`); it calls `serve_asset_image` for each id and describes its answer's format at the top. The phone app's side: tyne-mobile `lib/core/media/fork_emoji_still_batcher.dart` |
 | Renditions of assets kept on disk (fork) | `src/fork_rendition_store.rs`, two statements in `TransformCache::get_or_run` (`src/transform_cache.rs`); the folder's owner is set by one statement in the `Dockerfile` |
-| What a native job may use (fork) | estimates: `src/media_process/fork_job_memory.rs` (video, audio), `fork_image_memory.rs` with `fork_heif_coding.rs` (images), `fork_container_tables.rs` (MP4 tables); held to in `src/native_shim/fork_job_memory.c`, SVG in `fork_svg.c`; measured with `examples/fork_native_memory.rs`, tested by `tests/fork_job_memory.rs` and `fuzz/` |
+| What a native job may use (fork) | estimates: `src/media_process/fork_job_memory.rs` (video, audio), `fork_image_memory.rs` with `fork_heif_coding.rs` and `fork_image_metadata.rs` (images), `fork_container_tables.rs` (MP4 tables); held to in `src/native_shim/fork_job_memory.c`, SVG in `fork_svg.c`; measured with `examples/fork_native_memory.rs`, tested by `tests/fork_job_memory.rs` and `fuzz/` |
 | What the whole proxy may use, and who waits (fork) | the shares: `src/server/fork_memory_plan.rs`; whose turn it is: `src/server/native_task_executor/fork_line.rs` (the rules) and `fork_admission.rs` (the waiting); files, and requests with a file in them: `src/server/fork_inputs.rs`; large files on disk: `src/fork_disk_input.rs`, `src/server/external/fork_disk.rs`; whose request it is: `src/server/fork_origin.rs`; "busy": `src/server/media_operations/fork_busy.rs` |
 | The API's side | `fluxer_api/src/api/infrastructure/MediaService.ts` (`stripObjectMetadata`), `fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts`; the fork's `ForkMediaProxyUploads.ts` and `ForkImageStrip.ts` next to the first, `ForkAttachmentStrip.ts` next to the second |
 | Outgoing user agent, Tyne's bot (fork) | `src/fork_user_agent.rs`, used in place of upstream's `bot_user_agent()` by `src/http_client/mod.rs` and `src/nsfw.rs` (tyne-chat/tyne#1038) |
@@ -129,6 +129,14 @@ it (`fork_job_memory.rs` says how).
 - **Estimate first.** Images: bytes per pixel by format, chroma, bit depth, turn and output
   (`fork_image_memory.rs`). Video and audio: a fixed part, the container's tables, and frames up to
   1080p. The header is only a claim, so nothing that matters may rest on it alone.
+- **Count parts before a library does.** libjpeg, libnsgif and libwebp go through an image's segments or
+  frames before anything can limit or stop them. `fork_part_count.rs` refuses one with too many first.
+- **Count metadata too.** The libraries keep a picture's colour profile, Exif data and texts in up to six
+  copies, from the moment they open it. `fork_image_metadata.rs` adds that to each estimate, and a picture
+  with more than about 20 MB of metadata is not opened at all: it is stripped without decoding and sent
+  without a preview, or refused if it is a TIFF. Looking at a file to estimate its job has no memory
+  reserved, so those with a lot of metadata are looked at one at a time (`look_in_turn`), and wait for
+  that without one of the few places there are to look.
 - **Then ask.** The native code asks for more where the truth shows: at a decoder's first frame and
   each further one it keeps, at a scaled frame, at a cover picture, at each frame of an animation it
   keeps, and whenever a demuxer reads on (against what jemalloc says the thread has allocated). With
@@ -142,6 +150,9 @@ it (`fork_job_memory.rs` says how).
   decoders of its own, and offers no option or callback for them, nor for the tables a decoder keeps
   beside its pictures. After an FFmpeg update `what_probing_a_video_takes_counts_as_it_is_coded` says
   whether that still works.
+  One of libjxl is replaced the same way (`JxlDecoderSetDecompressBoxes`), so that compressed metadata
+  stays compressed: libvips always asks for it unpacked, whatever its size. `build.rs` exports it, and
+  `metadata_counts_too` says whether it still works after an update of libvips or libjxl.
 - **SVG is drawn in a child process** (`fork_svg.c`): librsvg takes what a drawing asks for, in memory
   and time, and cannot be stopped from outside. The child has limits of its own from the kernel and
   returns only pixels.

@@ -90,6 +90,7 @@ fn main() {
         }
         shim.file(source);
     }
+    fork_export_replacements(&target_os);
 
     let mut link_paths: Vec<PathBuf> = Vec::new();
     let mut link_files: Vec<PathBuf> = Vec::new();
@@ -204,3 +205,11 @@ const FORK_NATIVE_SHIM_SOURCES: [&str; 5] = [
     // SVG in a process of its own.
     "src/native_shim/fork_svg.c",
 ];
+
+// Fork: libvips loads libjxl when it needs it, so that the linker knows nothing of it here, and
+// would not show it the function that takes the place of one of its own (fork_job_memory.c).
+fn fork_export_replacements(target_os: &str) {
+    if target_os == "linux" {
+        println!("cargo:rustc-link-arg=-Wl,--export-dynamic-symbol=JxlDecoderSetDecompressBoxes");
+    }
+}
