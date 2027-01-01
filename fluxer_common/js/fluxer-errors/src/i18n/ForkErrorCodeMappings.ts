@@ -29,4 +29,7 @@ export const ForkErrorCodeToI18nKey = {
 	[APIErrorCodes.BACKUP_CODES_NOT_VIEWABLE]: 'admin_and_system.invalid_form_body',
 	[APIErrorCodes.BACKUP_CODES_EMAIL_CHALLENGE_REMOVED]: 'http.not_found',
 	[APIErrorCodes.BACKUP_CODES_REQUIRE_TWO_FACTOR]: 'mfa_and_passkeys.two_factor_required',
+	// The apps have texts of their own for these, with the name of the file.
+	[APIErrorCodes.MEDIA_PROCESSING_BUSY]: 'http.service_unavailable',
+	[APIErrorCodes.ATTACHMENT_CANNOT_BE_PROCESSED]: 'media_and_memes.media_metadata_error',
 } as const;
