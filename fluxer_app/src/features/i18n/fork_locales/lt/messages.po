@@ -2526,6 +2526,14 @@ msgstr "{domain} peradresavo užklausą. Tyne reikia, kad /.well-known/fluxer at
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} naudoja naujesnę „{productName}“ versiją nei ši programėlė. Atnaujinkite „{productName}“ ir bandykite dar kartą."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Failo {filename} negalima pridėti prie mėgstamiausių. Tyne iš nuotraukų ir vaizdo įrašų pašalina paslėptus duomenis, pvz., vietą, o šiam failui to padaryti nepavyko. Pabandykite jį konvertuoti į kitą formatą."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Failo {filename} negalima pridėti prie mėgstamiausių. Tyne iš nuotraukų ir vaizdo įrašų pašalina paslėptus duomenis, pvz., vietą, o šiam failui to padaryti nepavyko. Pabandykite išsaugoti naują kopiją PNG arba JPEG formatu."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Failo {filename} išsiųsti nepavyko. Tyne iš nuotraukų ir vaizdo įrašų pašalina paslėptus duomenis, pvz., vietą, o šiam failui to padaryti nepavyko. Pabandykite jį konvertuoti į kitą formatą."

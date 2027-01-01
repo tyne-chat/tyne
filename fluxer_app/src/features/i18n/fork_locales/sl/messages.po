@@ -2526,6 +2526,14 @@ msgstr "{domain} je preusmeril zahtevo. Tyne potrebuje, da /.well-known/fluxer o
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "Strežnik {domain} uporablja novejšo različico aplikacije {productName}, kot jo podpira ta aplikacija. Posodobite {productName} in poskusite znova."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Datoteke {filename} ni mogoče dodati med priljubljene. Tyne iz fotografij in videoposnetkov odstrani skrite podatke, kot je lokacija, pri tej datoteki pa to ni uspelo. Poskusi jo pretvoriti v drugo obliko."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Datoteke {filename} ni mogoče dodati med priljubljene. Tyne iz fotografij in videoposnetkov odstrani skrite podatke, kot je lokacija, pri tej datoteki pa to ni uspelo. Poskusi shraniti novo kopijo kot PNG ali JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Datoteke {filename} ni bilo mogoče poslati. Tyne iz fotografij in videoposnetkov odstrani skrite podatke, kot je lokacija, pri tej datoteki pa to ni uspelo. Poskusi jo pretvoriti v drugo obliko."

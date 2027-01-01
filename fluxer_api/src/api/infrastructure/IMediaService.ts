@@ -107,4 +107,7 @@ export abstract class IMediaService {
 	abstract stripImageMetadata(image: Uint8Array): Promise<Uint8Array | null>;
 
 	abstract getAudioDurationSeconds(base64: string): Promise<number | null>;
+
+	// Fork: for entrance sounds and soundboards (ForkSoundStrip.ts). Null if nothing strips this format.
+	abstract forkStripSound(sound: Uint8Array, contentType: string): Promise<Uint8Array | null>;
 }

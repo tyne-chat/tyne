@@ -2526,6 +2526,14 @@ msgstr "{domain} hat die Anfrage umgeleitet. Tyne braucht eine direkte Antwort v
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} verwendet eine neuere Version von {productName} als diese App. Bitte aktualisiere {productName} und versuche es dann erneut."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} kann nicht zu Favoriten hinzugefügt werden. Tyne entfernt versteckte Angaben wie den Standort aus Fotos und Videos, und bei dieser Datei war das nicht möglich. Wandle sie in ein anderes Format um und versuche es damit."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} kann nicht zu Favoriten hinzugefügt werden. Tyne entfernt versteckte Angaben wie den Standort aus Fotos und Videos, und bei dieser Datei war das nicht möglich. Speichere eine neue Kopie als PNG oder JPEG und versuche es damit."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "{filename} konnte nicht gesendet werden. Tyne entfernt versteckte Angaben wie den Standort aus Fotos und Videos, und bei dieser Datei war das nicht möglich. Wandle sie in ein anderes Format um und versuche es damit."

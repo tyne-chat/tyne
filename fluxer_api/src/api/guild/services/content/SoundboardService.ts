@@ -54,6 +54,10 @@ import type {
 	SoundboardSoundResponse,
 } from '@fluxer/schema/src/domains/guild/GuildSoundboardSchemas';
 
+// Fork imports.
+
+import {forkSoundWithoutMetadata} from '@app/api/infrastructure/ForkSoundStrip';
+
 interface ProbedSound {
 	bytes: Buffer;
 	contentType: string;
@@ -365,7 +369,11 @@ export class SoundboardService {
 				max_seconds: SOUNDBOARD_SOUND_MAX_DURATION_MS / 1000,
 			});
 		}
-		return {bytes, contentType: SOUNDBOARD_SOUND_CONTENT_TYPES[format], durationMs};
+		// Fork: stored without its metadata (ForkSoundStrip.ts).
+		const contentType = SOUNDBOARD_SOUND_CONTENT_TYPES[format];
+		const refusal = {path: 'sound', code: ValidationErrorCodes.SOUNDBOARD_SOUND_INVALID_FORMAT};
+		const stripped = await forkSoundWithoutMetadata(this.mediaService, bytes, contentType, refusal);
+		return {bytes: stripped, contentType, durationMs};
 	}
 
 	private async uploadSound(soundId: SoundboardSoundID, probed: ProbedSound): Promise<void> {

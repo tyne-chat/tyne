@@ -2526,6 +2526,14 @@ msgstr "{domain} ha redirigit la sol·licitud. Tyne necessita que /.well-known/f
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} fa servir una versió de {productName} més nova que aquesta aplicació. Actualitza {productName} i torna-ho a provar."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "No es pot afegir {filename} als Preferits. Tyne elimina els detalls ocults, com ara la ubicació, de les fotos i els vídeos, i no ho ha pogut fer amb aquest fitxer. Prova de convertir-lo a un altre format."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "No es pot afegir {filename} als Preferits. Tyne elimina els detalls ocults, com ara la ubicació, de les fotos i els vídeos, i no ho ha pogut fer amb aquest fitxer. Prova de desar-ne una còpia nova en format PNG o JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "No s'ha pogut enviar {filename}. Tyne elimina els detalls ocults, com ara la ubicació, de les fotos i els vídeos, i no ho ha pogut fer amb aquest fitxer. Prova de convertir-lo a un altre format."

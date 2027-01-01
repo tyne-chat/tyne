@@ -23,6 +23,10 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {generateSnowflake} from '@fluxer/snowflake/src/Snowflake';
 
+// Fork imports.
+
+import {forkSoundWithoutMetadata} from '@app/api/infrastructure/ForkSoundStrip';
+
 interface UploadEntranceSoundParams {
 	userId: UserID;
 	name: string;
@@ -145,6 +149,11 @@ export class EntranceSoundService {
 				min_ms: ENTRANCE_SOUND_MIN_DURATION_MS,
 			});
 		}
+		// Fork: stored without its metadata (ForkSoundStrip.ts).
+		bytes = await forkSoundWithoutMetadata(this.mediaService, bytes, ENTRANCE_SOUND_EXT_TO_MIME[extension], {
+			path: 'audio',
+			code: ValidationErrorCodes.ENTRANCE_SOUND_INVALID_FORMAT,
+		});
 		const hash = crypto.createHash('md5').update(bytes).digest('hex').slice(0, 16);
 		const contentType = ENTRANCE_SOUND_EXT_TO_MIME[extension];
 		const s3Key = entranceSoundStorageKey(userId, hash, extension);

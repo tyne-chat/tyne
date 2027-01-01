@@ -2526,6 +2526,14 @@ msgstr "Το {domain} ανακατεύθυνε το αίτημα. Το Tyne χρ
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "Το {domain} εκτελεί νεότερη έκδοση του {productName} από αυτήν την εφαρμογή. Ενημερώστε το {productName} και δοκιμάστε ξανά."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Δεν είναι δυνατή η προσθήκη του {filename} στα Αγαπημένα. Το Tyne αφαιρεί κρυφά στοιχεία, όπως την τοποθεσία, από φωτογραφίες και βίντεο, και δεν μπόρεσε να το κάνει για αυτό το αρχείο. Δοκιμάστε να το μετατρέψετε σε άλλη μορφή."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Δεν είναι δυνατή η προσθήκη του {filename} στα Αγαπημένα. Το Tyne αφαιρεί κρυφά στοιχεία, όπως την τοποθεσία, από φωτογραφίες και βίντεο, και δεν μπόρεσε να το κάνει για αυτό το αρχείο. Δοκιμάστε να αποθηκεύσετε ένα νέο αντίγραφο ως PNG ή JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Δεν ήταν δυνατή η αποστολή του {filename}. Το Tyne αφαιρεί κρυφά στοιχεία, όπως την τοποθεσία, από φωτογραφίες και βίντεο, και δεν μπόρεσε να το κάνει για αυτό το αρχείο. Δοκιμάστε να το μετατρέψετε σε άλλη μορφή."

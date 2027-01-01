@@ -2526,6 +2526,14 @@ msgstr "{domain}에서 요청을 리디렉션했습니다. Tyne은 /.well-known/
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain}에서 더 최신 버전의 {productName}를 사용 중입니다. {productName}를 업데이트한 후 다시 시도하세요."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename}은(는) 즐겨찾기에 추가할 수 없습니다. Tyne은 사진과 동영상에서 위치 같은 숨겨진 정보를 제거하는데, 이 파일에서는 제거할 수 없었습니다. 다른 형식으로 변환해 보세요."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename}은(는) 즐겨찾기에 추가할 수 없습니다. Tyne은 사진과 동영상에서 위치 같은 숨겨진 정보를 제거하는데, 이 파일에서는 제거할 수 없었습니다. PNG나 JPEG로 새 사본을 저장해 보세요."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "{filename} 파일을 보내지 못했습니다. Tyne은 사진과 동영상에서 위치 같은 숨겨진 정보를 제거하는데, 이 파일에서는 제거할 수 없었습니다. 다른 형식으로 변환해 보세요."

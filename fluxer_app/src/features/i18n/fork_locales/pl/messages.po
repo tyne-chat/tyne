@@ -2526,6 +2526,14 @@ msgstr "{domain} przekierował żądanie. Tyne wymaga, aby /.well-known/fluxer o
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} używa nowszej wersji {productName}a niż ta aplikacja. Zaktualizuj {productName}a i spróbuj ponownie."
 
+#. Toast when a video or audio file chosen for Favorites was refused. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "Nie można dodać pliku {filename} do ulubionych. Tyne usuwa ze zdjęć i filmów ukryte informacje, na przykład lokalizację, a w przypadku tego pliku było to niemożliwe. Spróbuj przekonwertować go na inny format."
+
+#. Toast when a picture chosen for Favorites was refused. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} can't be added to Favorites. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "Nie można dodać pliku {filename} do ulubionych. Tyne usuwa ze zdjęć i filmów ukryte informacje, na przykład lokalizację, a w przypadku tego pliku było to niemożliwe. Spróbuj zapisać nową kopię jako PNG lub JPEG."
+
 #. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
 msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
 msgstr "Nie udało się wysłać pliku {filename}. Tyne usuwa ze zdjęć i filmów ukryte informacje, na przykład lokalizację, a w przypadku tego pliku było to niemożliwe. Spróbuj przekonwertować go na inny format."
