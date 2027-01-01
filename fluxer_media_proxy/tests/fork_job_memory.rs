@@ -15,9 +15,11 @@ use fluxer_media_proxy::{
     output_format::OutputFormat,
 };
 use std::{
-    fs,
+    env, fs,
     path::Path,
-    sync::{Mutex, MutexGuard},
+    process::Command,
+    sync::{Barrier, Mutex, MutexGuard},
+    thread,
     time::{Duration, Instant},
 };
 
@@ -337,6 +339,59 @@ fn what_probing_a_video_takes_counts_as_it_is_coded() {
             );
         }
     }
+}
+
+/// Production's jemalloc keeps what a job has freed, in the arena of its thread. These tests run
+/// without it, so this one starts itself again with it.
+#[test]
+fn ended_jobs_leave_little_with_the_allocator() {
+    const AGAIN: &str = "FORK_TEST_WITH_JEMALLOC";
+    if env::var_os(AGAIN).is_none() {
+        let _guard = alone();
+        let output = Command::new(env::current_exe().expect("a test program"))
+            .args([
+                "--exact",
+                "ended_jobs_leave_little_with_the_allocator",
+                "--nocapture",
+            ])
+            .env(AGAIN, "1")
+            .env("LD_PRELOAD", "libjemalloc.so.2")
+            // Longer than the test takes, so that nothing goes back by itself.
+            .env("MALLOC_CONF", "dirty_decay_ms:600000,muzzy_decay_ms:600000")
+            .output()
+            .expect("the test starts again");
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{said}");
+        return;
+    }
+    let loaded = fs::read_to_string("/proc/self/maps").expect("procfs is mounted");
+    assert!(
+        loaded.contains("libjemalloc"),
+        "libjemalloc2 is not installed"
+    );
+    let _guard = alone();
+    let input = fixture("h264_missing.mpegts");
+    let before = status_bytes("VmRSS");
+    let threads = 8;
+    // None ends before the last has run, or the next one would get its arena.
+    let (kept, ended) = (Mutex::new(Vec::new()), Barrier::new(threads));
+    thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                {
+                    let mut kept = kept.lock().expect("no thread panics");
+                    measured(TrialJob::Strip, &input, BUDGET);
+                    kept.push(status_bytes("VmRSS").saturating_sub(before) / MIB);
+                }
+                ended.wait();
+            });
+        }
+    });
+    let kept = kept.into_inner().expect("no thread panics");
+    assert!(
+        kept.iter().all(|mib| *mib <= (64 * MIB + SLACK) / MIB),
+        "MiB left after each job: {kept:?}"
+    );
 }
 
 #[test]
