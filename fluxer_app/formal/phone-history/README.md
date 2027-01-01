@@ -172,6 +172,11 @@ names): "Take each rule out, one place at a time" in `docs/formal-verification.m
 `recorded/` has a few of the runs, for `run.sh examples`: those in `phone.txt` must be allowed, and those in
 `phone-before.txt`, one for each rule that a run was refused for, refused.
 
+## What it takes for granted
+
+The same three things about the server as the web's model: pages are complete, they are read after they were asked for, and
+no news is lost within a session (`../history/README.md`).
+
 ## What this does not say
 
 - **Not that the message comes at all**, as for the web: only that the window never claims what is not so.

@@ -163,6 +163,16 @@ out of both, all is allowed again. But a model without a rule can also just allo
 - Everything that an action assigns comes one after the other: `again M := … ¬ kept M` below `shown M := …` asks about
   the new window.
 
+## What it takes for granted
+
+The proof says nothing if one of these is not so. Who has to keep them, and what checks that, is in
+`docs/proof-assumptions.md`.
+
+- **A page has every message in its stretch** that the server had at one moment (`read`).
+- **That moment is after the app asked.** So a page that it asks for after a reconnect was read after the reconnect, too.
+  A slow server can break this (tyne-chat/tyne#1504, from reading).
+- **No news is lost within a session:** what the app has not heard is still on its way, unless a new session begins.
+
 ## What this does not say
 
 - **It is about the web and desktop app.** The phone app has other code and a model of its own, `../phone-history/`.
