@@ -135,6 +135,9 @@ fluxer_app/formal/phone-history/run.sh && fluxer_app/formal/phone-history/run.sh
 # That the phone's chat comes to rest, fluxer_app/formal/phone-rest/, also after a change to tools/formal/veil/:
 # half an hour, and nearly all of the 16 GB that it may have.
 fluxer_app/formal/phone-rest/run.sh
+# A change to fluxer_media_proxy/formal/, which comes before a change to what a media proxy's job waits for or holds while
+# it waits (src/server/native_task_executor/fork_admission.rs; its test orders.rs runs with the others): two minutes.
+fluxer_media_proxy/formal/run.sh
 # A change to the persona matcher's model in Lean, its proofs or its table of cases: do the proofs hold, and is
 # the table the model's? A few seconds; the first run downloads Lean (1 GB). The nightly does not run this.
 fluxer_common/js/fluxer-schema/formal/run.sh

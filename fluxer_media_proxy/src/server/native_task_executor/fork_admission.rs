@@ -330,6 +330,9 @@ impl Wait {
 }
 
 #[cfg(test)]
+mod orders;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::{

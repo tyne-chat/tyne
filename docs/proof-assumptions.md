@@ -6,10 +6,10 @@ it, who has to keep it, and what checks that they do. Why it matters, and what t
 makes no check fail, so look for bugs where the last column says "nothing".
 
 Add a line in the same commit as the check that relies on it, and name it in the check's README, too. So far only those of
-the two histories and of Verus do that.
+the two histories, of Verus and of the media proxy do that.
 
 `history/`, `phone-history/` and `phone-rest/` are in `fluxer_app/formal/`, the gateway's models and `verus/` in
-`fluxer_gateway/formal/`, and the API's files in `fluxer_api/src/api/`.
+`fluxer_gateway/formal/`, `Waiting.tla` in `fluxer_media_proxy/formal/`, and the API's files in `fluxer_api/src/api/`.
 
 ## Promises that our own code has to keep
 
@@ -26,6 +26,8 @@ row stays, and its last column says what checks it now.
 | `Session.tla` | the community and the presence do no more than its simple ones | `Membership.tla` and `Account.tla` have the real ones | its recorded moves, for what they show. Nothing compares the models (tyne-chat/tyne#1339) |
 | a request that the gateway holds back during a move | the API gives up after 5 s | `NatsGatewayRpcTransport.ts` | `ForkGatewayRequestTimeout.test.ts`, which reads the number on both sides |
 | whoever uses `RetryingLock.ts` | the holder is done within 5 s | nobody | nothing (tyne-chat/tyne#1505). `ReactionWriteLock.ts` does it right: it extends the lock, notices when it has lost it, and has the count made again |
+| `Waiting.tla`, and the test `orders.rs` beside it | native work that was started ends | libvips, FFmpeg and libheif, which are told to stop at the deadline | nothing. Work that goes on for ever keeps its place and its memory (`fluxer_media_proxy/formal/README.md`) |
+| the same | nobody waits for another share of the media proxy's memory with a place or memory in hand | `fork_memory_plan.rs`, `fork_inputs.rs`, and the API, which never sends a file and asks for one in the answer at once (`MediaService.ts`) | only read |
 | nearly every test of the API | the in-memory database answers as PostgreSQL does | `InMemoryCassandraQueryExecutor.ts` | nothing (tyne-chat/tyne#1506) |
 | the proof in Verus | nobody has the role "everyone" in their own list | `fluxer_api`, which refuses it | only read. On 2027-01-01 nobody in the maintainers' masked copy of production had it |
 
