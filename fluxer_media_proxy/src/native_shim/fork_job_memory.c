@@ -27,6 +27,10 @@
 #define FORK_TABLES 256
 #define FORK_CODED_SIZES 8
 #define FORK_ORDINARY_CODED_PIXELS ((int64_t)8192 * 4352)
+// What a library asks malloc for in one piece is looked at from this size on, and never granted above
+// the other, where libavutil has its own limit (`av_max_alloc`).
+#define FORK_LARGE_PIECE ((size_t)1 << 20)
+#define FORK_LARGEST_PIECE ((size_t)INT_MAX)
 // What finished jobs may leave behind in malloc's hands.
 #define FORK_KEPT_AFTER_JOBS ((size_t)64 << 20)
 
@@ -426,9 +430,9 @@ int fluxer_fork_job_memory_probe(const AVFormatContext *format, AVDictionary **o
     return fork_job_claim_media(job) == 0 ? 0 : AVERROR(ENOMEM);
 }
 
-// The next six take the place of functions of libavutil, which its other libraries then call
-// here: the dynamic linker looks in the program first. There is no option or callback for what
-// they do.
+// The next six, and the allocators after them, take the place of functions of libavutil, which
+// FFmpeg's other libraries then call here: the dynamic linker looks in the program first. There is no
+// option or callback for what they do.
 //
 // The pictures of H.264 and HEVC can be cropped, and FFmpeg holds only what is left of them to
 // `max_pixels`. The size as coded passes through here when such a header is read, before anything
@@ -591,6 +595,68 @@ void *av_refstruct_pool_get(AVRefStructPool *pool) {
     if (fork_job_claim_media(job) != 0) av_refstruct_unref(&table);
     return table;
 }
+
+// Everything else that FFmpeg's other libraries ask libavutil for, at the moment they do: packets as
+// large as the file, sound as long as one of its packets, and tables that a header only names the size
+// of. Returns `bytes` if the job may hold that much more, or else a size that the real function refuses
+// in its own way, as it would without memory.
+static size_t fork_job_piece(size_t bytes) {
+    struct fluxer_fork_job *job = &fork_current_job;
+    if (!job->active || bytes < FORK_LARGE_PIECE || bytes > FORK_LARGEST_PIECE) return bytes;
+    long long allocated = fluxer_fork_thread_allocated_bytes();
+    size_t held = allocated > job->allocated_before
+        ? (size_t)(allocated - job->allocated_before) : 0;
+    size_t total = fork_add(held, bytes);
+    if (job->refused == 0 && total <= job->memory.reserved) return bytes;
+    return fork_job_claim(job, fork_add(total, total / 4)) == 0 ? bytes : SIZE_MAX / 2;
+}
+
+static size_t fork_job_pieces(size_t count, size_t size) {
+    return fork_job_piece(fork_multiply(count, size));
+}
+
+// A buffer that is large enough already stays as it is.
+static size_t fork_job_larger_piece(const unsigned int *size, size_t bytes) {
+    return bytes <= *size ? bytes : fork_job_piece(bytes);
+}
+
+#define FORK_ALLOCATOR(type, name, parameters, arguments) \
+    type name parameters { \
+        static _Atomic(void *) found; \
+        union { \
+            void *symbol; \
+            type(*call) parameters; \
+        } real = { .symbol = fork_libavutil_function(&found, #name).symbol }; \
+        return real.call arguments; \
+    }
+
+FORK_ALLOCATOR(void *, av_malloc, (size_t size), (fork_job_piece(size)))
+FORK_ALLOCATOR(void *, av_mallocz, (size_t size), (fork_job_piece(size)))
+FORK_ALLOCATOR(void *, av_malloc_array, (size_t count, size_t size), (1, fork_job_pieces(count, size)))
+FORK_ALLOCATOR(void *, av_calloc, (size_t count, size_t size), (1, fork_job_pieces(count, size)))
+FORK_ALLOCATOR(void *, av_memdup, (const void *from, size_t size), (from, fork_job_piece(size)))
+FORK_ALLOCATOR(void *, av_realloc, (void *old, size_t size), (old, fork_job_piece(size)))
+FORK_ALLOCATOR(void *, av_realloc_f, (void *old, size_t count, size_t size),
+    (old, 1, fork_job_pieces(count, size)))
+FORK_ALLOCATOR(void *, av_realloc_array, (void *old, size_t count, size_t size),
+    (old, 1, fork_job_pieces(count, size)))
+FORK_ALLOCATOR(int, av_reallocp, (void *old, size_t size), (old, fork_job_piece(size)))
+FORK_ALLOCATOR(int, av_reallocp_array, (void *old, size_t count, size_t size),
+    (old, 1, fork_job_pieces(count, size)))
+FORK_ALLOCATOR(void *, av_fast_realloc, (void *old, unsigned int *size, size_t least),
+    (old, size, fork_job_larger_piece(size, least)))
+FORK_ALLOCATOR(void, av_fast_malloc, (void *old, unsigned int *size, size_t least),
+    (old, size, fork_job_larger_piece(size, least)))
+FORK_ALLOCATOR(void, av_fast_mallocz, (void *old, unsigned int *size, size_t least),
+    (old, size, fork_job_larger_piece(size, least)))
+FORK_ALLOCATOR(AVBufferRef *, av_buffer_alloc, (size_t size), (fork_job_piece(size)))
+FORK_ALLOCATOR(AVBufferRef *, av_buffer_allocz, (size_t size), (fork_job_piece(size)))
+FORK_ALLOCATOR(int, av_buffer_realloc, (AVBufferRef **buffer, size_t size),
+    (buffer, fork_job_piece(size)))
+FORK_ALLOCATOR(void *, av_refstruct_alloc_ext_c,
+    (size_t size, unsigned flags, AVRefStructOpaque opaque,
+        void (*free_it)(AVRefStructOpaque, void *)),
+    (fork_job_piece(size), flags, opaque, free_it))
 
 int fluxer_fork_job_memory_output(int width, int height) {
     struct fluxer_fork_job *job = &fork_current_job;

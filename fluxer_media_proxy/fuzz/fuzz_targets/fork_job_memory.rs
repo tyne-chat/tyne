@@ -44,7 +44,7 @@ fn job(choice: u8) -> TrialJob {
         },
         ..Default::default()
     };
-    match choice & 7 {
+    match choice & 15 {
         0 => TrialJob::Metadata,
         1 => TrialJob::Strip,
         2 => TrialJob::Still(options(Some(240), None, false)),
@@ -52,6 +52,9 @@ fn job(choice: u8) -> TrialJob {
         4 => TrialJob::Transform(options(Some(240), None, false)),
         5 => TrialJob::Transform(options(Some(300), Some(200), false)),
         6 => TrialJob::Transform(options(None, None, false)),
+        8 => TrialJob::Extras,
+        9 => TrialJob::Duration,
+        10 => TrialJob::AnimatedAvif,
         _ => TrialJob::Transform(options(Some(160), None, true)),
     }
 }

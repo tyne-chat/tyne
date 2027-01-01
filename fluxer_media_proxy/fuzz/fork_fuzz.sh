@@ -28,7 +28,7 @@ trap 'rm -rf "$seeds"' EXIT
 for file in ../tests/fork_job_memory_fixtures/*.* ../src/media_process/fork_animated_avif_fixtures/*.avif \
     ../src/server/routes/fork_emoji_batch_fixtures/*.gif; do
     case "$file" in *.md | *.sh) continue ;; esac
-    for job in 0 1 2 3 4 5 6 7; do
+    for job in 0 1 2 3 4 5 6 7 8 9 a; do
         { printf "\\x0$job"; cat "$file"; } > "$seeds/$(basename "$file").$job"
     done
 done

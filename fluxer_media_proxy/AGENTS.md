@@ -145,12 +145,19 @@ it (`fork_job_memory.rs` says how).
 - **A new path in native code** that keeps a buffer whose size a file decides asks for it too:
   `fluxer_fork_job_memory_more`, `_keep` or `_output`, and `fluxer_fork_job_memory_decoder` for every
   FFmpeg decoder that is opened. Then add a file of that kind to `tests/fork_job_memory_fixtures/`.
-- **Six functions of libavutil are defined in the program** (`av_image_check_size`,
-  `av_image_fill_plane_sizes`, `av_buffer_pool_get`, and three of `av_refstruct_pool_*`), so that
-  FFmpeg's own calls between its libraries arrive there: while it probes a file it decodes with
-  decoders of its own, and offers no option or callback for them, nor for the tables a decoder keeps
-  beside its pictures. After an FFmpeg update `what_probing_a_video_takes_counts_as_it_is_coded` says
-  whether that still works.
+- **A new kind of job** (a `run_native` somewhere) gets a `TrialJob` in `fork_job_trial.rs`, which the
+  tests, the fuzz target and the measuring tool run.
+- **Some functions of libavutil are defined in the program,** so that FFmpeg's own calls between its
+  libraries arrive there (`fork_job_memory.c`). It offers no option or callback for any of this:
+  - `av_image_check_size`, `av_image_fill_plane_sizes`, `av_buffer_pool_get` and three of
+    `av_refstruct_pool_*`, because it decodes with decoders of its own while it probes a file, and a
+    decoder keeps tables beside its pictures. After an FFmpeg update
+    `what_probing_a_video_takes_counts_as_it_is_coded` says whether that still works.
+  - The allocators (`av_malloc` and its relatives): a piece of 1 MiB or more is asked for before it is
+    allocated, so a packet as large as the file, or a table that a header only claims, is refused in
+    time. `ffmpeg_asks_before_it_gets_its_memory` says whether that still works, and a new allocator in
+    libavutil joins the list.
+
   One of libjxl is replaced the same way (`JxlDecoderSetDecompressBoxes`), so that compressed metadata
   stays compressed: libvips always asks for it unpacked, whatever its size. `build.rs` exports it, and
   `metadata_counts_too` says whether it still works after an update of libvips or libjxl.
