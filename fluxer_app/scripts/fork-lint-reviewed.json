@@ -3,6 +3,277 @@
 	"entries": [
 		{
 			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts",
+			"enclosing": "AttachmentProcessingService.copyOriginal",
+			"target": "copyObject",
+			"reason": "Checked in source: the upload as it came, only for a type that is no picture, video or song, or if stripObjectMetadata returned null (SVG and BMP). One that cannot be stripped throws before this. ForkAttachmentStrip.test.ts sends all of them.",
+			"hash": "94c1842e280eb631"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts",
+			"enclosing": "AttachmentProcessingService.storeAttachmentObject",
+			"target": "uploadObjectFromFile",
+			"reason": "Checked in source: the file that stripObjectMetadata just wrote.",
+			"hash": "94c1842e280eb631"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/channel/services/message/AttachmentProcessingService.ts",
+			"enclosing": "AttachmentProcessingService.storeLocalAttachmentObject",
+			"target": "uploadObjectFromFile",
+			"count": 2,
+			"reason": "Checked in source: the file that ingestUpload wrote. Not stripped only for a type that is no picture, video or song, or SVG and BMP; for one that cannot be stripped ingestUpload returns null or throws, and the strip above decides. ForkAttachmentStrip.test.ts sends all of them.",
+			"hash": "d4e1b687e2c5a047"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/favorites/FavoritesService.ts",
+			"enclosing": "FavoritesService.storeUpload",
+			"target": "uploadCapped",
+			"reason": "Checked in source: the upload as it came, which nobody has the address of yet. It is replaced by the stripped file before the function returns (forkStripFavoriteUpload, or storeStrippedMatch), or deleted. ForkFavoriteStrip.test.ts looks at what is left.",
+			"hash": "97f776027ee905e3"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/favorites/FavoritesService.ts",
+			"enclosing": "FavoritesService.storeStrippedMatch",
+			"target": "uploadObjectFromFile",
+			"reason": "Checked in source: the file that stripObjectMetadata just wrote.",
+			"hash": "13d04a83d0dbd751"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/favorites/FavoritesService.ts",
+			"enclosing": "streamFavoriteSource",
+			"target": "uploadCapped",
+			"reason": "Checked in source: a picture or video of another website, fetched through the media proxy. It is public there, and nobody here uploaded it.",
+			"hash": "c01df490a7e6887f"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/guild/services/content/SoundboardService.ts",
+			"enclosing": "SoundboardService.uploadSound",
+			"target": "uploadObject",
+			"reason": "Checked in source: probeSound returns the sound without its metadata, or refuses it. ForkSoundStrip.test.ts.",
+			"hash": "aba75eeeef3ed64c"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/infrastructure/AvatarService.ts",
+			"enclosing": "AvatarService.uploadAvatar",
+			"target": "uploadAvatar",
+			"reason": "Checked in source: uploadBuffer comes from stripImageMetadata, which refuses a picture that cannot be stripped (ForkImageStrip.ts). SVG and BMP stay as they came.",
+			"hash": "9c6a441eb7e2322d"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/infrastructure/AvatarService.ts",
+			"enclosing": "AvatarService.uploadEmoji",
+			"target": "uploadAvatar",
+			"reason": "Checked in source: as in AvatarService.uploadAvatar.",
+			"hash": "724f2b0c1680c634"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/infrastructure/AvatarService.ts",
+			"enclosing": "AvatarService.uploadSticker",
+			"target": "uploadAvatar",
+			"reason": "Checked in source: as in AvatarService.uploadAvatar.",
+			"hash": "a8fc892b3995dadf"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/infrastructure/EntityAssetService.ts",
+			"enclosing": "EntityAssetService.uploadToS3",
+			"target": "uploadObject",
+			"reason": "Checked in source: its one caller, prepareAssetUpload, passes what stripImageMetadata returned and refuses a picture that cannot be stripped (ForkImageStrip.ts). SVG and BMP stay as they came.",
+			"hash": "3fc48c3b978e50d1"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/migrate/FilesystemS3Migration.ts",
+			"enclosing": "probe",
+			"target": "PutObjectCommand",
+			"reason": "Checked in source: an empty object, to see whether the bucket can be written to.",
+			"hash": "f4bac63dcb9e4ec6"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/migrate/FilesystemS3Migration.ts",
+			"enclosing": "put",
+			"target": "PutObjectCommand",
+			"reason": "Checked in source: files that are stored already, moved from the disk to S3.",
+			"hash": "f4bac63dcb9e4ec6"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/migrate/FilesystemS3Migration.ts",
+			"enclosing": "put",
+			"target": "Upload",
+			"reason": "Checked in source: files that are stored already, moved from the disk to S3.",
+			"hash": "f4bac63dcb9e4ec6"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/theme/ThemeService.ts",
+			"enclosing": "ThemeService.createTheme",
+			"target": "uploadObject",
+			"reason": "Checked in source: the CSS text of a theme.",
+			"hash": "39cfa14d9d9f1229"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "api-file-store",
+			"file": "fluxer_api/src/api/user/entrance_sound/EntranceSoundService.ts",
+			"enclosing": "EntranceSoundService.upload",
+			"target": "uploadObject",
+			"reason": "Checked in source: forkSoundWithoutMetadata returns the sound without its metadata, or refuses it. ForkSoundStrip.test.ts.",
+			"hash": "f34d76828e450576"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/av_strip.c",
+			"enclosing": "fluxer_av_strip_input_open",
+			"target": "avformat_find_stream_info",
+			"reason": "Checked in source: only where the header names no stream yet (FLV, MPEG-PS), so that there is nothing to expect anything of. What FFmpeg's libraries allocate for it is asked for as they do (the allocators in fork_job_memory.c, ffmpeg_asks_before_it_gets_its_memory in tests/fork_job_memory.rs). a_video_whose_streams_show_late_counts_too strips one of 8K.",
+			"hash": "e9f19eb7251b2810"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/av_strip.c",
+			"enclosing": "fluxer_av_sum_audio_frames",
+			"target": "avcodec_open2",
+			"reason": "Checked in source: sound only, from the list of allowed decoders, so there are no pictures to expect. What FFmpeg's libraries allocate for it is asked for as they do (the allocators in fork_job_memory.c, ffmpeg_asks_before_it_gets_its_memory in tests/fork_job_memory.rs).",
+			"hash": "6b82200565d38e68"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/gif_filter.c",
+			"enclosing": "fluxer_gif_setup_filter_graph",
+			"target": "avfilter_graph_config",
+			"reason": "Checked in source: no decoder. It scales frames that the decoder's guard has counted to the size asked for. What FFmpeg's libraries allocate for it is asked for as they do (the allocators in fork_job_memory.c, ffmpeg_asks_before_it_gets_its_memory in tests/fork_job_memory.rs).",
+			"hash": "3881f8ec707c86c9"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/gif_transform.c",
+			"enclosing": "gif_resize_open_encoder",
+			"target": "avcodec_open2",
+			"reason": "Checked in source: the encoder, for frames of the size asked for. What FFmpeg's libraries allocate for it is asked for as they do (the allocators in fork_job_memory.c, ffmpeg_asks_before_it_gets_its_memory in tests/fork_job_memory.rs).",
+			"hash": "40e6d52840c6e865"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/nsfw_webp.c",
+			"enclosing": "fluxer_webp_open_nsfw_decoder",
+			"target": "WebPAnimDecoderNew",
+			"reason": "Checked in source: only with a classifier configured (NSFWClient::policy), which Tyne has not. metadata_cost does not count the frames of a scan: measure them before there is one.",
+			"hash": "fadc1aefd82ff1a9"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/vips_image.c",
+			"enclosing": "fluxer_vips_call_heifload_buffer",
+			"target": "vips_call_split_option_string",
+			"reason": "Checked in source: every caller is in a job whose estimate counts this picture by its format (decode_bytes in fork_image_memory.rs), or reads only its header, to make that estimate.",
+			"hash": "1e8dbb800a38d537"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/vips_image.c",
+			"enclosing": "fluxer_vips_load_buffer",
+			"target": "vips_image_new_from_buffer",
+			"reason": "Checked in source: every caller is in a job whose estimate counts this picture by its format (decode_bytes in fork_image_memory.rs), or reads only its header, to make that estimate.",
+			"hash": "ff39b834fdac406e"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/vips_image.c",
+			"enclosing": "fluxer_vips_uncropped_thumbnail",
+			"target": "vips_thumbnail_buffer",
+			"reason": "Checked in source: in a transform job, whose estimate counts this picture by its format and by how far its decoder shrinks it (decode_bytes in fork_image_memory.rs).",
+			"hash": "bd2c3cb2a45018c5"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/native_shim/vips_image.c",
+			"enclosing": "fluxer_vips_uncropped_thumbnail",
+			"target": "vips_thumbnail_image",
+			"reason": "Checked in source: of a picture that fluxer_vips_load_buffer has opened, in a transform job, whose estimate counts it (decode_bytes in fork_image_memory.rs).",
+			"hash": "bd2c3cb2a45018c5"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-decoder-limit",
+			"file": "fluxer_media_proxy/src/webp_animation.c",
+			"enclosing": "new_webp_direct_decoder",
+			"target": "WebPAnimDecoderNew",
+			"reason": "Checked in source: after fluxer_webp_animation_preflight has held the canvas and the frames to the limits. image_transform_cost reserves the canvases (decode_bytes in fork_image_memory.rs), measured with examples/fork_native_memory.rs.",
+			"hash": "41bb6c083bbc39df"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-work-outside-job",
+			"file": "fluxer_media_proxy/src/server/media_operations/mod.rs",
+			"enclosing": "extract_metadata",
+			"target": "media_process::finish_metadata",
+			"reason": "Checked in source: asks the classifier and writes JSON, after the job. No native work.",
+			"hash": "9936c7c52810e178"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-work-outside-job",
+			"file": "fluxer_media_proxy/src/server/media_operations/strip.rs",
+			"enclosing": "strip_image",
+			"target": "media_process::strips_image",
+			"reason": "Checked in source: compares a media type with a list. No native work.",
+			"hash": "5c340ce7d3e2b80c"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-work-outside-job",
+			"file": "fluxer_media_proxy/src/server/media_operations/strip.rs",
+			"enclosing": "strip_av",
+			"target": "media_process::av_container",
+			"reason": "Checked in source: looks a media type up. No native work.",
+			"hash": "754b8d1d9e2f954e"
+		},
+		{
+			"linter": "backend-desktop",
+			"rule": "native-work-outside-job",
+			"file": "fluxer_media_proxy/src/server/runtime.rs",
+			"enclosing": "run",
+			"target": "media_process::native_runtime::ensure_vips_init",
+			"reason": "Checked in source: starts libvips once, before the server listens. It reads no file.",
+			"hash": "015f508c09a5b329"
+		},
+		{
+			"linter": "backend-desktop",
 			"rule": "unbounded-parallel-io",
 			"file": "fluxer_api/src/api/infrastructure/FluxerVoiceService.ts",
 			"enclosing": "FluxerVoiceService.setDirectOnNodes",

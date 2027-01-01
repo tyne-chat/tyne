@@ -22,12 +22,20 @@ import {
 	unwrapTsExpr,
 } from '../ir-ts.mjs';
 import {ALL_BACKEND_DESKTOP_RULES} from '../rules.mjs';
+import {fileStoreMessage, fileStores} from './api-file-store.mjs';
 import {
 	createBackendDesktopRoadmapAstPass,
 	runBackendProtoPass,
 	runBackendRustRoadmapPass,
 } from './backend-desktop-roadmap.mjs';
 import {createForkTestSleepChecker, isForkTestSleepCandidate} from './fork-test-sleep.mjs';
+import {
+	isAroundNativeWork,
+	nativeWorkOutsideJobMessage,
+	nativeWorkOutsideJobs,
+	unlimitedDecoderMessage,
+	unlimitedDecoders,
+} from './native-job-memory.mjs';
 import {eagerGuardMessage, eagerGuards} from './rust-eager-guard.mjs';
 import {brandingTextOf, upstreamBrandingMatches, upstreamBrandingMessage} from './upstream-branding.mjs';
 
@@ -2533,6 +2541,11 @@ export function runBackendRustPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULE
 			});
 		}
 	}
+	if (rules.has('native-work-outside-job') && isAroundNativeWork(file)) {
+		for (const work of nativeWorkOutsideJobs(sourceUnit.getMaskedIR('rust').masked)) {
+			emitNativeJobProblem(sourceUnit, emit, 'native-work-outside-job', work, nativeWorkOutsideJobMessage(work));
+		}
+	}
 	if (!rules.has('rust-async-blocking-fs')) return;
 	if (/(\/tests\/|\/benches\/|tests\.rs$|_test\.rs$|_tests\.rs$|\/examples\/|\/build\.rs$|^tools\/)/.test(file)) {
 		return;
@@ -2572,6 +2585,31 @@ export function runBackendRustPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULE
 				ignoreKinds: ['safety-lint-ignore'],
 			});
 		}
+	}
+}
+
+function emitNativeJobProblem(sourceUnit, emit, rule, {index, callee, enclosing, reviewedText}, message) {
+	const {line, col} = sourceUnit.lineColOf(index);
+	emit({
+		linter: 'backend-desktop',
+		rule,
+		line,
+		col,
+		enclosing,
+		symbol: callee,
+		target: callee,
+		message,
+		formatted: `${sourceUnit.repoFile}:${line}:${col}: [${rule}] ${message}`,
+		ignoreKinds: ['safety-lint-ignore'],
+		reviewedText,
+	});
+}
+
+/** Checks the media proxy's C files (`native-decoder-limit`). */
+export function runNativeShimPass({sourceUnit, rules = ALL_BACKEND_DESKTOP_RULES, emit}) {
+	if (!rules.has('native-decoder-limit')) return;
+	for (const decoder of unlimitedDecoders(sourceUnit.source)) {
+		emitNativeJobProblem(sourceUnit, emit, 'native-decoder-limit', decoder, unlimitedDecoderMessage(decoder));
 	}
 }
 
@@ -2648,6 +2686,8 @@ export function createBackendDesktopAstPass({
 	const checkApiCtrl = inApi && !isTest && file.endsWith('Controller.ts') && rules.has('api-controller-hygiene');
 	const checkApiViewPerm =
 		inApi && !isTest && rules.has('api-controller-hygiene') && source.includes('Permissions.VIEW_CHANNEL');
+	// The fakes of the tests are in `src/api/test/`.
+	const checkFileStore = inApi && !isTest && !file.includes('/test/') && rules.has('api-file-store');
 	const checkZod = inSchema && !isTest && rules.has('zod-schema-trap');
 	const checkBranding = !isTest && !file.includes('/test/') && rules.has('upstream-branding');
 	const testSleep =
@@ -2686,12 +2726,15 @@ export function createBackendDesktopAstPass({
 	const seenRoutes = [];
 	const schemaStack = [];
 	const ipcRegistrations = [];
+	const callNodes = [];
 	const codePathByFnNode = new Map();
 	const codePathStack = [];
 
 	const enter = (node) => {
 		const line = node.loc?.start.line;
 		const col = (node.loc?.start.column ?? 0) + 1;
+
+		if (checkFileStore && (node.type === 'CallExpression' || node.type === 'NewExpression')) callNodes.push(node);
 
 		// Rule: upstream-branding (tyne-chat/tyne#1018); tests may name upstream hosts.
 		if (checkBranding && line) {
@@ -3075,6 +3118,17 @@ export function createBackendDesktopAstPass({
 
 	const afterAst = () => {
 		roadmapPass.afterAst();
+		// Rule: api-file-store (tyne-chat/tyne#322)
+		if (checkFileStore) {
+			const parentOf = (node) => parentMap.get(node) ?? node.parent;
+			for (const store of fileStores({nodes: callNodes, sourceCode: tsIR.sourceCode, parentOf})) {
+				const {line, column} = store.node.loc.start;
+				emitProblem('api-file-store', line, column + 1, fileStoreMessage(store), {
+					enclosing: tsIR.enclosingSymbol(store.node),
+					target: store.name,
+				});
+			}
+		}
 		// Rule: desktop-ipc-sender (CodePath CFG dominance + non-local handler check)
 		if (checkIpc && ipcRegistrations.length > 0) {
 			const ipcHandlerFns = new Set();

@@ -37,6 +37,7 @@ export async function forkStripFavoriteUpload(upload: {
 		const {contentType, ...dimensions} = stripped;
 		const [contentHash, {size}] = await Promise.all([hashFileSha256(filePath), fs.promises.stat(filePath)]);
 		contentModerationService.scanSha256(contentHash, moderation);
+		// safety-lint-ignore[api-file-store]: the stripped file, over the one that came.
 		await storage.uploadObjectFromFile({bucket, key, filePath, contentType, contentLength: size});
 		return {...metadata, ...dimensions, content_type: contentType, content_hash: contentHash, size};
 	} catch (error) {

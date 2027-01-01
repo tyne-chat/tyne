@@ -90,6 +90,7 @@ export async function forkStripUnnamedPicture(upload: {
 		const stripped = await mediaService.stripObjectMetadata({bucket, key}, sniffedContentType, filePath);
 		if (!stripped) return null;
 		const {size} = await fs.promises.stat(filePath);
+		// safety-lint-ignore[api-file-store]: the stripped file, over the one that came.
 		await storageService.uploadObjectFromFile({bucket, key, filePath, contentType, contentLength: size});
 		return size;
 	} catch (error) {

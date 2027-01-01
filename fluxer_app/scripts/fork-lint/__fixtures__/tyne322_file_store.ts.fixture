@@ -1,0 +1,102 @@
+// Fixture corpus for `api-file-store` (tyne-chat/tyne#322): what puts a file where others can get it. Every line marked
+// `// reported` is reported; the rest are not. The first class is reduced from `favorites/FavoritesService.ts` and
+// `user/entrance_sound/EntranceSoundService.ts` of 2026-12, the rest is made up.
+import {Config} from '@app/api/Config';
+import type {IStorageService} from '@app/api/infrastructure/IStorageService';
+import {PutObjectCommand} from '@aws-sdk/client-s3';
+
+export class Uploads {
+	constructor(private readonly deps: any) {}
+
+	private async storeUpload(upload: any, key: string) {
+		const bucket = Config.s3.buckets.cdn;
+		await uploadCapped(this.deps.storage, { // reported
+			bucket,
+			key,
+			body: upload.body,
+			maxBytes: upload.maxBytes,
+		});
+		const metadata = await this.deps.media.getMetadata({type: 's3', bucket, key, nsfw: 'allow'});
+		return {key, metadata};
+	}
+
+	async uploadSound(bytes: Buffer, key: string) {
+		await this.deps.storage.uploadObject({ // reported
+			bucket: Config.s3.buckets.cdn,
+			key,
+			body: new Uint8Array(bytes),
+		});
+	}
+
+	async keepCopy(sourceKey: string, key: string) {
+		const bucket = Config.s3.buckets.cdn;
+		await this.deps.storage.copyObject({
+			sourceBucket: bucket,
+			sourceKey,
+			destinationBucket: bucket,
+			destinationKey: key,
+		});
+	}
+}
+
+async function uploadCapped(storage: IStorageService, upload: any) {
+	const limited = upload.body.map((chunk: Uint8Array) => chunk);
+	await storage.uploadObject({bucket: upload.bucket, key: upload.key, body: limited});
+}
+
+export class Others {
+	constructor(
+		private readonly storageService: IStorageService,
+		private readonly avatarService: any,
+	) {}
+
+	async send(key: string, bucket: string, stored: {bucket: string}) {
+		const {cdn, uploads} = Config.s3.buckets;
+		const buckets = Config.s3.buckets;
+		let other = Config.s3.buckets.uploads;
+		if (key === '') other = cdn;
+		await this.storageService.copyObject({sourceBucket: uploads, sourceKey: key, destinationBucket: cdn, destinationKey: key}); // reported
+		await this.storageService.uploadObjectFromFile({bucket: buckets.cdn, key, filePath: key}); // reported
+		await this.storageService.uploadObjectFromFile({bucket, key, filePath: key}); // reported
+		await this.storageService.uploadObjectFromFile({bucket: other, key, filePath: key}); // reported
+		await this.storageService.uploadObject({...stored, key, body: Buffer.alloc(0)}); // reported
+		await this.storageService.uploadAvatar({prefix: 'avatars', key, body: Buffer.alloc(0)}); // reported
+		await this.storageService.getPresignedUploadURL({bucket: cdn, key}); // reported
+		await this.deps.client.send(new PutObjectCommand({Bucket: cdn, Key: key})); // reported
+		await keep(this.storageService, {bucket: cdn, key}); // reported
+		await keep(this.storageService, {bucket: uploads, key});
+		await this.storageService.copyObject({sourceBucket: bucket, sourceKey: key, destinationBucket: bucket, destinationKey: 'b'});
+		await this.storageService.copyObject({sourceBucket: bucket, sourceKey: key, destinationBucket: stored.bucket, destinationKey: 'b'}); // reported
+		await passOn(this.storageService, stored);
+	}
+
+	async waitForTheMessage(key: string) {
+		const {uploads} = Config.s3.buckets;
+		await this.storageService.copyObject({
+			sourceBucket: uploads,
+			sourceKey: key,
+			destinationBucket: uploads,
+			destinationKey: `${key}-2`,
+		});
+		await this.storageService.createMultipartUpload({bucket: uploads, key});
+		await this.storageService.uploadObject({bucket: Config.s3.buckets.harvests, key, body: Buffer.alloc(0)});
+		await this.storageService.readObject(Config.s3.buckets.cdn, key);
+		await this.avatarService.uploadAvatar({prefix: 'avatars', base64Image: key});
+	}
+}
+
+async function keep(storage: IStorageService, {bucket, key}: {bucket: string; key: string}) {
+	await storage.uploadObject({bucket, key, body: Buffer.alloc(0)});
+}
+
+async function passOn(storage: IStorageService, stored: {bucket: string}) {
+	await storage.createMultipartUpload({bucket: stored.bucket, key: 'a'}); // reported
+}
+
+export class LoggingStorage implements IStorageService {
+	constructor(private readonly inner: IStorageService) {}
+
+	async uploadObject(params: any) {
+		await this.inner.uploadObject(params);
+	}
+}
