@@ -1017,9 +1017,9 @@ msgstr "メッセージツール"
 msgid "Messages members can post by typing /name."
 msgstr "メンバーが /name と入力して投稿できるメッセージです。"
 
-#. Tooltip / aria label on the button on your own picture in a call. It shrinks the picture into the corner.
-msgid "Minimize my own camera"
-msgstr "自分のカメラを最小化"
+#. Tooltip / aria label on the button on your own picture in a call: your camera, or your profile picture while it is off. It shrinks the picture into the corner.
+msgid "Minimize my own picture"
+msgstr "自分の画像を最小化"
 
 #. Link in Windows' SmartScreen warning: use Windows' own wording in this language.
 msgid "More info"
@@ -1279,7 +1279,7 @@ msgstr "このペルソナを見つけるための別の名前"
 msgid "Other platforms"
 msgstr "その他のプラットフォーム"
 
-#. Second line of the tooltip on the buttons that minimize your own camera picture and bring it back.
+#. Second line of the tooltip on the buttons that minimize your own picture and bring it back. Only while your camera is on.
 msgid "Others can still see you"
 msgstr "他のユーザーには引き続き表示されます"
 
@@ -1672,6 +1672,10 @@ msgstr "コピーボタンを表示"
 #. Button that loads the list of deleted personas in Settings › Personas
 msgid "Show deleted personas"
 msgstr "削除したペルソナを表示"
+
+#. Tooltip / aria label on the corner button that brings your own minimized picture back to its place in the call. It does not turn your camera on.
+msgid "Show my own picture"
+msgstr "自分の画像を表示"
 
 #. Plus menu submenu toggle that shows the persona selector next to the textarea.
 #. Short label for an advanced message input preference.

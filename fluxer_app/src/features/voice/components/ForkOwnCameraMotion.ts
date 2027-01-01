@@ -5,6 +5,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
+import {isForkOwnCameraOn} from '@app/features/voice/components/useForkOwnCameraView';
 import voiceCallStyles from '@app/features/voice/components/VoiceCallView.module.css';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 
@@ -54,8 +55,24 @@ function pictureIn(tile: HTMLElement): Picture | null {
 	return tile.querySelector<Picture>('video, canvas');
 }
 
+/** The profile picture a tile shows while the camera is off, for a box that shrinks to the corner's size. */
+function profilePictureOf(tile: HTMLElement): HTMLElement | null {
+	const shown = tile.querySelector<HTMLElement>(`.${CSS.escape(voiceCallStyles.lkParticipantPlaceholder)}`);
+	const copy = shown?.cloneNode(true) as HTMLElement | undefined;
+	if (!copy) return null;
+	copy.style.opacity = '1';
+	// As in the tile, without its smallest size, which is more than the corner's.
+	(copy.firstElementChild as HTMLElement | null)?.style.setProperty(
+		'--tile-avatar-size',
+		'min(clamp(5rem, 32cqmin, 12rem), 100cqmin - 0.75rem)',
+	);
+	return copy;
+}
+
 interface Flight {
 	readonly canvas: HTMLCanvasElement;
+	/** Shows the tile's profile picture instead of a picture from the camera. */
+	showProfilePicture(tile: HTMLElement): void;
 	fly(from: Place, to: Place, opacity: ReadonlyArray<Keyframe>): Promise<void>;
 }
 
@@ -63,13 +80,18 @@ interface Flight {
 function createFlight(doc: Document): Flight {
 	const box = doc.createElement('div');
 	box.setAttribute('aria-hidden', 'true');
-	box.style.cssText = 'position:fixed;overflow:hidden;pointer-events:none;z-index:10000;background:#1c1c1e;';
+	box.style.cssText =
+		'position:fixed;container-type:size;overflow:hidden;pointer-events:none;z-index:10000;background:#1c1c1e;';
 	const canvas = doc.createElement('canvas');
 	canvas.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;';
 	if (VoiceSettings.mirrorCamera) canvas.style.transform = 'scaleX(-1)';
 	box.append(canvas);
 	return {
 		canvas,
+		showProfilePicture(tile) {
+			const picture = profilePictureOf(tile);
+			if (picture) canvas.replaceWith(picture);
+		},
 		async fly(from, to, opacity) {
 			(doc.fullscreenElement ?? doc.body).append(box);
 			box.animate([...opacity], {duration: FLIGHT_MS, fill: 'forwards'});
@@ -147,7 +169,10 @@ export function minimizeForkOwnCamera({button, byKeyboard}: ForkOwnCameraMove): 
 	const from = animated ? placeOf(tile) : null;
 	const others = animated ? tileRects(doc) : null;
 	const flight = animated ? createFlight(doc) : null;
-	if (flight && tile) paint(flight.canvas, pictureIn(tile));
+	if (flight && tile) {
+		if (isForkOwnCameraOn()) paint(flight.canvas, pictureIn(tile));
+		else flight.showProfilePicture(tile);
+	}
 	VoiceSettingsCommands.update({showMyOwnCamera: false});
 	afterRender(button, FORK_OWN_CAMERA_RESTORE_ATTRIBUTE, (corner) => {
 		if (!corner) return;
@@ -182,6 +207,7 @@ export function restoreForkOwnCamera({button, byKeyboard}: ForkOwnCameraMove): v
 		if (byKeyboard) minimize.focus();
 		const tile = minimize.parentElement;
 		if (!from || !flight || !others || !tile) return;
+		if (!isForkOwnCameraOn()) flight.showProfilePicture(tile);
 		moveOthers(doc, others);
 		const view = doc.defaultView ?? window;
 		let flying = true;

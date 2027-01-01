@@ -33,6 +33,7 @@ vi.mock('@app/features/voice/state/LocalVoiceState', async () => {
 	return {default: {state, getSelfVideo: () => state.selfVideo}};
 });
 vi.mock('@app/features/voice/engine/OwnCameraHandoff', () => ({default: {displayTrack: null}}));
+vi.mock('@app/features/voice/engine/MediaEngineFacade', () => ({default: {guildId: null}}));
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import type {TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
@@ -97,6 +98,12 @@ const CallView = observer(function CallView() {
 					data-test-tile={shown === mine ? 'mine' : 'friend'}
 					data-flx="voice.fork-own-camera-controls-test.call-view.tile"
 				>
+					<div
+						className={voiceCallStyles.lkParticipantPlaceholder}
+						data-flx="voice.fork-own-camera-controls-test.call-view.placeholder"
+					>
+						<i data-test-profile-picture data-flx="voice.fork-own-camera-controls-test.call-view.profile-picture" />
+					</div>
 					<ForkOwnCameraMinimize
 						isOwnCamera={shown === mine}
 						data-flx="voice.fork-own-camera-controls-test.call-view.fork-own-camera-minimize"
@@ -149,13 +156,13 @@ describe('minimizing one’s own picture in a call (tyne-chat/tyne#1398)', () =>
 	it('goes into the corner and comes back out of it', async () => {
 		expect(tiles()).toEqual(['mine', 'friend']);
 		expect(minimize()?.closest<HTMLElement>('[data-test-tile]')?.dataset.testTile).toBe('mine');
-		expect(minimize()?.getAttribute('aria-label')).toBe('Minimize my own camera');
+		expect(minimize()?.getAttribute('aria-label')).toBe('Minimize my own picture');
 		expect(corner()).toBeNull();
 
 		await press(minimize(), 1);
 		expect(tiles()).toEqual(['friend']);
 		expect(minimize()).toBeNull();
-		expect(corner()?.getAttribute('aria-label')).toBe('Show my own camera');
+		expect(corner()?.getAttribute('aria-label')).toBe('Show my own picture');
 
 		await press(corner(), 1);
 		expect(tiles()).toEqual(['mine', 'friend']);
@@ -163,10 +170,14 @@ describe('minimizing one’s own picture in a call (tyne-chat/tyne#1398)', () =>
 		expect(corner()).toBeNull();
 	});
 
-	it('says both times that the others still see you', async () => {
+	it('says both times that the others still see you, while the camera is on', async () => {
 		expect(minimize()?.getAttribute('aria-description')).toBe('Others can still see you');
 		await press(minimize(), 1);
 		expect(corner()?.getAttribute('aria-description')).toBe('Others can still see you');
+		await change(() => {
+			camera.selfVideo = false;
+		});
+		expect(corner()?.hasAttribute('aria-description')).toBe(false);
 	});
 
 	it('shows the live picture in the corner, mirrored as in the call, and lets go of it again', async () => {
@@ -209,25 +220,36 @@ describe('minimizing one’s own picture in a call (tyne-chat/tyne#1398)', () =>
 		expect(corner()).toBeNull();
 	});
 
-	it('is there only while the camera is on, and not on a stage', async () => {
+	it('is the same with the camera off, with the avatar in the corner', async () => {
 		await change(() => {
 			camera.selfVideo = false;
 		});
-		expect(minimize()).toBeNull();
 		await press(minimize(), 1);
-		await change(() => {
-			settings.showMyOwnCamera = false;
-		});
-		expect(corner()).toBeNull();
+		expect(tiles()).toEqual(['friend']);
+		// The track can outlive the camera, without a picture.
+		expect(corner()?.querySelector('[data-test-avatar]')).toBeTruthy();
+		expect(corner()?.querySelector('video')).toBeNull();
+
 		await change(() => {
 			camera.selfVideo = true;
-			settings.showMyOwnCamera = true;
 		});
-		expect(minimize()).not.toBeNull();
+		expect(corner()?.querySelector('video')).toBeTruthy();
+
+		await press(corner(), 1);
+		expect(tiles()).toEqual(['mine', 'friend']);
+		expect(corner()).toBeNull();
+	});
+
+	it('is not there on a stage', async () => {
 		await change(() => {
 			call.isStage = true;
 		});
 		expect(minimize()).toBeNull();
+		await change(() => {
+			settings.showMyOwnCamera = false;
+		});
+		expect(tiles()).toEqual(['mine', 'friend']);
+		expect(corner()).toBeNull();
 	});
 
 	it('moves the focus to the button that undoes it after a key press, and leaves it alone after a click', async () => {
@@ -304,6 +326,20 @@ describe('minimizing one’s own picture in a call (tyne-chat/tyne#1398)', () =>
 			expect(flight?.frames[0]).toMatchObject({left: '900px', top: '700px', width: '40px', height: '40px'});
 			expect(flight?.frames[1]).toMatchObject({left: '0px', top: '0px', width: '400px', height: '225px'});
 
+			land();
+			await vi.waitFor(() => expect(flying()).toHaveLength(0));
+		});
+
+		it('takes the profile picture there and back while the camera is off', async () => {
+			await change(() => {
+				camera.selfVideo = false;
+			});
+			for (const button of [minimize, corner]) {
+				await press(button(), 1);
+				const copy = flying().at(-1);
+				expect(copy?.querySelector('[data-test-profile-picture]')).toBeTruthy();
+				expect(copy?.querySelector('canvas')).toBeNull();
+			}
 			land();
 			await vi.waitFor(() => expect(flying()).toHaveLength(0));
 		});
