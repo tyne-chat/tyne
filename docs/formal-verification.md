@@ -4,7 +4,7 @@ A test tries one order of events, or one input. The checks here try many of them
 them all. This page says when that is worth it in Tyne, which tool to take, how to keep a model and the code in step, what
 it costs, and what we learnt. It assumes that you know the tools in general and holds only what is particular to this
 project. Two tools have pages of their own: [`veil.md`](veil.md), and [`proving-rust.md`](proving-rust.md) for Verus, Kani,
-Aeneas and the like.
+Aeneas and the like. [`proof-assumptions.md`](proof-assumptions.md) lists what our checks take for granted.
 
 It covers this repository and [tyne-mobile](https://github.com/tyne-chat/tyne-mobile). How to run the gateway's checks
 and read a failure is in `fluxer_gateway/formal/README.md`, for a message on the screen in
@@ -16,6 +16,7 @@ there is on tyne-chat/tyne#1339 and tyne-chat/tyne#1405.
 | know whether this is a case for it | "Look for it, as you look for lint rules" |
 | choose a tool | "Which tool", then "The tools" |
 | know that the code does what the model says | "Keeping two things in step" |
+| know what a proof or a model relies on, and who keeps that promise | "What a check takes for granted", and [`proof-assumptions.md`](proof-assumptions.md) |
 | run something large, or decide when a check runs | "Time and memory" |
 | avoid the mistakes that we made | "What we learnt, with any tool" |
 | find work | "Where to look next" |
@@ -328,6 +329,29 @@ How to get there, and what went wrong for us on the way:
 (`matchEditMessage` in `PersonaStore.ts`) and on phones; and the counts of reactions, with code in TypeScript and in Rust
 ("Where to look next").
 
+## What a check takes for granted
+
+Every model, proof and test relies on something that it does not check: a page from the server is complete, a lock holds
+until the work is done, messages arrive in order. Such a promise has two sides, one that **relies** on it and one that
+has to **keep** it ("assume-guarantee"). A promise that nobody keeps makes no check fail: everything still passes, and
+says something about another program than ours. The proofs that no message is missing relied on complete pages from the
+server, and the server could leave one out (tyne-chat/tyne#1347).
+
+So, with every new check, and when you change one:
+
+1. **Write down what it takes for granted,** in its README, as a sentence that could turn out to be false. Say *when*, too:
+   "a page is read **after** it was asked for". Writing down that one word found tyne-chat/tyne#1504.
+2. **Name who has to keep it, and what checks that they do.** "I read the code" is an answer, but write down that it is
+   only that.
+3. **Look for bugs where nobody keeps it, or nothing checks it.** No other check will tell you.
+4. **Give each gap a place.** In our own code, upstream's included, it becomes an issue of its own, or a test. What rests on
+   other people's code or on the world gets a line in `proof-assumptions.md`, and an issue only once it turns out to be wrong.
+5. **Tell the side that keeps it:** a comment there, or a test that reads both, names who relies on it. Otherwise whoever
+   changes it has no way to know.
+
+The lists of what we know are in [`proof-assumptions.md`](proof-assumptions.md): the promises that our own code has to keep,
+those of other people's code, and those of the world.
+
 ## Time and memory
 
 What it takes here, measured in December 2026 on four to eight cores:
@@ -493,24 +517,26 @@ presence tells others.
 
 | Where | Should hold | Issues | How |
 |---|---|---|---|
-| `channel/repositories/message/MessageDeletionRepository.ts`, `MessageDataRepository.ts` | once quiet, the index names the bucket of every stored message | #1347; #881 | scheduler |
 | `user/services/UserChannelService.ts` | one DM for two people | #1345 | scheduler |
 | `user/services/UserAccountSettingsService.ts` | a save that is confirmed is not lost | #1346 | scheduler |
 | `persona/PersonaService.ts`, `signal_bar/SignalBarService.ts` | two changes at once both survive | #378, #307 | scheduler |
 | `channel/repositories/CountedSetStore.ts` and `fluxer_messages/src/reaction_counts.rs` | the count equals the rows, once quiet | none known | TLA+: two languages, a lock and time limits of 5 and 60 s. The best fit for a model outside the gateway. |
-| `channel/utils/RetryingLock.ts` | no write lands after a later holder's | #1010 | TLA+, once for all users: the lock lasts 5 s, and nothing stops a holder that is slower |
-| `database/PostgresKvQueryExecutor.ts` | every way of running a query gives what `matchesWhere` and `rowComparator` give, with pages too | none known | fast-check with a real PostgreSQL |
+| `channel/utils/RetryingLock.ts` | no write lands after a later holder's | #1505; #1010 | TLA+, once for all users: the lock lasts 5 s, and nothing stops a holder that is slower |
+| `database/PostgresKvQueryExecutor.ts` | every way of running a query gives what `matchesWhere` and `rowComparator` give, with pages too | #1506 | fast-check with a real PostgreSQL |
 
 **`executeVersionedUpdate` is not a compare-and-set:** it writes a new version and never checks the old one. A
 write with a condition goes through `executeConditional`.
 
 **A scheduler for the API** would sit in `test/InMemoryCassandraQueryExecutor.ts`, which already stands in for the
-database: wait for the scheduler before each query, and two requests meet at every one. The regression test of
-tyne-chat/tyne#881 (`MessageDataRepositoryEmptyBucketRace.test.ts`) does that at one point chosen by hand. To watch:
+database: wait for the scheduler before each query, and two requests meet at every one.
+`MessageDataRepositoryEmptyBucketRace.test.ts` has the small form, without a library: it sends a message before the first
+query of a deletion, then before the second, and so on. That showed tyne-chat/tyne#1347 at exactly one of them. A
+throwaway test then went through every order of the queries of one deletion and one send: 12,250 in a third of a second. To
+watch:
 
 - its `executeBatch` ignores `_atomic` and runs one query after the other, so a batch that is atomic in PostgreSQL
-  must be one step, or the check reports bugs that cannot happen. The same goes for `advanceRows`, one statement in
-  PostgreSQL, which the executor lacks and the caller replaces by a read and a write;
+  must be one step, or the check reports bugs that cannot happen, as that test did at first. The same goes for
+  `advanceRows`, one statement in PostgreSQL, which the executor lacks and the caller replaces by a read and a write;
 - `withRetryingLock` and `ReactionWriteLock` use real timers, which the scheduler does not see. Start with code that
   takes no lock;
 - through HTTP, sign-in and background queries multiply the orders. Call the service, or stop only at the tables
