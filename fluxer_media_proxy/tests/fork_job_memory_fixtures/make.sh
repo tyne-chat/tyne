@@ -10,6 +10,16 @@ grey 3840x2160 0.3 -c:v libx265 -crf 40 -pix_fmt yuv444p10le -tag:v hvc1 -x265-p
 grey 7680x4320 0.3 -c:v libvpx-vp9 -crf 50 -b:v 0 -cpu-used 8 $plain vp9_8k.webm
 grey 7680x4320 0.3 -c:v libaom-av1 -crf 50 -cpu-used 8 $plain av1_8k.mp4
 grey 1280x720 0.3 -c:v libx264 -crf 40 -pix_fmt yuv420p $plain h264_720p.mp4
+# its streams only show while it is read
+ffmpeg -v error -y -i h264_8k.mp4 -c copy $plain h264_8k.flv
+# songs
+song() { ffmpeg -v error -y -f lavfi -i sine=r=48000:d=0.2 -map_metadata -1 -fflags +bitexact -flags:a +bitexact "$@"; }
+song -c:a aac song_aac.m4a
+song -c:a alac song_alac.m4a
+song -c:a flac song_flac.flac
+song -c:a libmp3lame song_mp3.mp3
+song -c:a libopus song_opus.ogg
+song -c:a libvorbis song_vorbis.ogg
 # 8K pictures of which 320x240 are shown (.mpegts, because knip takes .ts for TypeScript)
 crop=crop_right=7360:crop_bottom=4080
 ffmpeg -v error -y -i h264_8k.mp4 -c copy -bsf:v h264_metadata=$crop $plain h264_cropped.mp4

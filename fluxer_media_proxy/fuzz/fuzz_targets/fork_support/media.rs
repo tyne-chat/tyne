@@ -10,7 +10,7 @@ pub fn is_svg(input: &[u8]) -> bool {
 }
 
 /// Sizes, counts and offsets that make a difference.
-const NUMBERS: [u32; 14] = [
+const NUMBERS: [u32; 15] = [
     0,
     1,
     2,
@@ -23,6 +23,7 @@ const NUMBERS: [u32; 14] = [
     16_384,
     65_535,
     1 << 20,
+    1 << 24,
     1 << 28,
     u32::MAX,
 ];

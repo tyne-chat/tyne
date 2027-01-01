@@ -6,7 +6,7 @@ address sanitizer:
 
 | Target | What must hold for any file |
 |---|---|
-| `fork_job_memory` | No job (metadata, a still, a resized image, a strip) allocates more than was reserved for it, and one that is refused needed more than there was. |
+| `fork_job_memory` | No job (metadata, a still, a resized image, a strip, a song's cover and waveform, a duration, an animated AVIF made a WebP) allocates more than was reserved for it, and one that is refused needed more than there was. |
 | `fork_strip` | Metadata put into an image is gone from its stripped copy, and stripping the copy changes nothing. |
 
 ```bash

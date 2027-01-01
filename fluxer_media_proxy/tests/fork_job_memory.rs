@@ -341,34 +341,38 @@ fn what_probing_a_video_takes_counts_as_it_is_coded() {
     }
 }
 
-/// Production's jemalloc keeps what a job has freed, in the arena of its thread. These tests run
-/// without it, so this one starts itself again with it.
+/// Starts the test program again for one test, with production's allocator, which these tests run
+/// without. True in that second run, which is the one to measure in.
+fn with_jemalloc(test: &str) -> bool {
+    const AGAIN: &str = "FORK_TEST_WITH_JEMALLOC";
+    if env::var_os(AGAIN).is_some() {
+        let loaded = fs::read_to_string("/proc/self/maps").expect("procfs is mounted");
+        assert!(
+            loaded.contains("libjemalloc"),
+            "libjemalloc2 is not installed"
+        );
+        return true;
+    }
+    let _guard = alone();
+    let output = Command::new(env::current_exe().expect("a test program"))
+        .args(["--exact", test, "--nocapture"])
+        .env(AGAIN, "1")
+        .env("LD_PRELOAD", "libjemalloc.so.2")
+        // Longer than the test takes, so that nothing goes back by itself.
+        .env("MALLOC_CONF", "dirty_decay_ms:600000,muzzy_decay_ms:600000")
+        .output()
+        .expect("the test starts again");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    false
+}
+
+/// jemalloc keeps what a job has freed, in the arena of its thread.
 #[test]
 fn ended_jobs_leave_little_with_the_allocator() {
-    const AGAIN: &str = "FORK_TEST_WITH_JEMALLOC";
-    if env::var_os(AGAIN).is_none() {
-        let _guard = alone();
-        let output = Command::new(env::current_exe().expect("a test program"))
-            .args([
-                "--exact",
-                "ended_jobs_leave_little_with_the_allocator",
-                "--nocapture",
-            ])
-            .env(AGAIN, "1")
-            .env("LD_PRELOAD", "libjemalloc.so.2")
-            // Longer than the test takes, so that nothing goes back by itself.
-            .env("MALLOC_CONF", "dirty_decay_ms:600000,muzzy_decay_ms:600000")
-            .output()
-            .expect("the test starts again");
-        let said = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{said}");
+    if !with_jemalloc("ended_jobs_leave_little_with_the_allocator") {
         return;
     }
-    let loaded = fs::read_to_string("/proc/self/maps").expect("procfs is mounted");
-    assert!(
-        loaded.contains("libjemalloc"),
-        "libjemalloc2 is not installed"
-    );
     let _guard = alone();
     let input = fixture("h264_missing.mpegts");
     let before = status_bytes("VmRSS");
@@ -392,6 +396,126 @@ fn ended_jobs_leave_little_with_the_allocator() {
         kept.iter().all(|mib| *mib <= (64 * MIB + SLACK) / MIB),
         "MiB left after each job: {kept:?}"
     );
+}
+
+#[test]
+fn songs_stay_within_what_they_reserve() {
+    let _guard = alone();
+    for name in [
+        "song_aac.m4a",
+        "song_alac.m4a",
+        "song_flac.flac",
+        "song_mp3.mp3",
+        "song_opus.ogg",
+        "song_vorbis.ogg",
+    ] {
+        let input = fixture(name);
+        for job in [
+            TrialJob::Extras,
+            TrialJob::Duration,
+            TrialJob::Metadata,
+            TrialJob::Strip,
+        ] {
+            assert_fits(name, job, &input);
+        }
+    }
+}
+
+/// A song that says its frames have sixteen million samples. Its decoder makes room for them before
+/// it has read one.
+fn song_of_long_frames() -> Vec<u8> {
+    let mut input = fixture("song_alac.m4a");
+    let settings = input
+        .windows(4)
+        .rposition(|window| window == b"alac")
+        .expect("the decoder's settings");
+    let frame_length = &mut input[settings + 8..settings + 12];
+    assert_eq!(frame_length, 4096_u32.to_be_bytes());
+    frame_length.copy_from_slice(&(1_u32 << 24).to_be_bytes());
+    input
+}
+
+/// Mu-law in Matroska, all of it in one packet, which is decoded into twice its size.
+fn song_of_one_packet(samples: usize) -> Vec<u8> {
+    fn element(id: u32, body: &[u8]) -> Vec<u8> {
+        let id = id.to_be_bytes();
+        let length = (1_u64 << 56) | body.len() as u64;
+        let written = id.iter().position(|byte| *byte != 0).expect("an id");
+        [&id[written..], &length.to_be_bytes(), body].concat()
+    }
+    let sound = [
+        element(0xB5, &8000_f64.to_be_bytes()),
+        element(0x9F, &[1]),
+        element(0x6264, &[8]),
+    ];
+    // WAVEFORMATEX: mu-law, one channel, 8000 samples and as many bytes a second, one byte each.
+    let format = [
+        7, 0, 1, 0, 0x40, 0x1F, 0, 0, 0x40, 0x1F, 0, 0, 1, 0, 8, 0, 0, 0,
+    ];
+    let track = [
+        element(0xD7, &[1]),
+        element(0x73C5, &[1]),
+        element(0x83, &[2]),
+        element(0x86, b"A_MS/ACM"),
+        element(0x63A2, &format),
+        element(0xE1, &sound.concat()),
+    ];
+    let mut block = vec![0x81, 0, 0, 0x80];
+    block.resize(block.len() + samples, 0xFF);
+    let cluster = [element(0xE7, &[0]), element(0xA3, &block)];
+    let segment = [
+        element(0x1549_A966, &element(0x2A_D7B1, &[0x0F, 0x42, 0x40])),
+        element(0x1654_AE6B, &element(0xAE, &track.concat())),
+        element(0x1F43_B675, &cluster.concat()),
+    ];
+    let header = element(0x1A45_DFA3, &element(0x4282, b"matroska"));
+    [header, element(0x1853_8067, &segment.concat())].concat()
+}
+
+/// No estimate knows this from the start of a file. A job finds out at the moment FFmpeg asks for
+/// the memory, and that is before it has it.
+#[test]
+fn ffmpeg_asks_before_it_gets_its_memory() {
+    if !with_jemalloc("ffmpeg_asks_before_it_gets_its_memory") {
+        return;
+    }
+    let _guard = alone();
+    let packet = song_of_one_packet(80 * MIB);
+    let frames = song_of_long_frames();
+    for (input, job, least) in [
+        (&packet, TrialJob::Extras, 200),
+        (&packet, TrialJob::Duration, 200),
+        (&packet, TrialJob::Strip, 100),
+        (&frames, TrialJob::Extras, 20),
+        (&frames, TrialJob::Duration, 20),
+    ] {
+        let (trial, peak) = measured(job, input, BUDGET);
+        assert!(matches!(trial.output, Ok(Ok(_))), "{job:?} ends well");
+        assert!(peak > least * MIB, "{job:?}: only {} MiB", peak / MIB);
+        assert!(
+            peak <= trial.reserved + SLACK,
+            "{job:?}: used {} MiB and had reserved {} MiB",
+            peak / MIB,
+            trial.reserved / MIB
+        );
+        let small = trial.estimated.reserved + 10 * MIB;
+        let (trial, peak) = measured(job, input, small);
+        assert!(trial.output.is_err(), "{job:?} does not fit");
+        assert!(
+            peak <= small,
+            "{job:?}: {} MiB although it had {}",
+            peak / MIB,
+            small / MIB
+        );
+    }
+}
+
+#[test]
+fn a_video_whose_streams_show_late_counts_too() {
+    let _guard = alone();
+    for job in [TrialJob::Strip, TrialJob::Extras] {
+        assert_fits("h264_8k.flv", job, &fixture("h264_8k.flv"));
+    }
 }
 
 #[test]

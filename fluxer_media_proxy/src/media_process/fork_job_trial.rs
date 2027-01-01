@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Fork: one whole native job, estimated and run as the server does it but with a budget of its
-//! own. The measuring harness (`examples/fork_native_memory.rs`), the test that holds jobs to
+//! own: one for each place that calls `run_native`. The measuring harness (`examples/fork_native_memory.rs`), the test that holds jobs to
 //! their reservation (`tests/fork_job_memory.rs`) and the fuzz target all go through this, so that
 //! they try what production runs.
 
 use super::{
-    AvWork, JobMemory, JobMemoryRefused, MediaError, MediaLimits, MetadataOptions,
-    VideoThumbnailOptions, av_container, av_job_cost, extract_video_thumbnail_with_options,
-    fork_strip_cost, fork_strip_image, image_transform_cost, metadata::PreparedMetadata,
-    metadata_cost, prepare_metadata, run_within, strip_av_metadata, transform_image,
+    AnimatedAvifConversion, AudioExtras, AvWork, JobMemory, JobMemoryRefused, MAX_WAVEFORM_SECONDS,
+    MediaError, MediaLimits, MetadataOptions, VideoThumbnailOptions, animated_avif_conversion_cost,
+    audio_duration_seconds, audio_extras, av_container, av_job_cost, convert_animated_avif_to_webp,
+    extract_video_thumbnail_with_options, fork_strip_cost, fork_strip_image, image_transform_cost,
+    metadata::PreparedMetadata, metadata_cost, prepare_metadata, run_within, strip_av_metadata,
+    transform_image,
 };
 use crate::{
     byte_budget::ByteBudget, image_transform::ImageOptions, metrics::transform::TransformMetrics,
@@ -25,6 +27,11 @@ pub enum TrialJob {
     Metadata,
     /// Of a video, a song or an image, by its content.
     Strip,
+    /// The waveform and the cover of a song.
+    Extras,
+    Duration,
+    /// An animated AVIF as WebP, and nothing for any other file.
+    AnimatedAvif,
 }
 
 pub enum TrialOutput {
@@ -32,6 +39,8 @@ pub enum TrialOutput {
     /// A stripped video or song. The proxy never has it in memory either.
     File(NamedTempFile),
     Metadata(PreparedMetadata),
+    Extras(AudioExtras),
+    Duration(Option<f64>),
 }
 
 pub struct Trial {
@@ -54,6 +63,8 @@ impl TrialJob {
             Self::Still(options) => av_job_cost(input, AvWork::Still(options.quality)),
             Self::Transform(options) => image_transform_cost(input, options, limits),
             Self::Metadata => metadata_cost(input, limits),
+            Self::Extras | Self::Duration => av_job_cost(input, AvWork::Metadata),
+            Self::AnimatedAvif => animated_avif_conversion_cost(input, limits),
             Self::Strip if av_container(mime::sniff(input).mime).is_some() => {
                 av_job_cost(input, AvWork::Remux)
             }
@@ -120,6 +131,18 @@ impl TrialJob {
                 None => fork_strip_image(input, limits, None)
                     .map(|stripped| TrialOutput::Bytes(stripped.bytes)),
             },
+            Self::Extras => {
+                audio_extras(input, limits, None, MAX_WAVEFORM_SECONDS).map(TrialOutput::Extras)
+            }
+            Self::Duration => audio_duration_seconds(input, None).map(TrialOutput::Duration),
+            Self::AnimatedAvif => {
+                convert_animated_avif_to_webp(input, limits, None).map(|conversion| {
+                    TrialOutput::Bytes(match conversion {
+                        AnimatedAvifConversion::Converted(converted) => converted.bytes,
+                        AnimatedAvifConversion::NotAnimatedAvif => Vec::new(),
+                    })
+                })
+            }
         }
     }
 }
