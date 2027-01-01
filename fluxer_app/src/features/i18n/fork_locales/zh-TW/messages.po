@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Tyne 沒有擷取音訊的權限。"
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Tyne 忙碌中，無法備妥 {filename}。請稍後再試一次。"
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne 沒有寫入此資料夾的權限。請選擇其他資料夾或變更其權限。"
@@ -2521,6 +2525,14 @@ msgstr "{domain} 重新導向了這個請求。Tyne 需要 /.well-known/fluxer �
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain} 執行了比此應用程式更新版本的 {productName}。請更新 {productName}，然後再試一次。"
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "無法傳送 {filename}。Tyne 會移除相片和影片中的位置等隱藏資訊，但無法對這個檔案這麼做。請嘗試將它轉換為其他格式。"
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "無法傳送 {filename}。Tyne 會移除相片和影片中的位置等隱藏資訊，但無法對這個檔案這麼做。請嘗試另存為 PNG 或 JPEG 格式的新副本。"
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"

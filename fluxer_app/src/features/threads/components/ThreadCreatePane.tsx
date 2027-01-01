@@ -41,6 +41,7 @@ const THREAD_NAME_PARSER_FLAGS = getParserFlagsForContext(MarkdownContext.STANDA
 
 // Fork: personas.
 
+import {forkKeepTypedText} from '@app/features/messaging/utils/ForkFailedSend';
 import {newLocalMessageId} from '@app/features/messaging/utils/ForkLocalMessageId';
 import {resolveOutgoingPersona, startChannelAsPersona} from '@app/features/persona/utils/OutgoingPersona';
 import {consumeStarterPersonaCommand} from '@app/features/persona/utils/StarterPersonaCommand';
@@ -120,6 +121,7 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 				MessageSubmitUtils.claimMessageAttachments(draftKey, nonce, content),
 				{formatMultipleFileLabel: (count) => formatUploadingAttachmentSummary(i18n, count)},
 			);
+			forkKeepTypedText(nonce, typedContent);
 			const create = messageId
 				? ThreadCommands.createThreadFromMessage(parent, messageId, {name: threadName, persona_id: subprofile?.id})
 				: ThreadCommands.createThread(parent, {

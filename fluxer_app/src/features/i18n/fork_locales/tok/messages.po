@@ -2122,6 +2122,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "ilo Tyne li ken ala kute e kalama tan ni: ilo sina li ken ala e ni."
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "ilo Tyne li jo e pali mute, li ken ala pona e lipu {filename}. o pali sin lon tenpo kama lili."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "ilo Tyne li ken ala sitelen lon poki lipu ni. o kepeken poki lipu ante, anu o ante e ken ona."
@@ -2543,6 +2547,14 @@ msgstr "{domain} li pana e wile tawa ma ante. ilo Tyne li wile e ni: /.well-know
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "ma {domain} li kepeken ilo {productName} sin. ilo ni li sin ala. o sin e ilo {productName}, o lukin sin."
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "lipu {filename} li ken ala tawa. ilo Tyne li weka e sona len, sama sona ma, tan sitelen ale. taso ona li ken ala weka e ona tan lipu ni. o alasa ante e ona tawa nasin ante."
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "lipu {filename} li ken ala tawa. ilo Tyne li weka e sona len, sama sona ma, tan sitelen ale. taso ona li ken ala weka e ona tan lipu ni. o alasa pali e lipu sin kepeken nasin PNG anu nasin JPEG."
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"

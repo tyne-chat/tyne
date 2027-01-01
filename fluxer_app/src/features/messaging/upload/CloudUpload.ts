@@ -40,6 +40,8 @@ export interface CloudAttachment {
 }
 
 export interface MessageUpload {
+	// Fork: the text as it was typed, with its persona's tag (`ForkFailedSend.ts`, tyne-chat/tyne#322).
+	typedContent?: string;
 	nonce: string;
 	channelId: string;
 	attachments: Array<CloudAttachment>;

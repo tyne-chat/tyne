@@ -2100,6 +2100,10 @@ msgctxt "screen-share"
 msgid "Tyne doesn't have permission to capture audio."
 msgstr "Tyne에 오디오 캡처 권한이 없습니다."
 
+#. Why a message with files was not sent. {filename} is the file, such as photo.jpg. Trying again may work.
+msgid "Tyne is busy and couldn't get {filename} ready. Try again in a moment."
+msgstr "Tyne이 바빠서 {filename} 파일을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요."
+
 #. Error when the folder for copies of favorites cannot be written to.
 msgid "Tyne isn't allowed to write to this folder. Choose another folder or change its permissions."
 msgstr "Tyne에 이 폴더에 쓸 권한이 없습니다. 다른 폴더를 선택하거나 권한을 변경하세요."
@@ -2521,6 +2525,14 @@ msgstr "{domain}에서 요청을 리디렉션했습니다. Tyne은 /.well-known/
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated. productName is the name of this app.
 msgid "{domain} runs a newer version of {productName} than this app. Update {productName}, then try again."
 msgstr "{domain}에서 더 최신 버전의 {productName}를 사용 중입니다. {productName}를 업데이트한 후 다시 시도하세요."
+
+#. Why a message with a video or audio file was not sent. {filename} is the file, such as clip.mp4. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try converting it to another format."
+msgstr "{filename} 파일을 보내지 못했습니다. Tyne은 사진과 동영상에서 위치 같은 숨겨진 정보를 제거하는데, 이 파일에서는 제거할 수 없었습니다. 다른 형식으로 변환해 보세요."
+
+#. Why a message with a picture was not sent. {filename} is the file, such as photo.jpg. Trying again with the same file will not work.
+msgid "{filename} couldn't be sent. Tyne removes hidden details such as location from photos and videos, and couldn't do that for this file. Try saving a new copy as PNG or JPEG."
+msgstr "{filename} 파일을 보내지 못했습니다. Tyne은 사진과 동영상에서 위치 같은 숨겨진 정보를 제거하는데, 이 파일에서는 제거할 수 없었습니다. PNG나 JPEG로 새 사본을 저장해 보세요."
 
 #. Accessible label on a lit signal icon. {label} is the signal name such as Reading, {names} is a comma-separated list of the people who turned it on.
 msgid "{label}: {names}"
