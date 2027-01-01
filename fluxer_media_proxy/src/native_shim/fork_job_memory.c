@@ -27,6 +27,8 @@
 #define FORK_TABLES 256
 #define FORK_CODED_SIZES 8
 #define FORK_ORDINARY_CODED_PIXELS ((int64_t)8192 * 4352)
+// What finished jobs may leave behind in malloc's hands.
+#define FORK_KEPT_AFTER_JOBS ((size_t)64 << 20)
 
 struct fork_decoder_frames {
     // Only to know it again: it may be gone.
@@ -102,6 +104,15 @@ struct fork_thread_counters {
 
 static _Thread_local struct fork_thread_counters fork_counters;
 
+// jemalloc's own controls, or NULL where it is not loaded.
+static fork_mallctl_fn fork_mallctl(void) {
+    union {
+        void *symbol;
+        fork_mallctl_fn call;
+    } mallctl = { .symbol = dlsym(RTLD_DEFAULT, "mallctl") };
+    return mallctl.call;
+}
+
 static const uint64_t *fork_thread_counter(fork_mallctl_fn mallctl, const char *name) {
     const uint64_t *counter = NULL;
     size_t size = sizeof(counter);
@@ -111,13 +122,10 @@ static const uint64_t *fork_thread_counter(fork_mallctl_fn mallctl, const char *
 long long fluxer_fork_thread_allocated_bytes(void) {
     if (!fork_counters.looked_up) {
         fork_counters.looked_up = 1;
-        union {
-            void *symbol;
-            fork_mallctl_fn call;
-        } mallctl = { .symbol = dlsym(RTLD_DEFAULT, "mallctl") };
-        if (mallctl.symbol != NULL) {
-            fork_counters.allocated = fork_thread_counter(mallctl.call, "thread.allocatedp");
-            fork_counters.deallocated = fork_thread_counter(mallctl.call, "thread.deallocatedp");
+        fork_mallctl_fn mallctl = fork_mallctl();
+        if (mallctl != NULL) {
+            fork_counters.allocated = fork_thread_counter(mallctl, "thread.allocatedp");
+            fork_counters.deallocated = fork_thread_counter(mallctl, "thread.deallocatedp");
         }
     }
     if (fork_counters.allocated == NULL || fork_counters.deallocated == NULL) return -1;
@@ -135,8 +143,22 @@ void fluxer_fork_job_memory_begin(const struct fluxer_fork_job_memory *job) {
     fork_current_job.began_ms = g_get_monotonic_time() / 1000;
 }
 
+// jemalloc keeps freed memory for some seconds, in the arena of the thread that had it. The next job
+// is often on a thread of another arena, so that what finished jobs had came on top of what the
+// running ones have, nearly the whole budget a second time. Here it goes back to the kernel each time
+// jobs of a certain size in all have ended. In between the next ones use it again, which is faster.
+static void fork_job_give_back(size_t bytes) {
+    static atomic_size_t ended;
+    if (atomic_fetch_add(&ended, bytes) + bytes < FORK_KEPT_AFTER_JOBS) return;
+    atomic_store(&ended, 0);
+    fork_mallctl_fn mallctl = fork_mallctl();
+    // 4096 stands for all arenas (MALLCTL_ARENAS_ALL).
+    if (mallctl != NULL) mallctl("arena.4096.purge", NULL, NULL, NULL, 0);
+}
+
 size_t fluxer_fork_job_memory_end(void) {
     fork_current_job.active = 0;
+    fork_job_give_back(fork_current_job.memory.reserved);
     return fork_current_job.refused;
 }
 
