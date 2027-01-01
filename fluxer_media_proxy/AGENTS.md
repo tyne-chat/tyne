@@ -132,6 +132,11 @@ it (`fork_job_memory.rs` says how).
   1080p. The header is only a claim, so nothing that matters may rest on it alone.
 - **Count parts before a library does.** libjpeg, libnsgif and libwebp go through an image's segments or
   frames before anything can limit or stop them. `fork_part_count.rs` refuses one with too many first.
+- **A table is as long as the file, not as its count.** libheif makes room for what a count in front of a
+  table says, already while a file is only looked at. `fork_heif_tables.c` compares the counts with the
+  size of their boxes before libheif opens a file, whichever way it goes.
+  `a_table_that_only_says_it_is_long_takes_nothing` tries every table with a count, in every place, in
+  every job; a box that a new libheif or FFmpeg knows joins its list.
 - **Count metadata too.** The libraries keep a picture's colour profile, Exif data and texts in up to six
   copies, from the moment they open it. `fork_image_metadata.rs` adds that to each estimate, and a picture
   with more than about 20 MB of metadata is not opened at all: it is stripped without decoding and sent

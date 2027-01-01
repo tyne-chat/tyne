@@ -596,6 +596,8 @@ static int fluxer_heif_validate_with_tmap(const void *buf, size_t len,
     }
     int status = validate_isobmff_item_metadata(
         buf, len, deadline_monotonic_ms, has_tmap_item);
+    // Fork: libheif reads the sample tables of an animation too (tyne-chat/tyne#885).
+    if (status == 0 && !fluxer_fork_heif_tables_fit(buf, len)) status = -1;
     if (status == 0) return FLUXER_NATIVE_STATUS_OK;
     if (status == FLUXER_NATIVE_STATUS_DEADLINE_EXCEEDED) return status;
     return FLUXER_NATIVE_STATUS_CODEC_FAILURE;

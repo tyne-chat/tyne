@@ -17,13 +17,13 @@ static int fork_table_is_too_long(const uint8_t *box, size_t left) {
         char type[5];
         size_t count_offset;
     } tables[] = {
-        {"stts", 12}, {"ctts", 12}, {"stsc", 12}, {"stsz", 16}, {"saiz", 13},
+        {"stts", 12}, {"ctts", 12}, {"stsc", 12}, {"stsz", 16}, {"saiz", 13}, {"saio", 12},
     };
     for (size_t i = 0; i < sizeof(tables) / sizeof(*tables); i++) {
         if (memcmp(box + 4, tables[i].type, 4) != 0) continue;
         size_t count_offset = tables[i].count_offset;
         // What the sizes belong to may be in front of them.
-        if (memcmp(box + 4, "saiz", 4) == 0 && left > 11 && (box[11] & 1) != 0) count_offset += 8;
+        if (memcmp(box + 4, "sai", 3) == 0 && left > 11 && (box[11] & 1) != 0) count_offset += 8;
         uint32_t size = fork_read_u32(box);
         int is_box = size < 2 || (size >= 8 && size <= left);
         return is_box && left >= count_offset + 4 &&

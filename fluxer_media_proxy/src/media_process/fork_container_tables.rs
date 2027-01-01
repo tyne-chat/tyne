@@ -485,7 +485,7 @@ mod tests {
             boxed(kind, &[before, &entries.to_be_bytes()])
         };
         let ftyp = boxed(b"ftyp", &[b"avis\0\0\0\0"]);
-        for kind in [b"stts", b"ctts", b"stsc", b"stsz", b"saiz"] {
+        for kind in [b"stts", b"ctts", b"stsc", b"stsz", b"saiz", b"saio"] {
             // Where it belongs, and where libheif reads it too.
             for parents in [
                 &[b"stbl", b"trak", b"moov"][..],
@@ -513,14 +513,16 @@ mod tests {
             let data = [ftyp.clone(), boxed(b"mdat", &[&table(kind, u32::MAX)])].concat();
             assert_eq!(heif_tables_status(&data), native::NativeStatus::Ok);
         }
-        let with_kinds = boxed(
-            b"saiz",
-            &[&[0, 0, 0, 1], &[0; 9], &(MOST + 1).to_be_bytes()],
-        );
-        assert_eq!(
-            heif_tables_status(&[ftyp, with_kinds].concat()),
-            native::NativeStatus::CodecFailure
-        );
+        for (kind, before) in [(b"saiz", 9), (b"saio", 8)] {
+            let with_kinds = boxed(
+                kind,
+                &[&[0, 0, 0, 1], &[0; 9][..before], &(MOST + 1).to_be_bytes()],
+            );
+            assert_eq!(
+                heif_tables_status(&[ftyp.clone(), with_kinds].concat()),
+                native::NativeStatus::CodecFailure
+            );
+        }
     }
 
     #[test]
