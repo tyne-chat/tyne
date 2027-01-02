@@ -12,6 +12,13 @@ class FakeContents extends EventEmitter {
 	}
 }
 
+// A main monitor at 150% and one to its right at 100%, in Electron's own units.
+const MONITORS = [
+	{scaleFactor: 1.5, workArea: {x: 0, y: 0, width: 1920, height: 1080}},
+	{scaleFactor: 1, workArea: {x: 1920, y: 0, width: 1920, height: 1080}},
+];
+const monitorAt = ({x, width}) => MONITORS[x + width / 2 < 1920 ? 0 : 1];
+
 class FakeWindow extends EventEmitter {
 	static all = [];
 	static focused = null;
@@ -25,16 +32,32 @@ class FakeWindow extends EventEmitter {
 		this.calls = [];
 		this.visible = options.show !== false;
 		this.destroyed = false;
+		const {x = 0, y = 0, width = 800, height = 600} = options;
+		this.place = {x, y};
+		this.scale = monitorAt({x, width}).scaleFactor;
+		this.pixels = [width * this.scale, height * this.scale];
 		FakeWindow.all.push(this);
 	}
 	isDestroyed = () => this.destroyed;
 	isVisible = () => this.visible;
 	isMinimized = () => false;
 	isFocusable = () => true;
-	getBounds = () => ({x: 0, y: 0, width: 800, height: 600});
+	getContentSize = () => this.pixels.map((length) => length / this.scale);
+	getBounds = () => {
+		const [width, height] = this.getContentSize();
+		return {...this.place, width, height};
+	};
 	setMenuBarVisibility() {}
-	setPosition() {}
-	setContentSize() {}
+	// As on Windows with a window that cannot be resized: its smallest and largest size are its size in
+	// the pixels of the monitor it comes from, and they hold while it moves to another.
+	setPosition(x, y) {
+		const {width} = this.getBounds();
+		this.place = {x, y};
+		this.scale = monitorAt({x, width}).scaleFactor;
+	}
+	setContentSize(width, height) {
+		this.pixels = [width * this.scale, height * this.scale];
+	}
 	flashFrame(on) {
 		this.calls.push(`flashFrame:${on}`);
 	}
@@ -85,7 +108,7 @@ installElectronStub({
 	app,
 	BrowserWindow: FakeWindow,
 	Notification: FakeNotification,
-	screen: {getDisplayMatching: () => ({workArea: {x: 0, y: 0, width: 1920, height: 1080}})},
+	screen: {getDisplayMatching: monitorAt},
 });
 
 const {askQuietly, focusQuietWindow, promptDocument} = await import('./ForkUpdatePrompt.ts');
@@ -265,6 +288,48 @@ describe('the update prompt', () => {
 		assert.equal(prompt.parent, other);
 		prompt.destroy();
 		await answer;
+	});
+
+	describe('with monitors of different scales', () => {
+		const onTheRight = {x: 2400, y: 200, width: 900, height: 700};
+		const expectInTheMiddle = (prompt) => {
+			assert.deepEqual(prompt.getContentSize(), [440, 150]);
+			assert.deepEqual(prompt.place, {x: 2400 + (900 - 440) / 2, y: 200 + (700 - 150) / 2});
+		};
+
+		test('starts on the monitor Tyne is on', async () => {
+			FakeWindow.focused = new FakeWindow(onTheRight);
+			const {answer, prompt} = await openPrompt();
+
+			assert.equal(monitorAt(prompt.options), MONITORS[1]);
+			expectInTheMiddle(prompt);
+			prompt.destroy();
+			await answer;
+		});
+
+		test('keeps its size when it moves to a window on another monitor', async () => {
+			const {answer, prompt} = await openPrompt();
+			assert.deepEqual(prompt.getContentSize(), [440, 150]);
+
+			app.emit('browser-window-focus', {}, new FakeWindow(onTheRight));
+
+			expectInTheMiddle(prompt);
+			prompt.destroy();
+			await answer;
+		});
+
+		test('fits its text when Tyne was hidden and appears on another monitor', async () => {
+			tyne.destroy();
+			FakeWindow.focused = null;
+			const {answer, prompt} = await openPrompt();
+
+			app.emit('browser-window-focus', {}, new FakeWindow(onTheRight));
+
+			assert.ok(prompt.isVisible());
+			expectInTheMiddle(prompt);
+			prompt.destroy();
+			await answer;
+		});
 	});
 
 	test('waits for a window when Tyne is hidden, and appears with it', async () => {

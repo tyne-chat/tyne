@@ -53,6 +53,22 @@ function findTyneWindow(except: BrowserWindow | null = null): BrowserWindow | nu
 	return BrowserWindow.getAllWindows().find((window) => isFloatableOver(window, except)) ?? null;
 }
 
+/** Where something of this size is in the middle of a window, and still on its monitor. */
+function middleOf(over: BrowserWindow, size: {width: number; height: number}): {x: number; y: number} {
+	const bounds = over.getBounds();
+	const area = screen.getDisplayMatching(bounds).workArea;
+	const x = bounds.x + Math.round((bounds.width - size.width) / 2);
+	const y = bounds.y + Math.round((bounds.height - size.height) / 2);
+	return {
+		x: Math.max(area.x, Math.min(x, area.x + area.width - size.width)),
+		y: Math.max(area.y, Math.min(y, area.y + area.height - size.height)),
+	};
+}
+
+function scaleUnder(window: BrowserWindow): number {
+	return screen.getDisplayMatching(window.getBounds()).scaleFactor;
+}
+
 function isReachKey(input: Electron.Input): boolean {
 	return input.type === 'keyDown' && input.key === REACH_KEY && !input.control && !input.alt && !input.meta;
 }
@@ -72,15 +88,14 @@ function keepAboveTyne(window: BrowserWindow): {show: () => void} {
 
 	const centre = (): void => {
 		if (parent == null || parent.isDestroyed() || window.isDestroyed()) return;
-		const over = parent.getBounds();
-		const {width, height} = window.getBounds();
-		const area = screen.getDisplayMatching(over).workArea;
-		const x = over.x + Math.round((over.width - width) / 2);
-		const y = over.y + Math.round((over.height - height) / 2);
-		window.setPosition(
-			Math.max(area.x, Math.min(x, area.x + area.width - width)),
-			Math.max(area.y, Math.min(y, area.y + area.height - height)),
-		);
+		const {x, y} = middleOf(parent, window.getBounds());
+		const rescaled = scaleUnder(window) !== scaleUnder(parent);
+		const [width, height] = window.getContentSize();
+		window.setPosition(x, y);
+		// Windows holds a window that cannot be resized to its size in the pixels of the monitor it
+		// comes from, so on one with another scale it is too large or too small until somebody drags
+		// it. Once it is there, the same size comes out right (tyne-chat/tyne#1516).
+		if (rescaled) window.setContentSize(width, height);
 	};
 	const onParentKey = (event: Electron.Event, input: Electron.Input): void => {
 		if (isReachKey(input)) {
@@ -178,8 +193,11 @@ export function openQuietWindow(
 	size: {width: number; height: number},
 	prepare: (window: BrowserWindow) => Promise<void> = () => Promise.resolve(),
 ): BrowserWindow {
+	// Without a place it starts on the main monitor, in that one's scale (tyne-chat/tyne#1516).
+	const over = findTyneWindow();
 	const window = new BrowserWindow({
 		...size,
+		...(over == null ? {} : middleOf(over, size)),
 		useContentSize: true,
 		resizable: false,
 		maximizable: false,
