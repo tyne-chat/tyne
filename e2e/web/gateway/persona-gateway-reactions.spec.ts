@@ -11,8 +11,8 @@
 // each case is retried a few times to see the window form, and says in an annotation whether it did, but
 // never fails only because it did not.
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	type Account,
 	account,

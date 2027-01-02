@@ -1,6 +1,6 @@
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 // The path a persona mention takes through the real services: the messages service parses it
 // with the Markdown parser (code is not a mention), the API names it in `mention_personas` as the

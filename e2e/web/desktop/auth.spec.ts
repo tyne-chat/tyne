@@ -1,6 +1,6 @@
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {openEmailSignIn, signInWithEmail} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 test.describe('Authentication Flows', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

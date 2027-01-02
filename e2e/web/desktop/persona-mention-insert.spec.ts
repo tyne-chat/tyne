@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 test.describe('Mentioning from a name', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

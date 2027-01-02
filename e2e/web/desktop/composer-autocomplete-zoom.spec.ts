@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // tyne-chat/tyne#636: the app zooms by its root font size (`--custom-zoom`), so rem sizes grow with it and
 // px sizes do not. A fixed px cap on the autocomplete box hid the bottom of the list, which keeps its own

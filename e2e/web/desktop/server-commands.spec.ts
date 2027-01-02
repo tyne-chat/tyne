@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Fork: server commands from the message box to the message, in a real browser on a real server
 // (docs/design/server-commands.md). Alice owns the shared guild, so she may edit its commands.

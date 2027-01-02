@@ -1,8 +1,8 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openPersonasSettings} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 import {readZip} from '../support/zip.js';
 
 // A 1x1 PNG, used as a persona avatar and as the tag icon.

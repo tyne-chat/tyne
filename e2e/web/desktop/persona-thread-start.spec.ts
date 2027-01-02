@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Fork: a thread started while a persona is selected in its channel is the persona's. The API keeps
 // the persona beside the thread's owner (fluxer_api persona/ThreadOwnerPersonaStore.ts) and the web

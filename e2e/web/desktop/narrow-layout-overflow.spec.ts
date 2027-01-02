@@ -1,7 +1,7 @@
 import {deflateSync} from 'node:zlib';
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Fork: nothing runs off the side of a narrow window. Tyne keeps the desktop layout at any window
 // width, so these screens had parts cut off or sticking out until a series of CSS fixes: the

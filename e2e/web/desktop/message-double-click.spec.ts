@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openUserSettings} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Double-clicking a message edits your own and replies to anyone else's under a switch each, not
 // one switch for both (tyne-chat/tyne#611). An account that turned upstream's one switch on keeps

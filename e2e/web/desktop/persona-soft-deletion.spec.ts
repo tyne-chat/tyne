@@ -1,6 +1,6 @@
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 test.describe('Relational Persona Soft-Deletion & Historical Attribution', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

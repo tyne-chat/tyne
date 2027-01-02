@@ -21,9 +21,9 @@
 // under the parent DM (tyne-chat/tyne#907), and were marked fixme until the port to the Gleam gateway keyed it by
 // the thread (tyne-chat/tyne#905).
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
 import {type PushJob, PushSink} from '../../api-helpers/push-sink.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	type Account,
 	account,

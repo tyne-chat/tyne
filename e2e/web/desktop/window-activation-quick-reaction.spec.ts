@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openUserSettings} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Playwright reports every page as focused, so the window's focus changes are simulated: blur by
 // making document.hasFocus() return false and firing `blur`, focus by restoring it and firing `focus`.

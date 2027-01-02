@@ -11,8 +11,8 @@
 
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	type Account,
 	account,

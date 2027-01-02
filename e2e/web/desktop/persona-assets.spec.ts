@@ -1,5 +1,5 @@
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
+import {expect, test} from '../support/watched-test.js';
 
 test.describe('Persona Asset Management & Batch Avatar Import', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

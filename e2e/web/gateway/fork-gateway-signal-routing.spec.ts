@@ -8,8 +8,8 @@
 // member without access still gets both for a channel they can see (so the absence is the scoping, not a
 // session that hears nothing).
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	account,
 	api,

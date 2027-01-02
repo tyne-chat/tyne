@@ -1,7 +1,7 @@
 import {deflateSync} from 'node:zlib';
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork: a picture, a song or a video is stored without what it says about the person who made it, whichever way it
 // comes in, and one that this cannot be done to is refused with its name (tyne-chat/tyne#322). Here the API, the media

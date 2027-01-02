@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork: Shift keeps the emoji picker open to react several times, and a favourite can be dragged to
 // reorder it. Over a custom emoji, which is an image, the browser starts a drag a few pixels into a

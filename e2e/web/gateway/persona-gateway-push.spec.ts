@@ -18,9 +18,9 @@
 // with `icon` = <media endpoint>/avatars/<user id>/<hash>.png (and `badge` too on a non-self-hosted
 // instance).
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
 import {type PushJob, PushSink} from '../../api-helpers/push-sink.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	ACCOUNT_PNG,
 	type Account,

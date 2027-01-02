@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // tyne-chat/tyne#233: in a narrow window the channel header keeps the channel's name and the sidebar
 // toggle visible; the search box collapses to a magnifier and actions move into "More options".

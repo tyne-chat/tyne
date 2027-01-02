@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork (tyne-chat/tyne#46): in the message search bar, `from:` and `mentions:` suggest personas as
 // well as accounts (message_search_bar/PersonasSection.tsx, PersonaSearchSuggestions.ts), and a

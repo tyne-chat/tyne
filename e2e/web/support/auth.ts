@@ -1,4 +1,4 @@
-import {expect, type Page, test} from '@playwright/test';
+import {expect, type Page, test} from './watched-test.js';
 
 /** Opens the login page, which asks for the email first and for the password after Next. */
 export async function openEmailSignIn(page: Page): Promise<void> {
