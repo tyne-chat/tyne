@@ -31,7 +31,7 @@ call is already going on in a conversation, its header offers **Join call**.
 Who can call you is set in **User Settings** > **Privacy** > **Incoming calls**. Turn on **Receive
 calls silently** to let calls through without ringing.
 
-<!-- checked: fluxer_app/src/features/voice/utils/VoiceMessageDescriptors.ts, fluxer_app/src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx, fluxer_app/src/features/voice/components/modals/ScreenSharePickerModal.tsx, fluxer_app/src/features/voice/components/ActiveScreenShareMenu.tsx, fluxer_app/src/features/user/components/modals/tabs/UserVideoTab.tsx, tyne-mobile: lib/features/voice/utils/screen_share/screen_share_capability.dart, tyne-mobile: lib/features/voice/presentation/widgets/voice_connection_status/voice_connection_local_controls.dart, fluxer_app/src/features/voice/components/ForkOwnCameraControls.tsx, tyne-mobile: lib/features/voice/presentation/widgets/fork_own_camera/fork_own_camera_minimize_button.dart, tyne-mobile: lib/features/voice/presentation/widgets/fork_own_camera/fork_own_camera_corner.dart -->
+<!-- checked: fluxer_app/src/features/voice/utils/VoiceMessageDescriptors.ts, fluxer_app/src/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.tsx, fluxer_app/src/features/voice/components/modals/ScreenSharePickerModal.tsx, fluxer_app/src/features/voice/components/ActiveScreenShareMenu.tsx, fluxer_app/src/features/user/components/modals/tabs/UserVideoTab.tsx, tyne-mobile: lib/features/voice/utils/screen_share/screen_share_capability.dart, tyne-mobile: lib/features/voice/presentation/widgets/voice_connection_status/voice_connection_local_controls.dart, fluxer_app/src/features/voice/components/ForkOwnCameraControls.tsx, tyne-mobile: lib/features/voice/presentation/widgets/fork_own_camera/fork_own_camera_minimize_button.dart, tyne-mobile: lib/features/voice/presentation/widgets/fork_own_camera/fork_own_camera_corner.dart, tyne-mobile: lib/features/voice/presentation/widgets/fork_own_camera/fork_own_camera_stream_pane.dart -->
 ## Turn on your camera or share your screen
 
 In a call, use the call controls:
@@ -49,7 +49,9 @@ off. In a browser or the desktop app, click **Minimize my own picture** in the t
 On phones and tablets, tap the button with two arrows that point at each other, on your picture. If you
 do not see it, tap the call once. The picture shrinks into the bottom corner of the call, and the others
 get its space. Others can still see you if your camera is on. To bring it back, click or tap the small
-picture in the corner (**Show my own picture**).
+picture in the corner (**Show my own picture**). In the phone app, while you watch somebody's shared
+screen, the small picture is below or beside the other people's pictures. It is hidden whenever they
+are, as in full screen or while the chat is in their place.
 
 Screen share quality and frame rate are set in **User Settings** > **Voice & video** > **Video**.
 The server may limit them; the settings say so (**This instance currently allows screen sharing up
