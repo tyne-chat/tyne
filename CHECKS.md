@@ -100,6 +100,9 @@ On the host, from the repository root (these start containers of their own):
 docker compose -f e2e/docker-compose.e2e-build.yml build app-proxy
 # Full E2E suite on an ephemeral stack (builds its own images; --skip-build reuses the last ones).
 ./e2e/scripts/ci-run.sh
+# Its specs take `test` from e2e/web/support/watched-test.ts, which also fails one for what it does not look for itself:
+# an error that nothing in the page catches, a 5xx answer, a flood of requests, messages that differ after a reload.
+# Errors in the servers' logs are listed at the end, and do not fail the run yet (tyne-chat/tyne#1518).
 # A change to the gateway's code (fluxer_gateway/src): its formal checks, which search the orders in
 # which things can happen, and compare what it did with its models. About seven minutes; two at a time cannot run.
 fluxer_gateway/formal/run.sh routine

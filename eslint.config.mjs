@@ -311,10 +311,11 @@ const fluxerPlugin = {
 };
 
 export default [
-	// Fork: a spec that takes Playwright's own `test` passes although its page threw (tyne-chat/tyne#1517).
+	// Fork: a spec that takes Playwright's own `test` passes although its page threw (tyne-chat/tyne#1517, #1518).
 	{
 		files: ['e2e/web/**/*.ts'],
-		ignores: ['e2e/web/support/watched-test.ts'],
+		// The specs of the checks themselves make pages go wrong on purpose.
+		ignores: ['e2e/web/support/watched-test.ts', 'e2e/web/checks/**'],
 		languageOptions: {
 			parser: tseslint.parser,
 		},
@@ -327,7 +328,7 @@ export default [
 							name: '@playwright/test',
 							importNames: ['test'],
 							message:
-								'Take `test` from e2e/web/support/watched-test.ts, which fails on errors that nothing in the page catches.',
+								'Take `test` from e2e/web/support/watched-test.ts, which checks every page for errors that the spec does not look for.',
 						},
 					],
 				},
