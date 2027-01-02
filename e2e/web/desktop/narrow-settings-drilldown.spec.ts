@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openUserSettings} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // tyne-chat/tyne#232: in a narrow settings dialog, channel Permissions and community Roles are a
 // drill-down: the list of sections, then the override or role list as a page of its own, then the

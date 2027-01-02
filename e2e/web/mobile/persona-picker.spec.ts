@@ -1,6 +1,6 @@
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 test.describe('Mobile Web Persona Picker', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

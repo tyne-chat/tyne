@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 const PNG = {
 	name: 'added.png',

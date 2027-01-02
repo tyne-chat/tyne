@@ -4,10 +4,10 @@
 // a community event and an account event, a dropped session resumes, and the push sink receives the push
 // for a DM to an account with no session. The fork's gateway specs build on these.
 
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
 import {PushSink} from '../../api-helpers/push-sink.js';
+import {expect, test} from '../support/watched-test.js';
 
 const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';
 

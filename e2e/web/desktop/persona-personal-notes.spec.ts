@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 function readSeed(): Record<string, string> {
 	const content = readFileSync(resolve(process.cwd(), '.env.test'), 'utf-8');

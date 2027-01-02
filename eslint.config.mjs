@@ -311,6 +311,29 @@ const fluxerPlugin = {
 };
 
 export default [
+	// Fork: a spec that takes Playwright's own `test` passes although its page threw (tyne-chat/tyne#1517).
+	{
+		files: ['e2e/web/**/*.ts'],
+		ignores: ['e2e/web/support/watched-test.ts'],
+		languageOptions: {
+			parser: tseslint.parser,
+		},
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@playwright/test',
+							importNames: ['test'],
+							message:
+								'Take `test` from e2e/web/support/watched-test.ts, which fails on errors that nothing in the page catches.',
+						},
+					],
+				},
+			],
+		},
+	},
 	{
 		ignores: [
 			'fluxer_app/src/features/i18n/fork_locales/*/messages.mjs',

@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork (tyne-chat/tyne#169): a plain paste puts only the clipboard's text in the message box: no
 // files, no formatting (messaging/utils/PlainPasteUtils.ts, channel/components/useChannelComposerPaste.tsx).

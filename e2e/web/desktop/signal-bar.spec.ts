@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // The seed step registers Alice first, which makes her the bootstrap admin of the
 // self-hosted e2e instance and the owner of the shared guild. That is what lets

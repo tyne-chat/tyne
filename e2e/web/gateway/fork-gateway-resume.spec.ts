@@ -9,8 +9,8 @@
 // the session at once. The 75 s hold is the point of the test and its only wait on the clock; the 310 s case
 // (the hold has ended) becomes a unit test after the port.
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
+import {expect, test} from '../support/watched-test.js';
 import {account, baseURL, community, renameCommunity} from './fork-gateway-support.js';
 
 const HOLD_MS = 75_000;

@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Fork: a forum post made while a persona is selected belongs to that persona: its first message is
 // sent as the persona and the API keeps the persona beside the post's owner (ForumPostComposer,

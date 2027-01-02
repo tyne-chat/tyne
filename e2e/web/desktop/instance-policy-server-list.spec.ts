@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork: an instance admin chooses which buttons the server list shows (policy.server_list_buttons)
 // and who may create communities (policy.guild_create_access); the web app reads both from the

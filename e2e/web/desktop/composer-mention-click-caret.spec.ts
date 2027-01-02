@@ -1,6 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs} from '../support/auth.js';
+import {expect, type Locator, type Page, test} from '../support/watched-test.js';
 
 // Fork (tyne-chat/tyne#1058): a click in the empty space right of a line's text puts the caret at
 // the end of that line, also when the line holds a mention pill. Lexical measures an inline decorator

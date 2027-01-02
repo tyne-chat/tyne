@@ -13,8 +13,8 @@
 // The passive rules only start above 250 members (session_passive:is_small_guild/1), so the community gets real
 // members through the API, and each test checks that the gateway counts more than 250 before it trusts an absence.
 
-import {expect, test} from '@playwright/test';
 import {GatewayRecorder} from '../../api-helpers/gateway-recorder.js';
+import {expect, test} from '../support/watched-test.js';
 import {
 	type Account,
 	account,

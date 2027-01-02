@@ -1,6 +1,6 @@
-import {expect, type Page, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openUserSettings} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork-only strings live in their own Lingui catalogue (fluxer_app/src/features/i18n/fork_locales)
 // that is layered over the upstream one at load time. These checks fail if either catalogue stops

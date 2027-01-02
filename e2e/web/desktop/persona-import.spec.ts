@@ -1,7 +1,7 @@
 import {resolve} from 'node:path';
-import {expect, test} from '@playwright/test';
 import {FluxerApiClient} from '../../api-helpers/client.js';
 import {loginAs, openPersonasSettings} from '../support/auth.js';
+import {expect, test} from '../support/watched-test.js';
 
 test.describe('PluralKit Batch Import Flow', () => {
 	const baseURL = process.env.E2E_BASE_URL || 'http://localhost:9188';

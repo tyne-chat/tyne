@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Uses the seeded accounts: Alice owns the shared guild, Bob has the personas Bob-Alpha and
 // Bob-Beta. Bob switches to having his persona remembered per channel for the test and back

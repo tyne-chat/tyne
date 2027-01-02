@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, type Page, test} from '@playwright/test';
 import {loginAs} from '../support/auth.js';
+import {expect, type Page, test} from '../support/watched-test.js';
 
 // Fork: pinned emojis follow between two windows of one browser, pinned and unpinned in turn within
 // the minute after each window's own save (tyne-chat/tyne#140, tyne-chat/tyne#236). Before #236 a
